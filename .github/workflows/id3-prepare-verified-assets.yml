@@ -1,0 +1,67 @@
+name: Prepare verified ID3 assets
+on:
+  push:
+    branches: ['id3-transfer/morphology-20261129-0232']
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.repository == 'doubleteng/tengteng' && github.ref == 'refs/heads/id3-transfer/morphology-20261129-0232'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.id3-transfer/
+      - name: Verify and stage the approved file tree
+        env:
+          EXPECTED_BASE: 'a89a21069bf2a34114204c20f85dc5384c6997d7'
+          OVERLAY: 'acb3d7c83a8d59985d1b4be412b172a741768c47'
+          FILE_COUNT: '2092'
+          PACK_DIGEST: 'd8b33d993e81c6f27e48ed4f3a4f1d45204cb70023bd283239e1966297b20c1a'
+          RESULT_BRANCH: 'id3-verified/morphology-20261129-0232'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cat .id3-transfer/part-* > "$work/overlay.pack"
+          printf '%s  %s\n' "$PACK_DIGEST" "$work/overlay.pack" | sha256sum --check
+          git index-pack --stdin < "$work/overlay.pack"
+          test "$(git cat-file -t "$OVERLAY")" = tree
+          git ls-tree -rz "$OVERLAY" > "$work/overlay.index"
+          python3 - "$work/overlay.index" "$FILE_COUNT" <<'PY'
+          import pathlib, sys
+          entries=pathlib.Path(sys.argv[1]).read_bytes().split(b'\0')[:-1]
+          assert len(entries)==int(sys.argv[2]) and entries
+          for entry in entries:
+              mode,kind,object_and_path=entry.split(b' ',2)
+              sha,path=object_and_path.split(b'\t',1)
+              parts=path.split(b'/')
+              assert mode==b'100644' and kind==b'blob' and len(sha)==40
+              assert parts[:2]==[b'teaching',b'id3'] and len(parts)>2
+              assert all(part and not part.startswith(b'.') for part in parts)
+          PY
+          git fetch --quiet --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_BASE"
+          export GIT_INDEX_FILE="$work/approved.index"
+          git -c core.sparseCheckout=false read-tree "$EXPECTED_BASE^{tree}"
+          git -c core.sparseCheckout=false update-index -z --index-info < "$work/overlay.index"
+          verified_tree=$(git -c core.sparseCheckout=false write-tree)
+          git config user.name "ID3 publication"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ref="refs/heads/$RESULT_BRANCH"
+          case "$ref" in refs/heads/id3-verified/*) ;; *) exit 1;; esac
+          existing=$(git ls-remote --heads origin "$ref" | cut -f1)
+          if [ -n "$existing" ]; then
+            git fetch --quiet --depth=1 --filter=blob:none origin "$existing"
+            test "$(git rev-parse "$existing^{tree}")" = "$verified_tree"
+            test "$(git cat-file -p "$existing" | sed -n 's/^parent //p')" = "$EXPECTED_BASE"
+            printf 'Previously verified commit %s\n' "$existing"
+            exit 0
+          fi
+          verified_commit=$(git commit-tree "$verified_tree" -p "$EXPECTED_BASE" -m 'Update the ID3 structural teaching pages and course media')
+          git push origin "$verified_commit:$ref"
+          printf 'Verified stage commit %s, tree %s\n' "$verified_commit" "$verified_tree"

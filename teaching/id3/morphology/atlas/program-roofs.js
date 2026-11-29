@@ -6,6 +6,15 @@
   const limit=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   function valid(values){return Array.isArray(values)&&values.length===8&&values.every(v=>Number.isFinite(v)&&v>=.01);}
   function heights(b){return valid(b.roofHeights)?b.roofHeights.slice():Array(8).fill(b.height);}
+  function withGripHeight(b,index,h){
+    const next=heights(b),delta=h-next[index];
+    if(index%2===1){
+      next[index-1]+=delta;
+      next[(index+1)%8]+=delta;
+    }
+    next[index]=h;
+    return next;
+  }
   function peak(b){return valid(b.roofHeights)?Math.max(...b.roofHeights):b.height;}
   function profiled(b){return valid(b.roofHeights)&&b.roofHeights.some(n=>Math.abs(n-b.height)>eps);}
   function world(b,u,v){
@@ -103,5 +112,5 @@
     }
     frame.members=out;
   }
-  window.ProgramRoofs={valid,heights,profiled,peak,heightAt,exposed,mesh,conformFrame};
+  window.ProgramRoofs={valid,heights,withGripHeight,profiled,peak,heightAt,exposed,mesh,conformFrame};
 })();

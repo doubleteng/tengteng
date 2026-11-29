@@ -356,7 +356,7 @@
   function createMassingView(holder, api) {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag C1 to C4 or E1 to E4 to change one corner or edge midpoint. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
+    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -364,7 +364,7 @@
     const raycaster = new T.Raycaster();
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
-    let solids = [], forms=[], coreParts=[], focusedCore=null, handles = [], pointer = null, gesture = null, ghost = null;
+    let solids = [], forms=[], coreParts=[], focusedCore=null, hoverRoofEdge=null, handles = [], pointer = null, gesture = null, ghost = null;
     const shadowPlanes = new Map();
     let width = 1, height = 1, pixelRatio = 1, frame = 0, disposed = false, fitted = false;
     let yaw = initialYaw, pitch = initialPitch, view = 'Perspective';
@@ -393,10 +393,10 @@
 
     function fit(coreId=null,bracingId=null) {
       if (!solids.length || width < 4 || height < 4) return;
-      focusedCore=state.coreLayout?.cores?.find(core=>core.id===coreId)||null;
+      focusedCore=state.basementView?null:state.coreLayout?.cores?.find(core=>core.id===coreId)||null;
       const bounds=new T.Box3();
       let points;
-      const brace=bracingId && state.structure?.bracing?.items?.find(item=>item.id===bracingId);
+      const brace=!state.basementView && bracingId && state.structure?.bracing?.items?.find(item=>item.id===bracingId);
       if(brace) {
         points=[brace.a,brace.b,brace.topA,brace.topB].map(a=>point(...a));
         bounds.setFromPoints(points);
@@ -407,6 +407,11 @@
       }else{
         solids.forEach(solid=>bounds.union(solid.bounds));
         points=solids.flatMap(s=>s.fitPoints||boxCorners(s.box));
+        for(const core of state.basementView?[]:state.coreLayout?.cores||[]){
+          const shaft=[core.z,core.top].flatMap(z=>core.footprint.map(([x,y])=>point(x,y,z)));
+          const landings=(core.landings||[]).flatMap(p=>p.footprint.map(([x,y])=>point(x,y,p.z)));
+          for(const p of [...shaft,...landings]){points.push(p);bounds.expandByPoint(p);}
+        }
       }
       bounds.getCenter(target);
       const c = camera(), eye = eyeDirection();
@@ -449,7 +454,7 @@
       return raycaster.ray;
     }
 
-    function frameOnly() { return !!state.structure && state.structureView==='frame'; }
+    function frameOnly() { return !state.basementView && !!state.structure && state.structureView==='frame'; }
 
     function pick(p, c, omit) {
       if(frameOnly()||focusedCore)return null;
@@ -701,18 +706,87 @@
         if (at.z < -1 || at.z > 1 || at.x < 28 || at.y < 19 || at.x > width-28 || at.y > height-25) continue;
         const current = box.id === state.selected;
         if (!current && (pick(at,c)?.id !== box.id || width < 540)) continue;
-        const label = box.name; ctx.font='600 11px Chivo, Arial, sans-serif';
+        const base=Math.round(box.z*100)/100;
+        const label = state.basementView&&current?box.name+' · base '+base+' ft':box.name; ctx.font='600 11px Chivo, Arial, sans-serif';
         const w = ctx.measureText(label).width + 12;
         if (!current && used.some(p => Math.abs(at.x-p.x) < (p.w+w)/2+5 && Math.abs(at.y-p.y)<23)) continue;
         used.push({x:at.x,y:at.y,w});
         pill(label,at.x,at.y,current?'#263c3e':'rgba(249,250,244,.94)',current?'#fff':'#263c3e',ctx.font);
       }
+      return used;
+    }
+
+    function coreAnchors(c) {
+      if(focusedCore||state.basementView)return [];
+      const anchors=[];
+      for(const core of state.coreLayout?.cores||[]){
+        const ring=core.footprint,world=ring.map(([x,y])=>point(x,y,core.top));
+        const center=world.reduce((sum,p)=>sum.add(p),new T.Vector3()).divideScalar(world.length);
+        const screen=project(center,c);
+        if(screen.z>=-1 && screen.z<=1 && screen.x>=0 && screen.x<=width && screen.y>=0 && screen.y<=height)
+          anchors.push({core,world,screen});
+      }
+      return anchors;
+    }
+
+    function coreMarkers(c,anchors,roomLabels) {
+      const occupied=roomLabels.map(p=>({x:p.x,y:p.y,w:p.w+4,h:23}));
+      for(const h of handles)occupied.push({x:h.x,y:h.y,w:29,h:29});
+      const preview=!!state.corePreview,ink=preview?'#476e69':'#385b58';
+      for(const {core,screen:at} of anchors){
+        ctx.save();ctx.font='600 11px Chivo, Arial, sans-serif';
+        const w=Math.max(ctx.measureText(core.name).width,preview?34:0)+13,h=preview?29:19;
+        const directions=[[-.7,-1],[.7,-1],[-1,-.15],[1,-.15],[-.6,1],[.6,1],[0,-1],[0,1]];
+        let best,score=Infinity;
+        for(const offset of [24,39,60,86,115])for(const [dx,dy] of directions){
+          const x=clamp(at.x+dx*offset,w/2+4,width-w/2-4),y=clamp(at.y+dy*offset,h/2+5,height-h/2-7);
+          let overlap=0;
+          for(const r of occupied){
+            const ix=(w+r.w)/2+4-Math.abs(x-r.x),iy=(h+r.h)/2+4-Math.abs(y-r.y);
+            if(ix>0&&iy>0)overlap+=ix*iy;
+          }
+          const value=100*overlap+Math.hypot(x-at.x,y-at.y);
+          if(value<score){score=value;best={x,y};}
+        }
+        const {x,y}=best;
+        occupied.push({x,y,w,h});
+        const where={x:clamp(at.x,x-w/2,x+w/2),y:clamp(at.y,y-h/2,y+h/2)};
+        if(preview)ctx.setLineDash([3,3]);
+        ctx.strokeStyle=ink;ctx.lineWidth=1.2;poly([at,where]);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle='white';ctx.beginPath();ctx.arc(at.x,at.y,2.7,0,2*Math.PI);ctx.fill();ctx.stroke();
+        ctx.fillStyle=preview?'rgba(248,251,245,.97)':ink;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,4);ctx.fill();ctx.stroke();
+        ctx.fillStyle=preview?'#345650':'white';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(core.name,x,y+(preview?-5:0));
+        if(preview){ctx.font='10px Chivo, Arial, sans-serif';ctx.fillStyle='#4a706b';ctx.fillText('preview',x,y+6);}
+        ctx.restore();
+      }
+    }
+
+    function previewRims(c,anchors){
+      if(!state.corePreview)return;
+      ctx.save();ctx.strokeStyle='rgba(48,94,84,.74)';ctx.lineWidth=1.2;ctx.setLineDash([4,4]);
+      for(const {world} of anchors){
+        const visible=visiblePolygon(world,c);
+        if(visible.length<2)continue;
+        poly(visible.map(p=>project(p,c)),true);ctx.stroke();
+      }
+      ctx.restore();
     }
 
     function roofHandles(c,box) {
       const roofs=window.ProgramRoofs;
       if(!roofs || state.finished || state.mode!=='move' || !roofs.exposed(box,state.boxes))return;
       const outline=boxFootprint(box),levels=roofs.heights(box);
+      const active=pointer?.h?.key==='roof'?pointer.h.index:(hoverRoofEdge??state.roofActiveIndex);
+      if(Number.isInteger(active) && active%2===1) {
+        const rim=roofs.mesh(box).rim,count=rim.length/4,start=Math.floor(active/2)*count;
+        const edge=rim.slice(start,start+count).concat([rim[(start+count)%rim.length]]);
+        const path=edge.map(p=>project(point(...p),c));
+        if(path.every(p=>p.z>=-1&&p.z<=1)){
+          ctx.save();ctx.lineCap='round';ctx.lineJoin='round';poly(path);
+          ctx.lineWidth=5;ctx.strokeStyle='#4b3d24';ctx.stroke();ctx.lineWidth=2.8;ctx.strokeStyle='#ffc94b';ctx.stroke();ctx.restore();
+        }
+      }
       const center=project(point(box.x,box.y,box.z+box.height),c);
       for(let i=0;i<8;i++) {
         const index=Math.floor(i/2),a=outline[index],b=outline[(index+1)%4];
@@ -733,7 +807,7 @@
         const {x,y}=grip,label=(i%2?'E':'C')+(index+1);
         ctx.save();ctx.strokeStyle='#496967';ctx.lineWidth=1;poly([anchor,grip]);ctx.stroke();
         ctx.beginPath();ctx.arc(anchor.x,anchor.y,2.3,0,Math.PI*2);ctx.fillStyle='#385b58';ctx.fill();
-        ctx.beginPath();ctx.roundRect(x-9.5,y-7.3,19,14.6,i%2?5:2);ctx.fillStyle=i%2?'#477774':'#2f5b58';
+        ctx.beginPath();ctx.roundRect(x-9.5,y-7.3,19,14.6,i%2?5:2);ctx.fillStyle=i===active && i%2?'#77591e':i%2?'#477774':'#2f5b58';
         ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#f9faf4';ctx.stroke();
         ctx.font='bold 9px Chivo, Arial, sans-serif';ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+.2);ctx.restore();
         handles.push({key:'roof',index:i,x,y,axis:2,direction:worldAxes[2],center:vertex,dx,dy,axial:view==='Top'||delta<.8});
@@ -744,7 +818,7 @@
       handles = [];
       if (state.mode === 'stack' || frameOnly() || focusedCore) return;
       const box = state.boxes.find(item => item.id === state.selected);
-      if (!box || box.generated) return;
+      if (!box || box.generated || (state.basementView && box.z>=-1e-6)) return;
       const center = point(box.x, box.y, box.z + box.height);
       const base = project(center,c);
       const leftBase = boxCorners(box).slice(0,4).sort((a,b) => {
@@ -756,7 +830,7 @@
       for (let i=0; state.mode!=='rotate' && i<handleStyles.length; i++) {
         const info=handleStyles[i];
         const axis=Math.min(2,i);
-        if(info.key==='height' && box.heightLocked)continue;
+        if((state.basementView && axis===2)||(info.key==='height' && box.heightLocked))continue;
         const anchor = project(edges[i],c);
         const along = project(edges[i].clone().addScaledVector(axes[axis],Math.max(8,distance*.035)),c);
         let dx = along.x-anchor.x, dy = along.y-anchor.y;
@@ -796,7 +870,7 @@
       ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
       ctx.fillStyle='white';ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold 11px Chivo, Arial, sans-serif';
       ctx.fillText('R',x,y+.2);ctx.restore();handles.push({key:'rotate',corner:index,x,y});
-      roofHandles(c,box);
+      if(!state.basementView)roofHandles(c,box);
 
     }
 
@@ -881,6 +955,22 @@
       ctx.fillStyle='#4a6163';ctx.font='11px Chivo, Arial, sans-serif';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(view+(view==='Front'?'':' · '+step+' ft grid'), width-11,height-8);
     }
 
+    function aboveGradeOutlines(c) {
+      // A dashed plan footprint locates the floor above without intercepting clicks.
+      ctx.save();ctx.lineJoin='round';ctx.setLineDash([6,5]);
+      for(const b of state.boxes){
+        if(b.generated || b.z < -1e-6)continue;
+        const ring=visiblePolygon(boxFootprint(b).map(([x,y])=>point(x,y,0)),c);
+        if(ring.length<3)continue;
+        poly(ring.map(p=>project(p,c)),true);
+        ctx.strokeStyle='#f9faf4';ctx.lineWidth=3.3;ctx.stroke();
+        ctx.strokeStyle='#334f51';ctx.lineWidth=1.6;ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function dragPlane(box) { return state.basementView ? box.z+box.height : box.z; }
+
     function draw() {
       frame=0;
       if(disposed||!syncSize()||!ctx)return;
@@ -890,7 +980,7 @@
       wash.addColorStop(0,'#eceee8'); wash.addColorStop(1,'#dce0d9');
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
-      const studying=frameLayer && state.structure && state.structureView!=='program';
+      const studying=!state.basementView && frameLayer && state.structure && state.structureView!=='program';
       const detailed=frameLayer && (coreParts.length || solids.some(s=>s.shaped));
       if (studying || detailed) {
         const combined=!!studying&&!frameOnly();
@@ -899,11 +989,11 @@
           const p=focusedCore.footprint,n=p.length;
           focus={id:focusedCore.id,x:p.reduce((a,b)=>a+b[0],0)/n,y:p.reduce((a,b)=>a+b[1],0)/n};
         }
-        if(!studying && !focus && view==='Perspective' && c.position.z>0)shadows(c,worldAxes[2],0);
+        if(!studying && !focus && !state.basementView && view==='Perspective' && c.position.z>0)shadows(c,worldAxes[2],0);
         frameLayer.draw(ctx,c,width,height,pixelRatio,combined,!studying,focus,state.showBracing!==false,state.bracingFocus);
         if (state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
           xyz=>project(point(...xyz),c));
-        if (!focus && !frameOnly()) labels(c);
+
         if(focus){
           pill(focusedCore.name+' · stair and elevator',12,19,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
           for(const [title,poly] of [['Stair',focusedCore.stair.footprint],['Elevator',focusedCore.elevator.footprint]]){
@@ -911,18 +1001,17 @@
             pill(title,at.x,at.y-15,'rgba(249,250,244,.96)','#345957','600 10px Chivo, Arial, sans-serif');
           }
         }
-        else for(const core of state.coreLayout?.cores||[]){
-          const p=core.footprint,n=p.length;
-          const loc=project(point(p.reduce((a,b)=>a+b[0],0)/n,p.reduce((a,b)=>a+b[1],0)/n,core.top),c);
-          if(loc.z>=-1 && loc.z<=1 && loc.x>10 && loc.x<width-10 && loc.y>10 && loc.y<height-10)
-            pill(core.name,loc.x,loc.y-11,'#385b58','#fff','600 10px Chivo, Arial, sans-serif');
-        }
       } else {
-        if (view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
+        if (!state.basementView && view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
         orderedFaces(surfaceFaces(c),c.position,f=>face(f,c));
-        labels(c);
       }
+      if(state.basementView)aboveGradeOutlines(c);
+      const anchors=coreAnchors(c);
+      previewRims(c,anchors);
+      const roomLabels=focusedCore||frameOnly()?[]:labels(c);
       drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
+      coreMarkers(c,anchors,roomLabels);
+      if(state.basementView)pill('Basement view · grade Z = 0 ft',width/2,15,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
     }
 
     function schedule() { if(!disposed&&!frame)frame=requestAnimationFrame(draw); }
@@ -1037,8 +1126,11 @@
       const current=state.boxes.find(b=>b.id===g.b.id);
       if (!current) return;
       g.b={...current};g.start=p;g.locks=[];
-      if (g.kind==='move') g.initialXY=xyOnLevel(p,current.z,g.c);
-      if (g.kind==='handle') g.initialAxis=coordinateOnAxis(p,g.h,g.c);
+      if (g.kind==='move') g.initialXY=xyOnLevel(p,dragPlane(current),g.c);
+      if (g.kind==='handle') {
+        g.initialAxis=coordinateOnAxis(p,g.h,g.c);
+        if(g.h.key==='roof')g.roofStartHeight=window.ProgramRoofs.heights(current)[g.h.index];
+      }
       if (g.kind==='rotate') {
         g.freeAngle=g.appliedAngle=current.rotation||0;
         g.angleLock=null;
@@ -1078,7 +1170,10 @@
       const b=(!nav&&h)?state.boxes.find(x=>x.id===state.selected):hit;
       pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,h,c,moved:false,transaction:false};
       if(b)pointer.exclude=movingFamily(b.id);
-      if(kind==='handle')pointer.initialAxis=coordinateOnAxis(p,h,c);
+      if(kind==='handle'){
+        pointer.initialAxis=coordinateOnAxis(p,h,c);
+        if(h.key==='roof')pointer.roofStartHeight=window.ProgramRoofs.heights(b)[h.index];
+      }
       if(kind==='rotate'){
         const center=project(point(b.x,b.y,b.z+b.height),c);
         const middle=project(point(b.x,b.y,b.z+b.height/2),c);
@@ -1088,7 +1183,7 @@
         api.select(b.id);
       }
       if((kind==='move'||kind==='stack')&&b){
-        pointer.initialXY=xyOnLevel(p,b.z,c);
+        pointer.initialXY=xyOnLevel(p,dragPlane(b),c);
         if (kind === 'stack') pointer.anchor = hitProgram(rayAt(p,c),b,new T.Vector3());
         api.select(b.id);
       }
@@ -1097,7 +1192,8 @@
 
     function hover(p,isTouch) {
       if(isTouch)return;
-      const h=hitHandle(p,false);
+      const h=hitHandle(p,false),edge=h?.key==='roof'&&h.index%2?h.index:null;
+      if(hoverRoofEdge!==edge){hoverRoofEdge=edge;schedule();}
       canvas.style.cursor=h?(h.axis===2?'ns-resize':'crosshair'):pick(p,camera())?(state.mode==='move'?'grab':'crosshair'):'grab';
     }
 
@@ -1122,8 +1218,7 @@
         const delta=now!==null&&g.initialAxis!==null?now-g.initialAxis:
           ((p.x-g.start.x)*h.dx+(p.y-g.start.y)*h.dy)*worldPerPixel(g.c,h.center);
         if(h.key==='roof'){
-          const current=window.ProgramRoofs.heights(g.b)[h.index];
-          contactResult(g,p,api.roof(g.b.id,h.index,Math.max(.1,current+delta)));
+          contactResult(g,p,api.roof(g.b.id,h.index,Math.max(.1,g.roofStartHeight+delta)));
         } else if (h.key === 'z') {
           const next = snapBox(g,{...g.b,z:g.b.z+delta},[2],e);
           contactResult(g,p,api.elevate(g.b.id,next.z));
@@ -1137,13 +1232,14 @@
         }
       }
       if(g.kind==='move'||g.kind==='stack'){
-        const found=xyOnLevel(p,g.b.z,g.c), units=worldPerPixel(g.c,target);
+        const found=xyOnLevel(p,dragPlane(g.b),g.c), units=worldPerPixel(g.c,target);
         const x=found&&g.initialXY?g.b.x+found.x-g.initialXY.x:g.b.x+(p.x-g.start.x)*units;
         const y=found&&g.initialXY?g.b.y+found.y-g.initialXY.y:g.b.y;
         if(g.kind==='move'){
           const front = view === 'Front';
-          const z = front ? g.b.z-(p.y-g.start.y)*units : g.b.z;
-          const next = snapBox(g,{...g.b,x,y,z},front?[0,2]:[0,1],e);
+          const z = front&&!state.basementView ? g.b.z-(p.y-g.start.y)*units : g.b.z;
+          const axes=front?(state.basementView?[0]:[0,2]):[0,1];
+          const next = snapBox(g,{...g.b,x,y,z},axes,e);
           contactResult(g,p,api.move(g.b.id,next.x,next.y,next.z));
         } else {
           const dest = pick(p,g.c,g.exclude);
@@ -1220,26 +1316,36 @@
     }
 
     const events=[['pointerdown',start],['pointermove',move],['pointerup',release],
-      ['pointercancel',release],['lostpointercapture',release],['wheel',wheel,{passive:false}],
+      ['pointerleave',()=>{if(hoverRoofEdge!==null){hoverRoofEdge=null;schedule();}}],['pointercancel',release],['lostpointercapture',release],['wheel',wheel,{passive:false}],
       ['contextmenu',e=>e.preventDefault()],['keydown',key]];
     events.forEach(([n,f,o])=>canvas.addEventListener(n,f,o));
     const observer=new ResizeObserver(schedule);observer.observe(holder);
     return {
       update(next) {
+        // Restoring or revising a layout can reuse core IDs at new locations.
+        const cutChanged=!!next.basementView!==!!state.basementView;
+        const exitFocus=!!focusedCore && (cutChanged || next.coreLayout!==state.coreLayout ||
+          next.corePreview!==state.corePreview || next.selected!==state.selected ||
+          next.boxes.some((b,i)=>{const prev=state.boxes[i];return !prev||['id','x','y','z','length','width','height','rotation'].some(k=>prev[k]!==b[k]);}));
+        if(next.selected!==state.selected)hoverRoofEdge=null;
         state=next;
         const cores=state.coreLayout?.cores||[];
-        if(focusedCore)focusedCore=cores.find(core=>core.id===focusedCore.id)||null;
-        coreParts=makeCoreParts(cores);
+        if(focusedCore)focusedCore=exitFocus?null:cores.find(core=>core.id===focusedCore.id)||null;
+        const allCoreParts=makeCoreParts(cores);
+        coreParts=state.basementView?allCoreParts.filter(p=>p.z < -1e-6).map(p=>({...p,height:Math.min(p.height,-p.z)})):allCoreParts;
+        const boxes=state.basementView?state.boxes.filter(b=>b.z < -1e-6):state.boxes;
         if(frameOnly()||focusedCore)handles=[];
-        solids=state.boxes.map(box=>{
+        solids=boxes.map(box=>{
           const shaped=!!window.ProgramRoofs?.profiled(box);
           const fitPoints=shaped?window.ProgramRoofs.mesh(box).triangles.flat().map(p=>point(...p)).concat(boxCorners(box).slice(0,4)):null;
           return {box,shaped,fitPoints,bounds:fitPoints?new T.Box3().setFromPoints(fitPoints):extents(box)};
         });
-        forms=state.boxes.flatMap(owner=>physicalParts(owner,state.boxes,!!coreParts.length).map(box=>({box,owner,geometry:prismGeometry(box)})));
-        const raster=!!state.structure || !!coreParts.length || solids.some(s=>s.shaped);
-        frameLayer?.update(state.structure,state.boxes,boxFootprint,{forms,raster,details:coreParts});
+        forms=boxes.flatMap(owner=>physicalParts(owner,boxes,!!coreParts.length).map(box=>({box,owner,geometry:prismGeometry(box)})));
+        const structure=state.basementView?null:state.structure;
+        const raster=!!structure || !!coreParts.length || solids.some(s=>s.shaped);
+        frameLayer?.update(structure,boxes,boxFootprint,{forms,raster,details:coreParts});
         shadowPlanes.clear();
+        if(cutChanged||exitFocus){syncSize();fit();}
         schedule();
       },
       fit(){syncSize();fit();},focusCore(id){syncSize();fit(id);},focusBracing(id){syncSize();fit(null,id);},setView,navigate,

@@ -116,6 +116,7 @@
     for(const child of boxes)if(child.id!==b.id&&family.has(child.id))child.z+=delta;
   }
   function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit,grid:gridSettings(grid)};}
+  let savedBasementProgram=null;
   function readDraft() {
     const fresh=seed();
     try {
@@ -135,6 +136,7 @@
         b.rotation=Number.isFinite(s.rotation)?yaw(s.rotation):0;
         b.parent=byId.has(s.parent)&&s.parent!==b.id?s.parent:null;
       }
+      if(fresh.some(b=>b.id===raw.basementProgram&&b.z<0))savedBasementProgram=raw.basementProgram;
       for (const b of fresh) {
         const chain=new Set([b.id]);let p=b;
         while(p.parent){if(chain.has(p.parent)){b.parent=null;break;}chain.add(p.parent);p=fresh.find(i=>i.id===p.parent);}
@@ -142,16 +144,17 @@
     }catch{}
     return fresh;
   }
-  let draft=readDraft(),selected='public',mode='move',past=[],future=[];
+  let draft=readDraft(),selected=savedBasementProgram||'public',mode='move',past=[],future=[];
+  let basementView=!!savedBasementProgram;
   const collisions=window.ProgramCollisions;
   let conflicts=collisions.overlaps(draft);
   if(conflicts.length)finished=false;
   function withWidths(){return draft.map(b=>({...b,width:b.area/b.length}));}
-  function deriveCirculation(){return finished?window.generateProgramCirculation(withWidths().filter(b=>b.id!=='outside'),gapLimit):null;}
-  let circulation=deriveCirculation();
-  function deriveCores(){return circulation?window.generateProgramCores(withWidths(),circulation):null;}
-  let coreLayout=deriveCores();
-  function arrangedBoxes(){return withWidths().concat(coreLayout?.horizontalCells||circulation?.cells||[]);}
+  let circulation=null,coreLayout=null,structure=null,coreStudyKey=null;
+  function arrangedBoxes(){
+    const boxes=withWidths();
+    return finished?boxes.concat(coreLayout?.horizontalCells||[]):boxes;
+  }
   function deriveStructure(){
     if(!finished||!grid.material)return null;
     const boxes=arrangedBoxes(),cores=coreLayout?.cores||[];
@@ -159,17 +162,26 @@
     if(frame&&window.ProgramBracing)frame.bracing=window.ProgramBracing.analyze(frame,boxes,cores,grid.bracingMode);
     return frame;
   }
-  let structure=deriveStructure();
   function rebuildLayout(){
-    if(conflicts.length)finished=false;
-    circulation=deriveCirculation();coreLayout=deriveCores();structure=deriveStructure();
+    if(conflicts.length){
+      finished=false;circulation=coreLayout=structure=null;coreStudyKey=null;return;
+    }
+    const indoor=withWidths().filter(b=>b.id!=='outside');
+    const nextKey=JSON.stringify([gapLimit,indoor.map(b=>[b.id,b.x,b.y,b.z,b.length,b.height,b.rotation])]);
+    if(nextKey!==coreStudyKey){
+      // The preview and finished plan share a solver. Only Finish displays the corridor cells.
+      circulation=window.generateProgramCirculation(indoor,gapLimit);
+      coreLayout=window.generateProgramCores(indoor,circulation);
+      coreStudyKey=nextKey;
+    }
+    structure=deriveStructure();
   }
   function persist() {
-    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,boxes:draft.map(({id,x,y,z,length,height,rotation,parent,roofHeights})=>({id,x,y,z,length,height,rotation,parent,roofHeights}))}));return true;}
+    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,basementProgram:basementView?selected:null,boxes:draft.map(({id,x,y,z,length,height,rotation,parent,roofHeights})=>({id,x,y,z,length,height,rotation,parent,roofHeights}))}));return true;}
     catch{return false;}
   }
   const roofLabels=['C1 · Corner 1','E1 · Edge 1–2','C2 · Corner 2','E2 · Edge 2–3','C3 · Corner 3','E3 · Edge 3–4','C4 · Corner 4','E4 · Edge 4–1'];
-  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag a corner or an edge midpoint vertically. Heights are measured from this program’s floor.</p><div class="pw-roof-fields"><label>Roof point<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height above base (ft)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-reset>Restore flat roof</button></section>';
+  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag C1–C4 to adjust one corner. Drag E1–E4 to raise or lower a whole edge and keep its slope. Heights are measured from the program floor.</p><div class="pw-roof-fields"><label>Roof control<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height at grip (ft above base)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-reset>Restore flat roof</button></section>';
   const cantileverPanel='<section class="pw-cantilevers" data-cantilevers><h4>Overhang supports</h4><p data-cantilever-summary></p><details><summary>Projection and backspan</summary><label>Default maximum projection (% of backspan)<input type="number" min="0.1" step="any" data-cantilever-ratio></label><label class="pw-layer-toggle"><input type="checkbox" data-cantilever-keep>Keep longer cantilevers for review</label><div data-cantilever-cases></div></details></section>';
   const lateralPanel='<section class="pw-bracing" data-bracing-panel><h4>Lateral stability</h4><p data-bracing-summary></p><p>You can propose other bracing locations or systems and discuss them with your instructor.</p><label class="pw-layer-toggle"><input type="checkbox" data-bracing-show>Show recommended bays in 3D</label><details><summary>Inspect lateral recommendations</summary><label>Proposed system<select data-bracing-mode><option value="auto">By frame material</option><option value="wall">Shear walls</option><option value="brace">Cross bracing</option></select></label><label data-bracing-bay-label>Recommended bay<select data-bracing-bay></select></label><p data-bracing-reason></p><button type="button" data-bracing-focus>Focus this bay</button><details data-bracing-axes><summary>Check both frame directions</summary><div data-bracing-groups></div></details><div data-bracing-notices></div></details></section>';
   const gridPanel='<section class="pw-structure" data-grid-stage aria-label="Repeated structural bays" hidden><h3>Repeated structural bays</h3>'+
@@ -177,6 +189,7 @@
     '<p><strong>This tool recommends a conventional approach to framing and bracing.</strong> You may propose a different structural system. Discuss your choice with your instructor.</p>'+
     '<label>Structural material<select data-grid-material><option value="" disabled>Choose a material</option>'+
     Object.entries(gridMaterials).map(([id,m])=>'<option value="'+id+'">'+m.name+' · '+m.nominal+' ft reference span</option>').join('')+'</select></label>'+
+    '<div class="pw-rhino"><button type="button" class="abutton" data-rhino-export disabled>Download Rhino model (.3dm)</button><p data-rhino-status role="status" aria-live="polite">Choose a material to include its structural frame.</p></div>'+
     '<div class="pw-grid-controls" data-grid-options hidden><label>Viewport layers<select data-grid-view>'+
     '<option value="combined">Program + frame</option><option value="frame">Frame only</option><option value="program">Program only</option></select></label>'+
     '<div class="pw-grid-readout" data-grid-readout aria-live="polite"></div>'+
@@ -186,16 +199,18 @@
     '<button type="button" data-grid-reset>Restore automatic grid</button><p data-grid-error role="status" hidden></p>'+
     '<div data-grid-lines></div><ul class="pw-grid-notices" data-grid-notices hidden></ul>'+cantileverPanel+lateralPanel+'</div></section>';
   function mount(host) {
+    rebuildLayout();
     host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Boxes can touch faces and stack. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
-      '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button></div>'+
+      '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button><button type="button" data-basement-view aria-pressed="false" title="Look below grade to select and edit basement programs">Basement view</button></div>'+
       '<div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button> <button type="button" data-reset-massing title="Restore all eight program boxes to the starting layout">Reset massing</button></span></div>'+
-      '<div class="pw-overlap-warning" data-overlap-warning hidden><p data-overlap-list></p><button type="button" data-repair-overlaps>Separate overlapping boxes</button></div><div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to lay out horizontal circulation, place stair and elevator cores, and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div>'+
-      '<section class="pw-core-result" data-core-result hidden><h3>Vertical circulation</h3><p data-core-count></p><p data-core-notices></p><div class="pw-core-actions" data-core-actions></div>'+
+      '<div class="pw-overlap-warning" data-overlap-warning hidden><p data-overlap-list></p><button type="button" data-repair-overlaps>Separate overlapping boxes</button></div><div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Core A and Core B show possible stair and elevator locations as you arrange the boxes. Finish the layout to add corridors and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div>'+
+      '<section class="pw-core-result" data-core-result><h3 data-core-heading>Core reservations · preview</h3><p data-core-count></p><p data-core-notices></p><div class="pw-core-actions" data-core-actions></div>'+
       '<details class="pw-core-dimensions"><summary>Stair and elevator dimensions</summary><p>Each core contains a switchback stair with 48 in clear flights, 54 in landings and 11 in treads. Equal risers are calculated for each rise, from 4 to 7 in. Flights rise at most 12 ft.</p>'+
       '<p>The classroom lift reserves a 9 × 10 ft shaft, an 84 × 96 in clear car and a 42 in door. Confirm shaft clearances, pit, overrun and equipment with the selected manufacturer.</p><p>Use the 2021 Michigan Building Code, including IBC Chapters 10 and 30, and ADA 407.4.1 to review occupant load, exit capacity, separation, fire protection, accessible egress and discharge.</p></details></section></div></div>'+
       '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><label>Selected program<select data-select></select></label><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
       '<div class="pw-dims"><label>Length (ft)<input data-size="length" type="number" min="0.01" step="any"></label><label>Width (ft)<input data-size="width" type="number" min="0.01" step="any"></label><label>Height (ft)<input data-size="height" type="number" min="0.01" step="any"></label></div><p class="pw-equation" data-equation></p><p class="pw-guidance" data-note></p>'+
       roofPanel+'<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
+      '<div class="pw-basement"><button type="button" data-basement-place aria-keyshortcuts="B" title="Place the selected indoor program with its top at grade">Place in basement (B)</button><p class="pw-guidance" data-basement-note></p></div>'+
       '<label>Place on<select data-target aria-label="Choose supporting box"></select></label><button class="abutton" data-place>Place selected box</button><p class="pw-status" data-status role="status"></p></div></details></aside></div>'+
       '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Each placed vertical core includes a stair, an elevator and a shared lobby. The study measures their footprint once on each served program floor.</p></details>';
     const $=s=>host.querySelector(s);
@@ -203,9 +218,10 @@
     $('[data-select]').innerHTML=options(draft);
     $('[data-schedule]').innerHTML='<table><thead><tr><th>Program block</th><th>Area (ft²)</th></tr></thead><tbody>'+schedule.map(r=>'<tr><td>'+r[1]+'</td><td>'+f(r[2])+'</td></tr>').join('')+'<tr><td>Circulation · approximate allowance</td><td>'+f(circulationAllowance)+'</td></tr></tbody></table>';
     let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true,gridError='',gridLineGuide=null,wasFrameStudy=false,dragging=false,contact='';
-    let bracingFocus=null,lastFrame=null;
+    let bracingFocus=null,lastFrame=null,exporting=false,exportedFrame=null,exportMessage='';
     function updateView(){
-      view?.update({boxes:arrangedBoxes(),selected,mode,snap:snapEnabled,structure,structureView:structure?grid.view:'program',coreLayout,gridLineGuide,showBracing:grid.showBracing,bracingFocus,finished});
+      view?.update({boxes:arrangedBoxes(),selected,mode,snap:snapEnabled,structure,structureView:structure?grid.view:'program',coreLayout,corePreview:!finished,basementView,
+        roofActiveIndex:!finished&&document.activeElement?.matches?.('[data-roof-point],[data-roof-height]')?Number($('[data-roof-point]').value):null,gridLineGuide,showBracing:grid.showBracing,bracingFocus,finished});
     }
     const lineEditor=window.mountProgramGridLines?.($('[data-grid-lines]'),
       offsets=>updateGrid({lineOffsets:copyOffsets(offsets)}),
@@ -213,11 +229,11 @@
     function current(){return draft.find(b=>b.id===selected);}
     function remember(old){past.push(old);if(past.length>45)past.shift();future=[];}
     function begin(source){if(!snapshot){snapshot=snapshotOfDraft();changed=false;dragging=source==='drag';}}
-    function end(){if(!snapshot)return;if(changed){remember(snapshot);if(!persist())status='Changes are available for this session.';}snapshot=null;changed=false;dragging=false;sync();}
+    function end(){if(!snapshot)return;if(changed){rebuildLayout();remember(snapshot);if(!persist())status='Changes are available for this session.';}snapshot=null;changed=false;dragging=false;sync();}
     function change(fn,contactMessage=''){
       const single=!snapshot;
       if(single)begin();
-      if(fn()){finished=false;circulation=null;coreLayout=null;structure=null;if(Object.keys(grid.lineOffsets).length)grid={...grid,lineOffsets:{}};changed=true;status='';contact=contactMessage;gridError='';}
+      if(fn()){finished=false;structure=null;if(Object.keys(grid.lineOffsets).length)grid={...grid,lineOffsets:{}};changed=true;status='';contact=contactMessage;gridError='';}
       if(single)end();else sync();
     }
     function pairNames(pair){
@@ -306,7 +322,7 @@
         y:Number.isFinite(placement?.y)?placement.y:(onto?onto.y:b.y),z:onto?onto.z+onto.height:0,parent:onto?.id||null};
     }
     function circulationSummary(){
-      if(!circulation)return '';
+      if(!finished||!circulation)return '';
       const {area,narrow,levels}=circulation;
       const total=coreLayout?.totalArea??area, difference=total-circulationAllowance;
       const measured=area>0?f(area)+' ft² of horizontal gaps across '+levels.length+' '+(levels.length===1?'level':'levels')+'. ':'No qualifying horizontal gaps. ';
@@ -314,16 +330,22 @@
       const comparison=Math.abs(difference)<.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
       return measured+ledger+comparison+(narrow?' Clearances under 4 ft were left open.':'');
     }
-    let shownCores=null;
+    let shownCores,shownFinished;
     function syncCores(){
-      $('[data-core-result]').hidden=!coreLayout;
-      if(shownCores===coreLayout)return;
-      shownCores=coreLayout;
-      if(!coreLayout)return;
+      $('[data-core-result]').hidden=false;
+      if(shownCores===coreLayout&&shownFinished===finished)return;
+      shownCores=coreLayout;shownFinished=finished;
+      $('[data-core-heading]').textContent=finished?'Vertical circulation':'Core reservations · preview';
+      if(!coreLayout){
+        $('[data-core-count]').textContent='Separate the overlapping indoor programs to locate Core A and Core B.';
+        $('[data-core-notices]').hidden=true;
+        $('[data-core-actions]').replaceChildren();
+        return;
+      }
       const {cores,levels,notices,top}=coreLayout;
       const floorText=levels.map(z=>f(z)+' ft').join(', ');
       const coverage=cores.length?' Entrances at Z '+floorText+'. The stair reaches the schematic roof landing at Z '+f(top)+' ft.':'';
-      $('[data-core-count]').textContent=cores.length+' of 2 full-height cores placed.'+coverage;
+      $('[data-core-count]').textContent=cores.length+(finished?' of 2 full-height cores placed.':' of 2 core locations available in this layout.')+coverage;
       const note=$('[data-core-notices]');note.textContent=notices.join(' ');note.hidden=!notices.length;
       const buttons=cores.map(core=>{
         const btn=document.createElement('button');btn.type='button';btn.dataset.coreFocus=core.id;btn.textContent='Inspect '+core.name;
@@ -386,6 +408,12 @@
       $('[data-grid-stage]').hidden=!finished;
       $('[data-grid-material]').value=grid.material||'';
       $('[data-grid-options]').hidden=!structure;
+      const exportReady=!!structure?.members?.length;
+      $('[data-rhino-export]').disabled=!exportReady||exporting;
+      $('[data-rhino-status]').textContent=exporting?'Preparing your Rhino file…':
+        (exportedFrame===structure&&exportMessage?exportMessage:exportReady?
+        'Includes the full model in feet, with separate layers for programs, circulation, structure and proposed lateral systems.':
+        'Generate a structural frame to include it in the Rhino file.');
       const frameStudy=!!structure&&grid.view!=='program';
       $('[data-program-summary]').hidden=!frameStudy;
       if(frameStudy!==wasFrameStudy){$('[data-program-properties]').open=!frameStudy;wasFrameStudy=frameStudy;}
@@ -440,9 +468,26 @@
       const roofIndex=Number($('[data-roof-point]').value);
       $('[data-roof-panel]').hidden=finished||!roof.exposed(b,draft);
       const roofHeight=$('[data-roof-height]');
-      roofHeight.min=b.heightLocked?fieldValue(b.height):'0.01';
+      const hs=roof.heights(b),floor=b.heightLocked?b.height:.01;
+      roofHeight.min=fieldValue(roofIndex%2?floor+hs[roofIndex]-Math.min(hs[roofIndex-1],hs[roofIndex],hs[(roofIndex+1)%8]):floor);
       if(document.activeElement!==roofHeight)roofHeight.value=fieldValue(roof.heights(b)[roofIndex]);
       $('[data-roof-reset]').disabled=!roof.profiled(b);
+      const below=draft.some(q=>q.z<-.000001);
+      if(!below)basementView=false;
+      $('[data-basement-place]').disabled=finished||b.id==='outside';
+      $('[data-basement-view]').disabled=!below;
+      $('[data-basement-view]').setAttribute('aria-pressed',String(basementView));
+      const basementNotes={
+        outside:'The brief locates roof-covered exterior space at grade.',
+        public:'The brief locates General public at grade. A basement study changes that arrangement.',
+        large:'The brief permits a below-grade event floor. B places the entire triple-height volume below grade.',
+        small:'The brief places Small event at grade or on the second floor.',
+        education:'The brief typically places the Educational suite on an upper floor.',
+        admin:'The brief typically places the Administrative suite on an upper floor.',
+        architectural:'The brief calls for the open-to-sky portion above grade.',
+        support:'The brief typically places General support below grade.'
+      };
+      $('[data-basement-note]').textContent=basementNotes[b.id]+(b.id!=='outside'&&roof.profiled(b)&&new Set(roof.heights(b)).size>1?' This move levels the roof at grade. Undo restores the profile.':'');
       const rotationField=$('[data-rotation]'),gapField=$('[data-gap-limit]');
       if(document.activeElement!==rotationField)rotationField.value=fieldValue(b.rotation);
       if(document.activeElement!==gapField)gapField.value=fieldValue(gapLimit);
@@ -472,6 +517,7 @@
       syncGrid();
       const frameOnly=structure&&grid.view==='frame';
       if(frameOnly)$('[data-help]').textContent='Drag to orbit the frame. Scroll to zoom. Choose Top or Front to study alignment.';
+      if(basementView&&!frameOnly)$('[data-help]').textContent='Basement view · dashed outlines mark grade at Z = 0 ft. Drag to move in plan. L and W reshape the footprint at its current elevation.';
       updateView();
     }
     const api={
@@ -479,16 +525,16 @@
       roof(id,index,h){
         const original=draft.find(b=>b.id===id);
         if(!original||finished||!Number.isInteger(index)||index<0||index>7||!Number.isFinite(h)||!roof.exposed(original,draft))return false;
-        if(h<(original.heightLocked?original.height:.01))return reject(original.heightLocked?'The event roof must preserve its required clear height.':'Set a roof height above the program floor.');
-        const values=roof.heights(original);
-        if(Math.abs(values[index]-h)<1e-8)return true;
-        values[index]=h;
+        if(Math.abs(roof.heights(original)[index]-h)<1e-8)return true;
+        const values=roof.withGripHeight(original,index,h);
+        if(Math.min(...values)<(original.heightLocked?original.height:.01))
+          return reject(original.heightLocked?'Keep the entire event roof above its required clear height.':'Keep the entire roof above the program floor.');
         const next=draft.map(b=>b.id===id?{...b,roofHeights:values}:b);
         if(!collisions.allowed(draft,next))return reject(blocked(overlappingPairs(next),false));
         $('[data-roof-point]').value=String(index);
         change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});return true;
       },
-      select(id){if(!byId.has(id))return;selected=id;desiredTarget=null;status='';contact='';sync();},
+      select(id){if(!byId.has(id))return;selected=id;if(current().z>=0)basementView=false;desiredTarget=null;status='';contact='';sync();},
       move(id,x,y,z){
         const b=draft.find(q=>q.id===id);
         if(!b||!Number.isFinite(x)||!Number.isFinite(y)||(z!==undefined&&!Number.isFinite(z)))return false;
@@ -539,6 +585,10 @@
         return relocateTo(id,at.x,at.y,at.z,at.parent,true);
       }
     };
+    for(const el of host.querySelectorAll('[data-roof-point],[data-roof-height]')){
+      el.addEventListener('focus',updateView);
+      el.addEventListener('blur',updateView);
+    }
     $('[data-roof-point]').onchange=()=>sync();
     $('[data-roof-height]').onchange=e=>{
       const i=Number($('[data-roof-point]').value);
@@ -584,6 +634,28 @@
       status=persist()?'':'Changes are available for this session.';
       sync();
     }
+    $('[data-rhino-export]').onclick=async()=>{
+      if(exporting||!finished||!structure?.members?.length)return;
+      const frame=structure,material=grid.material;
+      const state={boxes:arrangedBoxes(),structure:frame,coreLayout,finished:true};
+      exporting=true;exportMessage='';syncGrid();
+      try{
+        const items=window.ProgramRhinoModel.collect(state);
+        if(!items.length)throw new Error('No exportable objects were found.');
+        const bytes=await window.ProgramRhinoWriter.encode(items,{title:'The Public Institute',material,units:'Feet'});
+        if(!alive)return;
+        const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+        const link=document.createElement('a');
+        link.href=url;link.download='ID3-Public-Institute-'+material+'.3dm';
+        document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        exportMessage='Rhino file ready · '+f(items.length)+' model objects.';
+      }catch(error){
+        exportMessage='Download could not be prepared. '+(error?.message||'Try again.');
+      }finally{
+        exporting=false;exportedFrame=frame;if(alive)syncGrid();
+      }
+    };
     $('[data-grid-material]').onchange=ev=>{
       const material=ev.target.value;
       if(Object.hasOwn(gridMaterials,material)&&material!==grid.material)
@@ -665,10 +737,43 @@
 
     };
     for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';contact='';sync();};
+    function placeInBasement(){
+      const b=current();
+      if(finished||b.id==='outside')return;
+      end();
+      const before=snapshotOfDraft(),boxes=clone(draft),item=boxes.find(q=>q.id===b.id);
+      const heights=roof.heights(b),isFlat=heights.every(h=>Math.abs(h-heights[0])<1e-8);
+      if(!isFlat)delete item.roofHeights;
+      item.z=-(isFlat?heights[0]:item.height);
+      item.parent=null;
+      for(const child of boxes)if(child.parent===b.id)child.parent=null;
+      if(!collisions.allowed(draft,boxes))return reject(blocked(overlappingPairs(boxes),false));
+      const same=JSON.stringify(before.boxes)===JSON.stringify(boxes);
+      const previousEditor=editorState();
+      if(same&&basementView&&mode==='move')return;
+      remember({...before,editor:previousEditor});
+      const next={...before,boxes,finished:false,grid:{...grid,lineOffsets:same?grid.lineOffsets:{}},
+        editor:{...previousEditor,basementView:true,mode:'move'}};
+      applyLayout(next,b.name+' placed below grade. Top Z = 0 ft. Drag in plan or use L and W to reshape.');
+    }
+    $('[data-basement-place]').onclick=placeInBasement;
+    $('[data-basement-view]').onclick=()=>{
+      basementView=!basementView;
+      if(basementView&&current().z>=0)selected=draft.find(b=>b.z<0).id;
+      if(basementView)mode='move';
+      status='';contact='';sync();persist();view.fit();
+    };
+    function basementKey(e){
+      if(finished||e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='b')return;
+      if(e.target.closest?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),dialog'))return;
+      if(e.target!==document.body&&e.target!==document&&!host.contains(e.target))return;
+      if(current().id!=='outside'){e.preventDefault();placeInBasement();}
+    }
+    document.addEventListener('keydown',basementKey);
     $('[data-fit]').onclick=()=>view.fit();
     $('[data-view]').onchange=ev=>view.setView(ev.target.value);
     function editorState(){
-      return {selected,mode,snapEnabled,view:$('[data-view]').value,roofPoint:$('[data-roof-point]').value};
+      return {selected,mode,snapEnabled,basementView,view:$('[data-view]').value,roofPoint:$('[data-roof-point]').value};
     }
     function applyLayout(layout,message=''){
       draft=layout.boxes;stories=layout.stories;finished=layout.finished;
@@ -676,7 +781,7 @@
       conflicts=collisions.overlaps(draft);contact='';gridError='';desiredTarget=null;
       gridLineGuide=null;bracingFocus=null;
       if(layout.editor){
-        ({selected,mode,snapEnabled}=layout.editor);
+        ({selected,mode,snapEnabled}=layout.editor);basementView=!!layout.editor.basementView;
         $('[data-view]').value=layout.editor.view;
         $('[data-roof-point]').value=layout.editor.roofPoint;
       }
@@ -689,7 +794,7 @@
       const initial={boxes:seed(),stories:defaultStories.slice(),finished:false,gapLimit:defaultGapLimit,grid:gridSettings()};
       // A second click on the starting layout should leave the previous design one undo away.
       if(JSON.stringify(before)!==JSON.stringify(initial))remember({...before,editor:editorState()});
-      initial.editor={selected:'public',mode:'move',snapEnabled:true,view:'Perspective',roofPoint:'0'};
+      initial.editor={selected:'public',mode:'move',snapEnabled:true,basementView:false,view:'Perspective',roofPoint:'0'};
       applyLayout(initial,'Massing reset to the starting layout.');
     };
     function restore(from,to){
@@ -701,7 +806,7 @@
     $('[data-undo]').onclick=()=>restore(past,future);
     $('[data-redo]').onclick=()=>restore(future,past);
     sync();view.fit();
-    return {destroy(){end();alive=false;view.destroy();}};
+    return {destroy(){document.removeEventListener('keydown',basementKey);end();alive=false;view.destroy();}};
   }
   window.PublicInstitute={mount};
 })();

@@ -183,3 +183,6 @@
 .pw-core-actions small{color:var(--atlas-dim)}
 .pw-core-dimensions{margin-top:.55rem}
 .pw-core-dimensions > summary,.pw-cantilevers summary,.pw-bracing summary{cursor:pointer}
+
+.pw-rhino{margin:.65rem 0}.pw-rhino p,.pw-basement p{margin:.35rem 0;font-size:.86rem;line-height:1.45;color:var(--atlas-dim)}
+.pw-basement{margin:.65rem 0}.pw-basement button,.pw-rhino button{min-height:2.1rem}

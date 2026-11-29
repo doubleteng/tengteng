@@ -16795,19 +16795,99 @@ window.AtlasModelFile=modelFile;
     { key: 'height', label: 'H', color: '#865e8d' }
   ];
 
-  function extents(box) {
-    return new T.Box3(
-      point(box.x - box.length / 2, box.y - box.width / 2, box.z),
-      point(box.x + box.length / 2, box.y + box.width / 2, box.z + box.height)
-    );
+  function boxAxes(box) {
+    const angle = (box.rotation || 0) * Math.PI / 180;
+    return [point(Math.cos(angle),Math.sin(angle),0),point(-Math.sin(angle),Math.cos(angle),0),worldAxes[2]];
   }
 
-  function corners(b) {
-    const p = [];
-    for (const z of [b.min.z, b.max.z])
-      for (const y of [b.min.y, b.max.y])
-        for (const x of [b.min.x, b.max.x]) p.push(point(x, y, z));
-    return p;
+  function boxFootprint(box) {
+    if (box.footprint) return box.footprint;
+    const [u,v] = boxAxes(box);
+    return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) => [
+      box.x + i * box.length/2*u.x + j * box.width/2*v.x,
+      box.y + i * box.length/2*u.y + j * box.width/2*v.y
+    ]);
+  }
+
+  function boxCorners(box) {
+    const footprint = boxFootprint(box);
+    const order = box.footprint ? footprint : [footprint[0],footprint[1],footprint[3],footprint[2]];
+    return [box.z, box.z+box.height].flatMap(z => order.map(([x,y]) => point(x,y,z)));
+  }
+
+  function extents(box) { return new T.Box3().setFromPoints(boxCorners(box)); }
+
+  // Intersect the drawn convex prism, including its actual rotated side planes.
+  function rayPrism(ray,box,out) {
+    let enter = -Infinity, exit = Infinity;
+    function clip(start,velocity) {
+      if (Math.abs(velocity)<1e-12) return start<=1e-7;
+      const t = -start/velocity;
+      if (velocity<0) enter=Math.max(enter,t); else exit=Math.min(exit,t);
+      return enter<=exit+1e-8;
+    }
+    const {origin:o,direction:d}=ray;
+    if (!clip(box.z-o.z,-d.z) || !clip(o.z-box.z-box.height,d.z)) return null;
+    const poly=boxFootprint(box);
+    for (let i=0;i<poly.length;i++) {
+      const a=poly[i], b=poly[(i+1)%poly.length], nx=b[1]-a[1], ny=a[0]-b[0];
+      if (!clip((o.x-a[0])*nx+(o.y-a[1])*ny,d.x*nx+d.y*ny)) return null;
+    }
+    if (exit<0) return null;
+    return ray.at(enter<0?exit:enter,out);
+  }
+
+  function spanAlong(box,direction) {
+    if (direction.z) return [box.z,box.z+box.height];
+    const [u,v] = boxAxes(box);
+    const reach = Math.abs(u.dot(direction))*box.length/2 + Math.abs(v.dot(direction))*box.width/2;
+    const center = box.x*direction.x + box.y*direction.y;
+    return [center-reach,center+reach];
+  }
+
+  function intervalOverlap(a,b) { return Math.min(a[1],b[1])-Math.max(a[0],b[0]); }
+
+  function footprintsMeet(a,b,tolerance=0) {
+    return [...boxAxes(a).slice(0,2),...boxAxes(b).slice(0,2)].every(n =>
+      intervalOverlap(spanAlong(a,n),spanAlong(b,n)) >= -tolerance-1e-7);
+  }
+
+  // Acquire from the raw drag position. The wider release band stabilizes
+  // contact while still letting a continuous gesture pass through the plane.
+  function nearestFace(axis, moving, targets, tolerances, previous, movingSides) {
+    const axes = boxAxes(moving), n = axes[axis], span = spanAlong(moving,n);
+    if (tolerances[axis] <= 0) return null;
+    let best = null, retained = null;
+    function consider(target, side, targetSide, plane) {
+      const delta = plane - span[side==='min' ? 0 : 1];
+      const distance = Math.abs(delta);
+      const key = [target?.box.id ?? 'grade',side,targetSide].join('/');
+      const held = key === previous?.key;
+      if (distance > tolerances[axis] * (held ? 1.65 : 1)) return;
+      const contact = !target || side!==targetSide;
+      const candidate = {axis,key,side,plane,target,delta,distance,contact,normal:n};
+      if (held) retained=candidate;
+      if (!best || distance<best.distance-1e-8 ||
+          (Math.abs(distance-best.distance)<1e-8 && contact && !best.contact)) best=candidate;
+    }
+    if (axis===2) consider(null,movingSides.includes('min')?'min':'max','grade',0);
+    for (const target of targets) {
+      const other=target.box;
+      if (axis===2) {
+        if (!footprintsMeet(moving,other)) continue;
+      } else {
+        if (!boxAxes(other).slice(0,2).some(a=>Math.abs(a.dot(n))>1-1e-10)) continue;
+        const tangent=axes[1-axis];
+        if (intervalOverlap(spanAlong(moving,tangent),spanAlong(other,tangent)) < -tolerances[1-axis]-1e-7 ||
+            intervalOverlap(spanAlong(moving,axes[2]),spanAlong(other,axes[2])) < -tolerances[2]-1e-7) continue;
+      }
+      const targetSpan=spanAlong(other,n);
+      for (const side of movingSides) {
+        consider(target,side,'min',targetSpan[0]);
+        consider(target,side,'max',targetSpan[1]);
+      }
+    }
+    return retained||best;
   }
 
   function shaded(hex, factor) {
@@ -16816,68 +16896,115 @@ window.AtlasModelFile=modelFile;
       .map(x => Math.round(Math.min(255, x * factor))).join(',') + ')';
   }
 
-  // A cuboid's shadow on an axis-aligned plane is the hull of its eight
-  // projected corners. Clip the caster to the sunward half-space first.
-  function castFootprint(bounds, axis, level, light) {
-    const lo = bounds.min.toArray(), hi = bounds.max.toArray();
-    if (light[axis] > 0) lo[axis] = Math.max(lo[axis], level);
-    else hi[axis] = Math.min(hi[axis], level);
-    if (hi[axis] - lo[axis] < 1e-6) return null;
-    const u = (axis + 1) % 3, v = (axis + 2) % 3;
-    const ps = [];
-    for (const a of [lo[axis], hi[axis]]) {
-      const travel = (a - level) / light[axis];
-      for (const x of [lo[u], hi[u]]) for (const y of [lo[v], hi[v]])
-        ps.push([x - travel * light[u], y - travel * light[v]]);
+  const geometryCache = new WeakMap();
+  const shadowLights = lightSamples.map(l => point(...l));
+  const geometryEpsilon = 1e-7;
+
+  function prismGeometry(box) {
+    if (geometryCache.has(box)) return geometryCache.get(box);
+    const outline = boxFootprint(box);
+    const bottom = outline.map(([x,y]) => point(x,y,box.z));
+    const top = outline.map(([x,y]) => point(x,y,box.z+box.height));
+    const edges = [], faces = [];
+    function addFace(vertices, normal) {
+      // These perpendicular in-plane normals identify actual outlines after BSP clipping.
+      const border = vertices.map((a,i) => {
+        const b = vertices[(i+1)%vertices.length];
+        const inward = b.clone().sub(a).cross(normal).normalize();
+        return {inward, offset:inward.dot(a)};
+      });
+      faces.push({vertices, normal, plane:normal.dot(vertices[0]), border});
     }
-    ps.sort((a,b) => a[0] - b[0] || a[1] - b[1]);
-    function chain(list) {
-      const out = [];
-      for (const p of list) {
-        while (out.length >= 2) {
-          const a = out[out.length - 2], b = out[out.length - 1];
-          if ((b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0]) > 0) break;
-          out.pop();
-        }
-        out.push(p);
-      }
-      out.pop();
-      return out;
+    addFace(top, worldAxes[2]);
+    addFace(bottom.slice().reverse(), point(0,0,-1));
+    for (let i=0;i<top.length;i++) {
+      const j = (i+1)%top.length;
+      const normal = point(bottom[j].y-bottom[i].y,bottom[i].x-bottom[j].x,0).normalize();
+      if (normal.lengthSq() < .5) continue;
+      addFace([bottom[i],bottom[j],top[j],top[i]],normal);
+      edges.push([bottom[i],bottom[j]], [top[i],top[j]], [bottom[i],top[i]]);
     }
-    return chain(ps).concat(chain(ps.reverse()));
+    const geometry = {box, bottom, top, vertices:bottom.concat(top), edges, faces};
+    geometryCache.set(box,geometry);
+    return geometry;
   }
 
-  /* Rectangular face fragments are split at other boxes' face planes before painting.
-     This keeps a near, small mass visible against the wide face of a distant mass. */
+  function clipPolygon(vertices, distances) {
+    const result = [];
+    for (let i=0;i<vertices.length;i++) {
+      const j = (i+1)%vertices.length;
+      let a = distances[i], b = distances[j];
+      if (Math.abs(a)<geometryEpsilon) a=0;
+      if (Math.abs(b)<geometryEpsilon) b=0;
+      if (a>=0) result.push(vertices[i]);
+      if (a*b<0) result.push(vertices[i].clone().lerp(vertices[j],a/(a-b)));
+    }
+    return result;
+  }
+
+  // Split actual face polygons in world space. Rectangular and oblique masses
+  // can intersect without inventing boundaries along the sorting planes.
   function orderedFaces(faces, eye, draw) {
     if (!faces.length) return;
     const cut = faces[0];
-    const axis = cut.axis;
-    const plane = cut.lo[axis];
-    const below = [], above = [], on = [];
-    for (const face of faces) {
-      const low = face.lo[axis] - plane, high = face.hi[axis] - plane;
-      if (Math.abs(low) < 1e-6 && Math.abs(high) < 1e-6) on.push(face);
-      else if (high < 1e-6) below.push(face);
-      else if (low > -1e-6) above.push(face);
+    const below = [], above = [], on = [cut];
+    for (let i=1;i<faces.length;i++) {
+      const face = faces[i];
+      const d = face.vertices.map(p => cut.normal.dot(p)-cut.plane);
+      const low = Math.min(...d), high = Math.max(...d);
+      if (low>=-geometryEpsilon && high<=geometryEpsilon) on.push(face);
+      else if (high<=geometryEpsilon) below.push(face);
+      else if (low>=-geometryEpsilon) above.push(face);
       else {
-        const hi = face.hi.slice(), lo = face.lo.slice();
-        hi[axis] = plane;
-        lo[axis] = plane;
-        below.push({ ...face, hi });
-        above.push({ ...face, lo });
+        below.push({...face,vertices:clipPolygon(face.vertices,d.map(v=>-v))});
+        above.push({...face,vertices:clipPolygon(face.vertices,d)});
       }
     }
-    const upperEye = eye[axis] >= plane;
-    orderedFaces(upperEye ? below : above, eye, draw);
+    const eyeAbove = cut.normal.dot(eye) >= cut.plane;
+    orderedFaces(eyeAbove?below:above,eye,draw);
     on.forEach(draw);
-    orderedFaces(upperEye ? above : below, eye, draw);
+    orderedFaces(eyeAbove?above:below,eye,draw);
+  }
+
+  // Project the sunward part of a convex prism onto a receiver. The planar hull
+  // includes vertices introduced where the receiver cuts an intersecting caster.
+  function castFootprint(geometry, normal, plane, u, v, light) {
+    const rate = normal.dot(light);
+    if (rate<=1e-6) return null;
+    const distances = geometry.vertices.map(p=>normal.dot(p)-plane);
+    if (Math.max(...distances)<=geometryEpsilon) return null;
+    const pts = [];
+    function add(p, distance) {
+      const w = p.clone().addScaledVector(light,-distance/rate);
+      pts.push({x:w.dot(u),y:w.dot(v),w});
+    }
+    geometry.vertices.forEach((p,i) => { if (distances[i]>=0) add(p,distances[i]); });
+    for (const [a,b] of geometry.edges) {
+      const da=normal.dot(a)-plane, db=normal.dot(b)-plane;
+      if (da*db<0) add(a.clone().lerp(b,da/(da-db)),0);
+    }
+    pts.sort((a,b)=>a.x-b.x||a.y-b.y);
+    function chain(list) {
+      const result=[];
+      for (const p of list) {
+        while(result.length>1) {
+          const a=result[result.length-2], b=result[result.length-1];
+          if ((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)>geometryEpsilon) break;
+          result.pop();
+        }
+        result.push(p);
+      }
+      result.pop();
+      return result;
+    }
+    const hull=chain(pts).concat(chain(pts.reverse()));
+    return hull.length>=3?hull.map(p=>p.w):null;
   }
 
   function createMassingView(holder, api) {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
+    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap for free placement. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -16921,7 +17048,7 @@ window.AtlasModelFile=modelFile;
       const up = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
       const aspect = width / height;
       let needDistance = 18, needHeight = 10;
-      for (const solid of solids) for (const p of corners(solid.bounds)) {
+      for (const solid of solids) for (const p of boxCorners(solid.box)) {
         const offset = p.sub(target);
         const extent = Math.max(Math.abs(offset.dot(right)) / aspect, Math.abs(offset.dot(up)));
         needDistance = Math.max(needDistance, offset.dot(eye) + extent / tanFov);
@@ -16960,7 +17087,7 @@ window.AtlasModelFile=modelFile;
       const ray = rayAt(p, c), hit = new T.Vector3();
       let nearest = Infinity, best = null;
       for (const solid of solids) {
-        if (solid.box.id === omit || !ray.intersectBox(solid.bounds, hit)) continue;
+        if (solid.box.generated || omit?.has(solid.box.id) || !rayPrism(ray,solid.box,hit)) continue;
         const d = hit.distanceToSquared(ray.origin);
         if (d < nearest - 1e-5 || (Math.abs(d - nearest) < 1e-5 && solid.box.id === state.selected)) {
           nearest = d; best = solid.box;
@@ -16983,23 +17110,16 @@ window.AtlasModelFile=modelFile;
 
     function surfaceFaces(c) {
       const faces = [];
-      const eye = c.position.toArray();
-      const dir = eyeDirection().toArray();
-      for (const solid of solids) {
-        const min = solid.bounds.min.toArray(), max = solid.bounds.max.toArray();
-        for (let axis = 0; axis < 3; axis++) for (const positive of [false, true]) {
-          const at = positive ? max[axis] : min[axis];
-          const side = view === 'Perspective' ? eye[axis] - at : dir[axis];
-          if ((positive ? side : -side) <= 1e-7) continue;
-          const lo = min.slice(), hi = max.slice();
-          lo[axis] = at; hi[axis] = at;
-          const direct = (positive ? 1 : -1) * keyLight[axis] / keyLength;
-          const sky = axis === 2 ? (positive ? .83 : .61) : .73;
-          faces.push({ box: solid.box, axis, lo, hi, outerLo: lo, outerHi: hi,
-            sunlit: direct > 0, tint: sky + .25 * Math.max(0, direct) });
-        }
+      const direction = eyeDirection();
+      for (const {box} of solids) for (const surface of prismGeometry(box).faces) {
+        const normal=surface.normal;
+        const visible = view==='Perspective' ? normal.dot(c.position)-surface.plane : normal.dot(direction);
+        if (visible<=geometryEpsilon) continue;
+        const direct = normal.dot(shadowLights[0])/keyLength;
+        const sky = normal.z>0?.83:normal.z<0?.61:.73;
+        faces.push({...surface,box,sunlit:direct>0,tint:sky+.25*Math.max(0,direct)});
       }
-      faces.sort((a, b) => Number(a.box.id === state.selected) - Number(b.box.id === state.selected));
+      faces.sort((a,b)=>Number(a.box.id===state.selected)-Number(b.box.id===state.selected));
       return faces;
     }
 
@@ -17010,97 +17130,93 @@ window.AtlasModelFile=modelFile;
       if (close) ctx.closePath();
     }
 
-    function shadows(c, axis, level) {
-      const id = axis + '/' + level;
-      if (!shadowPlanes.has(id)) {
-        const casts = lightSamples.map(light => solids
-          .map(s => castFootprint(s.bounds, axis, level, light)).filter(Boolean));
-        const contacts = [];
-        if (axis === 2) for (const {bounds, box} of solids) {
-          const gap = bounds.min.z - level;
-          const reach = clamp(Math.min(box.length, box.width) * .075, .3, 4.5);
-          if (gap < -1e-5 || gap >= reach) continue;
-          for (const spread of [1, .5, .2]) {
-            const pad = spread * reach;
-            const x = bounds.min.x-pad, y = bounds.min.y-pad;
-            const X = bounds.max.x+pad, Y = bounds.max.y+pad;
-            contacts.push({alpha: .052*(1-gap/reach), pts: [[x,y],[X,y],[X,Y],[x,Y]]});
-          }
-        }
-        shadowPlanes.set(id, {casts, contacts});
-      }
-      const {casts, contacts} = shadowPlanes.get(id);
-      const u = (axis + 1) % 3, v = (axis + 2) % 3;
+    function visiblePolygon(vertices,c) {
       const forward = c.getWorldDirection(new T.Vector3());
-      const near = c.position.dot(forward) + c.near;
-      function path(pts) {
-        const world = pts.map(([x,y]) => {
-          const p = point(0,0,0);
-          p.setComponent(axis,level); p.setComponent(u,x); p.setComponent(v,y);
-          return p;
-        });
-        // A shadow may extend closer to the eye than its caster at high zoom.
-        const visible = [];
-        for (let i = 0; i < world.length; i++) {
-          const a = world[i], b = world[(i+1)%world.length];
-          const da = a.dot(forward)-near, db = b.dot(forward)-near;
-          if (da >= 0) visible.push(a);
-          if ((da < 0) !== (db < 0)) visible.push(a.clone().lerp(b, da/(da-db)));
-        }
-        if (visible.length < 3) return;
-        visible.forEach((worldPoint, i) => {
-          const p = project(worldPoint, c);
-          if (i === 0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
-        });
-        ctx.closePath();
-      }
-      for (const {pts, alpha} of contacts) {
-        ctx.fillStyle = 'rgba(39,51,55,' + alpha + ')';
-        ctx.beginPath(); path(pts); ctx.fill();
-      }
-      ctx.fillStyle = 'rgba(41,55,66,.037)';
-      // One fill per light sample prevents adjacent casters from doubling
-      // the shadow intensity where their silhouettes overlap.
-      for (const footprints of casts) {
-        ctx.beginPath(); footprints.forEach(path); ctx.fill();
-      }
+      const near = c.position.dot(forward)+c.near;
+      const distances = vertices.map(p=>p.dot(forward)-near);
+      return distances.every(d=>d>=0)?vertices:clipPolygon(vertices,distances);
     }
 
-    function face(face, c) {
-      const u = (face.axis + 1) % 3, v = (face.axis + 2) % 3;
-      const ax = [[0,0],[1,0],[1,1],[0,1]];
-      const ps = ax.map(([a,b]) => {
-        const q = face.lo.slice();
-        q[u] = a ? face.hi[u] : face.lo[u];
-        q[v] = b ? face.hi[v] : face.lo[v];
-        return project(point(...q), c);
-      });
-      if (ps.every(p => p.z > 1) || ps.every(p => p.z < -1)) return;
-      const selected = face.box.id === state.selected;
-      const destination = ghost && ghost.target === face.box.id;
-      const fill = shaded(face.box.color, face.tint);
-      poly(ps, true); ctx.fillStyle = fill; ctx.fill();
-      ctx.strokeStyle = fill; ctx.lineWidth = .55; ctx.stroke();
-      if (face.sunlit) {
-        ctx.save(); ctx.clip();
-        shadows(c, face.axis, face.lo[face.axis]);
-        ctx.restore();
+    function shadows(c, normal, plane) {
+      const id = [normal.x,normal.y,normal.z,plane].map(v=>Math.round(v*1e7)).join('/');
+      if (!shadowPlanes.has(id)) {
+        const u = Math.abs(normal.z)>.9 ? worldAxes[0] : point(-normal.y,normal.x,0);
+        const v = new T.Vector3().crossVectors(normal,u);
+        const geometries=solids.map(s=>prismGeometry(s.box));
+        const casts=shadowLights.map(light=>geometries.map(g=>castFootprint(g,normal,plane,u,v,light)).filter(Boolean));
+        const contacts=[];
+        if (normal.z>.999) for (const g of geometries) {
+          const gap=g.box.z-plane;
+          const reach=clamp(Math.min(g.box.length,g.box.width)*.075,.3,4.5);
+          if (gap< -geometryEpsilon || gap>=reach) continue;
+          // Dilation is aligned to each footprint edge and follows the true corner bisectors.
+          const base=g.bottom;
+          for (const spread of [1,.5,.2]) {
+            const pad=spread*reach;
+            const vertices=base.map((p,i)=>{
+              const before=base[(i+base.length-1)%base.length], after=base[(i+1)%base.length];
+              const a=point(p.y-before.y,before.x-p.x,0).normalize();
+              const b=point(after.y-p.y,p.x-after.x,0).normalize();
+              const offset=a.add(b).normalize();
+              return point(p.x,p.y,plane).addScaledVector(offset,pad/Math.max(.45,offset.dot(b)));
+            });
+            contacts.push({alpha:.052*(1-gap/reach),vertices});
+          }
+        }
+        shadowPlanes.set(id,{casts,contacts});
       }
-      const real = [
-        face.lo[v] === face.outerLo[v], face.hi[u] === face.outerHi[u],
-        face.hi[v] === face.outerHi[v], face.lo[u] === face.outerLo[u]
-      ];
-      ctx.strokeStyle = destination ? '#a04c2f' : selected ? '#263c3e' : 'rgba(38,60,62,.56)';
-      ctx.lineWidth = destination || selected ? 1.8 : .85;
-      for (let i = 0; i < 4; i++) if (real[i]) {
-        poly([ps[i], ps[(i + 1) % 4]]); ctx.stroke();
+      const shadow=shadowPlanes.get(id);
+      if (shadow.camera!==c) {
+        const add=(path,vertices)=>{
+          const visible=visiblePolygon(vertices,c);
+          if (visible.length<3) return;
+          visible.forEach((vertex,i)=>{
+            const p=project(vertex,c);
+            if(i===0) path.moveTo(p.x,p.y); else path.lineTo(p.x,p.y);
+          });
+          path.closePath();
+        };
+        shadow.contactPaths=shadow.contacts.map(({vertices,alpha})=>{
+          const path=new Path2D(); add(path,vertices);
+          return {path,alpha};
+        });
+        shadow.castPaths=shadow.casts.map(polys=>{
+          const path=new Path2D(); polys.forEach(poly=>add(path,poly)); return path;
+        });
+        shadow.camera=c;
       }
-      if (face.axis !== 2 && face.outerLo[2] < 0 && face.outerHi[2] > 0 && face.lo[2] <= 0 && face.hi[2] > 0) {
-        // Mark the grade intersection on an exposed face of a partly buried mass.
-        const a = face.lo.slice(), b = face.hi.slice();
-        a[2] = b[2] = 0;
-        poly([project(point(...a),c), project(point(...b),c)]);
-        ctx.save(); ctx.setLineDash([5,3]); ctx.strokeStyle=gradeInk; ctx.lineWidth=1.4; ctx.stroke(); ctx.restore();
+      for (const {alpha,path} of shadow.contactPaths) {ctx.fillStyle='rgba(39,51,55,'+alpha+')';ctx.fill(path);}
+      ctx.fillStyle='rgba(41,55,66,.037)';
+      for (const path of shadow.castPaths) ctx.fill(path);
+    }
+
+    function face(face,c) {
+      const vertices=visiblePolygon(face.vertices,c);
+      if (vertices.length<3) return;
+      const ps=vertices.map(p=>project(p,c));
+      if (ps.every(p=>p.z>1) || ps.every(p=>p.z< -1)) return;
+      const selected=face.box.id===state.selected;
+      const destination=ghost && ghost.target===face.box.id;
+      const fill=shaded(face.box.color,face.tint);
+      poly(ps,true);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=fill;ctx.lineWidth=.55;ctx.stroke();
+      if (face.sunlit) {ctx.save();ctx.clip();shadows(c,face.normal,face.plane);ctx.restore();}
+      ctx.strokeStyle=destination?'#a04c2f':selected?'#263c3e':'rgba(38,60,62,.56)';
+      ctx.lineWidth=destination||selected?1.8:.85;
+      if (!face.box.generated) for (let i=0;i<vertices.length;i++) {
+        const j=(i+1)%vertices.length;
+        if (face.border.some(({inward,offset})=>Math.abs(inward.dot(vertices[i])-offset)<1e-5 &&
+            Math.abs(inward.dot(vertices[j])-offset)<1e-5)) {poly([ps[i],ps[j]]);ctx.stroke();}
+      }
+      if (Math.abs(face.normal.z)<.01 && face.box.z<0 && face.box.z+face.box.height>0) {
+        const grade=[];
+        for (let i=0;i<vertices.length && grade.length<2;i++) {
+          const a=vertices[i], b=vertices[(i+1)%vertices.length];
+          if(Math.abs(a.z)<geometryEpsilon) grade.push(a);
+          else if(a.z*b.z<0) grade.push(a.clone().lerp(b,a.z/(a.z-b.z)));
+        }
+        if(grade.length===2) {
+          poly(grade.map(p=>project(p,c)));ctx.save();ctx.setLineDash([5,3]);ctx.strokeStyle=gradeInk;ctx.lineWidth=1.4;ctx.stroke();ctx.restore();
+        }
       }
     }
 
@@ -17179,7 +17295,7 @@ window.AtlasModelFile=modelFile;
         const p = project(groundPoint,c);
         if (p.z < -1 || p.z > 1 || p.x < 12 || p.x > width-12 || p.y < 26 || p.y > height-48) continue;
         const ray = rayAt(p,c), distanceToGrade = groundPoint.distanceTo(ray.origin);
-        if (solids.some(s => ray.intersectBox(s.bounds,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
+        if (solids.some(s => rayPrism(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
           overModel = true;
           continue;
         }
@@ -17200,7 +17316,7 @@ window.AtlasModelFile=modelFile;
 
     function labels(c) {
       const used = [];
-      const inOrder = solids.slice().sort((a,b) =>
+      const inOrder = solids.filter(s => !s.box.generated).sort((a,b) =>
         Number(b.box.id === state.selected) - Number(a.box.id === state.selected));
       for (const {box} of inOrder) {
         const at = project(point(box.x,box.y,box.z+box.height),c);
@@ -17219,22 +17335,23 @@ window.AtlasModelFile=modelFile;
       handles = [];
       if (state.mode === 'stack') return;
       const box = state.boxes.find(item => item.id === state.selected);
-      if (!box) return;
+      if (!box || box.generated) return;
       const center = point(box.x, box.y, box.z + box.height);
       const base = project(center,c);
-      const leftBase = corners(extents(box)).slice(0,4).sort((a,b) => {
+      const leftBase = boxCorners(box).slice(0,4).sort((a,b) => {
         const p=project(a,c),q=project(b,c);return Math.abs(p.x-q.x)>.1?p.x-q.x:q.y-p.y;
       })[0];
-      const edges = [center.clone().addScaledVector(worldAxes[0],box.length/2),
-                     center.clone().addScaledVector(worldAxes[1],box.width/2),leftBase,center];
-      for (let i=0; i<handleStyles.length; i++) {
+      const axes=boxAxes(box);
+      const edges = [center.clone().addScaledVector(axes[0],box.length/2),
+                     center.clone().addScaledVector(axes[1],box.width/2),leftBase,center];
+      for (let i=0; state.mode!=='rotate' && i<handleStyles.length; i++) {
         const info=handleStyles[i];
         const axis=Math.min(2,i);
         if(info.key==='height' && box.heightLocked)continue;
         const anchor = project(edges[i],c);
-        const along = project(edges[i].clone().addScaledVector(worldAxes[axis],Math.max(8,distance*.035)),c);
+        const along = project(edges[i].clone().addScaledVector(axes[axis],Math.max(8,distance*.035)),c);
         let dx = along.x-anchor.x, dy = along.y-anchor.y;
-        const len = Math.hypot(dx,dy), axial = len < .8 || (view === 'Top' && axis === 2) || (view === 'Front' && axis === 1);
+        const len = Math.hypot(dx,dy), axial = len < .8 || (view === 'Top' && axis === 2);
         if (axial) { dx=0;dy=axis===1?1:-1; }
         else { dx/=len;dy/=len; }
         const fromCenter = Math.hypot(anchor.x-base.x,anchor.y-base.y);
@@ -17252,19 +17369,83 @@ window.AtlasModelFile=modelFile;
         poly([anchor,{x,y}]);ctx.strokeStyle=info.color;ctx.lineWidth=1.7;ctx.stroke();
         ctx.fillStyle=info.color;ctx.strokeStyle='#f9faf4';ctx.lineWidth=2.3;ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
         ctx.fillStyle='white';ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold 11px Chivo, Arial, sans-serif';ctx.fillText(info.label,x,y+.2);
-        handles.push({axis,key:info.key,x,y,dx,dy,axial,center:edges[i]});
+        handles.push({axis,key:info.key,x,y,dx,dy,axial,direction:axes[axis],center:edges[i]});
       }
+      // Put the yaw grip outside a roof corner, clear of the dimension handles.
+      const roof=boxCorners(box).slice(4).map(p=>project(p,c));
+      const choices=roof.map((anchor,index)=>{
+        let dx=anchor.x-base.x,dy=anchor.y-base.y;
+        const d=Math.hypot(dx,dy)||1;
+        const x=clamp(anchor.x+28*dx/d,17,width-17),y=clamp(anchor.y+28*dy/d,16,height-16);
+        const clearance=Math.min(...handles.map(h=>Math.hypot(h.x-x,h.y-y)));
+        return {x,y,anchor,index,clearance};
+      }).sort((a,b)=>Math.min(66,b.clearance)-Math.min(66,a.clearance) || b.x-a.x);
+      const {x,y,anchor,index}=choices.find(q=>q.index===pointer?.h?.corner) || choices[0];
+      ctx.save();ctx.strokeStyle='#315d68';ctx.lineWidth=1.6;ctx.setLineDash([3,2]);
+      poly([anchor,{x,y}]);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#315d68';ctx.strokeStyle='#f9faf4';ctx.lineWidth=2.3;
+      ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='white';ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold 11px Chivo, Arial, sans-serif';
+      ctx.fillText('R',x,y+.2);ctx.restore();handles.push({key:'rotate',corner:index,x,y});
+
     }
 
     function ghostOutline(c) {
       if (!ghost) return;
       const box = { ...ghost.box, x:ghost.x, y:ghost.y, z:ghost.z };
-      const ps = corners(extents(box)).map(p=>project(p,c));
+      const ps = boxCorners(box).map(p=>project(p,c));
       ctx.save();ctx.setLineDash([6,4]);ctx.lineWidth=2;ctx.strokeStyle='#953f25';
       for(let n=0;n<8;n++) for(const b of [1,2,4]) if((n&b)===0){poly([ps[n],ps[n|b]]);ctx.stroke();}
       ctx.restore();
       const at=project(point(box.x,box.y,box.z+box.height),c);
       pill(ghost.label,at.x,at.y-16,'#873f29','white','600 12px Chivo, Arial, sans-serif');
+    }
+
+    function contactPatch(box,lock) {
+      const {axis,normal,plane}=lock, other=lock.target?.box;
+      if (axis===2) {
+        let patch=boxFootprint(box).map(([x,y])=>point(x,y,plane));
+        if (other) for (const n of boxAxes(other).slice(0,2)) {
+          const [min,max]=spanAlong(other,n);
+          patch=clipPolygon(patch,patch.map(p=>n.dot(p)-min));
+          patch=clipPolygon(patch,patch.map(p=>max-n.dot(p)));
+        }
+        return patch;
+      }
+      const tangent=boxAxes(box)[1-axis];
+      function overlap(n) {
+        const a=spanAlong(box,n), b=other?spanAlong(other,n):a;
+        return [Math.max(a[0],b[0]),Math.min(a[1],b[1])];
+      }
+      const u=overlap(tangent),v=overlap(worldAxes[2]);
+      if (u[0]>u[1]+1e-6||v[0]>v[1]+1e-6) return [];
+      return [[0,0],[1,0],[1,1],[0,1]].map(([i,j])=>
+        normal.clone().multiplyScalar(plane).addScaledVector(tangent,u[i]).addScaledVector(worldAxes[2],v[j]));
+    }
+
+    function drawSnapGuides(c) {
+      if (!pointer?.moved) return;
+      if (pointer.kind==='rotate') {
+        const box=state.boxes.find(b=>b.id===pointer.b.id);
+        if (box) pill('Rotation · '+Number((box.rotation||0).toFixed(1))+'°',12,19,
+          '#263c3e','#fff','600 11px Chivo, Arial, sans-serif');
+        return;
+      }
+      const locks=pointer.locks?.filter(Boolean);
+      if (!locks?.length) return;
+      const box=ghost?{...ghost.box,x:ghost.x,y:ghost.y,z:ghost.z}:
+        state.boxes.find(b=>b.id===pointer.b.id);
+      if (!box) return;
+      for (const lock of locks) {
+        const ps=contactPatch(box,lock).map(q=>project(q,c));
+        if (ps.length<2) continue;
+        ctx.save();poly(ps,true);
+        ctx.fillStyle='rgba(255,201,75,.22)';ctx.fill();
+        ctx.strokeStyle='#5e3825';ctx.lineWidth=3;ctx.stroke();
+        ctx.strokeStyle='#ffc94b';ctx.lineWidth=1.5;ctx.setLineDash([5,3]);ctx.stroke();ctx.restore();
+      }
+      const names=locks.map(lock=>['end','side','Z'][lock.axis]).join(' + ');
+      pill('Face snap · '+names,12,19,'#263c3e','#fff','600 11px Chivo, Arial, sans-serif');
     }
 
     function orientation(c, step) {
@@ -17291,9 +17472,9 @@ window.AtlasModelFile=modelFile;
       wash.addColorStop(0,'#eceee8'); wash.addColorStop(1,'#dce0d9');
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
-      if (view !== 'Front' && c.position.z > 0) shadows(c,2,0);
-      orderedFaces(surfaceFaces(c),c.position.toArray(),f=>face(f,c));
-      labels(c);drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);
+      if (view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
+      orderedFaces(surfaceFaces(c),c.position,f=>face(f,c));
+      labels(c);drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
     }
 
     function schedule() { if(!disposed&&!frame)frame=requestAnimationFrame(draw); }
@@ -17304,7 +17485,7 @@ window.AtlasModelFile=modelFile;
     }
 
     function coordinateOnAxis(p, h, c) {
-      const ray=rayAt(p,c),axis=worldAxes[h.axis],a=axis.dot(ray.direction),denom=1-a*a;
+      const ray=rayAt(p,c),axis=h.direction,a=axis.dot(ray.direction),denom=1-a*a;
       if(denom<.0005||h.axial)return null;
       const w=ray.origin.clone().sub(h.center);
       return (w.dot(axis)-a*w.dot(ray.direction))/denom;
@@ -17320,6 +17501,84 @@ window.AtlasModelFile=modelFile;
     function rotate(dx,dy) {
       yaw-=dx*.008;
       pitch=clamp(pitch+dy*.007,-1.27,1.45);
+    }
+
+    function snapBox(g,raw,requested,e,resizeAxis,support) {
+      const box={...raw};
+      if (e.altKey || state.snap===false) {g.locks=[];return box;}
+      const local=boxAxes(raw);
+      const center=point(raw.x,raw.y,raw.z+raw.height/2), screen=project(center,g.c);
+      const front=view==='Front' && !resizeAxis && requested.includes(0);
+      const axes=front ? [0,1,...requested.filter(i=>i===2)] : requested;
+      function capture(direction) {
+        const q=project(center.clone().add(direction),g.c);
+        const pixels=Math.hypot(q.x-screen.x,q.y-screen.y);
+        const units=pixels>.15?1/pixels:worldPerPixel(g.c,center);
+        return Math.min(2.5,(e.pointerType==='touch'?10:7)*units);
+      }
+      const tolerances=local.map((normal,i) => !axes.includes(i) ? 0 :
+        front&&i<2 ? Math.abs(normal.x)*capture(worldAxes[0]) : capture(normal));
+      const targets=solids.filter(s=>!s.box.generated&&!g.exclude.has(s.box.id));
+      const previous=g.locks;g.locks=[];
+      const candidates=[];
+      for (const axis of axes) {
+        if (tolerances[axis]<1e-6) continue;
+        const lock=nearestFace(axis,raw,targets,tolerances,previous?.[axis],resizeAxis?['max']:['min','max']);
+        if (lock) candidates.push(lock);
+      }
+      if (front) {
+        const planar=candidates.filter(l=>l.axis<2);
+        planar.sort((a,b)=>Number(previous?.[b.axis]?.key===b.key)-Number(previous?.[a.axis]?.key===a.key) ||
+          a.distance/Math.abs(a.normal.x)-b.distance/Math.abs(b.normal.x));
+        if (planar.length>1) candidates.splice(candidates.indexOf(planar[1]),1);
+      }
+      for (const lock of candidates) {
+        const {axis,normal,delta}=lock;
+        if (resizeAxis) {
+          const value=raw[resizeAxis]+delta*(axis===2?1:2);
+          if (value<.01) continue;
+          box[resizeAxis]=value;
+        } else if (axis===2) box.z+=delta;
+        else {
+          const x=box.x+(front?delta/normal.x:normal.x*delta);
+          const y=box.y+(front?0:normal.y*delta);
+          if (support && !footprintsMeet({...box,x,y},support,-1e-5)) continue;
+          box.x=x;box.y=y;
+        }
+        g.locks[axis]=lock;
+      }
+      return box;
+    }
+
+    function bearing(p,g) {
+      const z=g.b.z+g.b.height;
+      const onRoof=xyOnLevel(p,z,g.c);
+      if (onRoof) return Math.atan2(onRoof.y-g.b.y,onRoof.x-g.b.x)*180/Math.PI;
+      const center=project(point(g.b.x,g.b.y,z),g.c);
+      return Math.atan2(center.y-p.y,p.x-center.x)*180/Math.PI;
+    }
+
+    function dragRotation(p,g,e) {
+      let angle=(g.b.rotation||0)+(g.slideRotate?(p.x-g.start.x)*.7:bearing(p,g)-g.initialBearing);
+      if (!e.altKey && state.snap!==false) {
+        const references=[0,...solids.filter(s=>!s.box.generated&&!g.exclude.has(s.box.id)).map(s=>s.box.rotation||0)];
+        const candidates=references.map(a=>a+90*Math.round((angle-a)/90));
+        candidates.sort((a,b)=>Math.abs(a-angle)-Math.abs(b-angle));
+        const nearest=candidates[0];
+        if (g.angleLock!=null && Math.abs(g.angleLock-angle)<=5) angle=g.angleLock;
+        else if (Math.abs(nearest-angle)<=3) angle=g.angleLock=nearest;
+        else g.angleLock=null;
+      } else g.angleLock=null;
+      api.rotate(g.b.id,angle);
+    }
+
+    function movingFamily(id) {
+      const family = new Set([id]);
+      // Relocating a stacked parent also moves all of its descendants.
+      for (const member of family) for (const {box} of solids) {
+        if (box.parent === member) family.add(box.id);
+      }
+      return family;
     }
 
     function finishTransaction() {
@@ -17342,12 +17601,21 @@ window.AtlasModelFile=modelFile;
       const c=camera(),h=hitHandle(p,e.pointerType==='touch'),hit=pick(p,c);
       const nav=e.button!==0||e.shiftKey||(!h&&!hit);
       const camKind=e.shiftKey||e.button===1||view!=='Perspective'?'pan':'orbit';
-      const kind=nav?camKind:h?'handle':state.mode==='stack'?'stack':'move';
-      const b=kind==='handle'?state.boxes.find(x=>x.id===state.selected):hit;
+      const kind=nav?camKind:h?(h.key==='rotate'?'rotate':'handle'):state.mode;
+      const b=(!nav&&h)?state.boxes.find(x=>x.id===state.selected):hit;
       pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,h,c,moved:false,transaction:false};
+      if(b)pointer.exclude=movingFamily(b.id);
       if(kind==='handle')pointer.initialAxis=coordinateOnAxis(p,h,c);
+      if(kind==='rotate'){
+        const center=project(point(b.x,b.y,b.z+b.height),c);
+        const middle=project(point(b.x,b.y,b.z+b.height/2),c);
+        pointer.slideRotate=view==='Front'||[center,middle].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<14);
+        pointer.initialBearing=bearing(p,pointer);
+        api.select(b.id);
+      }
       if((kind==='move'||kind==='stack')&&b){
         pointer.initialXY=xyOnLevel(p,b.z,c);
+        if (kind === 'stack') pointer.anchor = rayPrism(rayAt(p,c),b,new T.Vector3());
         api.select(b.id);
       }
       canvas.style.cursor=kind==='orbit'||kind==='move'?'grabbing':kind==='pan'?'move':'crosshair';
@@ -17356,7 +17624,7 @@ window.AtlasModelFile=modelFile;
     function hover(p,isTouch) {
       if(isTouch)return;
       const h=hitHandle(p,false);
-      canvas.style.cursor=h?(h.axis===2?'ns-resize':'crosshair'):pick(p,camera())?(state.mode==='stack'?'crosshair':'grab'):'grab';
+      canvas.style.cursor=h?(h.axis===2?'ns-resize':'crosshair'):pick(p,camera())?(state.mode==='move'?'grab':'crosshair'):'grab';
     }
 
     function move(e) {
@@ -17371,26 +17639,54 @@ window.AtlasModelFile=modelFile;
       const dx=p.x-g.last.x,dy=p.y-g.last.y;
       if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)<3)return;
       g.moved=true;g.last=p;
-      if(!g.transaction&&['handle','move','stack'].includes(g.kind)){api.begin?.();g.transaction=true;}
+      if(!g.transaction&&['handle','move','stack','rotate'].includes(g.kind)){api.begin?.();g.transaction=true;}
       if(g.kind==='orbit')rotate(dx,dy);
       if(g.kind==='pan')pan(dx,dy,camera());
+      if(g.kind==='rotate')dragRotation(p,g,e);
       if(g.kind==='handle'){
         const h=g.h;const now=coordinateOnAxis(p,h,g.c);
         const delta=now!==null&&g.initialAxis!==null?now-g.initialAxis:
           ((p.x-g.start.x)*h.dx+(p.y-g.start.y)*h.dy)*worldPerPixel(g.c,h.center);
-        if(h.key==='z')api.elevate(g.b.id,g.b.z+delta);
-        else if(h.key==='height')api.resize(g.b.id,'height',Math.max(.1,g.b.height+delta));
-        else api.resize(g.b.id,h.key,Math.max(.1,g.b[h.key]+2*delta));
+        if (h.key === 'z') {
+          const next = snapBox(g,{...g.b,z:g.b.z+delta},[2],e);
+          api.elevate(g.b.id,next.z);
+        } else {
+          const value = Math.max(.1,g.b[h.key]+delta*(h.key === 'height' ? 1 : 2));
+          const raw = {...g.b,[h.key]:value};
+          if (h.key === 'length') raw.width = raw.area / value;
+          if (h.key === 'width') raw.length = raw.area / value;
+          const next = snapBox(g,raw,[h.axis],e,h.key);
+          api.resize(g.b.id,h.key,next[h.key]);
+        }
       }
       if(g.kind==='move'||g.kind==='stack'){
-        const found=xyOnLevel(p,g.b.z,g.c);
-        // A front elevation only resolves X; elevation changes use the Z handle.
-        const x=found&&g.initialXY?g.b.x+found.x-g.initialXY.x:g.b.x+(p.x-g.start.x)*worldPerPixel(g.c,target);
+        const found=xyOnLevel(p,g.b.z,g.c), units=worldPerPixel(g.c,target);
+        const x=found&&g.initialXY?g.b.x+found.x-g.initialXY.x:g.b.x+(p.x-g.start.x)*units;
         const y=found&&g.initialXY?g.b.y+found.y-g.initialXY.y:g.b.y;
-        if(g.kind==='move')api.move(g.b.id,x,y);
-        else{
-          const dest=pick(p,g.c,g.b.id);
-          ghost={box:g.b,x:dest?dest.x:x,y:dest?dest.y:y,z:dest?dest.z+dest.height:0,target:dest?.id??null,label:dest?'Stack on '+dest.name:'Place at grade'};
+        if(g.kind==='move'){
+          const front = view === 'Front';
+          const z = front ? g.b.z-(p.y-g.start.y)*units : g.b.z;
+          const next = snapBox(g,{...g.b,x,y,z},front?[0,2]:[0,1],e);
+          api.move(g.b.id,next.x,next.y,next.z);
+        } else {
+          const dest = pick(p,g.c,g.exclude);
+          const z = dest ? dest.z+dest.height : 0;
+          const hit = dest ? rayPrism(rayAt(p,g.c),dest,new T.Vector3()) : xyOnLevel(p,z,g.c);
+          const raw = {...g.b,x,y,z};
+          if (hit && g.anchor) {
+            raw.x = hit.x + g.b.x-g.anchor.x;
+            raw.y = hit.y + g.b.y-g.anchor.y;
+          }
+          if (dest && !footprintsMeet(raw,dest,-1e-5)) {
+            // Both picked points can be on opposed vertical faces. In Stack
+            // mode move that edge-only contact one screen pixel onto the roof.
+            const dx=dest.x-raw.x,dy=dest.y-raw.y;
+            const travel=Math.min(1,units/Math.max(Math.hypot(dx,dy),1e-8));
+            raw.x+=dx*travel;raw.y+=dy*travel;
+          }
+          const next = snapBox(g,raw,view === 'Front' ? [0] : [0,1],e,null,dest);
+          ghost = {box:g.b,x:next.x,y:next.y,z,target:dest?.id??null,
+            label:dest?'Stack on '+dest.name:'Place at grade'};
         }
       }
       schedule();
@@ -17405,8 +17701,7 @@ window.AtlasModelFile=modelFile;
       const g=pointer;if(!g||e.pointerId!==g.id)return;
       const complete=e.type==='pointerup';
       if(complete&&g.kind==='stack'&&g.moved&&ghost) {
-        if(ghost.target===null)api.move(g.b.id,ghost.x,ghost.y);
-        api.stack(g.b.id,ghost.target);
+        api.stack(g.b.id,ghost.target,{x:ghost.x,y:ghost.y});
       }
       finishTransaction();pointer=null;ghost=null;
       if(canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);
@@ -17468,6 +17763,205 @@ window.AtlasModelFile=modelFile;
 
 ;
 
+/* Use the placed faces in feet; every generated footprint is a CCW convex polygon. */
+(function () {
+  'use strict';
+  const EPS = 1e-7;
+  const MIN_WIDTH = 4;
+  const cross = (a,b,c) => (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
+  const mix = (a,b,f) => [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+  function area(poly) {
+    let sum=0;
+    for (let i=1;i+1<poly.length;i++) sum+=cross(poly[0],poly[i],poly[i+1]);
+    return sum/2;
+  }
+  function ccw(poly) { return area(poly)<0 ? poly.reverse() : poly; }
+  function halfPlane(poly, signed) {
+    const out=[];
+    for (let i=0;i<poly.length;i++) {
+      const a=poly[i], b=poly[(i+1)%poly.length];
+      const da=signed(a), db=signed(b);
+      if (da>=-EPS) out.push(a);
+      if ((da < -EPS && db > EPS) || (da > EPS && db < -EPS)) out.push(mix(a,b,da/(da-db)));
+    }
+    return area(out)>EPS ? out : [];
+  }
+  function partition(poly, cutter) {
+    // A piece that falls outside one half-plane never needs another cut.
+    let inside=poly;
+    const outside=[];
+    for (let i=0;i<cutter.length && inside.length;i++) {
+      const a=cutter[i], b=cutter[(i+1)%cutter.length];
+      const side=p=>cross(a,b,p);
+      const part=halfPlane(inside,p=>-side(p));
+      if (part.length) outside.push(part);
+      inside=halfPlane(inside,side);
+    }
+    return inside.length ? {inside,outside} : {inside:[],outside:[poly]};
+  }
+  function footprint(b) {
+    const t=(b.rotation || 0)*Math.PI/180, c=Math.cos(t), s=Math.sin(t);
+    const dx=b.length/2, dy=(b.width ?? b.area/b.length)/2;
+    return [[-dx,-dy],[dx,-dy],[dx,dy],[-dx,dy]].map(([x,y])=>[b.x+c*x-s*y,b.y+s*x+c*y]);
+  }
+  function edge(a,b) {
+    const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+    return {a,b,normal:[dy/d,-dx/d]};
+  }
+  function faces(poly) { return poly.map((a,i)=>edge(a,poly[(i+1)%poly.length])); }
+  function band(a,b,limit,slit) {
+    // Measure between two outward faces on their common angular bisector.
+    const opposition=dot(a.normal,b.normal);
+    if (opposition>-.5) return;
+    const dx=a.normal[0]-b.normal[0],dy=a.normal[1]-b.normal[1],d=Math.hypot(dx,dy);
+    const n=[dx/d,dy/d], t=[n[1],-n[0]], cosine=dot(n,a.normal);
+    const profile=e=>{
+      const ends=[e.a,e.b].map(p=>[dot(p,t),dot(p,n)]).sort((p,q)=>p[0]-q[0]);
+      const [p,q]=ends;
+      return {lo:p[0],hi:q[0],at:v=>p[1]+(v-p[0])*(q[1]-p[1])/(q[0]-p[0])};
+    };
+    const x=profile(a), y=profile(b);
+    let lo=Math.max(x.lo,y.lo),hi=Math.min(x.hi,y.hi);
+    if (hi-lo<EPS) return;
+    const gap=v=>(y.at(v)-x.at(v))*cosine;
+    const g0=gap(lo),g1=gap(hi);
+    if (Math.max(g0,g1)<=EPS || Math.min(g0,g1)>limit+EPS) return;
+    if (Math.min(g0,g1)<MIN_WIDTH-EPS && Math.max(g0,g1)>EPS) slit();
+    const slope=(g1-g0)/(hi-lo);
+    if (Math.abs(slope)<EPS) {
+      if (g0<MIN_WIDTH-EPS) return;
+    } else {
+      const v1=lo+(MIN_WIDTH-g0)/slope,v2=lo+(limit-g0)/slope;
+      lo=Math.max(lo,Math.min(v1,v2));hi=Math.min(hi,Math.max(v1,v2));
+    }
+    if (hi-lo < MIN_WIDTH-EPS) { if (hi>lo+EPS) slit(); return; }
+    const point=(u,v)=>[t[0]*u+n[0]*v,t[1]*u+n[1]*v];
+    function section(start,end) {
+      const poly=[point(start,x.at(start)),point(end,x.at(end)),point(end,y.at(end)),point(start,y.at(start))];
+      return {poly,ends:[edge(poly[1],poly[2]),edge(poly[3],poly[0])]};
+    }
+    return {...section(lo,hi),section,t,lo,hi};
+  }
+  function candidates(rooms,limit,noticeSlit) {
+    const lanes=[];
+    for (let i=0;i<rooms.length;i++) for (const b of rooms.slice(i+1)) {
+      const a=rooms[i],z=Math.max(a.z,b.z),top=Math.min(a.top,b.top);
+      if (top-z<EPS) continue;
+      for (const x of a.faces) for (const y of b.faces) {
+        const lane=band(x,y,limit,noticeSlit);
+        if (lane) lanes.push({...lane,z,top,owners:[a,b]});
+      }
+    }
+    return lanes;
+  }
+  function visibleSections(lane,rooms,slit) {
+    // Where a third box interrupts sight between the two candidate faces,
+    // measure the smaller gaps from that box's own faces.
+    const blocked=[];
+    for (const room of rooms) {
+      if (lane.owners.includes(room)) continue;
+      const hit=partition(lane.poly,room.poly).inside;
+      if (hit.length) {
+        const stations=hit.map(p=>dot(p,lane.t));
+        blocked.push([Math.min(...stations),Math.max(...stations)]);
+      }
+    }
+    if (!blocked.length) return [lane];
+    const visible=[];
+    function keep(lo,hi) {
+      if (hi-lo>=MIN_WIDTH-EPS) visible.push({...lane,...lane.section(lo,hi)});
+      else if (hi-lo>EPS) slit();
+    }
+    let start=lane.lo;
+    for (const [lo,hi] of blocked.sort((a,b)=>a[0]-b[0])) {
+      keep(start,lo);start=Math.max(start,hi);
+    }
+    keep(start,lane.hi);
+    return visible;
+  }
+  function junctions(lanesAtFloor,rooms,limit) {
+    // Only fill a junction when two crossing directions both have real facing
+    // boundaries, including a corridor end in each direction. Open courts stay open.
+    const ends=lanesAtFloor.flatMap(l=>l.ends.map(e=>({...e,top:l.top,lane:l})));
+    const faces=rooms.flatMap(r=>r.faces.map(e=>({...e,top:r.top})));
+    const spans=[];
+    for (let i=0;i<ends.length;i++) for (const target of [...ends.slice(i+1),...faces]) {
+      const a=ends[i];
+      if (a.lane===target.lane || dot(a.normal,target.normal)>-.99) continue;
+      const span=band(a,target,limit,()=>{});
+      if (span) spans.push({poly:span.poly,normal:a.normal,top:Math.min(a.top,target.top)});
+    }
+    const result=[];
+    for (let i=0;i<spans.length;i++) for (const b of spans.slice(i+1)) {
+      const a=spans[i];
+      if (Math.abs(dot(a.normal,b.normal))>.35) continue;
+      const overlap=partition(a.poly,b.poly).inside;
+      if (area(overlap)>=MIN_WIDTH*MIN_WIDTH-EPS) result.push({poly:overlap,top:Math.min(a.top,b.top)});
+    }
+    return result;
+  }
+  function subtractObstacles(parts,obstacles,floor) {
+    for (const obs of obstacles) {
+      if (obs.top<=floor+EPS) continue;
+      const next=[];
+      for (const p of parts) {
+        if (obs.z>=p.top-EPS) { next.push(p);continue; }
+        const {inside,outside}=partition(p.poly,obs.poly);
+        for (const poly of outside) next.push({poly,top:p.top});
+        if (inside.length && obs.z>floor+EPS) next.push({poly:inside,top:obs.z});
+      }
+      parts=next;
+    }
+    return parts;
+  }
+  function unionByHeight(parts) {
+    const unique=[];
+    for (const p of parts.sort((a,b)=>b.top-a.top)) {
+      let add=[p.poly];
+      for (const prior of unique) {
+        add=add.flatMap(poly=>partition(poly,prior.poly).outside);
+        if (!add.length) break;
+      }
+      for (const poly of add) unique.push({poly,top:p.top});
+    }
+    return unique;
+  }
+  window.generateProgramCirculation=function(boxes,maxGap=24) {
+    const rooms=boxes.filter(b=>!b.generated).map(b=>{
+      const poly=footprint(b);
+      return {poly,faces:faces(poly),z:b.z,top:b.z+b.height};
+    });
+    let narrow=false;
+    const lanes=candidates(rooms,maxGap,()=>{narrow=true;});
+    const floors=lanes.map(l=>l.z).sort((a,b)=>b-a).filter((z,i,list)=>!i||list[i-1]-z>EPS);
+    const occupied=rooms.slice(), cells=[],levels=[];
+    for (const z of floors) {
+      const here=rooms.filter(r=>r.z<=z+EPS && r.top>z+EPS);
+      const group=lanes.filter(l=>Math.abs(l.z-z)<=EPS)
+        .flatMap(l=>visibleSections(l,here,()=>{narrow=true;}));
+      const pieces=unionByHeight(subtractObstacles([...group,...junctions(group,here,maxGap)],occupied,z));
+      let total=0;
+      for (const {poly,top} of pieces) {
+        const sf=area(poly);
+        if (sf<=EPS || top-z<=EPS) continue;
+        const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);
+        const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+        cells.push({id:'circulation-'+(cells.length+1),name:'Circulation',generated:true,color:'#90aaa3',
+          footprint:ccw(poly),area:sf,x:(xmin+xmax)/2,y:(ymin+ymax)/2,z,rotation:0,
+          length:xmax-xmin,width:ymax-ymin,height:top-z});
+        occupied.push({poly,z,top});
+        total+=sf;
+      }
+      if (total>EPS) levels.unshift({z,area:total});
+    }
+    return {cells,levels,area:levels.reduce((s,l)=>s+l.area,0),narrow};
+  };
+})();
+
+
+;
+
 (function () {
   'use strict';
   const key = 'id3.public-institution.massing.v1';
@@ -17483,12 +17977,16 @@ window.AtlasModelFile=modelFile;
     ['education', 'Educational suite', 2100, 50, 14, '#f7b8ba', 'Typically on an upper floor. You may choose a single- or double-height volume.'],
     ['admin', 'Administrative suite', 2100, 50, 14, '#b98c73', 'Controlled access, typically on an upper floor. Set its height independently.'],
     ['support', 'General support', 5800, 80, 14, '#778d8c', 'Typically below grade with a connection to grade. Negative base elevations are available.'],
-    ['circulation', 'Circulation', 4000, 80, 14, '#a7b7b2', 'Reserve the nominal circulation allowance as one movable mass at this stage.'],
     ['architectural', 'Architectural spaces', 2100, 42, 14, '#dfcdbd', 'Reserve space for the architectural volumes and voids you will develop.'],
     ['outside', 'Roof-covered exterior', 16200, 135, 14, '#ffc94b', 'Covered, unconditioned outdoor program connected at grade. Height represents the space beneath the roof.']
   ];
+  const circulationAllowance=4000;
+  const defaultGapLimit=24;
+  const minimumGap=4;
+  let finished=false, gapLimit=defaultGapLimit;
+  const yaw=degrees=>((degrees%360)+360)%360;
   const byId = new Map(schedule.map(row => [row[0], row]));
-  const identity = row => ({id:row[0],name:row[1],area:row[2],length:row[3],height:row[4],color:row[5],heightLocked:row[0]==='large'||row[0]==='small',x:0,y:0,z:0,parent:null});
+  const identity = row => ({id:row[0],name:row[1],area:row[2],length:row[3],height:row[4],color:row[5],heightLocked:row[0]==='large'||row[0]==='small',x:0,y:0,z:0,rotation:0,parent:null});
   const clone = boxes => boxes.map(b => ({...b}));
   const fixed = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
   const f = n => fixed.format(n);
@@ -17496,7 +17994,7 @@ window.AtlasModelFile=modelFile;
   function seed() {
     const boxes = schedule.map(identity);
     const by = new Map(boxes.map(b => [b.id,b]));
-    const rows = [['outside','support','architectural'],['large','small','circulation'],['public','education','admin']];
+    const rows = [['outside','support','architectural'],['large','small'],['public','education','admin']];
     let y = 0;
     for (const row of rows) {
       const length = row.reduce((a,id)=>a+by.get(id).length,0)+(row.length-1)*10;
@@ -17524,6 +18022,20 @@ window.AtlasModelFile=modelFile;
     b.parent=parent;
     for (const q of boxes) if (family.has(q.id)) {q.x+=dx; q.y+=dy; q.z+=dz;}
   }
+  function turnStack(boxes,b,degrees){
+    const angle=yaw(degrees),delta=angle-b.rotation;
+    if(Math.abs(delta)<1e-9)return false;
+    const radians=delta*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians);
+    for(const id of descendants(boxes,b.id)){
+      const child=boxes.find(q=>q.id===id);
+      if(child===b)continue;
+      const dx=child.x-b.x,dy=child.y-b.y;
+      child.x=b.x+dx*cos-dy*sin; child.y=b.y+dx*sin+dy*cos;
+      child.rotation=yaw(child.rotation+delta);
+    }
+    b.rotation=angle;
+    return true;
+  }
   function eventHeight(id){return (id==='large'?stories[0]+stories[1]+stories[2]:stories[1]+stories[2])/12;}
   function shiftChildren(b,delta){
     if(!delta)return;
@@ -17531,19 +18043,23 @@ window.AtlasModelFile=modelFile;
     for(const child of draft)if(child.id!==b.id&&family.has(child.id))child.z+=delta;
   }
   function setHeight(b,n){const delta=n-b.height;b.height=n;shiftChildren(b,delta);}
-  function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice()};}
+  function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit};}
   function readDraft() {
     const fresh=seed();
     fresh.filter(b=>b.heightLocked).forEach(b=>b.height=eventHeight(b.id));
     try {
       const raw=JSON.parse(localStorage.getItem(key));
       if(!Array.isArray(raw?.boxes))return fresh;
+      finished=raw.finished===true;
+      if(Number.isFinite(raw.gapLimit)&&raw.gapLimit>=minimumGap)gapLimit=raw.gapLimit;
       if(Array.isArray(raw.stories)&&raw.stories.length===3&&raw.stories.every(n=>Number.isInteger(n)&&n>=133&&n<=189&&n%7===0)&&new Set(raw.stories).size>1)stories=raw.stories.slice();
       for(const b of fresh){
-        const s=raw.boxes.find(q=>q.id===b.id);
-        if(!s||!['length','x','y','z'].every(k=>Number.isFinite(s[k]))||s.length<0.01)continue;
+        const s=raw.boxes.find(q=>q?.id===b.id);
+        if(b.heightLocked)b.height=eventHeight(b.id);
+        if(!s||!['length','x','y','z'].every(k=>Number.isFinite(s[k]))||s.length<0.01||b.area/s.length<0.01)continue;
         for(const k of ['length','x','y','z'])b[k]=s[k];
         b.height=b.heightLocked?eventHeight(b.id):(Number.isFinite(s.height)&&s.height>=.01?s.height:b.height);
+        b.rotation=Number.isFinite(s.rotation)?yaw(s.rotation):0;
         b.parent=byId.has(s.parent)&&s.parent!==b.id?s.parent:null;
       }
       for (const b of fresh) {
@@ -17554,24 +18070,28 @@ window.AtlasModelFile=modelFile;
     return fresh;
   }
   let draft=readDraft(),selected='public',mode='move',past=[],future=[];
+  function withWidths(){return draft.map(b=>({...b,width:b.area/b.length}));}
+  function deriveCirculation(){return finished?window.generateProgramCirculation(withWidths(),gapLimit):null;}
+  let circulation=deriveCirculation();
   function persist() {
-    try {localStorage.setItem(key,JSON.stringify({stories,boxes:draft.map(({id,x,y,z,length,height,parent})=>({id,x,y,z,length,height,parent}))}));return true;}
+    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,boxes:draft.map(({id,x,y,z,length,height,rotation,parent})=>({id,x,y,z,length,height,rotation,parent}))}));return true;}
     catch{return false;}
   }
   function mount(host) {
-    host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move and stack the program boxes. Drag a length or width handle to reshape a footprint while its assigned area stays fixed.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
-      '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button data-fit>Fit</button></div>'+
-      '<div class="pw-viewport" data-canvas></div><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button></span></div></div>'+
+    host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
+      '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button></div>'+
+      '<div class="pw-viewport" data-canvas></div><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button></span></div>'+
+      '<div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to fill gaps between facing program boxes at each level. Gaps must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div></div></div>'+
       '<aside class="pw-panel"><label>Selected program<select data-select></select></label><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
       '<div class="pw-dims"><label>Length (ft)<input data-size="length" type="number" min="0.01" step="any"></label><label>Width (ft)<input data-size="width" type="number" min="0.01" step="any"></label><label>Height (ft)<input data-size="height" type="number" min="0.01" step="any"></label></div><p class="pw-equation" data-equation></p><p class="pw-guidance" data-note></p>'+
-      '<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label></div>'+
+      '<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
       '<label>Place on<select data-target aria-label="Choose supporting box"></select></label><button class="abutton" data-place>Place selected box</button><p class="pw-status" data-status role="status"></p></aside></div>'+
-      '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to the eight interior program categories, including architectural space, and approximately 16,200 ft² to covered exterior. Each of the nine boxes represents a whole program category. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>The category headings determine the footprints. Circulation, architectural space and covered exterior use the nominal values of their approximate allowances.</p></details>';
+      '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Stairs, elevators and egress routes need a separate design study.</p></details>';
     const $=s=>host.querySelector(s);
     const options=(arr)=>arr.map(b=>'<option value="'+b.id+'">'+b.name+' · '+f(b.area)+' ft²</option>').join('');
     $('[data-select]').innerHTML=options(draft);
-    $('[data-schedule]').innerHTML='<table><thead><tr><th>Program block</th><th>Area (ft²)</th></tr></thead><tbody>'+schedule.map(r=>'<tr><td>'+r[1]+'</td><td>'+f(r[2])+'</td></tr>').join('')+'</tbody></table>';
-    let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null;
+    $('[data-schedule]').innerHTML='<table><thead><tr><th>Program block</th><th>Area (ft²)</th></tr></thead><tbody>'+schedule.map(r=>'<tr><td>'+r[1]+'</td><td>'+f(r[2])+'</td></tr>').join('')+'<tr><td>Circulation · approximate allowance</td><td>'+f(circulationAllowance)+'</td></tr></tbody></table>';
+    let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true;
     function current(){return draft.find(b=>b.id===selected);}
     function remember(old){past.push(old);if(past.length>45)past.shift();future=[];}
     function begin(){if(!snapshot){snapshot=snapshotOfDraft();changed=false;}}
@@ -17579,8 +18099,17 @@ window.AtlasModelFile=modelFile;
     function change(fn){
       const single=!snapshot;
       if(single)begin();
-      if(fn()){changed=true;status='';}
+      if(fn()){finished=false;circulation=null;changed=true;status='';}
       if(single)end();else sync();
+    }
+    function circulationSummary(){
+      if(!circulation)return '';
+      const {area,narrow,levels}=circulation;
+      const difference=area-circulationAllowance;
+      const measured=area>0?f(area)+' ft² generated on '+levels.length+' '+(levels.length===1?'level':'levels')+'. ':'No qualifying gaps. ';
+      const comparison=Math.abs(difference)<0.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
+      const detail=levels.length>1?' '+levels.map(level=>f(level.area)+' ft² at Z '+f(level.z)+' ft').join(' · ')+'.':'';
+      return measured+comparison+detail+(narrow?' Clearances under 4 ft were left open.':'');
     }
     function sync(){
       if(!alive)return;
@@ -17593,13 +18122,20 @@ window.AtlasModelFile=modelFile;
         const field=$('[data-'+(['length','width','height'].includes(k)?'size':'pos')+'="'+k+'"]');
         if(document.activeElement!==field)field.value=fieldValue(n);
       }
+      const rotationField=$('[data-rotation]'),gapField=$('[data-gap-limit]');
+      if(document.activeElement!==rotationField)rotationField.value=fieldValue(b.rotation);
+      if(document.activeElement!==gapField)gapField.value=fieldValue(gapLimit);
+      $('[data-snap]').setAttribute('aria-pressed',String(snapEnabled));
+      $('[data-finish]').textContent=finished?'Edit layout':'Finish layout';
+      const result=$('[data-circulation-result]');
+      result.hidden=!finished;result.textContent=circulationSummary();
       $('[data-size="height"]').disabled=b.heightLocked;
       $('[data-levels]').hidden=!b.heightLocked;
       host.querySelectorAll('[data-story]').forEach(el=>el.value=String(stories[Number(el.dataset.story)]));
       $('[data-equation]').textContent=f(b.length)+' ft × '+f(width)+' ft · '+f(b.area)+' ft² locked';
       $('[data-note]').textContent=byId.get(b.id)[6];
       host.querySelectorAll('[data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)));
-      $('[data-help]').textContent=mode==='move'?'Drag a box to move. L / W reshape the footprint. H changes height when editable. Z lifts the box. Drag empty space to orbit.':'Drag one box onto another to stack. Drop on empty ground to return it to grade.';
+      $('[data-help]').textContent=mode==='move'?'Drag to move. L / W resize. H sets height, Z aligns elevations, R rotates in plan. Hold Alt or switch off Snap for free placement. Drag empty space to orbit.':mode==='rotate'?'Drag a box to rotate around its center. Hold Alt for free rotation, or enter an exact angle in degrees.':'Drag one box onto another to stack. Drop on empty ground to return it to grade. Offset stacks keep their placement.';
       const excluded=descendants(draft,b.id);
       const target=$('[data-target]'),eligible=draft.filter(i=>!excluded.has(i.id));
       const targetKey=b.id+'|'+eligible.map(i=>i.id).join(',');
@@ -17607,32 +18143,51 @@ window.AtlasModelFile=modelFile;
       target.value=desiredTarget!==null&&eligible.some(i=>i.id===desiredTarget)?desiredTarget:(desiredTarget===''?'':b.parent||'');
       $('[data-undo]').disabled=!past.length;$('[data-redo]').disabled=!future.length;
       $('[data-status]').textContent=status||(b.parent?'Stacked on '+draft.find(i=>i.id===b.parent).name+'.':'');
-      view?.update({boxes:draft.map(b=>({...b,width:b.area/b.length})),selected,mode});
+      view?.update({boxes:withWidths().concat(circulation?.cells||[]),selected,mode,snap:snapEnabled});
     }
     const api={
       begin,end,
       select(id){if(!byId.has(id))return;selected=id;desiredTarget=null;status='';sync();},
-      move(id,x,y){if(!Number.isFinite(x)||!Number.isFinite(y))return;change(()=>{const b=draft.find(i=>i.id===id);if(!b||(b.x===x&&b.y===y))return false;relocate(draft,b,x,y,b.z,null);desiredTarget=null;return true;});},
+      move(id,x,y,z){if(!Number.isFinite(x)||!Number.isFinite(y)||(z!==undefined&&!Number.isFinite(z)))return;change(()=>{const b=draft.find(i=>i.id===id);if(!b)return false;const nextZ=z??b.z;if(b.x===x&&b.y===y&&b.z===nextZ)return false;relocate(draft,b,x,y,nextZ,null);desiredTarget=null;return true;});},
+      rotate(id,degrees){if(!Number.isFinite(degrees))return;change(()=>{const b=draft.find(i=>i.id===id);return b?turnStack(draft,b,degrees):false;});},
       elevate(id,z){if(!Number.isFinite(z))return;change(()=>{const b=draft.find(i=>i.id===id);if(!b||b.z===z)return false;relocate(draft,b,b.x,b.y,z,null);desiredTarget=null;return true;});},
       resize(id,axis,value){if(!['length','width','height'].includes(axis)||!Number.isFinite(value)||value<.01)return;change(()=>{const b=draft.find(i=>i.id===id);if(!b)return false;if(axis==='height'){if(b.heightLocked||value===b.height)return false;setHeight(b,value);return true;}const length=axis==='length'?value:b.area/value;if(!Number.isFinite(length)||length<.01||b.area/length<.01||length===b.length)return false;b.length=length;return true;});},
-      stack(id,target){const b=draft.find(q=>q.id===id),onto=draft.find(q=>q.id===target);if(!b)return;if(onto&&descendants(draft,id).has(target)){status='Choose a box outside this stack.';sync();return;}
-        change(()=>{const x=onto?onto.x:b.x,y=onto?onto.y:b.y,z=onto?onto.z+onto.height:0,parent=onto?.id||null;if(b.x===x&&b.y===y&&b.z===z&&b.parent===parent)return false;relocate(draft,b,x,y,z,parent);desiredTarget=null;return true;});}
+      stack(id,target,placement){const b=draft.find(q=>q.id===id),onto=draft.find(q=>q.id===target);if(!b)return;if(onto&&descendants(draft,id).has(target)){status='Choose a box outside this stack.';sync();return;}
+        change(()=>{const x=Number.isFinite(placement?.x)?placement.x:(onto?onto.x:b.x),y=Number.isFinite(placement?.y)?placement.y:(onto?onto.y:b.y),z=onto?onto.z+onto.height:0,parent=onto?.id||null;if(b.x===x&&b.y===y&&b.z===z&&b.parent===parent)return false;relocate(draft,b,x,y,z,parent);desiredTarget=null;return true;});}
     };
     view=window.createMassingView($('[data-canvas]'),api);
     $('[data-select]').onchange=ev=>api.select(ev.target.value);
     $('[data-target]').onchange=ev=>{desiredTarget=ev.target.value;};
     $('[data-place]').onclick=()=>api.stack(selected,$('[data-target]').value||null);
-    for(const el of host.querySelectorAll('input[data-size], input[data-pos]')){
-      const axis=el.dataset.size||el.dataset.pos;
+    $('[data-snap]').onclick=()=>{snapEnabled=!snapEnabled;sync();};
+    $('[data-finish]').onclick=()=>{
+      end();remember(snapshotOfDraft());
+      finished=!finished;circulation=deriveCirculation();
+      status=persist()?'':'Changes are available for this session.';
+      sync();
+    };
+    const threshold=$('[data-gap-limit]');
+    threshold.onchange=()=>{
+      if(!threshold.value.trim()||!Number.isFinite(Number(threshold.value))||Number(threshold.value)<minimumGap){
+        status='Enter a maximum gap of at least 4 ft.';threshold.value=fieldValue(gapLimit);sync();return;
+      }
+      change(()=>{const next=Number(threshold.value);if(next===gapLimit)return false;gapLimit=next;return true;});
+    };
+    for(const el of host.querySelectorAll('input[data-size], input[data-pos], input[data-rotation]')){
+      const axis=el.dataset.size||el.dataset.pos||'rotation';
+      let lastEntry=null;
       const applyValue=()=>{
+        if(el.value===lastEntry)return;
+        lastEntry=el.value;
         if(!el.value.trim())return;
         const value=Number(el.value),b=current();
         if(!Number.isFinite(value))return;
-        if(el.dataset.size)api.resize(selected,axis,value);
+        if(axis==='rotation')api.rotate(selected,value);
+        else if(el.dataset.size)api.resize(selected,axis,value);
         else if(axis==='z')api.elevate(selected,value);
         else api.move(selected,axis==='x'?value:b.x,axis==='y'?value:b.y);
       };
-      el.addEventListener('focus',begin);
+      el.addEventListener('focus',()=>{lastEntry=el.value;begin();});
       el.addEventListener('input',applyValue);
       el.addEventListener('change',applyValue);
       el.addEventListener('blur',()=>{
@@ -17651,7 +18206,7 @@ window.AtlasModelFile=modelFile;
     for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';sync();};
     $('[data-fit]').onclick=()=>view.fit();
     $('[data-view]').onchange=ev=>view.setView(ev.target.value);
-    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;stories=restored.stories;desiredTarget=null;status='';persist();sync();}
+    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;stories=restored.stories;finished=restored.finished;gapLimit=restored.gapLimit;circulation=deriveCirculation();desiredTarget=null;status='';persist();sync();}
     $('[data-undo]').onclick=()=>restore(past,future);
     $('[data-redo]').onclick=()=>restore(future,past);
     sync();view.fit();

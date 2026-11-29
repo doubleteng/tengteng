@@ -4,7 +4,7 @@ window.HANDBOOK = {
       "id": "A1",
       "group": "Program and space",
       "title": "Program and area",
-      "prompt": "Give each of the nine program categories a volume in both schemes. Where do you count event support, circulation and covered exterior space?",
+      "prompt": "Arrange the program boxes in both schemes, then generate circulation. Which gaps connect the halls to public and support spaces? How much circulation does each level provide?",
       "evidence": "An axonometric and an area schedule by level for each scheme. Keep conditioned and unconditioned areas separate.",
       "related": [
         "A2",

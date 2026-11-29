@@ -1243,7 +1243,8 @@
         schedule();
       },
       fit(){syncSize();fit();},focusCore(id){syncSize();fit(id);},focusBracing(id){syncSize();fit(null,id);},setView,navigate,
-      destroy(){finishTransaction();disposed=true;observer.disconnect();cancelAnimationFrame(frame);
+      destroy(){finishTransaction();disposed=true;observer.disconnect();cancelAnimationFrame(frame);frameLayer?.dispose();
+        shadowPlanes.clear();solids=[];forms=[];coreParts=[];canvas.width=canvas.height=1;
         events.forEach(([n,f,o])=>canvas.removeEventListener(n,f,o));holder.replaceChildren();}
     };
   }

@@ -319,7 +319,12 @@
       brush.putImageData(pixels,0,0);
       ctx.drawImage(layer,0,0,width,height);
     }
-    return {update,draw};
+    function dispose() {
+      source=proposalSource=frame=context=details=proposals=null;
+      pixels=backgroundDepth=frameDepth=null;
+      layer.width=layer.height=1;
+    }
+    return {update,draw,dispose};
   }
   window.createProgramFrameView=createProgramFrameView;
 })();

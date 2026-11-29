@@ -20545,7 +20545,10 @@ window.AtlasModelFile=modelFile;
       }
       y += depth + 12;
     }
-    boxes.forEach(b=>b.y-=(y-12)/2);
+    for(const b of boxes){
+      b.y-=(y-12)/2;
+      if(b.heightLocked)b.height=eventHeight(b.id,defaultStories);
+    }
     return boxes;
   }
   function descendants(boxes,id) {
@@ -20586,7 +20589,6 @@ window.AtlasModelFile=modelFile;
   function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit,grid:gridSettings(grid)};}
   function readDraft() {
     const fresh=seed();
-    fresh.filter(b=>b.heightLocked).forEach(b=>b.height=eventHeight(b.id));
     try {
       const raw=JSON.parse(localStorage.getItem(key));
       if(!Array.isArray(raw?.boxes))return fresh;
@@ -20640,9 +20642,10 @@ window.AtlasModelFile=modelFile;
   const roofLabels=['C1 · Corner 1','E1 · Edge 1–2','C2 · Corner 2','E2 · Edge 2–3','C3 · Corner 3','E3 · Edge 3–4','C4 · Corner 4','E4 · Edge 4–1'];
   const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag a corner or an edge midpoint vertically. Heights are measured from this program’s floor.</p><div class="pw-roof-fields"><label>Roof point<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height above base (ft)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-reset>Restore flat roof</button></section>';
   const cantileverPanel='<section class="pw-cantilevers" data-cantilevers><h4>Overhang supports</h4><p data-cantilever-summary></p><details><summary>Projection and backspan</summary><label>Default maximum projection (% of backspan)<input type="number" min="0.1" step="any" data-cantilever-ratio></label><label class="pw-layer-toggle"><input type="checkbox" data-cantilever-keep>Keep longer cantilevers for review</label><div data-cantilever-cases></div></details></section>';
-  const lateralPanel='<section class="pw-bracing" data-bracing-panel><h4>Lateral stability</h4><p data-bracing-summary></p><label class="pw-layer-toggle"><input type="checkbox" data-bracing-show>Show recommended bays in 3D</label><details><summary>Inspect lateral recommendations</summary><label>Proposed system<select data-bracing-mode><option value="auto">By frame material</option><option value="wall">Shear walls</option><option value="brace">Cross bracing</option></select></label><label data-bracing-bay-label>Recommended bay<select data-bracing-bay></select></label><p data-bracing-reason></p><button type="button" data-bracing-focus>Focus this bay</button><details data-bracing-axes><summary>Check both frame directions</summary><div data-bracing-groups></div></details><div data-bracing-notices></div></details></section>';
+  const lateralPanel='<section class="pw-bracing" data-bracing-panel><h4>Lateral stability</h4><p data-bracing-summary></p><p>You can propose other bracing locations or systems and discuss them with your instructor.</p><label class="pw-layer-toggle"><input type="checkbox" data-bracing-show>Show recommended bays in 3D</label><details><summary>Inspect lateral recommendations</summary><label>Proposed system<select data-bracing-mode><option value="auto">By frame material</option><option value="wall">Shear walls</option><option value="brace">Cross bracing</option></select></label><label data-bracing-bay-label>Recommended bay<select data-bracing-bay></select></label><p data-bracing-reason></p><button type="button" data-bracing-focus>Focus this bay</button><details data-bracing-axes><summary>Check both frame directions</summary><div data-bracing-groups></div></details><div data-bracing-notices></div></details></section>';
   const gridPanel='<section class="pw-structure" data-grid-stage aria-label="Repeated structural bays" hidden><h3>Repeated structural bays</h3>'+
-    '<p>Choose a material to fit a beam-and-column frame to your layout. Member sizes are schematic.</p>'+
+    '<p>Select a material to generate a frame for your layout. Member sizes are schematic.</p>'+
+    '<p><strong>This tool recommends a conventional approach to framing and bracing.</strong> You may propose a different structural system. Discuss your choice with your instructor.</p>'+
     '<label>Structural material<select data-grid-material><option value="" disabled>Choose a material</option>'+
     Object.entries(gridMaterials).map(([id,m])=>'<option value="'+id+'">'+m.name+' · '+m.nominal+' ft reference span</option>').join('')+'</select></label>'+
     '<div class="pw-grid-controls" data-grid-options hidden><label>Viewport layers<select data-grid-view>'+
@@ -20656,7 +20659,7 @@ window.AtlasModelFile=modelFile;
   function mount(host) {
     host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Boxes can touch faces and stack. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
       '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button></div>'+
-      '<div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button></span></div>'+
+      '<div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button> <button type="button" data-reset-massing title="Restore all eight program boxes to the starting layout">Reset massing</button></span></div>'+
       '<div class="pw-overlap-warning" data-overlap-warning hidden><p data-overlap-list></p><button type="button" data-repair-overlaps>Separate overlapping boxes</button></div><div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to lay out horizontal circulation, place stair and elevator cores, and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div>'+
       '<section class="pw-core-result" data-core-result hidden><h3>Vertical circulation</h3><p data-core-count></p><p data-core-notices></p><div class="pw-core-actions" data-core-actions></div>'+
       '<details class="pw-core-dimensions"><summary>Stair and elevator dimensions</summary><p>Each core contains a switchback stair with 48 in clear flights, 54 in landings and 11 in treads. Equal risers are calculated for each rise, from 4 to 7 in. Flights rise at most 12 ft.</p>'+
@@ -21135,7 +21138,37 @@ window.AtlasModelFile=modelFile;
     for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';contact='';sync();};
     $('[data-fit]').onclick=()=>view.fit();
     $('[data-view]').onchange=ev=>view.setView(ev.target.value);
-    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;conflicts=collisions.overlaps(draft);contact='';stories=restored.stories;finished=restored.finished;gapLimit=restored.gapLimit;grid=gridSettings(restored.grid);gridError='';rebuildLayout();desiredTarget=null;status='';persist();sync();}
+    function editorState(){
+      return {selected,mode,snapEnabled,view:$('[data-view]').value,roofPoint:$('[data-roof-point]').value};
+    }
+    function applyLayout(layout,message=''){
+      draft=layout.boxes;stories=layout.stories;finished=layout.finished;
+      gapLimit=layout.gapLimit;grid=gridSettings(layout.grid);
+      conflicts=collisions.overlaps(draft);contact='';gridError='';desiredTarget=null;
+      gridLineGuide=null;bracingFocus=null;
+      if(layout.editor){
+        ({selected,mode,snapEnabled}=layout.editor);
+        $('[data-view]').value=layout.editor.view;
+        $('[data-roof-point]').value=layout.editor.roofPoint;
+      }
+      rebuildLayout();status=persist()?message:'Changes are available for this session.';sync();
+      if(layout.editor)view.setView(layout.editor.view);
+    }
+    $('[data-reset-massing]').onclick=()=>{
+      end();
+      const before=snapshotOfDraft();
+      const initial={boxes:seed(),stories:defaultStories.slice(),finished:false,gapLimit:defaultGapLimit,grid:gridSettings()};
+      // A second click on the starting layout should leave the previous design one undo away.
+      if(JSON.stringify(before)!==JSON.stringify(initial))remember({...before,editor:editorState()});
+      initial.editor={selected:'public',mode:'move',snapEnabled:true,view:'Perspective',roofPoint:'0'};
+      applyLayout(initial,'Massing reset to the starting layout.');
+    };
+    function restore(from,to){
+      if(!from.length)return;
+      const restored=from.pop(),current=snapshotOfDraft();
+      if(restored.editor)current.editor=editorState();
+      to.push(current);applyLayout(restored);
+    }
     $('[data-undo]').onclick=()=>restore(past,future);
     $('[data-redo]').onclick=()=>restore(future,past);
     sync();view.fit();

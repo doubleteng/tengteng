@@ -155,22 +155,22 @@
     const boxes=withWidths();
     return finished?boxes.concat(coreLayout?.horizontalCells||[]):boxes;
   }
+  function modeledCores(){return (coreLayout?.cores||[]).concat(coreLayout?.reservations||[]);}
   function deriveStructure(){
     if(!finished||!grid.material)return null;
-    const boxes=arrangedBoxes(),cores=coreLayout?.cores||[];
+    const boxes=arrangedBoxes(),cores=modeledCores();
     const frame=window.generateProgramBays(boxes,{...grid,cores});
     if(frame&&window.ProgramBracing)frame.bracing=window.ProgramBracing.analyze(frame,boxes,cores,grid.bracingMode);
     return frame;
   }
   function rebuildLayout(){
-    if(conflicts.length){
-      finished=false;circulation=coreLayout=structure=null;coreStudyKey=null;return;
-    }
+    const needsSeparation=conflicts.length>0;
+    if(needsSeparation)finished=false;
     const indoor=withWidths().filter(b=>b.id!=='outside');
-    const nextKey=JSON.stringify([gapLimit,indoor.map(b=>[b.id,b.x,b.y,b.z,b.length,b.height,b.rotation])]);
+    const nextKey=JSON.stringify([needsSeparation,gapLimit,indoor.map(b=>[b.id,b.x,b.y,b.z,b.length,b.height,b.rotation])]);
     if(nextKey!==coreStudyKey){
       // The preview and finished plan share a solver. Only Finish displays the corridor cells.
-      circulation=window.generateProgramCirculation(indoor,gapLimit);
+      circulation=needsSeparation?{cells:[],area:0,levels:[],narrow:0}:window.generateProgramCirculation(indoor,gapLimit);
       coreLayout=window.generateProgramCores(indoor,circulation);
       coreStudyKey=nextKey;
     }
@@ -181,7 +181,7 @@
     catch{return false;}
   }
   const roofLabels=['C1 · Corner 1','E1 · Edge 1–2','C2 · Corner 2','E2 · Edge 2–3','C3 · Corner 3','E3 · Edge 3–4','C4 · Corner 4','E4 · Edge 4–1'];
-  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag C1–C4 to adjust one corner. Drag E1–E4 to raise or lower a whole edge and keep its slope. Heights are measured from the program floor.</p><div class="pw-roof-fields"><label>Roof control<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height at grip (ft above base)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-reset>Restore flat roof</button></section>';
+  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag C1–C4 to adjust one corner. Drag E1–E4 to raise or lower a whole edge. The two adjoining edges tilt with the shared corners. Heights are measured from the program floor.</p><div class="pw-roof-fields"><label>Roof control<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height at grip (ft above base)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-straighten hidden>Straighten edge</button> <button type="button" data-roof-reset>Restore flat roof</button></section>';
   const cantileverPanel='<section class="pw-cantilevers" data-cantilevers><h4>Overhang supports</h4><p data-cantilever-summary></p><details><summary>Projection and backspan</summary><label>Default maximum projection (% of backspan)<input type="number" min="0.1" step="any" data-cantilever-ratio></label><label class="pw-layer-toggle"><input type="checkbox" data-cantilever-keep>Keep longer cantilevers for review</label><div data-cantilever-cases></div></details></section>';
   const lateralPanel='<section class="pw-bracing" data-bracing-panel><h4>Lateral stability</h4><p data-bracing-summary></p><p>You can propose other bracing locations or systems and discuss them with your instructor.</p><label class="pw-layer-toggle"><input type="checkbox" data-bracing-show>Show recommended bays in 3D</label><details><summary>Inspect lateral recommendations</summary><label>Proposed system<select data-bracing-mode><option value="auto">By frame material</option><option value="wall">Shear walls</option><option value="brace">Cross bracing</option></select></label><label data-bracing-bay-label>Recommended bay<select data-bracing-bay></select></label><p data-bracing-reason></p><button type="button" data-bracing-focus>Focus this bay</button><details data-bracing-axes><summary>Check both frame directions</summary><div data-bracing-groups></div></details><div data-bracing-notices></div></details></section>';
   const gridPanel='<section class="pw-structure" data-grid-stage aria-label="Repeated structural bays" hidden><h3>Repeated structural bays</h3>'+
@@ -201,16 +201,19 @@
   function mount(host) {
     rebuildLayout();
     host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Boxes can touch faces and stack. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
-      '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button><button type="button" data-basement-view aria-pressed="false" title="Look below grade to select and edit basement programs">Basement view</button></div>'+
-      '<div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button> <button type="button" data-reset-massing title="Restore all eight program boxes to the starting layout">Reset massing</button></span></div>'+
+      '<div class="pw-layout"><div class="pw-drawing"><div class="pw-model-tools" data-model-toolbar>'+
+      '<div class="pw-program-tools"><label>Selected program<select data-select></select></label><button type="button" class="pw-basement-action" data-basement-place aria-keyshortcuts="B">Place in basement <kbd>B</kbd></button><button type="button" data-basement-view aria-pressed="false" title="Look below grade to select and edit basement programs">Basement view</button></div>'+
+      '<div class="pw-core-tools"><strong>Stair &amp; elevator cores</strong><div class="pw-core-actions" data-core-actions></div><span data-core-status role="status"></span></div></div>'+
+      '<div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit title="Return to the whole layout">Fit</button></div>'+
+      '<div class="pw-viewport-wrap"><div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p></div><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button> <button type="button" data-reset-massing title="Restore all eight program boxes to the starting layout">Reset massing</button></span></div>'+
       '<div class="pw-overlap-warning" data-overlap-warning hidden><p data-overlap-list></p><button type="button" data-repair-overlaps>Separate overlapping boxes</button></div><div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Core A and Core B show possible stair and elevator locations as you arrange the boxes. Finish the layout to add corridors and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div>'+
-      '<section class="pw-core-result" data-core-result><h3 data-core-heading>Core reservations · preview</h3><p data-core-count></p><p data-core-notices></p><div class="pw-core-actions" data-core-actions></div>'+
+      '<section class="pw-core-result" data-core-result><h3 data-core-heading>Core reservations · preview</h3><p data-core-count></p><p data-core-notices></p>'+
       '<details class="pw-core-dimensions"><summary>Stair and elevator dimensions</summary><p>Each core contains a switchback stair with 48 in clear flights, 54 in landings and 11 in treads. Equal risers are calculated for each rise, from 4 to 7 in. Flights rise at most 12 ft.</p>'+
       '<p>The classroom lift reserves a 9 × 10 ft shaft, an 84 × 96 in clear car and a 42 in door. Confirm shaft clearances, pit, overrun and equipment with the selected manufacturer.</p><p>Use the 2021 Michigan Building Code, including IBC Chapters 10 and 30, and ADA 407.4.1 to review occupant load, exit capacity, separation, fire protection, accessible egress and discharge.</p></details></section></div></div>'+
-      '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><label>Selected program<select data-select></select></label><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
+      '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
       '<div class="pw-dims"><label>Length (ft)<input data-size="length" type="number" min="0.01" step="any"></label><label>Width (ft)<input data-size="width" type="number" min="0.01" step="any"></label><label>Height (ft)<input data-size="height" type="number" min="0.01" step="any"></label></div><p class="pw-equation" data-equation></p><p class="pw-guidance" data-note></p>'+
       roofPanel+'<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
-      '<div class="pw-basement"><button type="button" data-basement-place aria-keyshortcuts="B" title="Place the selected indoor program with its top at grade">Place in basement (B)</button><p class="pw-guidance" data-basement-note></p></div>'+
+      '<div class="pw-basement"><p class="pw-guidance" data-basement-note></p></div>'+
       '<label>Place on<select data-target aria-label="Choose supporting box"></select></label><button class="abutton" data-place>Place selected box</button><p class="pw-status" data-status role="status"></p></div></details></aside></div>'+
       '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Each placed vertical core includes a stair, an elevator and a shared lobby. The study measures their footprint once on each served program floor.</p></details>';
     const $=s=>host.querySelector(s);
@@ -326,33 +329,56 @@
       const {area,narrow,levels}=circulation;
       const total=coreLayout?.totalArea??area, difference=total-circulationAllowance;
       const measured=area>0?f(area)+' ft² of horizontal gaps across '+levels.length+' '+(levels.length===1?'level':'levels')+'. ':'No qualifying horizontal gaps. ';
-      const ledger=coreLayout?.cores.length?f(coreLayout.horizontalArea)+' ft² clear horizontal circulation + '+f(coreLayout.floorArea)+' ft² of cores = '+f(total)+' ft². ':'';
+      const reserved=coreLayout?.reservedFloorArea||0;
+      const ledger=modeledCores().length?f(coreLayout.horizontalArea)+' ft² clear horizontal circulation + '+f(coreLayout.floorArea)+' ft² connected cores'+(reserved?' + '+f(reserved)+' ft² reserved cores':'')+' = '+f(total)+' ft². ':'';
       const comparison=Math.abs(difference)<.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
       return measured+ledger+comparison+(narrow?' Clearances under 4 ft were left open.':'');
     }
-    let shownCores,shownFinished;
+    let shownCores,shownFinished,inspectedCore=null;
+    function setInspectedCore(id){
+      inspectedCore=id||null;
+      for(const b of host.querySelectorAll('[data-core-focus]'))b.setAttribute('aria-pressed',String(b.dataset.coreFocus===inspectedCore));
+    }
+    function inspectCore(id){
+      if(inspectedCore===id){view?.fit();return;}
+      if(basementView){basementView=false;sync();persist();}
+      view?.focusCore(id);
+    }
     function syncCores(){
       $('[data-core-result]').hidden=false;
       if(shownCores===coreLayout&&shownFinished===finished)return;
       shownCores=coreLayout;shownFinished=finished;
       $('[data-core-heading]').textContent=finished?'Vertical circulation':'Core reservations · preview';
+      const summary=$('[data-core-status]');
       if(!coreLayout){
+        summary.textContent='Separate overlapping programs to locate the cores.';
         $('[data-core-count]').textContent='Separate the overlapping indoor programs to locate Core A and Core B.';
         $('[data-core-notices]').hidden=true;
         $('[data-core-actions]').replaceChildren();
         return;
       }
-      const {cores,levels,notices,top}=coreLayout;
+      const {cores,levels,notices,top,reservations=[]}=coreLayout;
+      const available=modeledCores();
+      const missingLevels=[...new Set(reservations.flatMap(c=>c.unservedLevels||[]))].sort((a,b)=>a-b);
+      const issue=[missingLevels.length?'access pending at Z '+missingLevels.map(z=>f(z)+' ft').join(', '):'',
+        reservations.some(c=>c.stairUnresolved)?'check stair rise':''].filter(Boolean).join(' · ');
+      summary.textContent=reservations.length?reservations.length+' reserved'+(issue?' · '+issue:''):
+        cores.length===2?(finished?'Both connected':'Both located'):(cores.length+' of 2 located');
       const floorText=levels.map(z=>f(z)+' ft').join(', ');
       const coverage=cores.length?' Entrances at Z '+floorText+'. The stair reaches the schematic roof landing at Z '+f(top)+' ft.':'';
       $('[data-core-count]').textContent=cores.length+(finished?' of 2 full-height cores placed.':' of 2 core locations available in this layout.')+coverage;
-      const note=$('[data-core-notices]');note.textContent=notices.join(' ');note.hidden=!notices.length;
-      const buttons=cores.map(core=>{
-        const btn=document.createElement('button');btn.type='button';btn.dataset.coreFocus=core.id;btn.textContent='Inspect '+core.name;
-        btn.onclick=()=>view?.focusCore?.(core.id);return btn;
+      if(reservations.length)$('[data-core-count]').textContent=cores.length+' of 2 cores have a corridor approach on every occupied floor. '+reservations.map(c=>c.name+' is reserved. '+(c.pendingReason||'Check floor access.')).join(' ');
+      const messages=conflicts.length?['Separate overlapping indoor programs to check the core entrances.',...notices]:notices;
+      const note=$('[data-core-notices]');note.textContent=messages.join(' ');note.hidden=!messages.length;
+      const buttons=available.map(core=>{
+        const btn=document.createElement('button');btn.type='button';btn.dataset.coreFocus=core.id;
+        btn.textContent=core.name;btn.dataset.pending=String(!!core.pending);
+        btn.title='Inspect '+core.name+' · stair and elevator'+(core.pending?' · '+(core.pendingReason||'Floor access pending'):'');
+        btn.setAttribute('aria-label',btn.title);
+        btn.onclick=()=>inspectCore(core.id);return btn;
       });
       $('[data-core-actions]').replaceChildren(...buttons);
-      if(buttons.length){const help=document.createElement('small');help.textContent='Fit returns to the whole layout.';$('[data-core-actions]').append(help);}
+      setInspectedCore(inspectedCore);
     }
     function range(values){
       if(!values.length)return '—';
@@ -469,12 +495,23 @@
       $('[data-roof-panel]').hidden=finished||!roof.exposed(b,draft);
       const roofHeight=$('[data-roof-height]');
       const hs=roof.heights(b),floor=b.heightLocked?b.height:.01;
-      roofHeight.min=fieldValue(roofIndex%2?floor+hs[roofIndex]-Math.min(hs[roofIndex-1],hs[roofIndex],hs[(roofIndex+1)%8]):floor);
+      roofHeight.min=fieldValue(roof.minimumGripHeight(b,roofIndex,floor));
+      const straight=$('[data-roof-straighten]');
+      straight.hidden=roofIndex%2===0;
+      if(!straight.hidden){
+        straight.textContent='Straighten E'+((roofIndex+1)/2);
+        straight.disabled=Math.abs(hs[roofIndex]-(hs[roofIndex-1]+hs[(roofIndex+1)%8])/2)<1e-7;
+        straight.title='Put the midpoint on the straight line between its two existing corners.';
+      }
       if(document.activeElement!==roofHeight)roofHeight.value=fieldValue(roof.heights(b)[roofIndex]);
       $('[data-roof-reset]').disabled=!roof.profiled(b);
       const below=draft.some(q=>q.z<-.000001);
       if(!below)basementView=false;
-      $('[data-basement-place]').disabled=finished||b.id==='outside';
+      const basementAction=$('[data-basement-place]');
+      basementAction.disabled=b.id==='outside';
+      basementAction.title=basementAction.disabled?'Roof-covered exterior is an above-grade program.':
+        'Move '+b.name+' below grade with its top at 0 ft'+(finished?' and return to layout editing.':'.');
+      basementAction.setAttribute('aria-label','Place '+b.name+' in basement (B)');
       $('[data-basement-view]').disabled=!below;
       $('[data-basement-view]').setAttribute('aria-pressed',String(basementView));
       const basementNotes={
@@ -521,7 +558,7 @@
       updateView();
     }
     const api={
-      begin,end,
+      begin,end,onCoreFocusChange:setInspectedCore,onCoreInspectRequest:inspectCore,
       roof(id,index,h){
         const original=draft.find(b=>b.id===id);
         if(!original||finished||!Number.isInteger(index)||index<0||index>7||!Number.isFinite(h)||!roof.exposed(original,draft))return false;
@@ -593,6 +630,16 @@
     $('[data-roof-height]').onchange=e=>{
       const i=Number($('[data-roof-point]').value);
       api.roof(selected,i,e.target.valueAsNumber);e.target.value=fieldValue(roof.heights(current())[i]);
+    };
+    $('[data-roof-straighten]').onclick=()=>{
+      const b=current(),i=Number($('[data-roof-point]').value);
+      if(finished||i%2!==1||!roof.exposed(b,draft))return;
+      const hs=roof.heights(b),mid=(hs[i-1]+hs[(i+1)%8])/2;
+      if(Math.abs(mid-hs[i])<1e-7)return;
+      hs[i]=mid;
+      const next=draft.map(q=>q.id===b.id?{...b,roofHeights:hs}:q);
+      if(!collisions.allowed(draft,next))return reject(blocked(overlappingPairs(next),false));
+      change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});
     };
     $('[data-roof-reset]').onclick=()=>{
       const b=current();if(!roof.exposed(b,draft)||finished||!roof.profiled(b))return;
@@ -739,7 +786,7 @@
     for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';contact='';sync();};
     function placeInBasement(){
       const b=current();
-      if(finished||b.id==='outside')return;
+      if(b.id==='outside')return;
       end();
       const before=snapshotOfDraft(),boxes=clone(draft),item=boxes.find(q=>q.id===b.id);
       const heights=roof.heights(b),isFlat=heights.every(h=>Math.abs(h-heights[0])<1e-8);
@@ -764,7 +811,7 @@
       status='';contact='';sync();persist();view.fit();
     };
     function basementKey(e){
-      if(finished||e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='b')return;
+      if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='b')return;
       if(e.target.closest?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),dialog'))return;
       if(e.target!==document.body&&e.target!==document&&!host.contains(e.target))return;
       if(current().id!=='outside'){e.preventDefault();placeInBasement();}

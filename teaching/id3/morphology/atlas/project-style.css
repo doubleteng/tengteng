@@ -260,6 +260,29 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}bu
 .pw-rhino{margin:.65rem 0}.pw-rhino p,.pw-basement p{margin:.35rem 0;font-size:.86rem;line-height:1.45;color:var(--atlas-dim)}
 .pw-basement{margin:.65rem 0}.pw-basement button,.pw-rhino button{min-height:2.1rem}
 
+.pw-model-tools { display:grid; gap:.55rem; padding:.65rem .75rem; border:1px solid var(--atlas-rule); border-bottom:0; background:var(--paper); color:var(--ink); }
+.pw-program-tools,.pw-core-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .55rem; }
+.pw-model-tools label,.pw-core-tools strong { display:inline-flex; align-items:center; flex-wrap:wrap; gap:.45rem; font-size:.88rem; font-weight:600; }
+.pw-program-tools select { max-width:100%; width:min(16rem,100%); min-height:2.15rem; }
+.pw-model-tools button { min-height:2.15rem; padding:.3rem .68rem; font:inherit; font-size:.86rem; color:var(--ink); border:1px solid var(--atlas-rule); border-radius:4px; background:var(--paper); cursor:pointer; }
+.pw-model-tools .pw-basement-action { background:var(--sun,#ffc94b); border-color:var(--ink); font-weight:600; }
+.pw-basement-action kbd { display:inline-block; margin-left:.25rem; padding:0 .25rem; color:inherit; font-size:.72rem; font-family:inherit; border:1px solid currentColor; border-radius:3px; }
+.pw-model-tools button:enabled:hover,.pw-model-tools button:focus-visible { outline:2px solid #385b58; outline-offset:1px; }
+.pw-model-tools button:disabled { opacity:.52; cursor:default; }
+.pw-core-actions { display:inline-flex; gap:.35rem; }
+.pw-core-actions button { border-color:#47746b; color:#294f47; font-weight:600; }
+.pw-core-actions button[data-pending="true"] { border-style:dashed; }
+.pw-model-tools button[aria-pressed="true"] { background:#385b58; color:#fff; }
+.pw-core-tools [data-core-status] { font-size:.81rem; line-height:1.3; color:var(--atlas-dim); }
+.pw-viewport-wrap { position:relative; min-width:0; }
+.pw-viewport-wrap .pw-contact { top:.55rem; }
+@media(max-width:570px) {
+  .pw-model-tools { padding:.55rem; }
+  .pw-program-tools label { width:100%; }
+  .pw-program-tools select { flex:1; width:0; }
+  .pw-model-tools button { min-height:2.3rem; }
+}
+
 
 
 .lecture-heading p { max-width: 64ch; }

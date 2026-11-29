@@ -135,7 +135,8 @@
       if(geometry)objects.push({path,name,kind,color,geometry,attributes});
     }
     const boxes=state.boxes.filter(b=>!b.generated),frame=state.structure;
-    const cores=state.finished===false?[]:state.coreLayout?.cores||[];
+    const layout=state.coreLayout;
+    const cores=state.finished===false?[]:[...new Map([...(layout?.reservations||[]),...(layout?.cores||[])].map(c=>[c.id,c])).values()];
     for(const b of boxes){
       const exterior=b.id==='outside',skin=exterior?Math.min(.55,b.height/3):0;
       const shaped=window.ProgramRoofs?.profiled(b);
@@ -160,10 +161,27 @@
     return objects;
   }
 
+  function coreLayer(c) {
+    return (c.name||c.id)+(c.pending?' – reservation':'');
+  }
+  function accessData(c) {
+    const entrances=(c.landings||[]).map(l=>l.z);
+    return {
+      CoreId:c.id,CoreStatus:c.pending?'Reservation for review':'Placed with circulation access',
+      ApproachFloorZFt:entrances.join(', '),UnservedFloorZFt:(c.unservedLevels||[]).join(', '),
+      ...(c.pending?{ReviewNote:c.pendingReason||'Check floor access.',StairGeometry:c.stair?.flights?.length?'Schematic flights':'Space reservation only'}:{})
+    };
+  }
   function collectCore(c,frame,put) {
-    const root=['Circulation',c.name||c.id],wallShell=frame?.coreWalls?.some(w=>w.coreId===c.id);
+    const root=['Circulation',coreLayer(c)],wallShell=frame?.coreWalls?.some(w=>w.coreId===c.id);
+    const access=accessData(c);
+    if(c.pending){
+      const ring=outline(c.footprint);
+      if(ring.length)put(root.concat('Reserved footprint'),c.name+' reserved footprint','core-reservation-footprint','#ac763c',
+        {type:'closed-polyline',points:ring.map(([x,y])=>[x,y,c.z])},{...access,FloorZFt:c.z,TopZFt:c.top});
+    }
     function piece(branch,name,kind,poly,z,top,color,extra) {
-      put(root.concat(branch),name,kind,color,prism(poly,z,top),{CoreId:c.id,FloorZFt:z,TopZFt:top,...extra});
+      put(root.concat(branch),name,kind,color,prism(poly,z,top),{...access,FloorZFt:z,TopZFt:top,...extra});
     }
     function partition(zone,title,allSides,color){
       const ring=zone?.footprint;
@@ -206,7 +224,7 @@
       piece(['Lobby','Floor plates'],'Lobby · '+levelName(l.z),'core-lobby',c.lobbyFootprint,l.z-.32,l.z,'#bda47f');
     }
     const car=c.elevator?.carFootprint;
-    if(car?.length){
+    if(car?.length && c.top-c.z>=7.5-EPS){
       const floor=c.z,top=Math.min(c.top,floor+7.5);
       piece(['Elevator','Car'],'Car floor','elevator-car-floor',car,floor,floor+.35,'#284e55');
       piece(['Elevator','Car'],'Car roof','elevator-car-roof',car,top-.23,top,'#426f75');
@@ -247,8 +265,8 @@
     }
     for(const [i,w] of (frame.coreWalls||[]).entries()){
       const core=cores.find(c=>c.id===w.coreId),name=core?.name||w.coreId;
-      put(['Structure','Concrete','Core walls',name],name+' wall '+symbol(i+1),'core-wall','#87928b',
-        prism(band(w.a,w.b,w.thickness),w.a[2],w.top),{CoreId:w.coreId,Material:'Concrete',ThicknessFt:w.thickness});
+      put(['Structure','Concrete','Core walls',core?coreLayer(core):name],name+' wall '+symbol(i+1),'core-wall',core?.pending?'#978c6d':'#87928b',
+        prism(band(w.a,w.b,w.thickness),w.a[2],w.top),{...(core?accessData(core):{CoreId:w.coreId}),Material:'Concrete',ThicknessFt:w.thickness});
     }
     for(const [i,r] of (frame.bracing?.items||[]).entries()){
       const brace=r.kind==='brace',group=brace?'Cross bracing':'Shear panels';

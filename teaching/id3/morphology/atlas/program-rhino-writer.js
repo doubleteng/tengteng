@@ -83,6 +83,7 @@
     finally{vertices.delete();faces.delete();normals.delete();}
   }
   function nativeGeometry(r,g){
+    if(g.type==='closed-polyline')return new r.PolylineCurve([...g.points,g.points[0]]);
     if(g.type==='prism')return upright(r,g);
     if(g.type==='polyhedron'){
       const solid=linearSolid(r,g);

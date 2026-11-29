@@ -6,14 +6,28 @@
   const limit=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   function valid(values){return Array.isArray(values)&&values.length===8&&values.every(v=>Number.isFinite(v)&&v>=.01);}
   function heights(b){return valid(b.roofHeights)?b.roofHeights.slice():Array(8).fill(b.height);}
+  function gripWeights(index){
+    const corners=index%2?[(index+7)%8,(index+1)%8]:[index];
+    const shifted=i=>corners.includes(i)?1:0;
+    // A midpoint follows the mean displacement of its two endpoints. Its
+    // saved signed offset from their chord, including any valley, is preserved.
+    return controlUV.map((_,i)=>i%2?(shifted(i-1)+shifted((i+1)%8))/2:shifted(i));
+  }
+  function minimumGripHeight(b,index,floor=b.heightLocked?b.height:.01){
+    const current=heights(b),weights=gripWeights(index);
+    // The first affected grip to hit the floor limits the entire gesture.
+    return Math.max(floor,current[index]+Math.max(...weights.map((w,i)=>w?(floor-current[i])/w:-Infinity)));
+  }
   function withGripHeight(b,index,h){
-    const next=heights(b),delta=h-next[index];
-    if(index%2===1){
-      next[index-1]+=delta;
-      next[(index+1)%8]+=delta;
-    }
-    next[index]=h;
-    return next;
+    const current=heights(b),delta=h-current[index];
+    const floor=b.heightLocked?b.height:.01;
+    return gripWeights(index).map((w,i)=>{
+      const value=i===index?h:current[i]+w*delta;
+      // Avoid a nominal .01 ft boundary becoming .0099999999999998 ft
+      // on subtraction. Invalid requests still reach the controller's check.
+      const roundoff=Number.EPSILON*8*Math.max(1,Math.abs(current[i]),Math.abs(delta));
+      return w&&value<floor&&floor-value<=roundoff?floor:value;
+    });
   }
   function peak(b){return valid(b.roofHeights)?Math.max(...b.roofHeights):b.height;}
   function profiled(b){return valid(b.roofHeights)&&b.roofHeights.some(n=>Math.abs(n-b.height)>eps);}
@@ -112,5 +126,5 @@
     }
     frame.members=out;
   }
-  window.ProgramRoofs={valid,heights,withGripHeight,profiled,peak,heightAt,exposed,mesh,conformFrame};
+  window.ProgramRoofs={valid,heights,withGripHeight,minimumGripHeight,profiled,peak,heightAt,exposed,mesh,conformFrame};
 })();

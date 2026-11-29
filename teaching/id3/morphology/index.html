@@ -259,6 +259,29 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}bu
 .pw-rhino{margin:.65rem 0}.pw-rhino p,.pw-basement p{margin:.35rem 0;font-size:.86rem;line-height:1.45;color:var(--atlas-dim)}
 .pw-basement{margin:.65rem 0}.pw-basement button,.pw-rhino button{min-height:2.1rem}
 
+.pw-model-tools { display:grid; gap:.55rem; padding:.65rem .75rem; border:1px solid var(--atlas-rule); border-bottom:0; background:var(--paper); color:var(--ink); }
+.pw-program-tools,.pw-core-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .55rem; }
+.pw-model-tools label,.pw-core-tools strong { display:inline-flex; align-items:center; flex-wrap:wrap; gap:.45rem; font-size:.88rem; font-weight:600; }
+.pw-program-tools select { max-width:100%; width:min(16rem,100%); min-height:2.15rem; }
+.pw-model-tools button { min-height:2.15rem; padding:.3rem .68rem; font:inherit; font-size:.86rem; color:var(--ink); border:1px solid var(--atlas-rule); border-radius:4px; background:var(--paper); cursor:pointer; }
+.pw-model-tools .pw-basement-action { background:var(--sun,#ffc94b); border-color:var(--ink); font-weight:600; }
+.pw-basement-action kbd { display:inline-block; margin-left:.25rem; padding:0 .25rem; color:inherit; font-size:.72rem; font-family:inherit; border:1px solid currentColor; border-radius:3px; }
+.pw-model-tools button:enabled:hover,.pw-model-tools button:focus-visible { outline:2px solid #385b58; outline-offset:1px; }
+.pw-model-tools button:disabled { opacity:.52; cursor:default; }
+.pw-core-actions { display:inline-flex; gap:.35rem; }
+.pw-core-actions button { border-color:#47746b; color:#294f47; font-weight:600; }
+.pw-core-actions button[data-pending="true"] { border-style:dashed; }
+.pw-model-tools button[aria-pressed="true"] { background:#385b58; color:#fff; }
+.pw-core-tools [data-core-status] { font-size:.81rem; line-height:1.3; color:var(--atlas-dim); }
+.pw-viewport-wrap { position:relative; min-width:0; }
+.pw-viewport-wrap .pw-contact { top:.55rem; }
+@media(max-width:570px) {
+  .pw-model-tools { padding:.55rem; }
+  .pw-program-tools label { width:100%; }
+  .pw-program-tools select { flex:1; width:0; }
+  .pw-model-tools button { min-height:2.3rem; }
+}
+
 </style><style>
 .lecture-heading p { max-width: 64ch; }
 .lecture-topics { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0 1.3rem; }
@@ -17117,14 +17140,28 @@ window.AtlasModelFile=modelFile;
   const limit=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   function valid(values){return Array.isArray(values)&&values.length===8&&values.every(v=>Number.isFinite(v)&&v>=.01);}
   function heights(b){return valid(b.roofHeights)?b.roofHeights.slice():Array(8).fill(b.height);}
+  function gripWeights(index){
+    const corners=index%2?[(index+7)%8,(index+1)%8]:[index];
+    const shifted=i=>corners.includes(i)?1:0;
+    // A midpoint follows the mean displacement of its two endpoints. Its
+    // saved signed offset from their chord, including any valley, is preserved.
+    return controlUV.map((_,i)=>i%2?(shifted(i-1)+shifted((i+1)%8))/2:shifted(i));
+  }
+  function minimumGripHeight(b,index,floor=b.heightLocked?b.height:.01){
+    const current=heights(b),weights=gripWeights(index);
+    // The first affected grip to hit the floor limits the entire gesture.
+    return Math.max(floor,current[index]+Math.max(...weights.map((w,i)=>w?(floor-current[i])/w:-Infinity)));
+  }
   function withGripHeight(b,index,h){
-    const next=heights(b),delta=h-next[index];
-    if(index%2===1){
-      next[index-1]+=delta;
-      next[(index+1)%8]+=delta;
-    }
-    next[index]=h;
-    return next;
+    const current=heights(b),delta=h-current[index];
+    const floor=b.heightLocked?b.height:.01;
+    return gripWeights(index).map((w,i)=>{
+      const value=i===index?h:current[i]+w*delta;
+      // Avoid a nominal .01 ft boundary becoming .0099999999999998 ft
+      // on subtraction. Invalid requests still reach the controller's check.
+      const roundoff=Number.EPSILON*8*Math.max(1,Math.abs(current[i]),Math.abs(delta));
+      return w&&value<floor&&floor-value<=roundoff?floor:value;
+    });
   }
   function peak(b){return valid(b.roofHeights)?Math.max(...b.roofHeights):b.height;}
   function profiled(b){return valid(b.roofHeights)&&b.roofHeights.some(n=>Math.abs(n-b.height)>eps);}
@@ -17223,7 +17260,7 @@ window.AtlasModelFile=modelFile;
     }
     frame.members=out;
   }
-  window.ProgramRoofs={valid,heights,withGripHeight,profiled,peak,heightAt,exposed,mesh,conformFrame};
+  window.ProgramRoofs={valid,heights,withGripHeight,minimumGripHeight,profiled,peak,heightAt,exposed,mesh,conformFrame};
 })();
 
 </script><script>
@@ -17917,7 +17954,7 @@ window.AtlasModelFile=modelFile;
   function createMassingView(holder, api) {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
+    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Click a Core A or Core B label to inspect its stair and elevator. Home fits all boxes.');
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -17926,6 +17963,7 @@ window.AtlasModelFile=modelFile;
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
     let solids = [], forms=[], coreParts=[], focusedCore=null, hoverRoofEdge=null, handles = [], pointer = null, gesture = null, ghost = null;
+    let displayedCores=[], coreHits=[];
     const shadowPlanes = new Map();
     let width = 1, height = 1, pixelRatio = 1, frame = 0, disposed = false, fitted = false;
     let yaw = initialYaw, pitch = initialPitch, view = 'Perspective';
@@ -17952,9 +17990,16 @@ window.AtlasModelFile=modelFile;
       return c;
     }
 
+    function focusOn(core) {
+      const previous=focusedCore?.id||null;
+      focusedCore=core||null;
+      const selected=focusedCore?.id||null;
+      if(previous!==selected)api.onCoreFocusChange?.(selected);
+    }
+
     function fit(coreId=null,bracingId=null) {
-      if (!solids.length || width < 4 || height < 4) return;
-      focusedCore=state.basementView?null:state.coreLayout?.cores?.find(core=>core.id===coreId)||null;
+      if ((!solids.length&&!displayedCores.length) || width < 4 || height < 4) return;
+      focusOn(displayedCores.find(core=>core.id===coreId));
       const bounds=new T.Box3();
       let points;
       const brace=!state.basementView && bracingId && state.structure?.bracing?.items?.find(item=>item.id===bracingId);
@@ -17968,7 +18013,7 @@ window.AtlasModelFile=modelFile;
       }else{
         solids.forEach(solid=>bounds.union(solid.bounds));
         points=solids.flatMap(s=>s.fitPoints||boxCorners(s.box));
-        for(const core of state.basementView?[]:state.coreLayout?.cores||[]){
+        for(const core of displayedCores){
           const shaft=[core.z,core.top].flatMap(z=>core.footprint.map(([x,y])=>point(x,y,z)));
           const landings=(core.landings||[]).flatMap(p=>p.footprint.map(([x,y])=>point(x,y,p.z)));
           for(const p of [...shaft,...landings]){points.push(p);bounds.expandByPoint(p);}
@@ -18277,26 +18322,86 @@ window.AtlasModelFile=modelFile;
       return used;
     }
 
+    // Keep the full-height core reservation legible behind rooms and framing.
+    // Clip individual edges at the near plane and viewport before projecting a label.
+    function coreEdge(a,b,c) {
+      const direction=c.getWorldDirection(new T.Vector3());
+      const da=a.clone().sub(c.position).dot(direction)-c.near;
+      const db=b.clone().sub(c.position).dot(direction)-c.near;
+      if(da<0&&db<0)return null;
+      if(da<0)a=a.clone().lerp(b,da/(da-db));
+      else if(db<0)b=b.clone().lerp(a,db/(db-da));
+      const p=project(a,c),q=project(b,c);
+      let lo=0,hi=1;
+      for(const [v,d,max] of [[p.x,q.x-p.x,width],[p.y,q.y-p.y,height]]){
+        if(Math.abs(d)<1e-7){if(v<0||v>max)return null;continue;}
+        const x=-v/d,y=(max-v)/d;
+        lo=Math.max(lo,Math.min(x,y));hi=Math.min(hi,Math.max(x,y));
+        if(lo>hi)return null;
+      }
+      const screen=t=>({x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y)});
+      return [screen(lo),screen(hi)];
+    }
+
     function coreAnchors(c) {
-      if(focusedCore||state.basementView)return [];
       const anchors=[];
-      for(const core of state.coreLayout?.cores||[]){
-        const ring=core.footprint,world=ring.map(([x,y])=>point(x,y,core.top));
-        const center=world.reduce((sum,p)=>sum.add(p),new T.Vector3()).divideScalar(world.length);
-        const screen=project(center,c);
-        if(screen.z>=-1 && screen.z<=1 && screen.x>=0 && screen.x<=width && screen.y>=0 && screen.y<=height)
-          anchors.push({core,world,screen});
+      for(const core of displayedCores){
+        if(focusedCore&&(!core.pending||focusedCore.id!==core.id))continue;
+        const top=core.footprint.map(([x,y])=>point(x,y,core.top));
+        const base=core.footprint.map(([x,y])=>point(x,y,core.z));
+        const rim=[],uprights=[],foot=[];
+        for(let i=0;i<top.length;i++){
+          const j=(i+1)%top.length;
+          for(const [list,a,b] of [[rim,top[i],top[j]],[uprights,top[i],base[i]],[foot,base[i],base[j]]]){
+            const line=coreEdge(a,b,c);if(line)list.push(line);
+          }
+        }
+        if(!rim.length&&!uprights.length&&!foot.length)continue;
+        const center=top.reduce((sum,p)=>sum.add(p),new T.Vector3()).divideScalar(top.length);
+        let screen=project(center,c);
+        if(screen.z< -1||screen.z>1||screen.x<0||screen.x>width||screen.y<0||screen.y>height){
+          // At close range the roof can be off-screen while the shaft still fills the view.
+          const line=rim[0]||uprights[0]||foot[0];
+          screen={x:(line[0].x+line[1].x)/2,y:(line[0].y+line[1].y)/2};
+        }
+        anchors.push({core,top,rim,uprights,foot,screen});
       }
       return anchors;
     }
 
-    function coreMarkers(c,anchors,roomLabels) {
+    function drawCoreOutlines(c,anchors) {
+      ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+      function drawLines(lines,stroke,width,dash) {
+        ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.setLineDash(dash);
+        ctx.beginPath();
+        for(const [a,b] of lines){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
+        ctx.stroke();
+      }
+      for(const {core,top,rim,uprights,foot} of anchors){
+        const pending=!!core.pending,ink=pending?'#98602a':'#276a64';
+        const roof=visiblePolygon(top,c);
+        if(roof.length>2){
+          poly(roof.map(p=>project(p,c)),true);
+          ctx.fillStyle=pending?'rgba(189,127,54,.14)':'rgba(44,130,120,.14)';ctx.fill();
+        }
+        drawLines(foot.concat(uprights),'rgba(251,249,240,.64)',2.7,[]);
+        drawLines(foot.concat(uprights),pending?'rgba(133,83,33,.87)':'rgba(31,97,90,.82)',1.35,[4,4]);
+        drawLines(rim,'rgba(252,251,243,.84)',3.7,[]);
+        drawLines(rim,ink,2,pending?[7,4]:[]);
+      }
+      ctx.restore();
+    }
+
+    function coreMarkers(anchors,roomLabels) {
+      coreHits=[];
+      if(focusedCore)return;
       const occupied=roomLabels.map(p=>({x:p.x,y:p.y,w:p.w+4,h:23}));
       for(const h of handles)occupied.push({x:h.x,y:h.y,w:29,h:29});
-      const preview=!!state.corePreview,ink=preview?'#476e69':'#385b58';
+      const preview=!!state.corePreview;
       for(const {core,screen:at} of anchors){
+        const detail=core.pending?'Reserved':preview?'preview':'',ink=core.pending?'#855122':'#275e59';
         ctx.save();ctx.font='600 11px Chivo, Arial, sans-serif';
-        const w=Math.max(ctx.measureText(core.name).width,preview?34:0)+13,h=preview?29:19;
+        const w=Math.max(ctx.measureText(core.name).width,ctx.measureText(detail).width)+17,h=detail?30:22;
         const directions=[[-.7,-1],[.7,-1],[-1,-.15],[1,-.15],[-.6,1],[.6,1],[0,-1],[0,1]];
         let best,score=Infinity;
         for(const offset of [24,39,60,86,115])for(const [dx,dy] of directions){
@@ -18309,29 +18414,22 @@ window.AtlasModelFile=modelFile;
           const value=100*overlap+Math.hypot(x-at.x,y-at.y);
           if(value<score){score=value;best={x,y};}
         }
-        const {x,y}=best;
-        occupied.push({x,y,w,h});
+        const {x,y}=best,rect={x,y,w,h};
+        occupied.push(rect);coreHits.push({...rect,id:core.id});
         const where={x:clamp(at.x,x-w/2,x+w/2),y:clamp(at.y,y-h/2,y+h/2)};
-        if(preview)ctx.setLineDash([3,3]);
-        ctx.strokeStyle=ink;ctx.lineWidth=1.2;poly([at,where]);ctx.stroke();ctx.setLineDash([]);
-        ctx.fillStyle='white';ctx.beginPath();ctx.arc(at.x,at.y,2.7,0,2*Math.PI);ctx.fill();ctx.stroke();
-        ctx.fillStyle=preview?'rgba(248,251,245,.97)':ink;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,4);ctx.fill();ctx.stroke();
-        ctx.fillStyle=preview?'#345650':'white';ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillText(core.name,x,y+(preview?-5:0));
-        if(preview){ctx.font='10px Chivo, Arial, sans-serif';ctx.fillStyle='#4a706b';ctx.fillText('preview',x,y+6);}
+        ctx.strokeStyle=ink;ctx.lineWidth=1.4;poly([at,where]);ctx.stroke();
+        ctx.fillStyle='white';ctx.beginPath();ctx.arc(at.x,at.y,2.8,0,2*Math.PI);ctx.fill();ctx.stroke();
+        ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,4);ctx.fill();
+        ctx.lineWidth=1.2;ctx.strokeStyle='#fbf9f0';ctx.stroke();
+        ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(core.name,x,y+(detail?-5:0));
+        if(detail){ctx.font='10px Chivo, Arial, sans-serif';ctx.fillText(detail,x,y+6);}
         ctx.restore();
       }
     }
 
-    function previewRims(c,anchors){
-      if(!state.corePreview)return;
-      ctx.save();ctx.strokeStyle='rgba(48,94,84,.74)';ctx.lineWidth=1.2;ctx.setLineDash([4,4]);
-      for(const {world} of anchors){
-        const visible=visiblePolygon(world,c);
-        if(visible.length<2)continue;
-        poly(visible.map(p=>project(p,c)),true);ctx.stroke();
-      }
-      ctx.restore();
+    function hitCoreLabel(p) {
+      return coreHits.find(h=>Math.abs(p.x-h.x)<=h.w/2&&Math.abs(p.y-h.y)<=h.h/2);
     }
 
     function roofHandles(c,box) {
@@ -18542,7 +18640,7 @@ window.AtlasModelFile=modelFile;
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
       const studying=!state.basementView && frameLayer && state.structure && state.structureView!=='program';
-      const detailed=frameLayer && (coreParts.length || solids.some(s=>s.shaped));
+      const detailed=frameLayer && (coreParts.length || focusedCore || solids.some(s=>s.shaped));
       if (studying || detailed) {
         const combined=!!studying&&!frameOnly();
         let focus=null;
@@ -18556,8 +18654,10 @@ window.AtlasModelFile=modelFile;
           xyz=>project(point(...xyz),c));
 
         if(focus){
-          pill(focusedCore.name+' · stair and elevator',12,19,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
-          for(const [title,poly] of [['Stair',focusedCore.stair.footprint],['Elevator',focusedCore.elevator.footprint]]){
+          const status=focusedCore.stairUnresolved?' · reserved · check stair heights':focusedCore.pending?' · reserved · check floor access':' · stair and elevator';
+          pill(focusedCore.name+status,12,19,focusedCore.pending?'#855122':'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
+          for(const [title,poly] of [[focusedCore.stairUnresolved?'Stair zone':'Stair',focusedCore.stair?.footprint],['Elevator',focusedCore.elevator?.footprint]]){
+            if(!poly?.length)continue;
             const n=poly.length,at=project(point(poly.reduce((s,p)=>s+p[0],0)/n,poly.reduce((s,p)=>s+p[1],0)/n,focusedCore.top),c);
             pill(title,at.x,at.y-15,'rgba(249,250,244,.96)','#345957','600 10px Chivo, Arial, sans-serif');
           }
@@ -18568,10 +18668,10 @@ window.AtlasModelFile=modelFile;
       }
       if(state.basementView)aboveGradeOutlines(c);
       const anchors=coreAnchors(c);
-      previewRims(c,anchors);
+      drawCoreOutlines(c,anchors);
       const roomLabels=focusedCore||frameOnly()?[]:labels(c);
       drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
-      coreMarkers(c,anchors,roomLabels);
+      coreMarkers(anchors,roomLabels);
       if(state.basementView)pill('Basement view · grade Z = 0 ft',width/2,15,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
     }
 
@@ -18711,6 +18811,11 @@ window.AtlasModelFile=modelFile;
       if(pointer?.transaction){pointer.transaction=false;api.end?.();}
     }
 
+    function beginBoxInteraction(g) {
+      if(!g.b)return;
+      if(['rotate','move','stack'].includes(g.kind))api.select(g.b.id);
+    }
+
     function start(e) {
       if(disposed||e.button>2)return;
       canvas.focus({preventScroll:true});e.preventDefault();
@@ -18725,11 +18830,12 @@ window.AtlasModelFile=modelFile;
       }
       if(pointer||gesture)return;
       const c=camera(),h=hitHandle(p,e.pointerType==='touch'),hit=pick(p,c);
+      const marker=e.button===0&&!e.shiftKey&&!h?hitCoreLabel(p):null;
       const nav=e.button!==0||e.shiftKey||(!h&&!hit);
       const camKind=e.shiftKey||e.button===1||view!=='Perspective'?'pan':'orbit';
       const kind=nav?camKind:h?(h.key==='rotate'?'rotate':'handle'):state.mode;
       const b=(!nav&&h)?state.boxes.find(x=>x.id===state.selected):hit;
-      pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,h,c,moved:false,transaction:false};
+      pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,h,c,marker,moved:false,transaction:false};
       if(b)pointer.exclude=movingFamily(b.id);
       if(kind==='handle'){
         pointer.initialAxis=coordinateOnAxis(p,h,c);
@@ -18741,21 +18847,20 @@ window.AtlasModelFile=modelFile;
         pointer.slideRotate=view==='Front'||[center,middle].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<14);
         pointer.priorBearing=bearing(p,pointer);pointer.priorRotateX=p.x;
         pointer.freeAngle=pointer.appliedAngle=b.rotation||0;
-        api.select(b.id);
       }
       if((kind==='move'||kind==='stack')&&b){
         pointer.initialXY=xyOnLevel(p,dragPlane(b),c);
         if (kind === 'stack') pointer.anchor = hitProgram(rayAt(p,c),b,new T.Vector3());
-        api.select(b.id);
       }
-      canvas.style.cursor=kind==='orbit'||kind==='move'?'grabbing':kind==='pan'?'move':'crosshair';
+      if(!marker)beginBoxInteraction(pointer);
+      canvas.style.cursor=marker?'pointer':kind==='orbit'||kind==='move'?'grabbing':kind==='pan'?'move':'crosshair';
     }
 
     function hover(p,isTouch) {
       if(isTouch)return;
       const h=hitHandle(p,false),edge=h?.key==='roof'&&h.index%2?h.index:null;
       if(hoverRoofEdge!==edge){hoverRoofEdge=edge;schedule();}
-      canvas.style.cursor=h?(h.axis===2?'ns-resize':'crosshair'):pick(p,camera())?(state.mode==='move'?'grab':'crosshair'):'grab';
+      canvas.style.cursor=h?(h.axis===2?'ns-resize':'crosshair'):hitCoreLabel(p)?'pointer':pick(p,camera())?(state.mode==='move'?'grab':'crosshair'):'grab';
     }
 
     function move(e) {
@@ -18769,6 +18874,7 @@ window.AtlasModelFile=modelFile;
       if(!g||g.id!==e.pointerId){hover(p,e.pointerType==='touch');return;}
       const dx=p.x-g.last.x,dy=p.y-g.last.y;
       if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)<3)return;
+      if(g.marker&&!g.moved)beginBoxInteraction(g);
       g.moved=true;g.last=p;
       if(!g.transaction&&['handle','move','stack','rotate'].includes(g.kind)){api.begin?.('drag');g.transaction=true;}
       if(g.kind==='orbit')rotate(dx,dy);
@@ -18836,11 +18942,16 @@ window.AtlasModelFile=modelFile;
       }
       const g=pointer;if(!g||e.pointerId!==g.id)return;
       const complete=e.type==='pointerup';
+      const inspect=complete&&!g.moved&&g.marker&&hitCoreLabel(local(e))?.id===g.marker.id;
       if(complete&&g.kind==='stack'&&g.moved&&ghost) {
         api.stack(g.b.id,ghost.target,{x:ghost.x,y:ghost.y});
       }
       finishTransaction();pointer=null;ghost=null;
       if(canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+      if(inspect){
+        if(api.onCoreInspectRequest)api.onCoreInspectRequest(g.marker.id);
+        else fit(g.marker.id);
+      }
       canvas.style.cursor='grab';schedule();
     }
 
@@ -18890,8 +19001,11 @@ window.AtlasModelFile=modelFile;
           next.boxes.some((b,i)=>{const prev=state.boxes[i];return !prev||['id','x','y','z','length','width','height','rotation'].some(k=>prev[k]!==b[k]);}));
         if(next.selected!==state.selected)hoverRoofEdge=null;
         state=next;
-        const cores=state.coreLayout?.cores||[];
-        if(focusedCore)focusedCore=exitFocus?null:cores.find(core=>core.id===focusedCore.id)||null;
+        const layout=state.coreLayout;
+        const cores=[...(layout?.cores||[])];
+        for(const core of layout?.reservations||[])if(!cores.some(other=>other.id===core.id))cores.push(core);
+        displayedCores=state.basementView?cores.filter(core=>core.z < -1e-6).map(core=>({...core,top:Math.min(core.top,0)})):cores;
+        if(focusedCore)focusOn(exitFocus?null:displayedCores.find(core=>core.id===focusedCore.id));
         const allCoreParts=makeCoreParts(cores);
         coreParts=state.basementView?allCoreParts.filter(p=>p.z < -1e-6).map(p=>({...p,height:Math.min(p.height,-p.z)})):allCoreParts;
         const boxes=state.basementView?state.boxes.filter(b=>b.z < -1e-6):state.boxes;
@@ -19164,20 +19278,20 @@ window.AtlasModelFile=modelFile;
     const pads=[[-approach,0],[depth,depth+approach]].map(([a,b])=>polygon(local(p,-approach/2,approach/2,a,b)));
     return {...p,face,pads};
   }
-  function candidates(rooms,levels,byFloor,plan){
+  function candidates(rooms,levels,byFloor,plan,includePartial=false){
     const results=[],seen=new Set();
     // Sampling the floor with the fewest corridor pieces also covers edges at
     // corridor mouths, where a narrow hall can open into an attached core.
-    const source=[...byFloor].sort((a,b)=>a.length-b.length)[0];
-    const cellEdges=source.flatMap(cell=>cell.poly.map((a,i)=>[a,cell.poly[(i+1)%cell.poly.length]]));
-    for(const [a,b] of cellEdges){
+    const source=includePartial ? [...rooms,...byFloor.flat()] : [...byFloor].sort((a,b)=>a.length-b.length)[0];
+    const cellEdges=source.flatMap(cell=>cell.poly.map((a,i)=>[a,cell.poly[(i+1)%cell.poly.length],rooms.includes(cell)]));
+    for(const [a,b,roomEdge] of cellEdges){
       const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
       if(len<EPS)continue;
       const u=[(b[0]-a[0])/len,(b[1]-a[1])/len],n=[-u[1],u[0]];
       const positions=new Set([0,len/2,len,2,len-2]);
       const steps=Math.min(32,Math.ceil(len/7));
       for(let j=1;j<steps;j++)positions.add(len*j/steps);
-      for(const pos of positions)for(const shift of [0,4,-4])for(const toward of [1,-1])for(const flip of [1,-1]){
+      for(const pos of positions)for(const shift of (roomEdge?[0]:[0,4,-4]))for(const toward of [1,-1])for(const flip of [1,-1]){
         if(pos<0||pos>len)continue;
         const c=point(a,u,n,pos,shift),x=u.map(d=>d*flip),y=n.map(d=>d*toward);
         const key=[...c,...x,...y].map(d=>Math.round(d*10000)).join('/');
@@ -19192,12 +19306,16 @@ window.AtlasModelFile=modelFile;
             for(const cell of floor)covered+=overlap(pad,cell);
             return covered>=approach*approach-1e-5;
           });
-          if(index<0)break;
+          if(index<0&&!includePartial)break;
           pads.push(index);
         }
         if(pads.length!==levels.length)continue;
+        const served=pads.filter(i=>i>=0).length;
+        // A shaft with no confirmed approach can still reserve an exterior wall
+        // location. Keep a full entrance width on that face for a future landing.
+        if(!served&&(!roomEdge||pos<approach/2-EPS||pos>len-approach/2+EPS))continue;
         const reserved=byFloor.reduce((sum,floor)=>sum+floor.reduce((s,cell)=>s+overlap(p.face,cell),0),0);
-        results.push({...p,padSides:pads,reserved});
+        results.push({...p,padSides:pads,reserved,served});
       }
     }
     return results;
@@ -19225,6 +19343,43 @@ window.AtlasModelFile=modelFile;
     }
     return best||[sorted[0]];
   }
+  function reserveMissing(available,placed,levels){
+    // A proposed shaft may not cut another shaft or any verified approach.
+    function compatible(a,b){
+      if(Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])<2*approach-EPS||overlap(a.face,b.face)>EPS)return false;
+      return !a.padSides.some((side,i)=>side>=0&&overlap(a.pads[side],b.face)>EPS||
+        b.padSides[i]>=0&&overlap(b.pads[b.padSides[i]],a.face)>EPS);
+    }
+    const grade=levels.indexOf(0),atGrade=p=>Number(grade>=0&&p.padSides[grade]>=0);
+    const seats=available.filter(a=>placed.every(b=>compatible(a,b)));
+    seats.sort((a,b)=>b.served-a.served||atGrade(b)-atGrade(a)||b.reserved-a.reserved);
+    const max=2-placed.length;
+    if(max===1){
+      // Among equally connected alternatives, separate the two core entrances.
+      const distance=p=>Math.hypot(p.c[0]-placed[0].c[0],p.c[1]-placed[0].c[1]);
+      seats.sort((a,b)=>b.served-a.served||atGrade(b)-atGrade(a)||distance(b)-distance(a));
+      return seats.slice(0,1);
+    }
+    if(!seats.length)return [];
+    // Retain distinct entrance positions and bearings. Prefer connected floors
+    // for both shafts before grading the physical separation of the pair.
+    const bins=new Map();
+    for(const p of seats){
+      const k=[Math.floor(p.c[0]/4),Math.floor(p.c[1]/4),Math.round(Math.atan2(p.u[1],p.u[0])*180/Math.PI),
+        Math.sign(p.u[0]*p.v[1]-p.u[1]*p.v[0])].join('/');
+      if(!bins.has(k))bins.set(k,p);
+    }
+    const options=[...bins.values()];
+    let best=[seats[0]],prev=[-1,-1,-1,-1];
+    function higher(score){for(let k=0;k<score.length;k++)if(score[k]!==prev[k])return score[k]>prev[k];return false;}
+    for(let i=0;i<options.length;i++)for(let j=i+1;j<options.length;j++){
+      const a=options[i],b=options[j];
+      const score=[Math.min(a.served,b.served),a.served+b.served,atGrade(a)+atGrade(b),
+        Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])+.15*(Math.sqrt(a.reserved)+Math.sqrt(b.reserved))];
+      if(higher(score)&&compatible(a,b)){prev=score;best=[a,b];}
+    }
+    return best;
+  }
   function detail(p,plan,levels,top,i){
     const offset=plan.doorX;
     const rect=(a,b,y0,y1)=>local(p,a-offset,b-offset,y0,y1);
@@ -19233,7 +19388,7 @@ window.AtlasModelFile=modelFile;
     const flights=[],stairLandings=[];
     const right=plan.stairLength-.5-landingDepth;
     const atFloor=z=>stairLandings.push({z,footprint:rect(right,plan.stairLength-.5,.5,depth-.5)});
-    atFloor(levels[0]);
+    if(plan.runs.length)atFloor(levels[0]);
     for(const r of plan.runs){
       const middle=(r.top+r.bottom)/2,left=right-r.run;
       flights.push({a:xyz(right,2.5,r.bottom),b:xyz(left,2.5,middle),width:stairWidth,risers:r.risers,riser:r.rise,tread});
@@ -19241,11 +19396,14 @@ window.AtlasModelFile=modelFile;
       stairLandings.push({z:middle,footprint:rect(left-landingDepth,left,.5,depth-.5)});
       atFloor(r.top);
     }
-    const entries=[],landings=levels.map((z,j)=>{
-      const side=p.padSides[j],y=side?depth:0;
+    const entries=[],landings=[];
+    levels.forEach((z,j)=>{
+      const side=p.padSides[j];
+      if(side<0)return;
+      const y=side?depth:0;
       const a=point(p.c,p.u,p.v,-approach/2,y),b=point(p.c,p.u,p.v,approach/2,y);
       entries.push({z,a,b});
-      return {z,footprint:p.pads[side].poly,contact:[a,b]};
+      landings.push({z,footprint:p.pads[side].poly,contact:[a,b]});
     });
     const shaft=plan.length-shaftLength;
     return {id:'core-'+(i+1),name:'Core '+(i?'B':'A'),footprint:p.face.poly,z:levels[0],top,
@@ -19280,19 +19438,37 @@ window.AtlasModelFile=modelFile;
     const cells=circulation?.cells||[];
     const byFloor=levels.map(z=>cells.filter(c=>Math.abs(c.z-z)<EPS&&c.height>=80/12-EPS).map(c=>polygon(c.footprint)));
     const notices=[],plan=planStair(unique([...levels,top]));
-    let chosen=[];
     const missing=levels.filter((z,i)=>!byFloor[i].length);
-    if(missing.length)notices.push('Make a continuous circulation approach at Z '+missing.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'. Each entrance needs a clear 4 × 4 ft landing.');
-    else if(!plan)notices.push('Review the floor heights. The return stair needs two flights with even risers, landings and 80 in of headroom where flights repeat.');
-    else if(levels.length){
-      const seats=candidates(rooms,levels,byFloor,plan);
-      chosen=choosePair(seats).map((p,i)=>detail(p,plan,levels,top,i));
-      if(chosen.length<2)notices.push('Align circulation on all occupied levels and leave room for two separate '+Number(plan.length.toFixed(1))+' × '+depth+' ft core footprints. A corridor end can open into a core.');
+    const placed=plan&&levels.length&&!missing.length?choosePair(candidates(rooms,levels,byFloor,plan)):[];
+    let additional=[],shape=plan;
+    if(placed.length<2&&rooms.length&&top>levels[0]+EPS){
+      // If the student's floor heights prevent a stair solution, reserve the shaft
+      // and its plan allowance without inventing flights for those floor heights.
+      if(!shape){
+        const outline=planStair([levels[0],top])||planStair([0,14]);
+        shape={...outline,runs:[]};
+      }
+      additional=reserveMissing(candidates(rooms,levels,byFloor,shape,true),placed,levels);
     }
-    const horizontalCells=cutCells(cells,chosen),horizontalArea=horizontalCells.reduce((s,c)=>s+c.area,0);
-    const floorArea=chosen.reduce((s,c)=>s+area(c.footprint)*levels.length,0);
-    return {cores:chosen,complete:chosen.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,
-      totalArea:horizontalArea+floorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
+    const cores=placed.map((p,i)=>detail(p,shape,levels,top,i)),reservations=[];
+    for(const seat of additional){
+      const core=detail(seat,shape,levels,top,cores.length+reservations.length);
+      const unservedLevels=levels.filter((z,i)=>seat.padSides[i]<0);
+      if(plan&&!unservedLevels.length){cores.push(core);continue;}
+      const pendingReason=!plan?'Adjust floor heights to resolve the stair flights and vertical headroom.':
+        'Connect a clear 4 × 4 ft circulation landing at Z '+unservedLevels.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'.';
+      reservations.push({...core,pending:true,unservedLevels,pendingReason,stairUnresolved:!plan});
+    }
+    if(missing.length)notices.push('Make a continuous circulation approach at Z '+missing.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'. Each entrance needs a clear 4 × 4 ft landing.');
+    if(!plan&&rooms.length)notices.push('Review the floor heights. The return stair needs two flights with even risers, landings and 80 in of headroom where flights repeat.');
+    if(plan&&!missing.length&&cores.length<2)notices.push('Align circulation on all occupied levels and leave room for two separate '+Number(plan.length.toFixed(1))+' × '+depth+' ft core footprints. A corridor end can open into a core.');
+    const all=[...cores,...reservations];
+    if(all.length<2&&rooms.length)notices.push('Leave a clear vertical shaft zone alongside a program or corridor edge for each remaining core.');
+    const horizontalCells=cutCells(cells,all),horizontalArea=horizontalCells.reduce((s,c)=>s+c.area,0);
+    const shaftArea=list=>list.reduce((s,c)=>s+area(c.footprint)*levels.length,0);
+    const floorArea=shaftArea(cores),reservedFloorArea=shaftArea(reservations);
+    return {cores,reservations,complete:cores.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,reservedFloorArea,
+      totalArea:horizontalArea+floorArea+reservedFloorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
   };
 })();
 
@@ -20888,7 +21064,8 @@ window.AtlasModelFile=modelFile;
       if(geometry)objects.push({path,name,kind,color,geometry,attributes});
     }
     const boxes=state.boxes.filter(b=>!b.generated),frame=state.structure;
-    const cores=state.finished===false?[]:state.coreLayout?.cores||[];
+    const layout=state.coreLayout;
+    const cores=state.finished===false?[]:[...new Map([...(layout?.reservations||[]),...(layout?.cores||[])].map(c=>[c.id,c])).values()];
     for(const b of boxes){
       const exterior=b.id==='outside',skin=exterior?Math.min(.55,b.height/3):0;
       const shaped=window.ProgramRoofs?.profiled(b);
@@ -20913,10 +21090,27 @@ window.AtlasModelFile=modelFile;
     return objects;
   }
 
+  function coreLayer(c) {
+    return (c.name||c.id)+(c.pending?' – reservation':'');
+  }
+  function accessData(c) {
+    const entrances=(c.landings||[]).map(l=>l.z);
+    return {
+      CoreId:c.id,CoreStatus:c.pending?'Reservation for review':'Placed with circulation access',
+      ApproachFloorZFt:entrances.join(', '),UnservedFloorZFt:(c.unservedLevels||[]).join(', '),
+      ...(c.pending?{ReviewNote:c.pendingReason||'Check floor access.',StairGeometry:c.stair?.flights?.length?'Schematic flights':'Space reservation only'}:{})
+    };
+  }
   function collectCore(c,frame,put) {
-    const root=['Circulation',c.name||c.id],wallShell=frame?.coreWalls?.some(w=>w.coreId===c.id);
+    const root=['Circulation',coreLayer(c)],wallShell=frame?.coreWalls?.some(w=>w.coreId===c.id);
+    const access=accessData(c);
+    if(c.pending){
+      const ring=outline(c.footprint);
+      if(ring.length)put(root.concat('Reserved footprint'),c.name+' reserved footprint','core-reservation-footprint','#ac763c',
+        {type:'closed-polyline',points:ring.map(([x,y])=>[x,y,c.z])},{...access,FloorZFt:c.z,TopZFt:c.top});
+    }
     function piece(branch,name,kind,poly,z,top,color,extra) {
-      put(root.concat(branch),name,kind,color,prism(poly,z,top),{CoreId:c.id,FloorZFt:z,TopZFt:top,...extra});
+      put(root.concat(branch),name,kind,color,prism(poly,z,top),{...access,FloorZFt:z,TopZFt:top,...extra});
     }
     function partition(zone,title,allSides,color){
       const ring=zone?.footprint;
@@ -20959,7 +21153,7 @@ window.AtlasModelFile=modelFile;
       piece(['Lobby','Floor plates'],'Lobby · '+levelName(l.z),'core-lobby',c.lobbyFootprint,l.z-.32,l.z,'#bda47f');
     }
     const car=c.elevator?.carFootprint;
-    if(car?.length){
+    if(car?.length && c.top-c.z>=7.5-EPS){
       const floor=c.z,top=Math.min(c.top,floor+7.5);
       piece(['Elevator','Car'],'Car floor','elevator-car-floor',car,floor,floor+.35,'#284e55');
       piece(['Elevator','Car'],'Car roof','elevator-car-roof',car,top-.23,top,'#426f75');
@@ -21000,8 +21194,8 @@ window.AtlasModelFile=modelFile;
     }
     for(const [i,w] of (frame.coreWalls||[]).entries()){
       const core=cores.find(c=>c.id===w.coreId),name=core?.name||w.coreId;
-      put(['Structure','Concrete','Core walls',name],name+' wall '+symbol(i+1),'core-wall','#87928b',
-        prism(band(w.a,w.b,w.thickness),w.a[2],w.top),{CoreId:w.coreId,Material:'Concrete',ThicknessFt:w.thickness});
+      put(['Structure','Concrete','Core walls',core?coreLayer(core):name],name+' wall '+symbol(i+1),'core-wall',core?.pending?'#978c6d':'#87928b',
+        prism(band(w.a,w.b,w.thickness),w.a[2],w.top),{...(core?accessData(core):{CoreId:w.coreId}),Material:'Concrete',ThicknessFt:w.thickness});
     }
     for(const [i,r] of (frame.bracing?.items||[]).entries()){
       const brace=r.kind==='brace',group=brace?'Cross bracing':'Shear panels';
@@ -21113,6 +21307,7 @@ window.AtlasModelFile=modelFile;
     finally{vertices.delete();faces.delete();normals.delete();}
   }
   function nativeGeometry(r,g){
+    if(g.type==='closed-polyline')return new r.PolylineCurve([...g.points,g.points[0]]);
     if(g.type==='prism')return upright(r,g);
     if(g.type==='polyhedron'){
       const solid=linearSolid(r,g);
@@ -21336,22 +21531,22 @@ window.AtlasModelFile=modelFile;
     const boxes=withWidths();
     return finished?boxes.concat(coreLayout?.horizontalCells||[]):boxes;
   }
+  function modeledCores(){return (coreLayout?.cores||[]).concat(coreLayout?.reservations||[]);}
   function deriveStructure(){
     if(!finished||!grid.material)return null;
-    const boxes=arrangedBoxes(),cores=coreLayout?.cores||[];
+    const boxes=arrangedBoxes(),cores=modeledCores();
     const frame=window.generateProgramBays(boxes,{...grid,cores});
     if(frame&&window.ProgramBracing)frame.bracing=window.ProgramBracing.analyze(frame,boxes,cores,grid.bracingMode);
     return frame;
   }
   function rebuildLayout(){
-    if(conflicts.length){
-      finished=false;circulation=coreLayout=structure=null;coreStudyKey=null;return;
-    }
+    const needsSeparation=conflicts.length>0;
+    if(needsSeparation)finished=false;
     const indoor=withWidths().filter(b=>b.id!=='outside');
-    const nextKey=JSON.stringify([gapLimit,indoor.map(b=>[b.id,b.x,b.y,b.z,b.length,b.height,b.rotation])]);
+    const nextKey=JSON.stringify([needsSeparation,gapLimit,indoor.map(b=>[b.id,b.x,b.y,b.z,b.length,b.height,b.rotation])]);
     if(nextKey!==coreStudyKey){
       // The preview and finished plan share a solver. Only Finish displays the corridor cells.
-      circulation=window.generateProgramCirculation(indoor,gapLimit);
+      circulation=needsSeparation?{cells:[],area:0,levels:[],narrow:0}:window.generateProgramCirculation(indoor,gapLimit);
       coreLayout=window.generateProgramCores(indoor,circulation);
       coreStudyKey=nextKey;
     }
@@ -21362,7 +21557,7 @@ window.AtlasModelFile=modelFile;
     catch{return false;}
   }
   const roofLabels=['C1 · Corner 1','E1 · Edge 1–2','C2 · Corner 2','E2 · Edge 2–3','C3 · Corner 3','E3 · Edge 3–4','C4 · Corner 4','E4 · Edge 4–1'];
-  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag C1–C4 to adjust one corner. Drag E1–E4 to raise or lower a whole edge and keep its slope. Heights are measured from the program floor.</p><div class="pw-roof-fields"><label>Roof control<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height at grip (ft above base)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-reset>Restore flat roof</button></section>';
+  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag C1–C4 to adjust one corner. Drag E1–E4 to raise or lower a whole edge. The two adjoining edges tilt with the shared corners. Heights are measured from the program floor.</p><div class="pw-roof-fields"><label>Roof control<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height at grip (ft above base)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-straighten hidden>Straighten edge</button> <button type="button" data-roof-reset>Restore flat roof</button></section>';
   const cantileverPanel='<section class="pw-cantilevers" data-cantilevers><h4>Overhang supports</h4><p data-cantilever-summary></p><details><summary>Projection and backspan</summary><label>Default maximum projection (% of backspan)<input type="number" min="0.1" step="any" data-cantilever-ratio></label><label class="pw-layer-toggle"><input type="checkbox" data-cantilever-keep>Keep longer cantilevers for review</label><div data-cantilever-cases></div></details></section>';
   const lateralPanel='<section class="pw-bracing" data-bracing-panel><h4>Lateral stability</h4><p data-bracing-summary></p><p>You can propose other bracing locations or systems and discuss them with your instructor.</p><label class="pw-layer-toggle"><input type="checkbox" data-bracing-show>Show recommended bays in 3D</label><details><summary>Inspect lateral recommendations</summary><label>Proposed system<select data-bracing-mode><option value="auto">By frame material</option><option value="wall">Shear walls</option><option value="brace">Cross bracing</option></select></label><label data-bracing-bay-label>Recommended bay<select data-bracing-bay></select></label><p data-bracing-reason></p><button type="button" data-bracing-focus>Focus this bay</button><details data-bracing-axes><summary>Check both frame directions</summary><div data-bracing-groups></div></details><div data-bracing-notices></div></details></section>';
   const gridPanel='<section class="pw-structure" data-grid-stage aria-label="Repeated structural bays" hidden><h3>Repeated structural bays</h3>'+
@@ -21382,16 +21577,19 @@ window.AtlasModelFile=modelFile;
   function mount(host) {
     rebuildLayout();
     host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Boxes can touch faces and stack. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
-      '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button><button type="button" data-basement-view aria-pressed="false" title="Look below grade to select and edit basement programs">Basement view</button></div>'+
-      '<div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button> <button type="button" data-reset-massing title="Restore all eight program boxes to the starting layout">Reset massing</button></span></div>'+
+      '<div class="pw-layout"><div class="pw-drawing"><div class="pw-model-tools" data-model-toolbar>'+
+      '<div class="pw-program-tools"><label>Selected program<select data-select></select></label><button type="button" class="pw-basement-action" data-basement-place aria-keyshortcuts="B">Place in basement <kbd>B</kbd></button><button type="button" data-basement-view aria-pressed="false" title="Look below grade to select and edit basement programs">Basement view</button></div>'+
+      '<div class="pw-core-tools"><strong>Stair &amp; elevator cores</strong><div class="pw-core-actions" data-core-actions></div><span data-core-status role="status"></span></div></div>'+
+      '<div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit title="Return to the whole layout">Fit</button></div>'+
+      '<div class="pw-viewport-wrap"><div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p></div><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button> <button type="button" data-reset-massing title="Restore all eight program boxes to the starting layout">Reset massing</button></span></div>'+
       '<div class="pw-overlap-warning" data-overlap-warning hidden><p data-overlap-list></p><button type="button" data-repair-overlaps>Separate overlapping boxes</button></div><div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Core A and Core B show possible stair and elevator locations as you arrange the boxes. Finish the layout to add corridors and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div>'+
-      '<section class="pw-core-result" data-core-result><h3 data-core-heading>Core reservations · preview</h3><p data-core-count></p><p data-core-notices></p><div class="pw-core-actions" data-core-actions></div>'+
+      '<section class="pw-core-result" data-core-result><h3 data-core-heading>Core reservations · preview</h3><p data-core-count></p><p data-core-notices></p>'+
       '<details class="pw-core-dimensions"><summary>Stair and elevator dimensions</summary><p>Each core contains a switchback stair with 48 in clear flights, 54 in landings and 11 in treads. Equal risers are calculated for each rise, from 4 to 7 in. Flights rise at most 12 ft.</p>'+
       '<p>The classroom lift reserves a 9 × 10 ft shaft, an 84 × 96 in clear car and a 42 in door. Confirm shaft clearances, pit, overrun and equipment with the selected manufacturer.</p><p>Use the 2021 Michigan Building Code, including IBC Chapters 10 and 30, and ADA 407.4.1 to review occupant load, exit capacity, separation, fire protection, accessible egress and discharge.</p></details></section></div></div>'+
-      '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><label>Selected program<select data-select></select></label><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
+      '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
       '<div class="pw-dims"><label>Length (ft)<input data-size="length" type="number" min="0.01" step="any"></label><label>Width (ft)<input data-size="width" type="number" min="0.01" step="any"></label><label>Height (ft)<input data-size="height" type="number" min="0.01" step="any"></label></div><p class="pw-equation" data-equation></p><p class="pw-guidance" data-note></p>'+
       roofPanel+'<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
-      '<div class="pw-basement"><button type="button" data-basement-place aria-keyshortcuts="B" title="Place the selected indoor program with its top at grade">Place in basement (B)</button><p class="pw-guidance" data-basement-note></p></div>'+
+      '<div class="pw-basement"><p class="pw-guidance" data-basement-note></p></div>'+
       '<label>Place on<select data-target aria-label="Choose supporting box"></select></label><button class="abutton" data-place>Place selected box</button><p class="pw-status" data-status role="status"></p></div></details></aside></div>'+
       '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Each placed vertical core includes a stair, an elevator and a shared lobby. The study measures their footprint once on each served program floor.</p></details>';
     const $=s=>host.querySelector(s);
@@ -21507,33 +21705,56 @@ window.AtlasModelFile=modelFile;
       const {area,narrow,levels}=circulation;
       const total=coreLayout?.totalArea??area, difference=total-circulationAllowance;
       const measured=area>0?f(area)+' ft² of horizontal gaps across '+levels.length+' '+(levels.length===1?'level':'levels')+'. ':'No qualifying horizontal gaps. ';
-      const ledger=coreLayout?.cores.length?f(coreLayout.horizontalArea)+' ft² clear horizontal circulation + '+f(coreLayout.floorArea)+' ft² of cores = '+f(total)+' ft². ':'';
+      const reserved=coreLayout?.reservedFloorArea||0;
+      const ledger=modeledCores().length?f(coreLayout.horizontalArea)+' ft² clear horizontal circulation + '+f(coreLayout.floorArea)+' ft² connected cores'+(reserved?' + '+f(reserved)+' ft² reserved cores':'')+' = '+f(total)+' ft². ':'';
       const comparison=Math.abs(difference)<.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
       return measured+ledger+comparison+(narrow?' Clearances under 4 ft were left open.':'');
     }
-    let shownCores,shownFinished;
+    let shownCores,shownFinished,inspectedCore=null;
+    function setInspectedCore(id){
+      inspectedCore=id||null;
+      for(const b of host.querySelectorAll('[data-core-focus]'))b.setAttribute('aria-pressed',String(b.dataset.coreFocus===inspectedCore));
+    }
+    function inspectCore(id){
+      if(inspectedCore===id){view?.fit();return;}
+      if(basementView){basementView=false;sync();persist();}
+      view?.focusCore(id);
+    }
     function syncCores(){
       $('[data-core-result]').hidden=false;
       if(shownCores===coreLayout&&shownFinished===finished)return;
       shownCores=coreLayout;shownFinished=finished;
       $('[data-core-heading]').textContent=finished?'Vertical circulation':'Core reservations · preview';
+      const summary=$('[data-core-status]');
       if(!coreLayout){
+        summary.textContent='Separate overlapping programs to locate the cores.';
         $('[data-core-count]').textContent='Separate the overlapping indoor programs to locate Core A and Core B.';
         $('[data-core-notices]').hidden=true;
         $('[data-core-actions]').replaceChildren();
         return;
       }
-      const {cores,levels,notices,top}=coreLayout;
+      const {cores,levels,notices,top,reservations=[]}=coreLayout;
+      const available=modeledCores();
+      const missingLevels=[...new Set(reservations.flatMap(c=>c.unservedLevels||[]))].sort((a,b)=>a-b);
+      const issue=[missingLevels.length?'access pending at Z '+missingLevels.map(z=>f(z)+' ft').join(', '):'',
+        reservations.some(c=>c.stairUnresolved)?'check stair rise':''].filter(Boolean).join(' · ');
+      summary.textContent=reservations.length?reservations.length+' reserved'+(issue?' · '+issue:''):
+        cores.length===2?(finished?'Both connected':'Both located'):(cores.length+' of 2 located');
       const floorText=levels.map(z=>f(z)+' ft').join(', ');
       const coverage=cores.length?' Entrances at Z '+floorText+'. The stair reaches the schematic roof landing at Z '+f(top)+' ft.':'';
       $('[data-core-count]').textContent=cores.length+(finished?' of 2 full-height cores placed.':' of 2 core locations available in this layout.')+coverage;
-      const note=$('[data-core-notices]');note.textContent=notices.join(' ');note.hidden=!notices.length;
-      const buttons=cores.map(core=>{
-        const btn=document.createElement('button');btn.type='button';btn.dataset.coreFocus=core.id;btn.textContent='Inspect '+core.name;
-        btn.onclick=()=>view?.focusCore?.(core.id);return btn;
+      if(reservations.length)$('[data-core-count]').textContent=cores.length+' of 2 cores have a corridor approach on every occupied floor. '+reservations.map(c=>c.name+' is reserved. '+(c.pendingReason||'Check floor access.')).join(' ');
+      const messages=conflicts.length?['Separate overlapping indoor programs to check the core entrances.',...notices]:notices;
+      const note=$('[data-core-notices]');note.textContent=messages.join(' ');note.hidden=!messages.length;
+      const buttons=available.map(core=>{
+        const btn=document.createElement('button');btn.type='button';btn.dataset.coreFocus=core.id;
+        btn.textContent=core.name;btn.dataset.pending=String(!!core.pending);
+        btn.title='Inspect '+core.name+' · stair and elevator'+(core.pending?' · '+(core.pendingReason||'Floor access pending'):'');
+        btn.setAttribute('aria-label',btn.title);
+        btn.onclick=()=>inspectCore(core.id);return btn;
       });
       $('[data-core-actions]').replaceChildren(...buttons);
-      if(buttons.length){const help=document.createElement('small');help.textContent='Fit returns to the whole layout.';$('[data-core-actions]').append(help);}
+      setInspectedCore(inspectedCore);
     }
     function range(values){
       if(!values.length)return '—';
@@ -21650,12 +21871,23 @@ window.AtlasModelFile=modelFile;
       $('[data-roof-panel]').hidden=finished||!roof.exposed(b,draft);
       const roofHeight=$('[data-roof-height]');
       const hs=roof.heights(b),floor=b.heightLocked?b.height:.01;
-      roofHeight.min=fieldValue(roofIndex%2?floor+hs[roofIndex]-Math.min(hs[roofIndex-1],hs[roofIndex],hs[(roofIndex+1)%8]):floor);
+      roofHeight.min=fieldValue(roof.minimumGripHeight(b,roofIndex,floor));
+      const straight=$('[data-roof-straighten]');
+      straight.hidden=roofIndex%2===0;
+      if(!straight.hidden){
+        straight.textContent='Straighten E'+((roofIndex+1)/2);
+        straight.disabled=Math.abs(hs[roofIndex]-(hs[roofIndex-1]+hs[(roofIndex+1)%8])/2)<1e-7;
+        straight.title='Put the midpoint on the straight line between its two existing corners.';
+      }
       if(document.activeElement!==roofHeight)roofHeight.value=fieldValue(roof.heights(b)[roofIndex]);
       $('[data-roof-reset]').disabled=!roof.profiled(b);
       const below=draft.some(q=>q.z<-.000001);
       if(!below)basementView=false;
-      $('[data-basement-place]').disabled=finished||b.id==='outside';
+      const basementAction=$('[data-basement-place]');
+      basementAction.disabled=b.id==='outside';
+      basementAction.title=basementAction.disabled?'Roof-covered exterior is an above-grade program.':
+        'Move '+b.name+' below grade with its top at 0 ft'+(finished?' and return to layout editing.':'.');
+      basementAction.setAttribute('aria-label','Place '+b.name+' in basement (B)');
       $('[data-basement-view]').disabled=!below;
       $('[data-basement-view]').setAttribute('aria-pressed',String(basementView));
       const basementNotes={
@@ -21702,7 +21934,7 @@ window.AtlasModelFile=modelFile;
       updateView();
     }
     const api={
-      begin,end,
+      begin,end,onCoreFocusChange:setInspectedCore,onCoreInspectRequest:inspectCore,
       roof(id,index,h){
         const original=draft.find(b=>b.id===id);
         if(!original||finished||!Number.isInteger(index)||index<0||index>7||!Number.isFinite(h)||!roof.exposed(original,draft))return false;
@@ -21774,6 +22006,16 @@ window.AtlasModelFile=modelFile;
     $('[data-roof-height]').onchange=e=>{
       const i=Number($('[data-roof-point]').value);
       api.roof(selected,i,e.target.valueAsNumber);e.target.value=fieldValue(roof.heights(current())[i]);
+    };
+    $('[data-roof-straighten]').onclick=()=>{
+      const b=current(),i=Number($('[data-roof-point]').value);
+      if(finished||i%2!==1||!roof.exposed(b,draft))return;
+      const hs=roof.heights(b),mid=(hs[i-1]+hs[(i+1)%8])/2;
+      if(Math.abs(mid-hs[i])<1e-7)return;
+      hs[i]=mid;
+      const next=draft.map(q=>q.id===b.id?{...b,roofHeights:hs}:q);
+      if(!collisions.allowed(draft,next))return reject(blocked(overlappingPairs(next),false));
+      change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});
     };
     $('[data-roof-reset]').onclick=()=>{
       const b=current();if(!roof.exposed(b,draft)||finished||!roof.profiled(b))return;
@@ -21920,7 +22162,7 @@ window.AtlasModelFile=modelFile;
     for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';contact='';sync();};
     function placeInBasement(){
       const b=current();
-      if(finished||b.id==='outside')return;
+      if(b.id==='outside')return;
       end();
       const before=snapshotOfDraft(),boxes=clone(draft),item=boxes.find(q=>q.id===b.id);
       const heights=roof.heights(b),isFlat=heights.every(h=>Math.abs(h-heights[0])<1e-8);
@@ -21945,7 +22187,7 @@ window.AtlasModelFile=modelFile;
       status='';contact='';sync();persist();view.fit();
     };
     function basementKey(e){
-      if(finished||e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='b')return;
+      if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='b')return;
       if(e.target.closest?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),dialog'))return;
       if(e.target!==document.body&&e.target!==document&&!host.contains(e.target))return;
       if(current().id!=='outside'){e.preventDefault();placeInBasement();}

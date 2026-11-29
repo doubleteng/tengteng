@@ -45,20 +45,20 @@
     const pads=[[-approach,0],[depth,depth+approach]].map(([a,b])=>polygon(local(p,-approach/2,approach/2,a,b)));
     return {...p,face,pads};
   }
-  function candidates(rooms,levels,byFloor,plan){
+  function candidates(rooms,levels,byFloor,plan,includePartial=false){
     const results=[],seen=new Set();
     // Sampling the floor with the fewest corridor pieces also covers edges at
     // corridor mouths, where a narrow hall can open into an attached core.
-    const source=[...byFloor].sort((a,b)=>a.length-b.length)[0];
-    const cellEdges=source.flatMap(cell=>cell.poly.map((a,i)=>[a,cell.poly[(i+1)%cell.poly.length]]));
-    for(const [a,b] of cellEdges){
+    const source=includePartial ? [...rooms,...byFloor.flat()] : [...byFloor].sort((a,b)=>a.length-b.length)[0];
+    const cellEdges=source.flatMap(cell=>cell.poly.map((a,i)=>[a,cell.poly[(i+1)%cell.poly.length],rooms.includes(cell)]));
+    for(const [a,b,roomEdge] of cellEdges){
       const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
       if(len<EPS)continue;
       const u=[(b[0]-a[0])/len,(b[1]-a[1])/len],n=[-u[1],u[0]];
       const positions=new Set([0,len/2,len,2,len-2]);
       const steps=Math.min(32,Math.ceil(len/7));
       for(let j=1;j<steps;j++)positions.add(len*j/steps);
-      for(const pos of positions)for(const shift of [0,4,-4])for(const toward of [1,-1])for(const flip of [1,-1]){
+      for(const pos of positions)for(const shift of (roomEdge?[0]:[0,4,-4]))for(const toward of [1,-1])for(const flip of [1,-1]){
         if(pos<0||pos>len)continue;
         const c=point(a,u,n,pos,shift),x=u.map(d=>d*flip),y=n.map(d=>d*toward);
         const key=[...c,...x,...y].map(d=>Math.round(d*10000)).join('/');
@@ -73,12 +73,16 @@
             for(const cell of floor)covered+=overlap(pad,cell);
             return covered>=approach*approach-1e-5;
           });
-          if(index<0)break;
+          if(index<0&&!includePartial)break;
           pads.push(index);
         }
         if(pads.length!==levels.length)continue;
+        const served=pads.filter(i=>i>=0).length;
+        // A shaft with no confirmed approach can still reserve an exterior wall
+        // location. Keep a full entrance width on that face for a future landing.
+        if(!served&&(!roomEdge||pos<approach/2-EPS||pos>len-approach/2+EPS))continue;
         const reserved=byFloor.reduce((sum,floor)=>sum+floor.reduce((s,cell)=>s+overlap(p.face,cell),0),0);
-        results.push({...p,padSides:pads,reserved});
+        results.push({...p,padSides:pads,reserved,served});
       }
     }
     return results;
@@ -106,6 +110,43 @@
     }
     return best||[sorted[0]];
   }
+  function reserveMissing(available,placed,levels){
+    // A proposed shaft may not cut another shaft or any verified approach.
+    function compatible(a,b){
+      if(Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])<2*approach-EPS||overlap(a.face,b.face)>EPS)return false;
+      return !a.padSides.some((side,i)=>side>=0&&overlap(a.pads[side],b.face)>EPS||
+        b.padSides[i]>=0&&overlap(b.pads[b.padSides[i]],a.face)>EPS);
+    }
+    const grade=levels.indexOf(0),atGrade=p=>Number(grade>=0&&p.padSides[grade]>=0);
+    const seats=available.filter(a=>placed.every(b=>compatible(a,b)));
+    seats.sort((a,b)=>b.served-a.served||atGrade(b)-atGrade(a)||b.reserved-a.reserved);
+    const max=2-placed.length;
+    if(max===1){
+      // Among equally connected alternatives, separate the two core entrances.
+      const distance=p=>Math.hypot(p.c[0]-placed[0].c[0],p.c[1]-placed[0].c[1]);
+      seats.sort((a,b)=>b.served-a.served||atGrade(b)-atGrade(a)||distance(b)-distance(a));
+      return seats.slice(0,1);
+    }
+    if(!seats.length)return [];
+    // Retain distinct entrance positions and bearings. Prefer connected floors
+    // for both shafts before grading the physical separation of the pair.
+    const bins=new Map();
+    for(const p of seats){
+      const k=[Math.floor(p.c[0]/4),Math.floor(p.c[1]/4),Math.round(Math.atan2(p.u[1],p.u[0])*180/Math.PI),
+        Math.sign(p.u[0]*p.v[1]-p.u[1]*p.v[0])].join('/');
+      if(!bins.has(k))bins.set(k,p);
+    }
+    const options=[...bins.values()];
+    let best=[seats[0]],prev=[-1,-1,-1,-1];
+    function higher(score){for(let k=0;k<score.length;k++)if(score[k]!==prev[k])return score[k]>prev[k];return false;}
+    for(let i=0;i<options.length;i++)for(let j=i+1;j<options.length;j++){
+      const a=options[i],b=options[j];
+      const score=[Math.min(a.served,b.served),a.served+b.served,atGrade(a)+atGrade(b),
+        Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])+.15*(Math.sqrt(a.reserved)+Math.sqrt(b.reserved))];
+      if(higher(score)&&compatible(a,b)){prev=score;best=[a,b];}
+    }
+    return best;
+  }
   function detail(p,plan,levels,top,i){
     const offset=plan.doorX;
     const rect=(a,b,y0,y1)=>local(p,a-offset,b-offset,y0,y1);
@@ -114,7 +155,7 @@
     const flights=[],stairLandings=[];
     const right=plan.stairLength-.5-landingDepth;
     const atFloor=z=>stairLandings.push({z,footprint:rect(right,plan.stairLength-.5,.5,depth-.5)});
-    atFloor(levels[0]);
+    if(plan.runs.length)atFloor(levels[0]);
     for(const r of plan.runs){
       const middle=(r.top+r.bottom)/2,left=right-r.run;
       flights.push({a:xyz(right,2.5,r.bottom),b:xyz(left,2.5,middle),width:stairWidth,risers:r.risers,riser:r.rise,tread});
@@ -122,11 +163,14 @@
       stairLandings.push({z:middle,footprint:rect(left-landingDepth,left,.5,depth-.5)});
       atFloor(r.top);
     }
-    const entries=[],landings=levels.map((z,j)=>{
-      const side=p.padSides[j],y=side?depth:0;
+    const entries=[],landings=[];
+    levels.forEach((z,j)=>{
+      const side=p.padSides[j];
+      if(side<0)return;
+      const y=side?depth:0;
       const a=point(p.c,p.u,p.v,-approach/2,y),b=point(p.c,p.u,p.v,approach/2,y);
       entries.push({z,a,b});
-      return {z,footprint:p.pads[side].poly,contact:[a,b]};
+      landings.push({z,footprint:p.pads[side].poly,contact:[a,b]});
     });
     const shaft=plan.length-shaftLength;
     return {id:'core-'+(i+1),name:'Core '+(i?'B':'A'),footprint:p.face.poly,z:levels[0],top,
@@ -161,18 +205,36 @@
     const cells=circulation?.cells||[];
     const byFloor=levels.map(z=>cells.filter(c=>Math.abs(c.z-z)<EPS&&c.height>=80/12-EPS).map(c=>polygon(c.footprint)));
     const notices=[],plan=planStair(unique([...levels,top]));
-    let chosen=[];
     const missing=levels.filter((z,i)=>!byFloor[i].length);
-    if(missing.length)notices.push('Make a continuous circulation approach at Z '+missing.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'. Each entrance needs a clear 4 × 4 ft landing.');
-    else if(!plan)notices.push('Review the floor heights. The return stair needs two flights with even risers, landings and 80 in of headroom where flights repeat.');
-    else if(levels.length){
-      const seats=candidates(rooms,levels,byFloor,plan);
-      chosen=choosePair(seats).map((p,i)=>detail(p,plan,levels,top,i));
-      if(chosen.length<2)notices.push('Align circulation on all occupied levels and leave room for two separate '+Number(plan.length.toFixed(1))+' × '+depth+' ft core footprints. A corridor end can open into a core.');
+    const placed=plan&&levels.length&&!missing.length?choosePair(candidates(rooms,levels,byFloor,plan)):[];
+    let additional=[],shape=plan;
+    if(placed.length<2&&rooms.length&&top>levels[0]+EPS){
+      // If the student's floor heights prevent a stair solution, reserve the shaft
+      // and its plan allowance without inventing flights for those floor heights.
+      if(!shape){
+        const outline=planStair([levels[0],top])||planStair([0,14]);
+        shape={...outline,runs:[]};
+      }
+      additional=reserveMissing(candidates(rooms,levels,byFloor,shape,true),placed,levels);
     }
-    const horizontalCells=cutCells(cells,chosen),horizontalArea=horizontalCells.reduce((s,c)=>s+c.area,0);
-    const floorArea=chosen.reduce((s,c)=>s+area(c.footprint)*levels.length,0);
-    return {cores:chosen,complete:chosen.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,
-      totalArea:horizontalArea+floorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
+    const cores=placed.map((p,i)=>detail(p,shape,levels,top,i)),reservations=[];
+    for(const seat of additional){
+      const core=detail(seat,shape,levels,top,cores.length+reservations.length);
+      const unservedLevels=levels.filter((z,i)=>seat.padSides[i]<0);
+      if(plan&&!unservedLevels.length){cores.push(core);continue;}
+      const pendingReason=!plan?'Adjust floor heights to resolve the stair flights and vertical headroom.':
+        'Connect a clear 4 × 4 ft circulation landing at Z '+unservedLevels.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'.';
+      reservations.push({...core,pending:true,unservedLevels,pendingReason,stairUnresolved:!plan});
+    }
+    if(missing.length)notices.push('Make a continuous circulation approach at Z '+missing.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'. Each entrance needs a clear 4 × 4 ft landing.');
+    if(!plan&&rooms.length)notices.push('Review the floor heights. The return stair needs two flights with even risers, landings and 80 in of headroom where flights repeat.');
+    if(plan&&!missing.length&&cores.length<2)notices.push('Align circulation on all occupied levels and leave room for two separate '+Number(plan.length.toFixed(1))+' × '+depth+' ft core footprints. A corridor end can open into a core.');
+    const all=[...cores,...reservations];
+    if(all.length<2&&rooms.length)notices.push('Leave a clear vertical shaft zone alongside a program or corridor edge for each remaining core.');
+    const horizontalCells=cutCells(cells,all),horizontalArea=horizontalCells.reduce((s,c)=>s+c.area,0);
+    const shaftArea=list=>list.reduce((s,c)=>s+area(c.footprint)*levels.length,0);
+    const floorArea=shaftArea(cores),reservedFloorArea=shaftArea(reservations);
+    return {cores,reservations,complete:cores.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,reservedFloorArea,
+      totalArea:horizontalArea+floorArea+reservedFloorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
   };
 })();

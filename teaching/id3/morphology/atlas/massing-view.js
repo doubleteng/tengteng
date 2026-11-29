@@ -356,7 +356,7 @@
   function createMassingView(holder, api) {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
+    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Click a Core A or Core B label to inspect its stair and elevator. Home fits all boxes.');
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -365,6 +365,7 @@
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
     let solids = [], forms=[], coreParts=[], focusedCore=null, hoverRoofEdge=null, handles = [], pointer = null, gesture = null, ghost = null;
+    let displayedCores=[], coreHits=[];
     const shadowPlanes = new Map();
     let width = 1, height = 1, pixelRatio = 1, frame = 0, disposed = false, fitted = false;
     let yaw = initialYaw, pitch = initialPitch, view = 'Perspective';
@@ -391,9 +392,16 @@
       return c;
     }
 
+    function focusOn(core) {
+      const previous=focusedCore?.id||null;
+      focusedCore=core||null;
+      const selected=focusedCore?.id||null;
+      if(previous!==selected)api.onCoreFocusChange?.(selected);
+    }
+
     function fit(coreId=null,bracingId=null) {
-      if (!solids.length || width < 4 || height < 4) return;
-      focusedCore=state.basementView?null:state.coreLayout?.cores?.find(core=>core.id===coreId)||null;
+      if ((!solids.length&&!displayedCores.length) || width < 4 || height < 4) return;
+      focusOn(displayedCores.find(core=>core.id===coreId));
       const bounds=new T.Box3();
       let points;
       const brace=!state.basementView && bracingId && state.structure?.bracing?.items?.find(item=>item.id===bracingId);
@@ -407,7 +415,7 @@
       }else{
         solids.forEach(solid=>bounds.union(solid.bounds));
         points=solids.flatMap(s=>s.fitPoints||boxCorners(s.box));
-        for(const core of state.basementView?[]:state.coreLayout?.cores||[]){
+        for(const core of displayedCores){
           const shaft=[core.z,core.top].flatMap(z=>core.footprint.map(([x,y])=>point(x,y,z)));
           const landings=(core.landings||[]).flatMap(p=>p.footprint.map(([x,y])=>point(x,y,p.z)));
           for(const p of [...shaft,...landings]){points.push(p);bounds.expandByPoint(p);}
@@ -716,26 +724,86 @@
       return used;
     }
 
+    // Keep the full-height core reservation legible behind rooms and framing.
+    // Clip individual edges at the near plane and viewport before projecting a label.
+    function coreEdge(a,b,c) {
+      const direction=c.getWorldDirection(new T.Vector3());
+      const da=a.clone().sub(c.position).dot(direction)-c.near;
+      const db=b.clone().sub(c.position).dot(direction)-c.near;
+      if(da<0&&db<0)return null;
+      if(da<0)a=a.clone().lerp(b,da/(da-db));
+      else if(db<0)b=b.clone().lerp(a,db/(db-da));
+      const p=project(a,c),q=project(b,c);
+      let lo=0,hi=1;
+      for(const [v,d,max] of [[p.x,q.x-p.x,width],[p.y,q.y-p.y,height]]){
+        if(Math.abs(d)<1e-7){if(v<0||v>max)return null;continue;}
+        const x=-v/d,y=(max-v)/d;
+        lo=Math.max(lo,Math.min(x,y));hi=Math.min(hi,Math.max(x,y));
+        if(lo>hi)return null;
+      }
+      const screen=t=>({x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y)});
+      return [screen(lo),screen(hi)];
+    }
+
     function coreAnchors(c) {
-      if(focusedCore||state.basementView)return [];
       const anchors=[];
-      for(const core of state.coreLayout?.cores||[]){
-        const ring=core.footprint,world=ring.map(([x,y])=>point(x,y,core.top));
-        const center=world.reduce((sum,p)=>sum.add(p),new T.Vector3()).divideScalar(world.length);
-        const screen=project(center,c);
-        if(screen.z>=-1 && screen.z<=1 && screen.x>=0 && screen.x<=width && screen.y>=0 && screen.y<=height)
-          anchors.push({core,world,screen});
+      for(const core of displayedCores){
+        if(focusedCore&&(!core.pending||focusedCore.id!==core.id))continue;
+        const top=core.footprint.map(([x,y])=>point(x,y,core.top));
+        const base=core.footprint.map(([x,y])=>point(x,y,core.z));
+        const rim=[],uprights=[],foot=[];
+        for(let i=0;i<top.length;i++){
+          const j=(i+1)%top.length;
+          for(const [list,a,b] of [[rim,top[i],top[j]],[uprights,top[i],base[i]],[foot,base[i],base[j]]]){
+            const line=coreEdge(a,b,c);if(line)list.push(line);
+          }
+        }
+        if(!rim.length&&!uprights.length&&!foot.length)continue;
+        const center=top.reduce((sum,p)=>sum.add(p),new T.Vector3()).divideScalar(top.length);
+        let screen=project(center,c);
+        if(screen.z< -1||screen.z>1||screen.x<0||screen.x>width||screen.y<0||screen.y>height){
+          // At close range the roof can be off-screen while the shaft still fills the view.
+          const line=rim[0]||uprights[0]||foot[0];
+          screen={x:(line[0].x+line[1].x)/2,y:(line[0].y+line[1].y)/2};
+        }
+        anchors.push({core,top,rim,uprights,foot,screen});
       }
       return anchors;
     }
 
-    function coreMarkers(c,anchors,roomLabels) {
+    function drawCoreOutlines(c,anchors) {
+      ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+      function drawLines(lines,stroke,width,dash) {
+        ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.setLineDash(dash);
+        ctx.beginPath();
+        for(const [a,b] of lines){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
+        ctx.stroke();
+      }
+      for(const {core,top,rim,uprights,foot} of anchors){
+        const pending=!!core.pending,ink=pending?'#98602a':'#276a64';
+        const roof=visiblePolygon(top,c);
+        if(roof.length>2){
+          poly(roof.map(p=>project(p,c)),true);
+          ctx.fillStyle=pending?'rgba(189,127,54,.14)':'rgba(44,130,120,.14)';ctx.fill();
+        }
+        drawLines(foot.concat(uprights),'rgba(251,249,240,.64)',2.7,[]);
+        drawLines(foot.concat(uprights),pending?'rgba(133,83,33,.87)':'rgba(31,97,90,.82)',1.35,[4,4]);
+        drawLines(rim,'rgba(252,251,243,.84)',3.7,[]);
+        drawLines(rim,ink,2,pending?[7,4]:[]);
+      }
+      ctx.restore();
+    }
+
+    function coreMarkers(anchors,roomLabels) {
+      coreHits=[];
+      if(focusedCore)return;
       const occupied=roomLabels.map(p=>({x:p.x,y:p.y,w:p.w+4,h:23}));
       for(const h of handles)occupied.push({x:h.x,y:h.y,w:29,h:29});
-      const preview=!!state.corePreview,ink=preview?'#476e69':'#385b58';
+      const preview=!!state.corePreview;
       for(const {core,screen:at} of anchors){
+        const detail=core.pending?'Reserved':preview?'preview':'',ink=core.pending?'#855122':'#275e59';
         ctx.save();ctx.font='600 11px Chivo, Arial, sans-serif';
-        const w=Math.max(ctx.measureText(core.name).width,preview?34:0)+13,h=preview?29:19;
+        const w=Math.max(ctx.measureText(core.name).width,ctx.measureText(detail).width)+17,h=detail?30:22;
         const directions=[[-.7,-1],[.7,-1],[-1,-.15],[1,-.15],[-.6,1],[.6,1],[0,-1],[0,1]];
         let best,score=Infinity;
         for(const offset of [24,39,60,86,115])for(const [dx,dy] of directions){
@@ -748,29 +816,22 @@
           const value=100*overlap+Math.hypot(x-at.x,y-at.y);
           if(value<score){score=value;best={x,y};}
         }
-        const {x,y}=best;
-        occupied.push({x,y,w,h});
+        const {x,y}=best,rect={x,y,w,h};
+        occupied.push(rect);coreHits.push({...rect,id:core.id});
         const where={x:clamp(at.x,x-w/2,x+w/2),y:clamp(at.y,y-h/2,y+h/2)};
-        if(preview)ctx.setLineDash([3,3]);
-        ctx.strokeStyle=ink;ctx.lineWidth=1.2;poly([at,where]);ctx.stroke();ctx.setLineDash([]);
-        ctx.fillStyle='white';ctx.beginPath();ctx.arc(at.x,at.y,2.7,0,2*Math.PI);ctx.fill();ctx.stroke();
-        ctx.fillStyle=preview?'rgba(248,251,245,.97)':ink;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,4);ctx.fill();ctx.stroke();
-        ctx.fillStyle=preview?'#345650':'white';ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillText(core.name,x,y+(preview?-5:0));
-        if(preview){ctx.font='10px Chivo, Arial, sans-serif';ctx.fillStyle='#4a706b';ctx.fillText('preview',x,y+6);}
+        ctx.strokeStyle=ink;ctx.lineWidth=1.4;poly([at,where]);ctx.stroke();
+        ctx.fillStyle='white';ctx.beginPath();ctx.arc(at.x,at.y,2.8,0,2*Math.PI);ctx.fill();ctx.stroke();
+        ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,4);ctx.fill();
+        ctx.lineWidth=1.2;ctx.strokeStyle='#fbf9f0';ctx.stroke();
+        ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(core.name,x,y+(detail?-5:0));
+        if(detail){ctx.font='10px Chivo, Arial, sans-serif';ctx.fillText(detail,x,y+6);}
         ctx.restore();
       }
     }
 
-    function previewRims(c,anchors){
-      if(!state.corePreview)return;
-      ctx.save();ctx.strokeStyle='rgba(48,94,84,.74)';ctx.lineWidth=1.2;ctx.setLineDash([4,4]);
-      for(const {world} of anchors){
-        const visible=visiblePolygon(world,c);
-        if(visible.length<2)continue;
-        poly(visible.map(p=>project(p,c)),true);ctx.stroke();
-      }
-      ctx.restore();
+    function hitCoreLabel(p) {
+      return coreHits.find(h=>Math.abs(p.x-h.x)<=h.w/2&&Math.abs(p.y-h.y)<=h.h/2);
     }
 
     function roofHandles(c,box) {
@@ -981,7 +1042,7 @@
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
       const studying=!state.basementView && frameLayer && state.structure && state.structureView!=='program';
-      const detailed=frameLayer && (coreParts.length || solids.some(s=>s.shaped));
+      const detailed=frameLayer && (coreParts.length || focusedCore || solids.some(s=>s.shaped));
       if (studying || detailed) {
         const combined=!!studying&&!frameOnly();
         let focus=null;
@@ -995,8 +1056,10 @@
           xyz=>project(point(...xyz),c));
 
         if(focus){
-          pill(focusedCore.name+' · stair and elevator',12,19,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
-          for(const [title,poly] of [['Stair',focusedCore.stair.footprint],['Elevator',focusedCore.elevator.footprint]]){
+          const status=focusedCore.stairUnresolved?' · reserved · check stair heights':focusedCore.pending?' · reserved · check floor access':' · stair and elevator';
+          pill(focusedCore.name+status,12,19,focusedCore.pending?'#855122':'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
+          for(const [title,poly] of [[focusedCore.stairUnresolved?'Stair zone':'Stair',focusedCore.stair?.footprint],['Elevator',focusedCore.elevator?.footprint]]){
+            if(!poly?.length)continue;
             const n=poly.length,at=project(point(poly.reduce((s,p)=>s+p[0],0)/n,poly.reduce((s,p)=>s+p[1],0)/n,focusedCore.top),c);
             pill(title,at.x,at.y-15,'rgba(249,250,244,.96)','#345957','600 10px Chivo, Arial, sans-serif');
           }
@@ -1007,10 +1070,10 @@
       }
       if(state.basementView)aboveGradeOutlines(c);
       const anchors=coreAnchors(c);
-      previewRims(c,anchors);
+      drawCoreOutlines(c,anchors);
       const roomLabels=focusedCore||frameOnly()?[]:labels(c);
       drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
-      coreMarkers(c,anchors,roomLabels);
+      coreMarkers(anchors,roomLabels);
       if(state.basementView)pill('Basement view · grade Z = 0 ft',width/2,15,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
     }
 
@@ -1150,6 +1213,11 @@
       if(pointer?.transaction){pointer.transaction=false;api.end?.();}
     }
 
+    function beginBoxInteraction(g) {
+      if(!g.b)return;
+      if(['rotate','move','stack'].includes(g.kind))api.select(g.b.id);
+    }
+
     function start(e) {
       if(disposed||e.button>2)return;
       canvas.focus({preventScroll:true});e.preventDefault();
@@ -1164,11 +1232,12 @@
       }
       if(pointer||gesture)return;
       const c=camera(),h=hitHandle(p,e.pointerType==='touch'),hit=pick(p,c);
+      const marker=e.button===0&&!e.shiftKey&&!h?hitCoreLabel(p):null;
       const nav=e.button!==0||e.shiftKey||(!h&&!hit);
       const camKind=e.shiftKey||e.button===1||view!=='Perspective'?'pan':'orbit';
       const kind=nav?camKind:h?(h.key==='rotate'?'rotate':'handle'):state.mode;
       const b=(!nav&&h)?state.boxes.find(x=>x.id===state.selected):hit;
-      pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,h,c,moved:false,transaction:false};
+      pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,h,c,marker,moved:false,transaction:false};
       if(b)pointer.exclude=movingFamily(b.id);
       if(kind==='handle'){
         pointer.initialAxis=coordinateOnAxis(p,h,c);
@@ -1180,21 +1249,20 @@
         pointer.slideRotate=view==='Front'||[center,middle].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<14);
         pointer.priorBearing=bearing(p,pointer);pointer.priorRotateX=p.x;
         pointer.freeAngle=pointer.appliedAngle=b.rotation||0;
-        api.select(b.id);
       }
       if((kind==='move'||kind==='stack')&&b){
         pointer.initialXY=xyOnLevel(p,dragPlane(b),c);
         if (kind === 'stack') pointer.anchor = hitProgram(rayAt(p,c),b,new T.Vector3());
-        api.select(b.id);
       }
-      canvas.style.cursor=kind==='orbit'||kind==='move'?'grabbing':kind==='pan'?'move':'crosshair';
+      if(!marker)beginBoxInteraction(pointer);
+      canvas.style.cursor=marker?'pointer':kind==='orbit'||kind==='move'?'grabbing':kind==='pan'?'move':'crosshair';
     }
 
     function hover(p,isTouch) {
       if(isTouch)return;
       const h=hitHandle(p,false),edge=h?.key==='roof'&&h.index%2?h.index:null;
       if(hoverRoofEdge!==edge){hoverRoofEdge=edge;schedule();}
-      canvas.style.cursor=h?(h.axis===2?'ns-resize':'crosshair'):pick(p,camera())?(state.mode==='move'?'grab':'crosshair'):'grab';
+      canvas.style.cursor=h?(h.axis===2?'ns-resize':'crosshair'):hitCoreLabel(p)?'pointer':pick(p,camera())?(state.mode==='move'?'grab':'crosshair'):'grab';
     }
 
     function move(e) {
@@ -1208,6 +1276,7 @@
       if(!g||g.id!==e.pointerId){hover(p,e.pointerType==='touch');return;}
       const dx=p.x-g.last.x,dy=p.y-g.last.y;
       if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)<3)return;
+      if(g.marker&&!g.moved)beginBoxInteraction(g);
       g.moved=true;g.last=p;
       if(!g.transaction&&['handle','move','stack','rotate'].includes(g.kind)){api.begin?.('drag');g.transaction=true;}
       if(g.kind==='orbit')rotate(dx,dy);
@@ -1275,11 +1344,16 @@
       }
       const g=pointer;if(!g||e.pointerId!==g.id)return;
       const complete=e.type==='pointerup';
+      const inspect=complete&&!g.moved&&g.marker&&hitCoreLabel(local(e))?.id===g.marker.id;
       if(complete&&g.kind==='stack'&&g.moved&&ghost) {
         api.stack(g.b.id,ghost.target,{x:ghost.x,y:ghost.y});
       }
       finishTransaction();pointer=null;ghost=null;
       if(canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+      if(inspect){
+        if(api.onCoreInspectRequest)api.onCoreInspectRequest(g.marker.id);
+        else fit(g.marker.id);
+      }
       canvas.style.cursor='grab';schedule();
     }
 
@@ -1329,8 +1403,11 @@
           next.boxes.some((b,i)=>{const prev=state.boxes[i];return !prev||['id','x','y','z','length','width','height','rotation'].some(k=>prev[k]!==b[k]);}));
         if(next.selected!==state.selected)hoverRoofEdge=null;
         state=next;
-        const cores=state.coreLayout?.cores||[];
-        if(focusedCore)focusedCore=exitFocus?null:cores.find(core=>core.id===focusedCore.id)||null;
+        const layout=state.coreLayout;
+        const cores=[...(layout?.cores||[])];
+        for(const core of layout?.reservations||[])if(!cores.some(other=>other.id===core.id))cores.push(core);
+        displayedCores=state.basementView?cores.filter(core=>core.z < -1e-6).map(core=>({...core,top:Math.min(core.top,0)})):cores;
+        if(focusedCore)focusOn(exitFocus?null:displayedCores.find(core=>core.id===focusedCore.id));
         const allCoreParts=makeCoreParts(cores);
         coreParts=state.basementView?allCoreParts.filter(p=>p.z < -1e-6).map(p=>({...p,height:Math.min(p.height,-p.z)})):allCoreParts;
         const boxes=state.basementView?state.boxes.filter(b=>b.z < -1e-6):state.boxes;

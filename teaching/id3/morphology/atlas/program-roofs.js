@@ -9,25 +9,34 @@
   function gripWeights(index){
     const corners=index%2?[(index+7)%8,(index+1)%8]:[index];
     const shifted=i=>corners.includes(i)?1:0;
-    // A midpoint follows the mean displacement of its two endpoints. Its
-    // saved signed offset from their chord, including any valley, is preserved.
+    // Full weight translates the selected edge or corner. Half weight keeps
+    // adjoining midpoints aligned with a corner-only displacement.
     return controlUV.map((_,i)=>i%2?(shifted(i-1)+shifted((i+1)%8))/2:shifted(i));
   }
   function minimumGripHeight(b,index,floor=b.heightLocked?b.height:.01){
     const current=heights(b),weights=gripWeights(index);
-    // The first affected grip to hit the floor limits the entire gesture.
-    return Math.max(floor,current[index]+Math.max(...weights.map((w,i)=>w?(floor-current[i])/w:-Infinity)));
+    // Rebuilt neighboring edges take their heights from the new corners,
+    // so their former midpoints do not constrain a whole-edge translation.
+    const limits=weights.map((w,i)=>w&&(index%2===0||w===1)?(floor-current[i])/w:-Infinity);
+    return Math.max(floor,current[index]+Math.max(...limits));
   }
   function withGripHeight(b,index,h){
     const current=heights(b),delta=h-current[index];
+    if(delta===0)return current;
     const floor=b.heightLocked?b.height:.01;
-    return gripWeights(index).map((w,i)=>{
+    const next=gripWeights(index).map((w,i)=>{
       const value=i===index?h:current[i]+w*delta;
       // Avoid a nominal .01 ft boundary becoming .0099999999999998 ft
       // on subtraction. Invalid requests still reach the controller's check.
       const roundoff=Number.EPSILON*8*Math.max(1,Math.abs(current[i]),Math.abs(delta));
       return w&&value<floor&&floor-value<=roundoff?floor:value;
     });
+    if(index%2){
+      // Translating an edge establishes straight slopes on both returns,
+      // including on roofs saved with curved returns by an earlier editor.
+      for(const mid of [(index+6)%8,(index+2)%8])next[mid]=(next[mid-1]+next[(mid+1)%8])/2;
+    }
+    return next;
   }
   function peak(b){return valid(b.roofHeights)?Math.max(...b.roofHeights):b.height;}
   function profiled(b){return valid(b.roofHeights)&&b.roofHeights.some(n=>Math.abs(n-b.height)>eps);}

@@ -17143,25 +17143,34 @@ window.AtlasModelFile=modelFile;
   function gripWeights(index){
     const corners=index%2?[(index+7)%8,(index+1)%8]:[index];
     const shifted=i=>corners.includes(i)?1:0;
-    // A midpoint follows the mean displacement of its two endpoints. Its
-    // saved signed offset from their chord, including any valley, is preserved.
+    // Full weight translates the selected edge or corner. Half weight keeps
+    // adjoining midpoints aligned with a corner-only displacement.
     return controlUV.map((_,i)=>i%2?(shifted(i-1)+shifted((i+1)%8))/2:shifted(i));
   }
   function minimumGripHeight(b,index,floor=b.heightLocked?b.height:.01){
     const current=heights(b),weights=gripWeights(index);
-    // The first affected grip to hit the floor limits the entire gesture.
-    return Math.max(floor,current[index]+Math.max(...weights.map((w,i)=>w?(floor-current[i])/w:-Infinity)));
+    // Rebuilt neighboring edges take their heights from the new corners,
+    // so their former midpoints do not constrain a whole-edge translation.
+    const limits=weights.map((w,i)=>w&&(index%2===0||w===1)?(floor-current[i])/w:-Infinity);
+    return Math.max(floor,current[index]+Math.max(...limits));
   }
   function withGripHeight(b,index,h){
     const current=heights(b),delta=h-current[index];
+    if(delta===0)return current;
     const floor=b.heightLocked?b.height:.01;
-    return gripWeights(index).map((w,i)=>{
+    const next=gripWeights(index).map((w,i)=>{
       const value=i===index?h:current[i]+w*delta;
       // Avoid a nominal .01 ft boundary becoming .0099999999999998 ft
       // on subtraction. Invalid requests still reach the controller's check.
       const roundoff=Number.EPSILON*8*Math.max(1,Math.abs(current[i]),Math.abs(delta));
       return w&&value<floor&&floor-value<=roundoff?floor:value;
     });
+    if(index%2){
+      // Translating an edge establishes straight slopes on both returns,
+      // including on roofs saved with curved returns by an earlier editor.
+      for(const mid of [(index+6)%8,(index+2)%8])next[mid]=(next[mid-1]+next[(mid+1)%8])/2;
+    }
+    return next;
   }
   function peak(b){return valid(b.roofHeights)?Math.max(...b.roofHeights):b.height;}
   function profiled(b){return valid(b.roofHeights)&&b.roofHeights.some(n=>Math.abs(n-b.height)>eps);}
@@ -21557,7 +21566,7 @@ window.AtlasModelFile=modelFile;
     catch{return false;}
   }
   const roofLabels=['C1 · Corner 1','E1 · Edge 1–2','C2 · Corner 2','E2 · Edge 2–3','C3 · Corner 3','E3 · Edge 3–4','C4 · Corner 4','E4 · Edge 4–1'];
-  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag C1–C4 to adjust one corner. Drag E1–E4 to raise or lower a whole edge. The two adjoining edges tilt with the shared corners. Heights are measured from the program floor.</p><div class="pw-roof-fields"><label>Roof control<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height at grip (ft above base)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-straighten hidden>Straighten edge</button> <button type="button" data-roof-reset>Restore flat roof</button></section>';
+  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag C1–C4 to adjust one corner. Drag E1–E4 to raise or lower a whole edge. Each adjoining edge becomes a straight line between its new corner heights. Heights are measured from the program floor.</p><div class="pw-roof-fields"><label>Roof control<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height at grip (ft above base)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-straighten hidden>Straighten edge</button> <button type="button" data-roof-reset>Restore flat roof</button></section>';
   const cantileverPanel='<section class="pw-cantilevers" data-cantilevers><h4>Overhang supports</h4><p data-cantilever-summary></p><details><summary>Projection and backspan</summary><label>Default maximum projection (% of backspan)<input type="number" min="0.1" step="any" data-cantilever-ratio></label><label class="pw-layer-toggle"><input type="checkbox" data-cantilever-keep>Keep longer cantilevers for review</label><div data-cantilever-cases></div></details></section>';
   const lateralPanel='<section class="pw-bracing" data-bracing-panel><h4>Lateral stability</h4><p data-bracing-summary></p><p>You can propose other bracing locations or systems and discuss them with your instructor.</p><label class="pw-layer-toggle"><input type="checkbox" data-bracing-show>Show recommended bays in 3D</label><details><summary>Inspect lateral recommendations</summary><label>Proposed system<select data-bracing-mode><option value="auto">By frame material</option><option value="wall">Shear walls</option><option value="brace">Cross bracing</option></select></label><label data-bracing-bay-label>Recommended bay<select data-bracing-bay></select></label><p data-bracing-reason></p><button type="button" data-bracing-focus>Focus this bay</button><details data-bracing-axes><summary>Check both frame directions</summary><div data-bracing-groups></div></details><div data-bracing-notices></div></details></section>';
   const gridPanel='<section class="pw-structure" data-grid-stage aria-label="Repeated structural bays" hidden><h3>Repeated structural bays</h3>'+

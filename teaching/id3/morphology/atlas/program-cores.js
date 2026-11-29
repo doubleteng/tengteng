@@ -110,13 +110,64 @@
     }
     return best||[sorted[0]];
   }
-  function reserveMissing(available,placed,levels){
-    // A proposed shaft may not cut another shaft or any verified approach.
-    function compatible(a,b){
-      if(Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])<2*approach-EPS||overlap(a.face,b.face)>EPS)return false;
-      return !a.padSides.some((side,i)=>side>=0&&overlap(a.pads[side],b.face)>EPS||
-        b.padSides[i]>=0&&overlap(b.pads[b.padSides[i]],a.face)>EPS);
+  function compatible(a,b){
+    if(Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])<2*approach-EPS||overlap(a.face,b.face)>EPS)return false;
+    return !a.padSides.some((side,i)=>
+      (side>=0&&overlap(a.pads[side],b.face)>EPS)||
+      (b.padSides[i]>=0&&overlap(b.pads[b.padSides[i]],a.face)>EPS));
+  }
+  // Count coincident corridor and room floor area exactly once, and accept a
+  // mixed approach only if the entire pad is covered at this entry elevation.
+  function uncovered(poly,surfaces){
+    let remaining=[poly.poly];
+    for(const surface of surfaces){
+      if(!overlapBounds(poly.bb,surface.bb))continue;
+      remaining=remaining.flatMap(piece=>partition(piece,surface.poly).outside);
+      if(!remaining.length)return 0;
     }
+    return remaining.reduce((sum,piece)=>sum+area(piece),0);
+  }
+  function isPose(p){return p&&[p.x,p.y,p.rotation].every(Number.isFinite);}
+  function fromPose(pose,shape){
+    const angle=pose.rotation*Math.PI/180,u=[Math.cos(angle),Math.sin(angle)];
+    const direction=pose.hand===-1?-1:1,v=[-u[1]*direction,u[0]*direction];
+    const door=point([pose.x,pose.y],u,v,shape.doorX-shape.length/2,-depth/2);
+    return shapeCandidate(door,u,v,shape);
+  }
+  function checkAccess(seat,corridors,programs,blockers=[],suppress=false){
+    const sources=[],padSides=[];
+    for(let i=0;i<corridors.length;i++){
+      let side=-1,kind=null;
+      for(let j=0;!suppress&&j<seat.pads.length;j++){
+        const pad=seat.pads[j];if(blockers.some(other=>overlap(other.face,pad)>EPS))continue;
+        if(uncovered(pad,corridors[i])<EPS){side=j;kind='circulation';break;}
+        if(uncovered(pad,programs[i])<EPS){
+          if(side<0){side=j;kind='program';}
+        }else if(side<0 && uncovered(pad,[...corridors[i],...programs[i]])<EPS){
+          side=j;kind='mixed';
+        }
+      }
+      padSides.push(side);sources.push(kind);
+    }
+    return {...seat,padSides,sources,served:padSides.filter(i=>i>=0).length,
+      reserved:corridors.reduce((sum,floor)=>sum+area(seat.face.poly)-uncovered(seat.face,floor),0)};
+  }
+  function interiorSeats(rooms,shape,corridors,programs,placed,suppress){
+    const result=[];
+    for(const room of rooms){
+      const center=room.poly.reduce((sum,p)=>[sum[0]+p[0]/4,sum[1]+p[1]/4],[0,0]);
+      const [a,b]=room.poly,angle=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+      for(const vertex of [center,...room.poly.map(v=>[(center[0]+v[0])/2,(center[1]+v[1])/2])])
+        for(const rotation of [angle,angle+90]){
+          const seat=fromPose({x:vertex[0],y:vertex[1],rotation},shape);
+          if(uncovered(seat.face,[room])>EPS)continue;
+          const checked=checkAccess(seat,corridors,programs,placed,suppress);
+          if(placed.every(q=>compatible(q,checked)))result.push(checked);
+        }
+    }
+    return result;
+  }
+  function reserveMissing(available,placed,levels){
     const grade=levels.indexOf(0),atGrade=p=>Number(grade>=0&&p.padSides[grade]>=0);
     const seats=available.filter(a=>placed.every(b=>compatible(a,b)));
     seats.sort((a,b)=>b.served-a.served||atGrade(b)-atGrade(a)||b.reserved-a.reserved);
@@ -169,11 +220,13 @@
       if(side<0)return;
       const y=side?depth:0;
       const a=point(p.c,p.u,p.v,-approach/2,y),b=point(p.c,p.u,p.v,approach/2,y);
-      entries.push({z,a,b});
-      landings.push({z,footprint:p.pads[side].poly,contact:[a,b]});
+      const source=p.sources?.[j]||'circulation';
+      entries.push({z,a,b,source});
+      landings.push({z,footprint:p.pads[side].poly,contact:[a,b],source});
     });
     const shaft=plan.length-shaftLength;
     return {id:'core-'+(i+1),name:'Core '+(i?'B':'A'),footprint:p.face.poly,z:levels[0],top,
+      center:xy(plan.length/2,depth/2),manual:!!p.manual,levels:levels.slice(),hand:Math.sign(p.u[0]*p.v[1]-p.u[1]*p.v[0]),
       rotation:Math.atan2(p.u[1],p.u[0])*180/Math.PI,axes:{u:p.u,v:p.v},length:plan.length,width:depth,
       entries,landings,lobbyFootprint:rect(plan.stairLength,shaft,.5,depth-.5),
       stair:{clearWidth:stairWidth,landingDepth,footprint:rect(0,plan.stairLength,0,depth),flights,landings:stairLandings,
@@ -195,46 +248,84 @@
     }
     return out;
   }
-  window.generateProgramCores=function(boxes,circulation){
-    const rooms=boxes.filter(b=>!b.generated&&b.id!=='outside').map(b=>({...polygon(footprint(b)),z:b.z,top:b.z+b.height}));
+  window.generateProgramCores=function(boxes,circulation,settings={}){
+    const rooms=boxes.filter(b=>!b.generated&&b.id!=='outside').map(b=>({...polygon(footprint(b)),id:b.id,z:b.z,top:b.z+b.height}));
     const levels=unique(rooms.map(r=>r.z));
     const top=rooms.length?Math.max(0,...rooms.map(r=>r.top)):0;
-    // A complete vertical route needs a real approach at its grade arrival.
     if(levels.length&&!levels.some(z=>Math.abs(z)<EPS))levels.push(0);
     levels.sort((a,b)=>a-b);
-    const cells=circulation?.cells||[];
-    const byFloor=levels.map(z=>cells.filter(c=>Math.abs(c.z-z)<EPS&&c.height>=80/12-EPS).map(c=>polygon(c.footprint)));
-    const notices=[],plan=planStair(unique([...levels,top]));
-    const missing=levels.filter((z,i)=>!byFloor[i].length);
-    const placed=plan&&levels.length&&!missing.length?choosePair(candidates(rooms,levels,byFloor,plan)):[];
-    let additional=[],shape=plan;
-    if(placed.length<2&&rooms.length&&top>levels[0]+EPS){
-      // If the student's floor heights prevent a stair solution, reserve the shaft
-      // and its plan allowance without inventing flights for those floor heights.
-      if(!shape){
-        const outline=planStair([levels[0],top])||planStair([0,14]);
-        shape={...outline,runs:[]};
+    const cells=circulation?.cells||[],suppress=!!settings.suppressAccess;
+    const byFloor=levels.map(z=>suppress?[]:cells.filter(c=>Math.abs(c.z-z)<EPS&&c.height>=80/12-EPS).map(c=>polygon(c.footprint)));
+    const floorRooms=levels.map(z=>suppress?[]:rooms.filter(r=>Math.abs(r.z-z)<EPS&&r.top-z>=80/12-EPS));
+    const plan=planStair(unique([...levels,top])),cores=[],reservations=[],poseConflicts=[],notices=[];
+    if(rooms.length&&top>levels[0]+EPS){
+      // If the floor stack cannot support flights, keep a plan allowance for a
+      // core without inventing a physical stair or an aligned egress route.
+      const shape=plan||{...(planStair([levels[0],top])||planStair([0,14])),runs:[]};
+      const seats=new Array(2),ids=['core-1','core-2'];
+      for(const [i,id] of ids.entries()){
+        const pose=settings.poses?.[id];
+        if(isPose(pose))seats[i]={...fromPose(pose,shape),manual:true};
       }
-      additional=reserveMissing(candidates(rooms,levels,byFloor,shape,true),placed,levels);
+      if(seats[0]&&seats[1]&&overlap(seats[0].face,seats[1].face)>EPS){
+        poseConflicts.push(ids.slice());
+        notices.push('Core A and Core B need separate shaft footprints.');
+      }
+      for(const [i,s] of seats.entries())if(s)
+        seats[i]=checkAccess(s,byFloor,floorRooms,[seats[1-i]].filter(Boolean),suppress);
+      let placed=seats.filter(Boolean);
+      const authored=placed.length>0;
+      if(authored){
+        // A stationary automatic peer keeps its handedness and location during
+        // a drag. A change in its orientation or fit can trigger fresh siting.
+        for(const [i,id] of ids.entries())if(!seats[i]&&isPose(settings.preferred?.[id])){
+          const preferred=checkAccess(fromPose(settings.preferred[id],shape),byFloor,floorRooms,placed,suppress);
+          if(!rooms.some(r=>overlap(preferred.face,r)>EPS)&&placed.every(q=>compatible(q,preferred)))seats[i]=preferred;
+        }
+        placed=seats.filter(Boolean);
+      }
+      function insert(list){
+        for(const s of list){
+          const index=ids.findIndex((_,i)=>!seats[i]);
+          if(index<0)break;
+          seats[index]=s;
+        }
+        placed=seats.filter(Boolean);
+      }
+      if(placed.length<2&&plan&&byFloor.every(floor=>floor.length)){
+        const list=candidates(rooms,levels,byFloor,shape);
+        insert(placed.length?reserveMissing(list,placed,levels):choosePair(list));
+      }
+      if(placed.length<2)insert(reserveMissing(candidates(rooms,levels,byFloor,shape,true),placed,levels));
+      // Where the exterior edge cannot host both cores, a candidate can claim a
+      // real part of a room floor. Lack of an approach remains explicit.
+      if(placed.length<2)insert(reserveMissing(interiorSeats(rooms,shape,byFloor,floorRooms,placed,suppress),placed,levels));
+      for(const [i,seat] of seats.entries())if(seat){
+        const core=detail(seat,shape,levels,top,i);
+        const unservedLevels=levels.filter((z,j)=>seat.padSides[j]<0);
+        if(plan&&!unservedLevels.length&&!poseConflicts.length){cores.push(core);continue;}
+        const warnings=[];
+        if(unservedLevels.length)warnings.push('Connect a clear 4 × 4 ft floor landing at Z '+unservedLevels.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'.');
+        if(!plan)warnings.push('Adjust floor heights to resolve stair flights and vertical headroom.');
+        if(poseConflicts.length)warnings.push('Separate the two core footprints.');
+        reservations.push({...core,pending:true,unservedLevels,pendingReason:warnings.join(' '),stairUnresolved:!plan});
+      }
     }
-    const cores=placed.map((p,i)=>detail(p,shape,levels,top,i)),reservations=[];
-    for(const seat of additional){
-      const core=detail(seat,shape,levels,top,cores.length+reservations.length);
-      const unservedLevels=levels.filter((z,i)=>seat.padSides[i]<0);
-      if(plan&&!unservedLevels.length){cores.push(core);continue;}
-      const pendingReason=!plan?'Adjust floor heights to resolve the stair flights and vertical headroom.':
-        'Connect a clear 4 × 4 ft circulation landing at Z '+unservedLevels.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'.';
-      reservations.push({...core,pending:true,unservedLevels,pendingReason,stairUnresolved:!plan});
-    }
-    if(missing.length)notices.push('Make a continuous circulation approach at Z '+missing.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'. Each entrance needs a clear 4 × 4 ft landing.');
+    const unserved=levels.filter(z=>reservations.some(c=>c.unservedLevels.includes(z)));
+    if(unserved.length)notices.push('Provide a clear 4 × 4 ft entrance landing at Z '+unserved.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'.');
     if(!plan&&rooms.length)notices.push('Review the floor heights. The return stair needs two flights with even risers, landings and 80 in of headroom where flights repeat.');
-    if(plan&&!missing.length&&cores.length<2)notices.push('Align circulation on all occupied levels and leave room for two separate '+Number(plan.length.toFixed(1))+' × '+depth+' ft core footprints. A corridor end can open into a core.');
     const all=[...cores,...reservations];
-    if(all.length<2&&rooms.length)notices.push('Leave a clear vertical shaft zone alongside a program or corridor edge for each remaining core.');
+    if(all.length<2&&rooms.length)notices.push('Leave a clear vertical zone along a program or circulation edge for the remaining core.');
     const horizontalCells=cutCells(cells,all),horizontalArea=horizontalCells.reduce((s,c)=>s+c.area,0);
     const shaftArea=list=>list.reduce((s,c)=>s+area(c.footprint)*levels.length,0);
-    const floorArea=shaftArea(cores),reservedFloorArea=shaftArea(reservations);
-    return {cores,reservations,complete:cores.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,reservedFloorArea,
-      totalArea:horizontalArea+floorArea+reservedFloorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
+    const floorArea=shaftArea(cores),reservedFloorArea=shaftArea(reservations),totalArea=horizontalArea+floorArea+reservedFloorArea;
+    // Keep gross room targets stable while reporting program-floor areas
+    // occupied by a core, avoiding counting these areas twice in a building total.
+    const embeddedFloorArea=all.reduce((sum,c)=>{
+      const shaft=polygon(c.footprint);
+      return sum+levels.reduce((areaSum,z)=>areaSum+area(shaft.poly)-uncovered(shaft,rooms.filter(r=>Math.abs(r.z-z)<EPS)),0);
+    },0);
+    return {cores,reservations,poseConflicts,complete:cores.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,reservedFloorArea,
+      totalArea,embeddedFloorArea,netAdditionalArea:totalArea-embeddedFloorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
   };
 })();

@@ -282,6 +282,14 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}bu
   .pw-model-tools button { min-height:2.3rem; }
 }
 
+.pw [hidden] { display:none !important; }
+.pw-core-editor { display:grid; gap:.6rem; padding:.8rem; border:1px solid #98afa3; border-left:4px solid #47746b; border-radius:4px; background:#eff3ec; }
+.pw-core-editor h3 { margin:0; color:#294f47; font-size:1.13rem; }
+.pw-core-editor p,.pw-core-editor [data-core-access] { margin:0; font-size:.86rem; line-height:1.42; }
+.pw-core-editor button { justify-self:start; min-height:2rem; }
+.pw-model-tools [data-core-overview] { font-weight:600; }
+@media(max-width:800px) { .pw-core-editor { grid-column:1/-1; } }
+
 </style><style>
 .lecture-heading p { max-width: 64ch; }
 .lecture-topics { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0 1.3rem; }
@@ -17316,9 +17324,14 @@ window.AtlasModelFile=modelFile;
     const tops=Array.isArray(top)?top:outline.map(()=>top);
     const bases=Array.isArray(base)?base:outline.map(()=>base);
     if (Math.max(...tops)<=0) return;
-    const pts=[bases,tops].flatMap(zs=>outline.map(([x,y],i)=>{
-      const z=Math.max(0,zs[i]);return new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1);
-    }));
+    shadowFromPoints(mesh,[bases,tops].flatMap(zs=>outline.map(([x,y],i)=>[x,y,zs[i]])));
+  }
+
+  function shadowFromPoints(mesh,vertices) {
+    if(!vertices.some(p=>p[2]>0))return;
+    const pts=vertices.map(([x,y,height])=>{
+      const z=Math.max(0,height);return new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1);
+    });
     pts.sort((a,b)=>a.x-b.x||a.y-b.y);
     function chain(points) {
       const edge=[];
@@ -17336,6 +17349,22 @@ window.AtlasModelFile=modelFile;
     if (polygon.length>=3) mesh.shadows.push(polygon);
   }
 
+  // The exporter consumes the same oriented end rings, including the vertical webs.
+  function trussMember(result,m,style) {
+    const rings=window.ProgramTrusses.rings(m);
+    if(!rings)return;
+    const start=result.points.length,vertices=rings.flat();
+    result.points.push(...vertices.map(p=>new T.Vector3(...p)));
+    const web=m.trussPart==='diagonal'||m.trussPart==='vertical',hex=style.colors[web?2:1];
+    const quads=[[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+    for(const q of quads){
+      const indices=q.map(i=>start+i),[p,a,b]=indices.map(i=>result.points[i]);
+      const normal=a.clone().sub(p).cross(b.clone().sub(p)).normalize();
+      result.faces.push({indices,normal,rgb:color(hex,normal,false)});
+    }
+    shadowFromPoints(result,vertices);
+  }
+
   function makeFrame(structure) {
     const result=mesh(),orientations=new Map();
     const key=p=>p.slice(0,2).map(q=>Math.round(q*1000)).join('/');
@@ -17345,6 +17374,7 @@ window.AtlasModelFile=modelFile;
     }
     for (const m of structure.members) {
       const s=styles[m.material]||styles.steel, a=m.a,b=m.b;
+      if(m.trussPart){trussMember(result,m,s);continue;}
       if (m.kind==='column') {
         const angle=orientations.get(key(a))??((structure.angle||0)*Math.PI/180);
         const x=Math.cos(angle)*s.column/2, y=Math.sin(angle)*s.column/2;
@@ -17386,7 +17416,7 @@ window.AtlasModelFile=modelFile;
       const nx=-dy/l*wall.thickness/2,ny=dx/l*wall.thickness/2;
       const shell=[[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny],[a[0]+nx,a[1]+ny]];
       const start=result.faces.length;
-      prism(result,shell,a[2],wall.top,'#87928b');
+      prism(result,shell,a[2],wall.top,'#48897f');
       for(let i=start;i<result.faces.length;i++) Object.assign(result.faces[i],{core:wall.coreId,edge:[a,b]});
     }
     return result;
@@ -17413,7 +17443,7 @@ window.AtlasModelFile=modelFile;
     for(const p of parts){
       const start=result.faces.length;
       prism(result,p.footprint,p.z,p.z+p.height,p.color);
-      for(let i=start;i<result.faces.length;i++)Object.assign(result.faces[i],{core:p.id,edge:p.edge,cutOrigin:p.origin});
+      for(let i=start;i<result.faces.length;i++)Object.assign(result.faces[i],{core:p.id,edge:p.edge,cutOrigin:p.origin,outerWall:p.outerWall});
     }
     return result;
   }
@@ -17471,10 +17501,12 @@ window.AtlasModelFile=modelFile;
     const matrix=new T.Matrix4(), direction=new T.Vector3();
     let pixels,backgroundDepth,frameDepth,w=0,h=0;
     let source=null,proposalSource=null,frame=null,context=null,details=null,proposals=null;
+    let coreCenters={},framedCoreIds=new Set();
 
     function update(structure,boxes,footprint,scene) {
       if(source!==structure) {
         source=structure;frame=structure?makeFrame(structure):null;
+        framedCoreIds=new Set((structure?.coreWalls||[]).map(w=>w.coreId));
       }
       if(proposalSource!==structure?.bracing){
         proposalSource=structure?.bracing;
@@ -17482,6 +17514,7 @@ window.AtlasModelFile=modelFile;
       }
       context=scene?.raster?sceneMesh(scene.forms):(structure?makeContext(boxes,footprint):null);
       details=scene?.details?.length?detailMesh(scene.details):null;
+      coreCenters=scene?.coreCenters||{};
     }
 
     function draw(ctx,c,width,height,pixelRatio,combined,program=false,focus=null,bracing=true,bracingFocus=null) {
@@ -17501,7 +17534,7 @@ window.AtlasModelFile=modelFile;
       function screen(q) {
         return {x:(q.x/q.w+1)*w/2,y:(1-q.y/q.w)*h/2,d:orthographic?-q.z:1/q.w};
       }
-      function triangle(a,b,c,rgb,backdrop,opacity=1) {
+      function triangle(a,b,c,rgb,backdrop,opacity=1,core=false) {
         const det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
         if (Math.abs(det)<1e-8) return;
         const x0=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)-.5));
@@ -17517,10 +17550,13 @@ window.AtlasModelFile=modelFile;
             if (u< -1e-7||v< -1e-7||u+v>1.0000001) continue;
             const i=y*w+x, depth=a.d+u*(b.d-a.d)+v*(c.d-a.d);
             if (depth<=depths[i]) continue;
+            const insideMass=!backdrop&&!focus&&depth+bias(depth)<backgroundDepth[i];
+            if(insideMass&&program&&!core)continue;
             if(opacity===1)depths[i]=depth;
-            if (!backdrop && program && !focus && depth+bias(depth)<backgroundDepth[i])continue;
             const k=i*4;
-            const veil=!backdrop&&combined&&depth+bias(depth)<backgroundDepth[i] ? .40 : 0;
+            // A core behind an opaque room keeps a light veil and its full depth
+            // ordering against actual steel, walls, flights and lift geometry.
+            const veil=insideMass?(core?.17:combined?.40:0):0;
             if(opacity<1){
               const oldAlpha=data[k+3]/255,alpha=opacity+oldAlpha*(1-opacity);
               for(let n=0;n<3;n++)data[k+n]=(rgb[n]*opacity+data[k+n]*oldAlpha*(1-opacity))/alpha;
@@ -17537,19 +17573,24 @@ window.AtlasModelFile=modelFile;
         const clips=mesh.points.map(p=>new T.Vector4(p.x,p.y,p.z,1).applyMatrix4(matrix));
         const projected=clips.map(q=>q.z>=-q.w?screen(q):null);
         for (const f of mesh.faces) {
-          if(focus && f.core!==focus.id)continue;
-          if(focus && f.edge){
-            const [a,b]=f.edge,origin=f.cutOrigin||[focus.x,focus.y];
-            const dx=(a[0]+b[0])/2-origin[0],dy=(a[1]+b[1])/2-origin[1];
-            const ex=orthographic?-direction.x:c.position.x-focus.x,ey=orthographic?-direction.y:c.position.y-focus.y;
-            if(dx*ex+dy*ey>0 || (orthographic&&Math.abs(direction.z)>.95))continue;
+          if(focus && (!f.core || (focus.id&&f.core!==focus.id) || (focus.ids&&!focus.ids.includes(f.core))))continue;
+          if(f.outerWall&&(!program||focus)&&framedCoreIds.has(f.core))continue;
+          // Classify the entire wall plane by its outward normal. Doorway and
+          // lintel fragments on the same face must be cut together as we orbit.
+          if(f.core&&f.edge){
+            const center=f.cutOrigin||coreCenters[f.core]||focus?.centers?.[f.core]||(focus?.id?[focus.x,focus.y]:null);
+            if(center){
+              const [a,b]=f.edge,nx=b[1]-a[1],ny=a[0]-b[0],outward=Math.sign((a[0]-center[0])*nx+(a[1]-center[1])*ny);
+              const vx=orthographic?-direction.x:c.position.x-center[0],vy=orthographic?-direction.y:c.position.y-center[1];
+              if(outward*(nx*vx+ny*vy)>.08*Math.hypot(nx,ny)*Math.hypot(vx,vy) && !(orthographic&&Math.abs(direction.z)>.98))continue;
+            }
           }
           const facing=orthographic?-f.normal.dot(direction):f.normal.dot(c.position)-f.normal.dot(mesh.points[f.indices[0]]);
           if (!f.double && facing<1e-8) continue;
           let ps=f.indices.map(i=>projected[i]);
           if (ps.some(p=>p===null)) ps=clipNear(f.indices.map(i=>clips[i])).map(screen);
           const rgb=f.proposal&&f.proposal===bracingFocus?[117,55,87]:program&&backdrop?(f.strong||f.rgb):f.rgb;
-          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],rgb,backdrop,f.opacity);
+          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],rgb,backdrop,f.opacity,!!f.core);
         }
         if (!backdrop) return;
         for (const [i,j] of mesh.edges) {
@@ -17784,12 +17825,20 @@ window.AtlasModelFile=modelFile;
     return Number.isFinite(nearest)?out:null;
   }
 
+  function coreCenter(core) {
+    const poly=core.footprint,n=poly.length;
+    return [poly.reduce((sum,p)=>sum+p[0],0)/n,poly.reduce((sum,p)=>sum+p[1],0)/n];
+  }
+  function coreBox(core){
+    const [x,y]=coreCenter(core);
+    return {...core,x,y,height:core.top-core.z};
+  }
   function makeCoreParts(cores) {
     const parts=[];
-    function plate(core,outline,base,top,color,edge=null,section=null) {
+    function plate(core,outline,base,top,color,edge=null,section=null,outerWall=false) {
       if(!Array.isArray(outline)||outline.length<3||!(top>base))return;
       const origin=section?.length ? section.reduce((q,v)=>[q[0]+v[0]/section.length,q[1]+v[1]/section.length],[0,0]) : null;
-      parts.push({id:core.id,footprint:outline,z:base,height:top-base,color,edge,origin});
+      parts.push({id:core.id,footprint:outline,z:base,height:top-base,color,edge,origin,outerWall});
     }
     function strip(a,b,width) {
       const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
@@ -17797,13 +17846,21 @@ window.AtlasModelFile=modelFile;
       const x=-dy/l*width/2,y=dx/l*width/2;
       return [[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[b[0]+x,b[1]+y],[a[0]+x,a[1]+y]];
     }
-    function partition(core,zone,hex,enclose) {
+    function perimeterSegment(a,b,footprint) {
+      return footprint.some((p,i)=>{
+        const q=footprint[(i+1)%footprint.length],dx=q[0]-p[0],dy=q[1]-p[1],len=Math.hypot(dx,dy);
+        if(len<1e-8)return false;
+        return [a,b].every(v=>Math.abs((v[0]-p[0])*dy-(v[1]-p[1])*dx)/len<1e-5&&
+          (v[0]-p[0])*(v[0]-q[0])+(v[1]-p[1])*(v[1]-q[1])<=1e-5);
+      });
+    }
+    function partition(core,zone,hex,enclose,outerShell) {
       const ring=zone?.footprint;
       if(!ring?.length)return;
       for(let i=0;i<ring.length;i++){
         const a=ring[i],b=ring[(i+1)%ring.length];
         const [d0,d1]=zone.entrance||[],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
-        if(l<1e-8)continue;
+        if(l<1e-8 || (outerShell&&perimeterSegment(a,b,core.footprint)))continue;
         const coordinate=p=>((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(l*l);
         const cross=p=>Math.abs((p[0]-a[0])*dy-(p[1]-a[1])*dx)/l;
         const part=(x,y,lo,hi)=>plate(core,strip(x,y,.33),lo,hi,hex,[a,b],ring);
@@ -17820,8 +17877,13 @@ window.AtlasModelFile=modelFile;
       }
     }
     for(const core of cores) {
-      partition(core,core.elevator,'#628781',true);
-      partition(core,core.stair,'#a6977e',false);
+      const shell=window.programCoreWallPanels?.(core)||[];
+      for(const w of shell){
+        plate(core,strip(w.a,w.b,w.thickness),w.a[2],w.top,core.pending?'#98774e':'#52877f',
+          [w.a,w.b],core.footprint,true);
+      }
+      partition(core,core.elevator,'#53867e',true,!!shell.length);
+      partition(core,core.stair,'#a6977e',false,!!shell.length);
       if(core.elevator?.footprint?.length){
         const cabin=core.elevator.carFootprint;
         if(cabin?.length) {
@@ -17963,7 +18025,7 @@ window.AtlasModelFile=modelFile;
   function createMassingView(holder, api) {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Click a Core A or Core B label to inspect its stair and elevator. Home fits all boxes.');
+    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Click a core label to inspect its stair and elevator. Drag a selected core or its XY grip to move it in plan, or drag R to rotate. Home fits all boxes.');
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -17972,7 +18034,7 @@ window.AtlasModelFile=modelFile;
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
     let solids = [], forms=[], coreParts=[], focusedCore=null, hoverRoofEdge=null, handles = [], pointer = null, gesture = null, ghost = null;
-    let displayedCores=[], coreHits=[];
+    let displayedCores=[],coreHits=[],bothCores=false;
     const shadowPlanes = new Map();
     let width = 1, height = 1, pixelRatio = 1, frame = 0, disposed = false, fitted = false;
     let yaw = initialYaw, pitch = initialPitch, view = 'Perspective';
@@ -17999,29 +18061,34 @@ window.AtlasModelFile=modelFile;
       return c;
     }
 
-    function focusOn(core) {
-      const previous=focusedCore?.id||null;
-      focusedCore=core||null;
-      const selected=focusedCore?.id||null;
+    function focusOn(core,both=false) {
+      const previous=bothCores?'all':focusedCore?.id||null;
+      bothCores=both;focusedCore=core||null;
+      const selected=bothCores?'all':focusedCore?.id||null;
       if(previous!==selected)api.onCoreFocusChange?.(selected);
     }
 
     function fit(coreId=null,bracingId=null) {
       if ((!solids.length&&!displayedCores.length) || width < 4 || height < 4) return;
-      focusOn(displayedCores.find(core=>core.id===coreId));
+      focusOn(displayedCores.find(core=>core.id===coreId),coreId==='all'&&displayedCores.length>0);
       const bounds=new T.Box3();
       let points;
       const brace=!state.basementView && bracingId && state.structure?.bracing?.items?.find(item=>item.id===bracingId);
       if(brace) {
         points=[brace.a,brace.b,brace.topA,brace.topB].map(a=>point(...a));
         bounds.setFromPoints(points);
-      }else if(focusedCore){
-        const outline=focusedCore.footprint;
-        points=[focusedCore.z,focusedCore.top].flatMap(z=>outline.map(([x,y])=>point(x,y,z)));
+      }else if(focusedCore||bothCores){
+        points=(focusedCore?[focusedCore]:displayedCores).flatMap(core=>
+          [core.z,core.top].flatMap(z=>core.footprint.map(([x,y])=>point(x,y,z))));
         bounds.setFromPoints(points);
       }else{
         solids.forEach(solid=>bounds.union(solid.bounds));
         points=solids.flatMap(s=>s.fitPoints||boxCorners(s.box));
+        if(state.structureView!=='program'&&!state.basementView){
+          for(const m of state.structure?.members||[])if(m.trussPart)for(const v of [m.a,m.b]){
+            const p=point(...v);points.push(p);bounds.expandByPoint(p);
+          }
+        }
         for(const core of displayedCores){
           const shaft=[core.z,core.top].flatMap(z=>core.footprint.map(([x,y])=>point(x,y,z)));
           const landings=(core.landings||[]).flatMap(p=>p.footprint.map(([x,y])=>point(x,y,p.z)));
@@ -18072,7 +18139,7 @@ window.AtlasModelFile=modelFile;
     function frameOnly() { return !state.basementView && !!state.structure && state.structureView==='frame'; }
 
     function pick(p, c, omit) {
-      if(frameOnly()||focusedCore)return null;
+      if(frameOnly()||focusedCore||bothCores)return null;
       const ray = rayAt(p, c), hit = new T.Vector3();
       let nearest = Infinity, best = null;
       for (const solid of solids) {
@@ -18085,6 +18152,21 @@ window.AtlasModelFile=modelFile;
       return best;
     }
 
+    function pickCore(p,c,program){
+      // Selecting a room or shaft explicitly keeps it editable through an overlapping projection.
+      if(program&&state.selected===program.id&&!state.selectedCoreId)return null;
+      const ray=rayAt(p,c),hit=new T.Vector3();
+      let best=null,nearest=Infinity;
+      if(program&&hitProgram(ray,program,hit))nearest=hit.distanceToSquared(ray.origin)+1e-5;
+      for(const core of focusedCore?[focusedCore]:displayedCores){
+        const b=coreBox(core);
+        if(!rayPrism(ray,b,hit))continue;
+        if(core.id===state.selectedCoreId)return b;
+        const d=hit.distanceToSquared(ray.origin);
+        if(d<nearest){nearest=d;best=b;}
+      }
+      return best;
+    }
     function hitProgram(ray,box,out) {
       if(box.id!=='outside' && !window.ProgramRoofs?.profiled(box))return rayPrism(ray,box,out);
       let nearest=Infinity;const sample=new T.Vector3();
@@ -18365,15 +18447,21 @@ window.AtlasModelFile=modelFile;
             const line=coreEdge(a,b,c);if(line)list.push(line);
           }
         }
-        if(!rim.length&&!uprights.length&&!foot.length)continue;
+        const offscreen=!rim.length&&!uprights.length&&!foot.length;
+        if(offscreen&&focusedCore)continue;
         const center=top.reduce((sum,p)=>sum.add(p),new T.Vector3()).divideScalar(top.length);
         let screen=project(center,c);
-        if(screen.z< -1||screen.z>1||screen.x<0||screen.x>width||screen.y<0||screen.y>height){
+        if(offscreen){
+          let vx=screen.x-width/2,vy=screen.y-height/2;
+          if(screen.z>1){vx=-vx;vy=-vy;}
+          const t=Math.min((width/2-44)/Math.max(1,Math.abs(vx)),(height/2-25)/Math.max(1,Math.abs(vy)));
+          screen={x:clamp(width/2+vx*t,42,width-42),y:clamp(height/2+vy*t,20,height-20)};
+        }else if(screen.z< -1||screen.z>1||screen.x<0||screen.x>width||screen.y<0||screen.y>height){
           // At close range the roof can be off-screen while the shaft still fills the view.
           const line=rim[0]||uprights[0]||foot[0];
           screen={x:(line[0].x+line[1].x)/2,y:(line[0].y+line[1].y)/2};
         }
-        anchors.push({core,top,rim,uprights,foot,screen});
+        anchors.push({core,top,rim,uprights,foot,screen,offscreen});
       }
       return anchors;
     }
@@ -18386,7 +18474,8 @@ window.AtlasModelFile=modelFile;
         for(const [a,b] of lines){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
         ctx.stroke();
       }
-      for(const {core,top,rim,uprights,foot} of anchors){
+      for(const {core,top,rim,uprights,foot,offscreen} of anchors){
+        if(offscreen)continue;
         const pending=!!core.pending,ink=pending?'#98602a':'#276a64';
         const roof=visiblePolygon(top,c);
         if(roof.length>2){
@@ -18407,8 +18496,8 @@ window.AtlasModelFile=modelFile;
       const occupied=roomLabels.map(p=>({x:p.x,y:p.y,w:p.w+4,h:23}));
       for(const h of handles)occupied.push({x:h.x,y:h.y,w:29,h:29});
       const preview=!!state.corePreview;
-      for(const {core,screen:at} of anchors){
-        const detail=core.pending?'Reserved':preview?'preview':'',ink=core.pending?'#855122':'#275e59';
+      for(const {core,screen:at,offscreen} of anchors){
+        const detail=offscreen?'Off screen':core.pending?'Reserved':preview?'preview':'',ink=core.pending?'#855122':'#275e59';
         ctx.save();ctx.font='600 11px Chivo, Arial, sans-serif';
         const w=Math.max(ctx.measureText(core.name).width,ctx.measureText(detail).width)+17,h=detail?30:22;
         const directions=[[-.7,-1],[.7,-1],[-1,-.15],[1,-.15],[-.6,1],[.6,1],[0,-1],[0,1]];
@@ -18484,7 +18573,25 @@ window.AtlasModelFile=modelFile;
 
     function drawHandles(c) {
       handles = [];
-      if (state.mode === 'stack' || frameOnly() || focusedCore) return;
+      const active=displayedCores.find(core=>core.id===state.selectedCoreId);
+      if(active && (!focusedCore||focusedCore.id===active.id)){
+        const b=coreBox(active),center=project(point(b.x,b.y,active.top),c);
+        if(center.z< -1||center.z>1||center.x<0||center.x>width||center.y<0||center.y>height)return;
+        const corner=b.footprint.map(([x,y])=>project(point(x,y,active.top),c)).sort((a,b)=>b.x-a.x)[0];
+        const knobs=[
+          {key:'coreMove',label:'XY',x:center.x,y:center.y},
+          {key:'coreRotate',label:'R',x:clamp(corner.x+24,15,width-15),y:clamp(corner.y-12,15,height-15)}
+        ];
+        ctx.save();ctx.strokeStyle='#245751';ctx.lineWidth=1.6;ctx.setLineDash([3,3]);poly([center,knobs[1]]);ctx.stroke();ctx.setLineDash([]);
+        for(const h of knobs){
+          ctx.fillStyle='#255e59';ctx.beginPath();ctx.arc(h.x,h.y,11.5,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.stroke();ctx.font='bold 10px Chivo, Arial, sans-serif';
+          ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(h.label,h.x,h.y+.3);
+          handles.push({...h,core:active.id});
+        }
+        ctx.restore();return;
+      }
+      if (state.mode === 'stack' || frameOnly() || focusedCore || bothCores) return;
       const box = state.boxes.find(item => item.id === state.selected);
       if (!box || box.generated || (state.basementView && box.z>=-1e-6)) return;
       const center = point(box.x, box.y, box.z + box.height);
@@ -18649,20 +18756,21 @@ window.AtlasModelFile=modelFile;
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
       const studying=!state.basementView && frameLayer && state.structure && state.structureView!=='program';
-      const detailed=frameLayer && (coreParts.length || focusedCore || solids.some(s=>s.shaped));
+      const detailed=frameLayer && (coreParts.length || focusedCore || bothCores || solids.some(s=>s.shaped));
       if (studying || detailed) {
         const combined=!!studying&&!frameOnly();
-        let focus=null;
+        let focus=bothCores?{allCores:true,centers:Object.fromEntries(displayedCores.map(core=>[core.id,coreCenter(core)]))}:null;
         if(focusedCore){
           const p=focusedCore.footprint,n=p.length;
           focus={id:focusedCore.id,x:p.reduce((a,b)=>a+b[0],0)/n,y:p.reduce((a,b)=>a+b[1],0)/n};
         }
         if(!studying && !focus && !state.basementView && view==='Perspective' && c.position.z>0)shadows(c,worldAxes[2],0);
         frameLayer.draw(ctx,c,width,height,pixelRatio,combined,!studying,focus,state.showBracing!==false,state.bracingFocus);
-        if (state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
+        if (!focus&&state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
           xyz=>project(point(...xyz),c));
 
-        if(focus){
+        if(bothCores)pill('Core A and Core B · stairs and elevators',12,19,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
+        if(focusedCore){
           const status=focusedCore.stairUnresolved?' · reserved · check stair heights':focusedCore.pending?' · reserved · check floor access':' · stair and elevator';
           pill(focusedCore.name+status,12,19,focusedCore.pending?'#855122':'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
           for(const [title,poly] of [[focusedCore.stairUnresolved?'Stair zone':'Stair',focusedCore.stair?.footprint],['Elevator',focusedCore.elevator?.footprint]]){
@@ -18678,7 +18786,7 @@ window.AtlasModelFile=modelFile;
       if(state.basementView)aboveGradeOutlines(c);
       const anchors=coreAnchors(c);
       drawCoreOutlines(c,anchors);
-      const roomLabels=focusedCore||frameOnly()?[]:labels(c);
+      const roomLabels=focusedCore||bothCores||frameOnly()?[]:labels(c);
       drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
       coreMarkers(anchors,roomLabels);
       if(state.basementView)pill('Basement view · grade Z = 0 ft',width/2,15,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
@@ -18783,7 +18891,7 @@ window.AtlasModelFile=modelFile;
         else if (Math.abs(nearest-angle)<=3) angle=g.angleLock=nearest;
         else g.angleLock=null;
       } else g.angleLock=null;
-      const accepted=api.rotate(g.b.id,angle,{turn:angle-g.appliedAngle});
+      const accepted=g.core?api.rotateCore?.(g.b.id,angle):api.rotate(g.b.id,angle,{turn:angle-g.appliedAngle});
       g.appliedAngle=angle;
       contactResult(g,p,accepted);
     }
@@ -18793,10 +18901,11 @@ window.AtlasModelFile=modelFile;
       if (!g.blocked) return;
       // Reanchor after clipping: reversing or dragging along the obstacle
       // immediately moves the accepted box, even after a long pointer jump.
-      const current=state.boxes.find(b=>b.id===g.b.id);
+      const core=g.core&&displayedCores.find(c=>c.id===g.b.id);
+      const current=core?coreBox(core):state.boxes.find(b=>b.id===g.b.id);
       if (!current) return;
       g.b={...current};g.start=p;g.locks=[];
-      if (g.kind==='move') g.initialXY=xyOnLevel(p,dragPlane(current),g.c);
+      if (g.kind==='move') g.initialXY=xyOnLevel(p,g.core?current.top:dragPlane(current),g.c);
       if (g.kind==='handle') {
         g.initialAxis=coordinateOnAxis(p,g.h,g.c);
         if(g.h.key==='roof')g.roofStartHeight=window.ProgramRoofs.heights(current)[g.h.index];
@@ -18822,7 +18931,8 @@ window.AtlasModelFile=modelFile;
 
     function beginBoxInteraction(g) {
       if(!g.b)return;
-      if(['rotate','move','stack'].includes(g.kind))api.select(g.b.id);
+      if(g.core)api.selectCore?.(g.b.id);
+      else if(['rotate','move','stack'].includes(g.kind))api.select(g.b.id);
     }
 
     function start(e) {
@@ -18840,11 +18950,14 @@ window.AtlasModelFile=modelFile;
       if(pointer||gesture)return;
       const c=camera(),h=hitHandle(p,e.pointerType==='touch'),hit=pick(p,c);
       const marker=e.button===0&&!e.shiftKey&&!h?hitCoreLabel(p):null;
-      const nav=e.button!==0||e.shiftKey||(!h&&!hit);
+      const core=h?.core?displayedCores.find(item=>item.id===h.core):
+        (!h&&!marker&&api.selectCore?pickCore(p,c,hit):null);
+      const nav=e.button!==0||e.shiftKey||(!h&&!hit&&!core);
       const camKind=e.shiftKey||e.button===1||view!=='Perspective'?'pan':'orbit';
-      const kind=nav?camKind:h?(h.key==='rotate'?'rotate':'handle'):state.mode;
-      const b=(!nav&&h)?state.boxes.find(x=>x.id===state.selected):hit;
-      pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,h,c,marker,moved:false,transaction:false};
+      const kind=nav?camKind:core?((h?.key==='coreRotate'||!h&&state.mode==='rotate')?'rotate':'move'):
+        h?(h.key==='rotate'?'rotate':'handle'):state.mode;
+      const b=(!nav&&core)?coreBox(core):(!nav&&h)?state.boxes.find(x=>x.id===state.selected):hit;
+      pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,core:!!core&&!nav,h,c,marker,moved:false,transaction:false};
       if(b)pointer.exclude=movingFamily(b.id);
       if(kind==='handle'){
         pointer.initialAxis=coordinateOnAxis(p,h,c);
@@ -18858,7 +18971,7 @@ window.AtlasModelFile=modelFile;
         pointer.freeAngle=pointer.appliedAngle=b.rotation||0;
       }
       if((kind==='move'||kind==='stack')&&b){
-        pointer.initialXY=xyOnLevel(p,dragPlane(b),c);
+        pointer.initialXY=xyOnLevel(p,pointer.core?b.top:dragPlane(b),c);
         if (kind === 'stack') pointer.anchor = hitProgram(rayAt(p,c),b,new T.Vector3());
       }
       if(!marker)beginBoxInteraction(pointer);
@@ -18908,10 +19021,12 @@ window.AtlasModelFile=modelFile;
         }
       }
       if(g.kind==='move'||g.kind==='stack'){
-        const found=xyOnLevel(p,dragPlane(g.b),g.c), units=worldPerPixel(g.c,target);
+        const found=xyOnLevel(p,g.core?g.b.top:dragPlane(g.b),g.c), units=worldPerPixel(g.c,target);
         const x=found&&g.initialXY?g.b.x+found.x-g.initialXY.x:g.b.x+(p.x-g.start.x)*units;
         const y=found&&g.initialXY?g.b.y+found.y-g.initialXY.y:g.b.y;
-        if(g.kind==='move'){
+        if(g.core){
+          contactResult(g,p,api.moveCore?.(g.b.id,x,y));
+        }else if(g.kind==='move'){
           const front = view === 'Front';
           const z = front&&!state.basementView ? g.b.z-(p.y-g.start.y)*units : g.b.z;
           const axes=front?(state.basementView?[0]:[0,2]):[0,1];
@@ -18976,7 +19091,7 @@ window.AtlasModelFile=modelFile;
 
     function setView(name){
       if(!['Perspective','Top','Front'].includes(name))return;
-      view=name;syncSize();fit(focusedCore?.id);schedule();
+      view=name;syncSize();fit(bothCores?'all':focusedCore?.id);schedule();
     }
 
     function key(e) {
@@ -19005,9 +19120,12 @@ window.AtlasModelFile=modelFile;
       update(next) {
         // Restoring or revising a layout can reuse core IDs at new locations.
         const cutChanged=!!next.basementView!==!!state.basementView;
-        const exitFocus=!!focusedCore && (cutChanged || next.coreLayout!==state.coreLayout ||
-          next.corePreview!==state.corePreview || next.selected!==state.selected ||
-          next.boxes.some((b,i)=>{const prev=state.boxes[i];return !prev||['id','x','y','z','length','width','height','rotation'].some(k=>prev[k]!==b[k]);}));
+        // Core pose edits update the derived layout on every drag frame. Keep the
+        // camera fixed while editing so the model follows the pointer in world space.
+        const coreEdit=!!(next.selectedCoreId&&next.selectedCoreId===state.selectedCoreId);
+        const exitFocus=!!(focusedCore||bothCores) && (cutChanged || (!coreEdit&&(
+          next.coreLayout!==state.coreLayout || next.corePreview!==state.corePreview ||
+          next.selected!==state.selected || next.boxes.some((b,i)=>{const prev=state.boxes[i];return !prev||['id','x','y','z','length','width','height','rotation'].some(k=>prev[k]!==b[k]);}))));
         if(next.selected!==state.selected)hoverRoofEdge=null;
         state=next;
         const layout=state.coreLayout;
@@ -19027,12 +19145,12 @@ window.AtlasModelFile=modelFile;
         forms=boxes.flatMap(owner=>physicalParts(owner,boxes,!!coreParts.length).map(box=>({box,owner,geometry:prismGeometry(box)})));
         const structure=state.basementView?null:state.structure;
         const raster=!!structure || !!coreParts.length || solids.some(s=>s.shaped);
-        frameLayer?.update(structure,boxes,boxFootprint,{forms,raster,details:coreParts});
+        frameLayer?.update(structure,boxes,boxFootprint,{forms,raster,details:coreParts,coreCenters:Object.fromEntries(displayedCores.map(core=>[core.id,coreCenter(core)]))});
         shadowPlanes.clear();
         if(cutChanged||exitFocus){syncSize();fit();}
         schedule();
       },
-      fit(){syncSize();fit();},focusCore(id){syncSize();fit(id);},focusBracing(id){syncSize();fit(null,id);},setView,navigate,
+      fit(){syncSize();fit();},focusCores(){syncSize();fit('all');},focusCore(id){syncSize();fit(id);},focusBracing(id){syncSize();fit(null,id);},setView,navigate,
       destroy(){finishTransaction();disposed=true;observer.disconnect();cancelAnimationFrame(frame);frameLayer?.dispose();
         shadowPlanes.clear();solids=[];forms=[];coreParts=[];canvas.width=canvas.height=1;
         events.forEach(([n,f,o])=>canvas.removeEventListener(n,f,o));holder.replaceChildren();}
@@ -19352,13 +19470,64 @@ window.AtlasModelFile=modelFile;
     }
     return best||[sorted[0]];
   }
-  function reserveMissing(available,placed,levels){
-    // A proposed shaft may not cut another shaft or any verified approach.
-    function compatible(a,b){
-      if(Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])<2*approach-EPS||overlap(a.face,b.face)>EPS)return false;
-      return !a.padSides.some((side,i)=>side>=0&&overlap(a.pads[side],b.face)>EPS||
-        b.padSides[i]>=0&&overlap(b.pads[b.padSides[i]],a.face)>EPS);
+  function compatible(a,b){
+    if(Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])<2*approach-EPS||overlap(a.face,b.face)>EPS)return false;
+    return !a.padSides.some((side,i)=>
+      (side>=0&&overlap(a.pads[side],b.face)>EPS)||
+      (b.padSides[i]>=0&&overlap(b.pads[b.padSides[i]],a.face)>EPS));
+  }
+  // Count coincident corridor and room floor area exactly once, and accept a
+  // mixed approach only if the entire pad is covered at this entry elevation.
+  function uncovered(poly,surfaces){
+    let remaining=[poly.poly];
+    for(const surface of surfaces){
+      if(!overlapBounds(poly.bb,surface.bb))continue;
+      remaining=remaining.flatMap(piece=>partition(piece,surface.poly).outside);
+      if(!remaining.length)return 0;
     }
+    return remaining.reduce((sum,piece)=>sum+area(piece),0);
+  }
+  function isPose(p){return p&&[p.x,p.y,p.rotation].every(Number.isFinite);}
+  function fromPose(pose,shape){
+    const angle=pose.rotation*Math.PI/180,u=[Math.cos(angle),Math.sin(angle)];
+    const direction=pose.hand===-1?-1:1,v=[-u[1]*direction,u[0]*direction];
+    const door=point([pose.x,pose.y],u,v,shape.doorX-shape.length/2,-depth/2);
+    return shapeCandidate(door,u,v,shape);
+  }
+  function checkAccess(seat,corridors,programs,blockers=[],suppress=false){
+    const sources=[],padSides=[];
+    for(let i=0;i<corridors.length;i++){
+      let side=-1,kind=null;
+      for(let j=0;!suppress&&j<seat.pads.length;j++){
+        const pad=seat.pads[j];if(blockers.some(other=>overlap(other.face,pad)>EPS))continue;
+        if(uncovered(pad,corridors[i])<EPS){side=j;kind='circulation';break;}
+        if(uncovered(pad,programs[i])<EPS){
+          if(side<0){side=j;kind='program';}
+        }else if(side<0 && uncovered(pad,[...corridors[i],...programs[i]])<EPS){
+          side=j;kind='mixed';
+        }
+      }
+      padSides.push(side);sources.push(kind);
+    }
+    return {...seat,padSides,sources,served:padSides.filter(i=>i>=0).length,
+      reserved:corridors.reduce((sum,floor)=>sum+area(seat.face.poly)-uncovered(seat.face,floor),0)};
+  }
+  function interiorSeats(rooms,shape,corridors,programs,placed,suppress){
+    const result=[];
+    for(const room of rooms){
+      const center=room.poly.reduce((sum,p)=>[sum[0]+p[0]/4,sum[1]+p[1]/4],[0,0]);
+      const [a,b]=room.poly,angle=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+      for(const vertex of [center,...room.poly.map(v=>[(center[0]+v[0])/2,(center[1]+v[1])/2])])
+        for(const rotation of [angle,angle+90]){
+          const seat=fromPose({x:vertex[0],y:vertex[1],rotation},shape);
+          if(uncovered(seat.face,[room])>EPS)continue;
+          const checked=checkAccess(seat,corridors,programs,placed,suppress);
+          if(placed.every(q=>compatible(q,checked)))result.push(checked);
+        }
+    }
+    return result;
+  }
+  function reserveMissing(available,placed,levels){
     const grade=levels.indexOf(0),atGrade=p=>Number(grade>=0&&p.padSides[grade]>=0);
     const seats=available.filter(a=>placed.every(b=>compatible(a,b)));
     seats.sort((a,b)=>b.served-a.served||atGrade(b)-atGrade(a)||b.reserved-a.reserved);
@@ -19411,11 +19580,13 @@ window.AtlasModelFile=modelFile;
       if(side<0)return;
       const y=side?depth:0;
       const a=point(p.c,p.u,p.v,-approach/2,y),b=point(p.c,p.u,p.v,approach/2,y);
-      entries.push({z,a,b});
-      landings.push({z,footprint:p.pads[side].poly,contact:[a,b]});
+      const source=p.sources?.[j]||'circulation';
+      entries.push({z,a,b,source});
+      landings.push({z,footprint:p.pads[side].poly,contact:[a,b],source});
     });
     const shaft=plan.length-shaftLength;
     return {id:'core-'+(i+1),name:'Core '+(i?'B':'A'),footprint:p.face.poly,z:levels[0],top,
+      center:xy(plan.length/2,depth/2),manual:!!p.manual,levels:levels.slice(),hand:Math.sign(p.u[0]*p.v[1]-p.u[1]*p.v[0]),
       rotation:Math.atan2(p.u[1],p.u[0])*180/Math.PI,axes:{u:p.u,v:p.v},length:plan.length,width:depth,
       entries,landings,lobbyFootprint:rect(plan.stairLength,shaft,.5,depth-.5),
       stair:{clearWidth:stairWidth,landingDepth,footprint:rect(0,plan.stairLength,0,depth),flights,landings:stairLandings,
@@ -19437,48 +19608,299 @@ window.AtlasModelFile=modelFile;
     }
     return out;
   }
-  window.generateProgramCores=function(boxes,circulation){
-    const rooms=boxes.filter(b=>!b.generated&&b.id!=='outside').map(b=>({...polygon(footprint(b)),z:b.z,top:b.z+b.height}));
+  window.generateProgramCores=function(boxes,circulation,settings={}){
+    const rooms=boxes.filter(b=>!b.generated&&b.id!=='outside').map(b=>({...polygon(footprint(b)),id:b.id,z:b.z,top:b.z+b.height}));
     const levels=unique(rooms.map(r=>r.z));
     const top=rooms.length?Math.max(0,...rooms.map(r=>r.top)):0;
-    // A complete vertical route needs a real approach at its grade arrival.
     if(levels.length&&!levels.some(z=>Math.abs(z)<EPS))levels.push(0);
     levels.sort((a,b)=>a-b);
-    const cells=circulation?.cells||[];
-    const byFloor=levels.map(z=>cells.filter(c=>Math.abs(c.z-z)<EPS&&c.height>=80/12-EPS).map(c=>polygon(c.footprint)));
-    const notices=[],plan=planStair(unique([...levels,top]));
-    const missing=levels.filter((z,i)=>!byFloor[i].length);
-    const placed=plan&&levels.length&&!missing.length?choosePair(candidates(rooms,levels,byFloor,plan)):[];
-    let additional=[],shape=plan;
-    if(placed.length<2&&rooms.length&&top>levels[0]+EPS){
-      // If the student's floor heights prevent a stair solution, reserve the shaft
-      // and its plan allowance without inventing flights for those floor heights.
-      if(!shape){
-        const outline=planStair([levels[0],top])||planStair([0,14]);
-        shape={...outline,runs:[]};
+    const cells=circulation?.cells||[],suppress=!!settings.suppressAccess;
+    const byFloor=levels.map(z=>suppress?[]:cells.filter(c=>Math.abs(c.z-z)<EPS&&c.height>=80/12-EPS).map(c=>polygon(c.footprint)));
+    const floorRooms=levels.map(z=>suppress?[]:rooms.filter(r=>Math.abs(r.z-z)<EPS&&r.top-z>=80/12-EPS));
+    const plan=planStair(unique([...levels,top])),cores=[],reservations=[],poseConflicts=[],notices=[];
+    if(rooms.length&&top>levels[0]+EPS){
+      // If the floor stack cannot support flights, keep a plan allowance for a
+      // core without inventing a physical stair or an aligned egress route.
+      const shape=plan||{...(planStair([levels[0],top])||planStair([0,14])),runs:[]};
+      const seats=new Array(2),ids=['core-1','core-2'];
+      for(const [i,id] of ids.entries()){
+        const pose=settings.poses?.[id];
+        if(isPose(pose))seats[i]={...fromPose(pose,shape),manual:true};
       }
-      additional=reserveMissing(candidates(rooms,levels,byFloor,shape,true),placed,levels);
+      if(seats[0]&&seats[1]&&overlap(seats[0].face,seats[1].face)>EPS){
+        poseConflicts.push(ids.slice());
+        notices.push('Core A and Core B need separate shaft footprints.');
+      }
+      for(const [i,s] of seats.entries())if(s)
+        seats[i]=checkAccess(s,byFloor,floorRooms,[seats[1-i]].filter(Boolean),suppress);
+      let placed=seats.filter(Boolean);
+      const authored=placed.length>0;
+      if(authored){
+        // A stationary automatic peer keeps its handedness and location during
+        // a drag. A change in its orientation or fit can trigger fresh siting.
+        for(const [i,id] of ids.entries())if(!seats[i]&&isPose(settings.preferred?.[id])){
+          const preferred=checkAccess(fromPose(settings.preferred[id],shape),byFloor,floorRooms,placed,suppress);
+          if(!rooms.some(r=>overlap(preferred.face,r)>EPS)&&placed.every(q=>compatible(q,preferred)))seats[i]=preferred;
+        }
+        placed=seats.filter(Boolean);
+      }
+      function insert(list){
+        for(const s of list){
+          const index=ids.findIndex((_,i)=>!seats[i]);
+          if(index<0)break;
+          seats[index]=s;
+        }
+        placed=seats.filter(Boolean);
+      }
+      if(placed.length<2&&plan&&byFloor.every(floor=>floor.length)){
+        const list=candidates(rooms,levels,byFloor,shape);
+        insert(placed.length?reserveMissing(list,placed,levels):choosePair(list));
+      }
+      if(placed.length<2)insert(reserveMissing(candidates(rooms,levels,byFloor,shape,true),placed,levels));
+      // Where the exterior edge cannot host both cores, a candidate can claim a
+      // real part of a room floor. Lack of an approach remains explicit.
+      if(placed.length<2)insert(reserveMissing(interiorSeats(rooms,shape,byFloor,floorRooms,placed,suppress),placed,levels));
+      for(const [i,seat] of seats.entries())if(seat){
+        const core=detail(seat,shape,levels,top,i);
+        const unservedLevels=levels.filter((z,j)=>seat.padSides[j]<0);
+        if(plan&&!unservedLevels.length&&!poseConflicts.length){cores.push(core);continue;}
+        const warnings=[];
+        if(unservedLevels.length)warnings.push('Connect a clear 4 × 4 ft floor landing at Z '+unservedLevels.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'.');
+        if(!plan)warnings.push('Adjust floor heights to resolve stair flights and vertical headroom.');
+        if(poseConflicts.length)warnings.push('Separate the two core footprints.');
+        reservations.push({...core,pending:true,unservedLevels,pendingReason:warnings.join(' '),stairUnresolved:!plan});
+      }
     }
-    const cores=placed.map((p,i)=>detail(p,shape,levels,top,i)),reservations=[];
-    for(const seat of additional){
-      const core=detail(seat,shape,levels,top,cores.length+reservations.length);
-      const unservedLevels=levels.filter((z,i)=>seat.padSides[i]<0);
-      if(plan&&!unservedLevels.length){cores.push(core);continue;}
-      const pendingReason=!plan?'Adjust floor heights to resolve the stair flights and vertical headroom.':
-        'Connect a clear 4 × 4 ft circulation landing at Z '+unservedLevels.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'.';
-      reservations.push({...core,pending:true,unservedLevels,pendingReason,stairUnresolved:!plan});
-    }
-    if(missing.length)notices.push('Make a continuous circulation approach at Z '+missing.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'. Each entrance needs a clear 4 × 4 ft landing.');
+    const unserved=levels.filter(z=>reservations.some(c=>c.unservedLevels.includes(z)));
+    if(unserved.length)notices.push('Provide a clear 4 × 4 ft entrance landing at Z '+unserved.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'.');
     if(!plan&&rooms.length)notices.push('Review the floor heights. The return stair needs two flights with even risers, landings and 80 in of headroom where flights repeat.');
-    if(plan&&!missing.length&&cores.length<2)notices.push('Align circulation on all occupied levels and leave room for two separate '+Number(plan.length.toFixed(1))+' × '+depth+' ft core footprints. A corridor end can open into a core.');
     const all=[...cores,...reservations];
-    if(all.length<2&&rooms.length)notices.push('Leave a clear vertical shaft zone alongside a program or corridor edge for each remaining core.');
+    if(all.length<2&&rooms.length)notices.push('Leave a clear vertical zone along a program or circulation edge for the remaining core.');
     const horizontalCells=cutCells(cells,all),horizontalArea=horizontalCells.reduce((s,c)=>s+c.area,0);
     const shaftArea=list=>list.reduce((s,c)=>s+area(c.footprint)*levels.length,0);
-    const floorArea=shaftArea(cores),reservedFloorArea=shaftArea(reservations);
-    return {cores,reservations,complete:cores.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,reservedFloorArea,
-      totalArea:horizontalArea+floorArea+reservedFloorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
+    const floorArea=shaftArea(cores),reservedFloorArea=shaftArea(reservations),totalArea=horizontalArea+floorArea+reservedFloorArea;
+    // Keep gross room targets stable while reporting program-floor areas
+    // occupied by a core, avoiding counting these areas twice in a building total.
+    const embeddedFloorArea=all.reduce((sum,c)=>{
+      const shaft=polygon(c.footprint);
+      return sum+levels.reduce((areaSum,z)=>areaSum+area(shaft.poly)-uncovered(shaft,rooms.filter(r=>Math.abs(r.z-z)<EPS)),0);
+    },0);
+    return {cores,reservations,poseConflicts,complete:cores.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,reservedFloorArea,
+      totalArea,embeddedFloorArea,netAdditionalArea:totalArea-embeddedFloorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
   };
+})();
+
+</script><script>
+/* Schematic steel and timber trusses. Centerlines, panel spacing and solid sections use feet. */
+(function () {
+  'use strict';
+  const EPS=1e-5;
+  const reference={precast:20,timber:30,steel:40};
+  const primaryTarget={steel:60,timber:45};
+  function defaults(material,system){
+    const x=reference[material];
+    return {x,y:system==='truss'?(primaryTarget[material]||x):x};
+  }
+  const key=p=>p.map(x=>Math.round(x*1e5)).join('/');
+  const plan=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const mix=(a,b,t)=>a.map((n,i)=>n+t*(b[i]-n));
+  const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+  const axis=(a,b)=>{const l=plan(a,b);return l>EPS?[(b[0]-a[0])/l,(b[1]-a[1])/l]:null;};
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+  function append(map,k,v){if(!map.has(k))map.set(k,[]);map.get(k).push(v);}
+
+  // Both exporters use the same perpendicular sections, including vertical webs in a rotated frame.
+  function rings(m){
+    const d=m.b.map((x,i)=>x-m.a[i]),l=Math.hypot(...d),dir=d.map(v=>v/l);
+    const uxy=axis(m.a,m.b)||m.axis||[1,0],u=[-uxy[1],uxy[0],0];
+    const v=[-dir[2]*u[1],dir[2]*u[0],dir[0]*u[1]-dir[1]*u[0]];
+    return [m.a,m.b].map(p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>
+      p.map((n,k)=>n+i*.5*m.width*u[k]+j*.5*m.depth*v[k])));
+  }
+
+  function footprint(box){
+    if(box.footprint)return box.footprint;
+    const a=(box.rotation||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),w=box.width??box.area/box.length;
+    return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[
+      box.x+c*i*box.length/2-s*j*w/2,box.y+s*i*box.length/2+c*j*w/2]);
+  }
+  function onEdge(p,a,b){
+    const dx=b[0]-a[0],dy=b[1]-a[1],s=dx*dx+dy*dy;
+    if(s<EPS*EPS)return false;
+    const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/s,0,1);
+    return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)<EPS;
+  }
+  // Clip a plan run against a convex room/shaft. Include walls on the footprint boundary.
+  function insideInterval(a,b,poly){
+    let lo=0,hi=1;
+    for(let i=0;i<poly.length;i++){
+      const p=poly[i],q=poly[(i+1)%poly.length],x=q[0]-p[0],y=q[1]-p[1];
+      const first=x*(a[1]-p[1])-y*(a[0]-p[0]),z=x*(b[1]-a[1])-y*(b[0]-a[0]);
+      if(Math.abs(z)<EPS){if(first < -EPS*Math.max(1,Math.hypot(x,y)))return null;continue;}
+      if(z>0)lo=Math.max(lo,-first/z);else hi=Math.min(hi,-first/z);
+      if(hi-lo<EPS)return null;
+    }
+    return [lo,hi];
+  }
+
+  function framingGraph(frame){
+    const posts=new Map(),eligible=new Map(),all=new Map(),bearingCache=new Map(),candidates=[];
+    const angle=(frame.angle||0)*Math.PI/180,yAxis=[-Math.sin(angle),Math.cos(angle)];
+    for(const m of frame.members){
+      if(m.kind==='column'){append(posts,key(m.a.slice(0,2)),m);continue;}
+      if(m.kind!=='beam')continue;
+      const u=axis(m.a,m.b);if(!u)continue;
+      const use=m.role==='primary'||m.role==='clear-span'||(m.role==='edge'&&Math.abs(dot(u,yAxis))>.999);
+      if(use)candidates.push(m);
+      for(const [p,q] of [[m.a,m.b],[m.b,m.a]]){
+        const k=key(p),edge={m,to:q,direction:axis(p,q)};
+        append(all,k,edge);
+        if(use)append(eligible,k,edge);
+      }
+    }
+    function bearing(p){
+      const k=key(p);if(bearingCache.has(k))return bearingCache.get(k);
+      const found=!!posts.get(key(p.slice(0,2)))?.some(c=>Math.min(c.a[2],c.b[2])<p[2]-EPS&&Math.max(c.a[2],c.b[2])>=p[2]-EPS)
+        ||(frame.coreWalls||[]).some(w=>w.a[2]<p[2]-EPS&&w.top>=p[2]-EPS&&onEdge(p,w.a,w.b));
+      bearingCache.set(k,found);return found;
+    }
+    function panelPoint(p,d){
+      return posts.has(key(p.slice(0,2)))||all.get(key(p))?.some(e=>Math.abs(dot(e.direction,d))<.9999);
+    }
+    const taken=new Set(),runs=[];
+    for(const m of candidates)for(const [a,b] of [[m.a,m.b],[m.b,m.a]]){
+      if(taken.has(m)||!bearing(a))continue;
+      const points=[a,b],members=[m],d=axis(a,b);
+      let p=b;
+      while(!bearing(p)){
+        const next=(eligible.get(key(p))||[]).filter(e=>!taken.has(e.m)&&dot(d,e.direction)>.99999);
+        if(next.length!==1)break;
+        const edge=next[0];members.push(edge.m);p=edge.to;points.push(p);
+      }
+      if(!bearing(p))continue;
+      for(const e of members)taken.add(e);
+      const span=plan(a,p);
+      if(span>EPS)runs.push({points,members,span,axis:d,panelPoint});
+    }
+    return runs;
+  }
+
+  function along(run){
+    const stations=[0];
+    for(let i=1;i<run.points.length;i++)stations.push(stations[i-1]+plan(run.points[i-1],run.points[i]));
+    function point(s){
+      const i=stations.findIndex(t=>t>=s-EPS);
+      if(i<=0)return i===0?run.points[0]:run.points.at(-1);
+      return mix(run.points[i-1],run.points[i],clamp((s-stations[i-1])/(stations[i]-stations[i-1]),0,1));
+    }
+    return {stations,point,length:stations.at(-1)};
+  }
+
+  function spaceFor(run,path,depth,rooms,cores){
+    // Test every changed roof plane and every point where the span enters or leaves a program.
+    let down=true,up=true;
+    const a=run.points[0],b=run.points.at(-1),intervals=rooms.map(({box,poly})=>({box,iv:insideInterval(a,b,poly)})).filter(r=>r.iv);
+    const coreIntervals=cores.map(({box,poly})=>({box,iv:insideInterval(a,b,poly)})).filter(r=>r.iv);
+    const cuts=[0,1,...path.stations.map(s=>s/path.length),...intervals.flatMap(r=>r.iv),...coreIntervals.flatMap(r=>r.iv)].sort((x,y)=>x-y);
+    for(let i=1;i<cuts.length&&(down||up);i++){
+      const lo=cuts[i-1],hi=cuts[i];if(hi-lo<EPS)continue;
+      const t=(lo+hi)/2,low=Math.min(path.point(lo*path.length)[2],path.point(hi*path.length)[2]);
+      const high=Math.max(path.point(lo*path.length)[2],path.point(hi*path.length)[2]);
+      const active=intervals.filter(({iv})=>iv[0]<=t&&iv[1]>=t);
+      // Keep the canopy and ordinary occupied floors usable below a downstand. A grade
+      // beam may extend downward only into actual modeled below-grade space.
+      const floors=active.filter(({box})=>box.z<low-EPS).map(({box})=>box.z);
+      const floor=floors.length?Math.max(...floors):0;
+      if(low-depth<floor+7-EPS)down=false;
+      for(const {box} of active){
+        const top=box.z+box.height;
+        if((box.heightLocked||box.id==='large'||box.id==='small')&&box.z<high-EPS&&low-depth<top-EPS)down=false;
+        if(box.z<high+depth-EPS&&top>low+EPS){
+          const polyRoof=window.ProgramRoofs;
+          const ownRoof=polyRoof?.profiled(box)&&[lo,t,hi].every(s=>{
+            const q=path.point(s*path.length);return Math.abs(q[2]-box.z-polyRoof.heightAt(box,q[0],q[1]))<.05;
+          });
+          if(!ownRoof)up=false;
+        }
+      }
+      for(const {box,iv} of coreIntervals)if(iv[0]<=t&&iv[1]>=t){
+        if(box.top>low-depth+EPS&&box.z<high-EPS)down=false;
+        if(box.top>low+EPS&&box.z<high+depth-EPS)up=false;
+      }
+    }
+    return down?-1:up?1:0;
+  }
+
+  function putTruss(frame,run,path,depth,sign,sections,remaining){
+    const id='truss-'+String(frame.trusses.length+1).padStart(3,'0'),n=path.length;
+    const anchors=[0,...path.stations.slice(1,-1).filter((s,i)=>run.panelPoint(run.points[i+1],run.axis)),n];
+    const target=Math.min(n/4,10,Math.max(5,depth*1.5)),panel=[0];
+    const estimatedPanels=Math.ceil(n/target)+anchors.length-2;
+    // Authoring fields allow arbitrary spans. Keep all members of a truss together
+    // when a grid is too large for an interactive model.
+    if(estimatedPanels>240||4*estimatedPanels+path.stations.length>remaining)return [];
+    for(let i=1;i<anchors.length;i++){
+      const from=anchors[i-1],to=anchors[i],count=Math.ceil((to-from)/target-1e-7);
+      for(let j=1;j<=count;j++)panel.push(from+(to-from)*j/count);
+    }
+    const deck=panel.map(path.point),outer=deck.map(p=>[p[0],p[1],p[2]+sign*depth]);
+    const role=run.members.some(m=>m.role==='clear-span')?'clear-span':run.members[0].role;
+    frame.trusses.push({id,material:frame.material,role,span:run.span,depth,panels:panel.length-1,
+      placement:sign<0?'downstand':'upstand',a:deck[0],b:deck.at(-1)});
+    const out=[];
+    function member(a,b,part,carrying=false){
+      const chord=part.endsWith('chord');
+      out.push({kind:carrying?'beam':'truss',role:carrying?role:'truss-'+part,material:frame.material,
+        trussId:id,trussPart:part,a,b,axis:run.axis,width:chord?sections.chord[0]:sections.web[0],depth:chord?sections.chord[1]:sections.web[1]});
+    }
+    // Preserve every source roof breakpoint on the loaded chord. Secondary girders and
+    // transferred columns meet that chord at panel points, even on a profiled roof.
+    const all=[...panel,...path.stations].sort((a,b)=>a-b).filter((s,i,list)=>!i||s-list[i-1]>EPS);
+    const carrying=sign<0?'top-chord':'bottom-chord',returning=sign<0?'bottom-chord':'top-chord';
+    for(let i=1;i<all.length;i++)member(path.point(all[i-1]),path.point(all[i]),carrying,true);
+    const last=panel.length-1;
+    for(let i=1;i<last;i++){
+      member(deck[i],outer[i],'vertical');
+      if(i+1<last){
+        member(outer[i],outer[i+1],returning);
+        if((panel[i]+panel[i+1])/2<n/2)member(deck[i],outer[i+1],'diagonal');
+        else member(outer[i],deck[i+1],'diagonal');
+      }
+    }
+    // Taper the first and last panels to the actual beam-column (or wall) joint.
+    member(deck[0],outer[1],'diagonal');member(outer[last-1],deck[last],'diagonal');
+    return out;
+  }
+
+  function apply(frame,boxes,settings){
+    const active=settings.horizontalSystem==='truss'&&!!primaryTarget[frame.material];
+    frame.horizontalSystem=active?'truss':'beam';frame.trusses=[];frame.trussCount=0;frame.trussMemberCount=0;
+    if(!active)return;
+    const rooms=boxes.map(box=>({box,poly:footprint(box)})),cores=(settings.cores||[]).map(box=>({box,poly:footprint(box)}));
+    const steel=frame.material==='steel',drop=new Set(),added=[];
+    let unavailable=0,overBudget=0;
+    for(const run of framingGraph(frame)){
+      if(run.span<(steel?16:14))continue;
+      const path=along(run),depth=run.span/(steel?10:9),sign=spaceFor(run,path,depth,rooms,cores);
+      if(!sign){unavailable++;continue;}
+      // Illustrative chord and web sizes; actual member/connection design remains a studio review.
+      const sections=steel?{chord:[.48,.50],web:[.27,.27]}:{chord:[.72,.90],web:[.47,.52]};
+      const truss=putTruss(frame,run,path,depth,sign,sections,24000-added.length);
+      if(!truss.length){overBudget++;continue;}
+      added.push(...truss);
+      for(const m of run.members)drop.add(m);
+    }
+    frame.members=frame.members.filter(m=>!drop.has(m)).concat(added);
+    frame.trussCount=frame.trusses.length;frame.trussMemberCount=added.length;
+    frame.beamCount=frame.members.filter(m=>m.kind==='beam'&&!m.trussId).length;
+    if(frame.trussCount){
+      frame.trussMinSpan=Math.min(...frame.trusses.map(t=>t.span));frame.trussMaxSpan=Math.max(...frame.trusses.map(t=>t.span));
+    }else frame.notices.push('No supported primary run in this layout meets the truss study criteria. Review the bay dimensions and bearings.');
+    if(overBudget)frame.notices.push(overBudget+' run'+(overBudget===1?' exceeds':'s exceed')+' the interactive truss modeling limit. Shorten the longest run or simplify the grid to show its complete web.');
+    if(unavailable)frame.notices.push(unavailable+' supported span'+(unavailable===1?' retains its girder':'s retain their girders')+
+      ' because the truss depth would conflict with an occupied level or core. Review a transfer or adjust the section.');
+  }
+  window.ProgramTrusses={defaults,apply,rings};
 })();
 
 </script><script>
@@ -19637,7 +20059,11 @@ window.AtlasModelFile=modelFile;
         stations=Array.from({length:n-1},(_,i)=>ab[0]+(i+1)*(ab[1]-ab[0])/n);
       }
       const bearings=directGirders.get(h)||[];
-      stations.push(...ab,...bearings.map(p=>dot(p,long)));
+      // A transfer station already carries framing across the entire hall.
+      // Omit a redundant nearby regular girder, retaining every required upper bearing.
+      const transferStations=bearings.map(p=>dot(p,long));
+      stations=stations.filter(s=>!transferStations.some(t=>Math.abs(s-t)<=grid.mergeDistance));
+      stations.push(...ab,...transferStations);
       for(const s of unique(stations)){
         const a=xy([0,0],long,short,s,side[0]),b=xy([0,0],long,short,s,side[1]);
         for(const [p,q] of portions(a,b,[h.poly],blockers.filter(k=>k!==h && k.top>level+EPS).map(k=>k.poly))) {
@@ -19687,7 +20113,7 @@ window.AtlasModelFile=modelFile;
   // Unify bearing axes where neighboring program edges nearly meet. The grid
   // stations and program polygons remain design inputs, independent of this joint.
   function shareColumnLines(result,rooms,withInfill=false,cores=[],settings={}) {
-    const limit=Math.min(3,.15*Math.min(result.spanX,result.spanY));
+    const limit=result.mergeDistance;
     if (limit<=EPS) return;
     const lines=new Map(), beams=result.members.filter(m=>m.kind==='beam');
     for (const m of result.members) if (m.kind==='column') {
@@ -19699,19 +20125,42 @@ window.AtlasModelFile=modelFile;
     }
     for(const beam of beams) for(const end of [beam.a,beam.b]){
       const line=lines.get(key(end.slice(0,2)));
-      if(line && line.joints.has(end[2])) line.incident.push(beam);
+      if(line&&line.spans.some(([lo,hi])=>end[2]>=lo-EPS&&end[2]<=hi+EPS)){
+        line.incident.push(beam);
+        line.joints.add(end[2]);
+      }
     }
+    const nearLinks=new Set(beams.filter(b=>len(b.a,b.b)<=limit+EPS).map(b=>
+      [key(b.a.slice(0,2)),key(b.b.slice(0,2))].sort().join('|')));
     const real=rooms.filter(r=>!r.b.generated);
+    const overlappingFootprints=real.some((r,i)=>r.b.id!=='outside'&&real.slice(i+1).some(s=>
+      s.b.id!=='outside'&&Math.min(r.top,s.top)-Math.max(r.z,s.z)>EPS&&
+      r.poly.some(p=>contains(s.poly,p,true))));
     const protectedRooms=rooms.filter(r=>r.hall||r.b.generated);
     const bySpan=(r,[lo,hi])=>r.top>lo+EPS && r.z<hi-EPS;
     const inRoom=(r,p)=>contains(r.poly,p);
-    const occupiedGroups=withInfill?connected(rooms):[];
-    const fixedGrid=Number.isFinite(settings.spanX)||Number.isFinite(settings.spanY)||Object.keys(settings.lineOffsets||{}).length>0;
+    const occupiedGroups=connected(rooms);
+    const manualX=Number.isFinite(settings.spanX),manualY=Number.isFinite(settings.spanY);
+    const [u,v]=axes(result.angle);
+    const gridByGroup=new Map(occupiedGroups.map(g=>[g,result.components.find(c=>c.id===g.filter(r=>!r.b.generated).map(r=>r.b.id).sort().join('+'))]));
+    const explicit=Number.isFinite(settings.mergeDistance);
+    // Retain two deliberately distinct grid intersections, even for a very small authored end bay.
+    function assignedStations(g,p){
+      const c=gridByGroup.get(g);if(!c)return null;
+      const x=c.gridX.findIndex(a=>Math.abs(a-dot(u,p))<EPS*2),y=c.gridY.findIndex(a=>Math.abs(a-dot(v,p))<EPS*2);
+      return x<0||y<0?null:{x,y,edits:settings.lineOffsets?.[c.id]};
+    }
+    function prescribedPair(a,b){
+      if(!a.station||!b.station||a.group!==b.group)return false;
+      return ['x','y'].some(k=>a.station[k]!==b.station[k]&&
+        ((!explicit&&(k==='x'?manualX:manualY))||Object.hasOwn(a.station.edits?.[k]||{},a.station[k])||Object.hasOwn(b.station.edits?.[k]||{},b.station[k])));
+    }
     const stations=[...lines.values()];
     for(const [index,line] of stations.entries()) {
       line.index=index;
       line.owners=real.filter(r=>inRoom(r,line.p)&&line.spans.some(s=>bySpan(r,s)));
-      line.group=withInfill?occupiedGroups.find(g=>g.some(r=>inRoom(r,line.p)&&line.spans.some(s=>bySpan(r,s)))):null;
+      line.group=occupiedGroups.find(g=>g.some(r=>inRoom(r,line.p)));
+      line.station=assignedStations(line.group,line.p);
       line.edge=line.owners.some(r=>!contains(r.poly,line.p,true));
       line.anyEdge=line.edge||withInfill&&rooms.some(r=>r.b.generated&&inRoom(r,line.p)&&!contains(r.poly,line.p,true));
       line.corner=line.owners.some(r=>r.poly.some(p=>len(p,line.p)<EPS));
@@ -19723,16 +20172,25 @@ window.AtlasModelFile=modelFile;
     }
     function shareable(a,b) {
       const neighboring=a.owners.some(r=>b.owners.some(q=>r!==q))&&(a.edge||b.edge);
-      const infill=withInfill&&!fixedGrid&&a.group&&a.group===b.group&&a.group.some(r=>r.b.generated)&&(a.anyEdge||b.anyEdge||a.coreEdge.length||b.coreEdge.length);
-      const oblique=withInfill&&!fixedGrid&&(a.anyEdge||b.anyEdge)&&a.owners.some(r=>b.owners.includes(r)&&
+      const infill=withInfill&&a.group&&a.group===b.group&&a.group.some(r=>r.b.generated);
+      const oblique=withInfill&&(a.anyEdge||b.anyEdge)&&a.owners.some(r=>b.owners.includes(r)&&
         Math.abs(Math.sin(((r.b.rotation||0)-result.angle)*Math.PI/90))>.001);
-      if(!neighboring&&!infill&&!oblique)return false;
-      return a.spans.some(([lo,hi])=>b.spans.some(s=>Math.min(hi,s[1])-Math.max(lo,s[0])>EPS));
+      if(prescribedPair(a,b))return false;
+      const related=withInfill&&a.group&&a.group===b.group&&(a.group.length>1||oblique);
+      const shortBeam=withInfill&&nearLinks.has([a.id,b.id].sort().join('|'));
+      if(!neighboring&&!infill&&!oblique&&!related&&!shortBeam)return false;
+      // Upper/lower columns can meet at a floor without sharing a vertical interval.
+      return a.spans.some(([lo,hi])=>b.spans.some(s=>Math.min(hi,s[1])-Math.max(lo,s[0])>=-EPS));
     }
     function legalAnchor(master,group) {
       return group.every(line=>{
         if (line===master) return true;
-        if (line.locked) return false;
+        if(line.locked){
+          // An upper post on a hall transfer girder may move onto a nearby
+          // existing post reaching that level, creating a direct vertical bearing.
+          const transfers=real.filter(r=>r.hall&&contains(r.poly,line.p,true)&&line.spans.some(([lo])=>Math.abs(lo-r.top)<EPS));
+          if(transfers.some(h=>!master.spans.some(([lo,hi])=>lo<h.top-EPS&&hi>=h.top-EPS)))return false;
+        }
         if(withInfill){
           for(const m of line.coreEdge){
             const d=delta(m.b,m.a),l=Math.hypot(...d);
@@ -19748,6 +20206,11 @@ window.AtlasModelFile=modelFile;
         // A changed beam beside a hall must stay outside its clear volume.
         for (const m of line.incident) {
           const other=key(m.a.slice(0,2))===line.id?m.b:m.a;
+          if(overlappingFootprints){
+            const plates=rooms.filter(r=>Math.abs(r.top-m.a[2])<EPS||Math.abs(r.z-m.a[2])<EPS);
+            const kept=merge(plates.map(r=>clip(master.p,other,r.poly)).filter(Boolean));
+            if(kept.length!==1||kept[0][0]>EPS||kept[0][1]<1-EPS)return false;
+          }
           for (const r of real) if (r.hall && m.a[2]>r.z+EPS && m.a[2]<r.top-EPS) {
             const cut=clip(master.p,other,r.poly);
             if (cut && cut[1]-cut[0]>EPS &&
@@ -19763,7 +20226,8 @@ window.AtlasModelFile=modelFile;
       for (let i=ix-1;i<=ix+1;i++) for (let j=iy-1;j<=iy+1;j++) {
         for (const other of buckets.get(i+','+j)||[]) {
           const distance=len(line.p,other.p);
-          if (distance<=limit+EPS && shareable(line,other)) pairs.push({line,other,distance});
+          const independent=!explicit&&line.group&&other.group&&line.group!==other.group;
+          if (distance<=(independent?Math.min(limit,3):limit)+EPS && shareable(line,other)) pairs.push({line,other,distance});
         }
       }
       const cell=ix+','+iy;
@@ -19771,15 +20235,15 @@ window.AtlasModelFile=modelFile;
       buckets.get(cell).push(line);
     }
     function preference(a,b) {
-      return Number(b.locked)-Number(a.locked) || (withInfill?Number(b.corner)-Number(a.corner):0) || b.totalHeight-a.totalHeight ||
+      return Number(b.locked)-Number(a.locked) || (withInfill?Number(!!b.station)-Number(!!a.station)||Number(b.corner)-Number(a.corner):0) || (withInfill&&explicit?Number(b.edge)-Number(a.edge):0) || b.totalHeight-a.totalHeight ||
         b.joints.size-a.joints.size || b.incident.length-a.incident.length || a.index-b.index;
     }
     for (const {line,other} of pairs.sort((a,b)=>a.distance-b.distance)) {
       if (line.cluster===other.cluster) continue;
-      // Bound the diameter, so a chain of short distances cannot consume a bay.
-      if (line.cluster.some(a=>other.cluster.some(b=>len(a.p,b.p)>limit+EPS))) continue;
+      // Keep every original bearing within one merge distance of the chosen axis.
+      if (line.cluster.some(a=>other.cluster.some(b=>prescribedPair(a,b)))) continue;
       const joined=line.cluster.concat(other.cluster).sort(preference);
-      const master=joined.find(m=>legalAnchor(m,joined));
+      const master=joined.find(m=>joined.every(s=>len(m.p,s.p)<=limit+EPS)&&legalAnchor(m,joined));
       if (!master) continue;
       for (const s of joined) {s.cluster=joined;s.master=master;}
     }
@@ -19793,7 +20257,7 @@ window.AtlasModelFile=modelFile;
     const replacement=[],atJoint=new Map();
     for (const group of clusters) {
       const master=group[0].master;
-      const intervals=group.flatMap(s=>s.spans),ends=unique(intervals.flat());
+      const intervals=group.flatMap(s=>s.spans),ends=unique(group.flatMap(s=>[...s.joints]));
       for (let i=1;i<ends.length;i++) {
         const lo=ends[i-1],hi=ends[i],mid=(lo+hi)/2;
         if (intervals.some(s=>s[0]<mid&&s[1]>mid)) replacement.push({kind:'column',material:result.material,
@@ -19825,10 +20289,22 @@ window.AtlasModelFile=modelFile;
   // Reconcile the physical centerlines, including a facade, landing header or hall
   // girder that picks up several staggered bays. Every incident end follows its node.
   function consolidateFrame(result,rooms,cores,settings) {
-    const limit=Math.min(3,.15*Math.min(result.spanX,result.spanY));
+    const limit=result.mergeDistance;
     if(limit<EPS || rooms.length<2)return;
-    const manual=Number.isFinite(settings.spanX)||Number.isFinite(settings.spanY)||Object.keys(settings.lineOffsets||{}).length>0;
-    const groups=connected(rooms);
+    const groups=connected(rooms),gridAxes=axes(result.angle);
+    function authoredBeamAxis(s){
+      const c=result.components.find(component=>component.id===s.groupId);
+      if(!c)return null;
+      for(const [k,dir,stations] of [['x',gridAxes[0],c.gridX],['y',gridAxes[1],c.gridY]]){
+        if(Math.abs(dot(s.u,dir))>EPS)continue;
+        const index=stations.findIndex(t=>Math.abs(t-dot(s.a,dir))<2*EPS);
+        if(index<0)continue;
+        const fixed=Object.hasOwn(settings.lineOffsets?.[c.id]?.[k]||{},index);
+        const target=k==='x'?settings.spanX:settings.spanY;
+        if(fixed||(!Number.isFinite(settings.mergeDistance)&&Number.isFinite(target)))return {k,index};
+      }
+      return null;
+    }
     const beams=result.members.filter(m=>m.kind==='beam'), columns=result.members.filter(m=>m.kind==='column');
     const nodes=new Map(),floors=new Map(),proposals=[];
     function node(p) {
@@ -19851,6 +20327,8 @@ window.AtlasModelFile=modelFile;
       const zoneIndex=groups.indexOf(zone);
       if(!activeGroups.has(zoneIndex))activeGroups.set(zoneIndex,zone?.some(r=>r.b.generated)||zone?.some((r,i)=>zone.some((t,j)=>i!==j&&Math.min(r.top,t.top)-Math.max(r.z,t.z)>EPS))||false);
       const s={a,b,l,u,n:[-u[1],u[0]],z,m,zoneIndex,rank:m.role==='core-edge'?5:hallEdge?4:m.role==='edge'?3:m.role==='clear-span'?2:1};
+      s.groupId=zone?.filter(r=>!r.b.generated).map(r=>r.b.id).sort().join('+');
+      s.authored=authoredBeamAxis(s);
       node(a).beams.push(s);node(b).beams.push(s);addFloor(z,s);
     }
     const onAxis=(p,s)=>dot(delta(p,s.a),s.u);
@@ -19865,13 +20343,15 @@ window.AtlasModelFile=modelFile;
         // A designer's close-spaced interior stations and the residual end
         // bay of an isolated room are intentional. Preserve them in any material.
         if(!distinct && !activeGroups.get(s.zoneIndex))continue;
-        if(!distinct && (s.rank===1&&t.rank===1||manual&&s.rank<4&&t.rank<4))continue;
+        if(!distinct&&s.authored&&t.authored&&s.authored.k===t.authored.k&&s.authored.index!==t.authored.index)continue;
+        if(!distinct&&s.rank===1&&t.rank===1)continue;
         const master=s.rank>t.rank||s.rank===t.rank&&s.l>=t.l?s:t,slave=master===s?t:s;
         const p=onAxis(slave.a,master),q=onAxis(slave.b,master),lo=Math.max(0,Math.min(p,q)),hi=Math.min(master.l,Math.max(p,q));
         if(hi-lo<Math.min(4,limit*1.5)-EPS||hi-lo<.25*Math.min(s.l,t.l))continue;
         const gap=x=>Math.abs(distToAxis(at(slave.a,slave.b,(x-p)/(q-p)),master));
         const d=Math.max(gap(lo),gap(hi));
-        if(d<EPS||d>limit+EPS)continue;
+        const allowed=distinct&&!Number.isFinite(settings.mergeDistance)?Math.min(3,limit):limit;
+        if(d<EPS||d>allowed+EPS)continue;
         proposals.push({slave,master,lo,hi,d});
       }
     }
@@ -19964,6 +20444,49 @@ window.AtlasModelFile=modelFile;
   }
   // Trim the assembled frame so a shaft opening survives alignment and column
   // sharing. A cut beam terminates on a wall or on its header above a doorway.
+  // Use the same enclosing walls and verified doorway openings for the core study
+  // before a structural material is selected and for the completed structural frame.
+  function coreEnclosure(core){
+    const walls=[],landings=[];
+    const entries=core.landings||[],poly=core.footprint;
+    const doors=[];
+    for(const landing of entries){
+      const z=landing.z;
+      if(!Number.isFinite(z)||(z<core.z-EPS||z>core.top+EPS))continue;
+      const contact=landing.contact;
+      if(!Array.isArray(contact)||contact.length!==2)continue;
+      const mid=at(contact[0],contact[1],.5);
+      let nearest=null;
+      for(let i=0;i<poly.length;i++){
+        const a=poly[i],b=poly[(i+1)%poly.length],d=delta(b,a),l=len(a,b);
+        if(l<EPS)continue;
+        const u=dot(delta(mid,a),d)/(l*l),q=at(a,b,Math.max(0,Math.min(1,u))),distance=len(q,mid);
+        if(!nearest||distance<nearest.distance)nearest={i,s:u*l,l,distance};
+      }
+      if(!nearest||nearest.distance>.05)continue;
+      const spread=Math.min(4,len(contact[0],contact[1]),nearest.l)/2,s=Math.max(spread,Math.min(nearest.l-spread,nearest.s));
+      if(spread<EPS)continue;
+      doors.push({edge:nearest.i,s0:s-spread,s1:s+spread,z,top:Math.min(z+7,core.top)});
+      if(Array.isArray(landing.footprint)&&landing.footprint.length>=3)landings.push(landing);
+    }
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],l=len(a,b);
+      const entries=doors.filter(d=>d.edge===i),coords=unique([0,l,...entries.flatMap(d=>[d.s0,d.s1])]);
+      for(let j=1;j<coords.length;j++){
+        const s=(coords[j-1]+coords[j])/2,voids=entries.filter(d=>d.s0<s&&d.s1>s);
+        const heights=unique([core.z,core.top,...voids.flatMap(d=>[d.z,d.top])]);
+        for(let k=1;k<heights.length;k++){
+          const z=heights[k-1],top=heights[k],height=(z+top)/2;
+          if(voids.some(d=>height>d.z&&height<d.top))continue;
+          walls.push({kind:'wall',role:'core-wall',material:'concrete',coreId:core.id,
+            a:[...at(a,b,coords[j-1]/l),z],b:[...at(a,b,coords[j]/l),z],top,thickness:1});
+        }
+      }
+    }
+    return {walls,landings};
+  }
+  window.programCoreWallPanels=core=>coreEnclosure(core).walls;
+
   function integrateCores(result,cores,rooms) {
     if(!cores.length)return;
     const floors=new Map(),columns=[],walls=[],landings=new Map();
@@ -19975,42 +20498,11 @@ window.AtlasModelFile=modelFile;
     function add(z,a,b,role){
       const seg=member(a,b,role);if(seg)plane(z).push(seg);
     }
-    for(const c of cores) {
-      const entries=c.b.landings||[];
-      const doors=[];
-      for(const landing of entries){
-        const z=landing.z;
-        if(!Number.isFinite(z)||!atLevel(c,z))continue;
-        const contact=landing.contact;
-        if(!Array.isArray(contact)||contact.length!==2)continue;
-        const mid=at(contact[0],contact[1],.5);
-        let nearest=null;
-        for(let i=0;i<c.poly.length;i++){
-          const a=c.poly[i],b=c.poly[(i+1)%c.poly.length],d=delta(b,a),l=len(a,b);
-          if(l<EPS)continue;
-          const u=dot(delta(mid,a),d)/(l*l),q=at(a,b,Math.max(0,Math.min(1,u))),distance=len(q,mid);
-          if(!nearest||distance<nearest.distance)nearest={i,s:u*l,l,distance};
-        }
-        if(!nearest||nearest.distance>.05)continue;
-        const spread=Math.min(4,len(contact[0],contact[1]),nearest.l)/2,s=Math.max(spread,Math.min(nearest.l-spread,nearest.s));
-        if(spread<EPS)continue;
-        doors.push({edge:nearest.i,s0:s-spread,s1:s+spread,z,top:Math.min(z+7,c.top)});
-        if(!landings.has(z))landings.set(z,[]);
-        if(Array.isArray(landing.footprint)&&landing.footprint.length>=3)landings.get(z).push(landing.footprint);
-      }
-      for(let i=0;i<c.poly.length;i++){
-        const a=c.poly[i],b=c.poly[(i+1)%c.poly.length],l=len(a,b);
-        const entries=doors.filter(d=>d.edge===i),coords=unique([0,l,...entries.flatMap(d=>[d.s0,d.s1])]);
-        for(let j=1;j<coords.length;j++){
-          const s=(coords[j-1]+coords[j])/2,voids=entries.filter(d=>d.s0<s&&d.s1>s);
-          const heights=unique([c.z,c.top,...voids.flatMap(d=>[d.z,d.top])]);
-          for(let k=1;k<heights.length;k++){
-            const z=heights[k-1],top=heights[k],height=(z+top)/2;
-            if(voids.some(d=>height>d.z&&height<d.top))continue;
-            walls.push({kind:'wall',role:'core-wall',material:'concrete',coreId:c.b.id,
-              a:[...at(a,b,coords[j-1]/l),z],b:[...at(a,b,coords[j]/l),z],top,thickness:1});
-          }
-        }
+    for(const c of cores){
+      const enclosure=coreEnclosure({...c.b,footprint:c.poly,z:c.z,top:c.top});walls.push(...enclosure.walls);
+      for(const landing of enclosure.landings){
+        if(!landings.has(landing.z))landings.set(landing.z,[]);
+        landings.get(landing.z).push(landing.footprint);
       }
     }
     for(const m of result.members){
@@ -20194,9 +20686,12 @@ window.AtlasModelFile=modelFile;
   function generate(boxes,settings={}) {
     const material=settings.material==='concrete'?'precast':settings.material,nominal=defaults[material];
     const manualX=Number.isFinite(settings.spanX)&&settings.spanX>0,manualY=Number.isFinite(settings.spanY)&&settings.spanY>0;
-    const spanX=manualX?settings.spanX:nominal,spanY=manualY?settings.spanY:nominal;
+    const targets=window.ProgramTrusses?.defaults(material,settings.horizontalSystem);
+    const spanX=manualX?settings.spanX:(targets?.x??nominal),spanY=manualY?settings.spanY:(targets?.y??nominal);
+    const shortSpan=Math.min(spanX||0,spanY||0);
+    const mergeDistance=Number.isFinite(settings.mergeDistance)?Math.max(0,Math.min(settings.mergeDistance,shortSpan/2)):Math.min(5,shortSpan*.20);
     const rooms=boxes.map(geometry).filter(Boolean),angle=Number.isFinite(settings.angle)?settings.angle:layoutAngle(rooms);
-    const result={material,spanX,spanY,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,columnLineCount:0,beamCount:0,sharedSupportCount:0,sharedColumnCount:0,coreCount:0,coreWalls:[],coreWallCount:0,coreBearingCount:0,cantilevers:[],overhangSupportCount:0,
+    const result={material,spanX,spanY,mergeDistance,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,columnLineCount:0,beamCount:0,sharedSupportCount:0,sharedColumnCount:0,coreCount:0,coreWalls:[],coreWallCount:0,coreBearingCount:0,cantilevers:[],overhangSupportCount:0,
       cantileverRatio:Number.isFinite(settings.cantileverRatio)&&settings.cantileverRatio>0?settings.cantileverRatio:1/3};
     if(!nominal||!rooms.length)return result;
     const directions=axes(angle),[u,v]=directions,notices=new Set(),groups=connected(rooms);
@@ -20214,7 +20709,7 @@ window.AtlasModelFile=modelFile;
         result.notices=['This grid would exceed the interactive framing limit. Increase the target spans or shorten the longest program footprint.'];return result;
       }
       const g={id,programNames:programs.map(r=>r.b.name||r.b.id),baseZ:Math.min(0,...group.map(r=>r.z)),angle,countX:x.count,countY:y.count,spacingX:x.spacing,spacingY:y.spacing,
-        baseGridX:x.base,baseGridY:y.base,gridX:x.grid,gridY:y.grid,hallStep:Math.min(spanX,spanY)};
+        baseGridX:x.base,baseGridY:y.base,gridX:x.grid,gridY:y.grid,mergeDistance,hallStep:Math.min(spanX,spanY)};
       for(const [axis,values,manual,target] of [['X',x.grid,manualX,spanX],['Y',y.grid,manualY,spanY]]) {
         if(!manual||values.length<3)continue;
         const end=Math.min(values[1]-values[0],values.at(-1)-values.at(-2));
@@ -20279,15 +20774,23 @@ window.AtlasModelFile=modelFile;
 
     if(transfers)notices.add('Columns above an event hall land on schematic clear-span roof girders. Review these transfer loads and girder depths.');
     if(hallConflict)notices.add('Program volumes overlap an event zone. Framing through its reserved clear volume is omitted. Review the conflicting floor and roof levels.');
-    shareColumnLines(result,rooms);
+    shareColumnLines(result,rooms,false,[],settings);
     const cores=(settings.cores||[]).map(c=>geometry({...c,height:c.top-c.z})).filter(Boolean);
     integrateCores(result,cores,rooms);
     const cutFrame=result.members;
-    consolidateFrame(result,rooms,cores,settings);
-    shareColumnLines(result,rooms,true,cores,settings);
+    // Unifying columns can make two formerly skewed edge beams nearly parallel.
+    // Reconcile those final bearings before computing overhang reactions.
+    for(let pass=0;pass<2;pass++){
+      const before=result.members;
+      consolidateFrame(result,rooms,cores,settings);
+      shareColumnLines(result,rooms,true,cores,settings);
+      if(result.members===before)break;
+    }
     // A shared exterior post can now land exactly on a shaft wall. Reclip
     // only edited framing so the wall takes that reaction and doors stay open.
     if(cores.length&&result.members!==cutFrame)integrateCores(result,cores,rooms);
+    // Overhang evaluation removes or relabels existing column intervals. All
+    // surviving edge supports therefore inherit the same consolidated axes.
     resolveOverhangs(result,rooms,cores,settings);
     if(result.overhangSupportCount)notices.add(result.overhangSupportCount+' exposed edge support'+(result.overhangSupportCount===1?'':'s')+' under elevated program. Review the bearing and open space below.');
     if(result.cantilevers.some(r=>r.action==='review'))notices.add('Long cantilevers were retained for design review. Check the beam, backspan and connection for these projections.');
@@ -20297,6 +20800,7 @@ window.AtlasModelFile=modelFile;
       result.sharedSupportCount+' shared column lines carry framing from adjoining program blocks.');
     result.levels=unique(result.levels);result.notices=[...notices];
     window.ProgramRoofs?.conformFrame?.(result,boxes);
+    window.ProgramTrusses?.apply(result,boxes,settings);
     return result;
   }
   window.generateProgramBays=generate;
@@ -21103,10 +21607,14 @@ window.AtlasModelFile=modelFile;
     return (c.name||c.id)+(c.pending?' – reservation':'');
   }
   function accessData(c) {
-    const entrances=(c.landings||[]).map(l=>l.z);
+    const entries=c.landings||[],mixedAccess=entries.some(l=>l.source&&l.source!=='circulation');
     return {
-      CoreId:c.id,CoreStatus:c.pending?'Reservation for review':'Placed with circulation access',
-      ApproachFloorZFt:entrances.join(', '),UnservedFloorZFt:(c.unservedLevels||[]).join(', '),
+      CoreId:c.id,CoreStatus:c.pending?'Reservation for review':mixedAccess?'Placed with floor access':'Placed with circulation access',
+      Placement:c.manual?'Student positioned':'Automatic',CoreRotationDeg:c.rotation||0,
+      ...(c.center?{CoreCenterXYFt:c.center.join(', ')}:{}),CoreBaseZFt:c.z,CoreTopZFt:c.top,
+      CoreLevelsZFt:(c.levels||[]).join(', '),
+      ApproachFloorZFt:entries.map(l=>l.z).join(', '),ApproachSources:entries.map(l=>levelName(l.z)+' · '+(l.source||'circulation')).join(', '),
+      UnservedFloorZFt:(c.unservedLevels||[]).join(', '),
       ...(c.pending?{ReviewNote:c.pendingReason||'Check floor access.',StairGeometry:c.stair?.flights?.length?'Schematic flights':'Space reservation only'}:{})
     };
   }
@@ -21175,7 +21683,8 @@ window.AtlasModelFile=modelFile;
   }
 
   function collectStructure(frame,cores,put) {
-    const orientations=new Map();
+    const orientations=new Map(),trusses=new Map((frame.trusses||[]).map(t=>[t.id,t]));
+    const trussLayers={'top-chord':'Top chord','bottom-chord':'Bottom chord',diagonal:'Diagonals',vertical:'Verticals'};
     for(const m of frame.members)if(m.kind==='beam'&&m.role!=='secondary'){
       const theta=Math.atan2(m.b[1]-m.a[1],m.b[0]-m.a[0]);
       orientations.set(key(m.a.slice(0,2)),theta);orientations.set(key(m.b.slice(0,2)),theta);
@@ -21184,6 +21693,16 @@ window.AtlasModelFile=modelFile;
       const a=m.a,b=m.b,s=sections[m.material]||sections[frame.material]||sections.steel;
       const root=['Structure',s.name],extra={Member:i+1,Material:m.material||frame.material,Role:m.role,
         StartFt:a.join(', '),EndFt:b.join(', '),SectionBasis:'Concept study'};
+      if(m.trussPart){
+        const rings=window.ProgramTrusses.rings(m);
+        if(!rings)continue;
+        const truss=trusses.get(m.trussId),part=trussLayers[m.trussPart],web=m.trussPart==='diagonal'||m.trussPart==='vertical';
+        const geometry=sweptProfile([[-1,-1],[1,-1],[1,1],[-1,1]],rings[0],rings[1]);
+        put(root.concat('Trusses',m.trussId,part),m.trussId+' · '+m.trussPart+' '+symbol(i+1),'truss-'+m.trussPart,
+          s.colors[web?2:1],geometry,{...extra,TrussId:m.trussId,TrussPart:m.trussPart,TrussSpanFt:truss?.span,
+            TrussDepthFt:truss?.depth,PanelCount:truss?.panels,SectionWidthFt:m.width,SectionDepthFt:m.depth});
+        continue;
+      }
       if(m.kind==='column'){
         const low=Math.min(a[2],b[2]),top=Math.max(a[2],b[2]),added=!!(m.autoSupport||m.projectedSupport);
         const angle=orientations.get(key(a.slice(0,2)))??(frame.angle||0)*Math.PI/180;
@@ -21203,7 +21722,7 @@ window.AtlasModelFile=modelFile;
     }
     for(const [i,w] of (frame.coreWalls||[]).entries()){
       const core=cores.find(c=>c.id===w.coreId),name=core?.name||w.coreId;
-      put(['Structure','Concrete','Core walls',core?coreLayer(core):name],name+' wall '+symbol(i+1),'core-wall',core?.pending?'#978c6d':'#87928b',
+      put(['Structure','Concrete','Core walls',core?coreLayer(core):name],name+' wall '+symbol(i+1),'core-wall',core?.pending?'#978c6d':'#48897f',
         prism(band(w.a,w.b,w.thickness),w.a[2],w.top),{...(core?accessData(core):{CoreId:w.coreId}),Material:'Concrete',ThicknessFt:w.thickness});
     }
     for(const [i,r] of (frame.bracing?.items||[]).entries()){
@@ -21430,6 +21949,8 @@ window.AtlasModelFile=modelFile;
   function gridSettings(raw={}){
     const positive=value=>Number.isFinite(value)&&value>0?value:null;
     return {material:Object.hasOwn(gridMaterials,raw.material)?raw.material:null,
+      horizontalSystem:raw.material!=='precast'&&raw.horizontalSystem==='truss'?'truss':'beam',
+      mergeDistance:Number.isFinite(raw.mergeDistance)&&raw.mergeDistance>=0?raw.mergeDistance:null,
       spanX:positive(raw.spanX),spanY:positive(raw.spanY),angle:Number.isFinite(raw.angle)?yaw(raw.angle):null,
       cantileverRatio:positive(raw.cantileverRatio)??1/3,keepLongCantilevers:raw.keepLongCantilevers===true,
       bracingMode:['brace','wall'].includes(raw.bracingMode)?raw.bracingMode:'auto',showBracing:raw.showBracing!==false,
@@ -21500,14 +22021,26 @@ window.AtlasModelFile=modelFile;
     const family=descendants(boxes,b.id);
     for(const child of boxes)if(child.id!==b.id&&family.has(child.id))child.z+=delta;
   }
-  function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit,grid:gridSettings(grid)};}
+  const coreIds=['core-1','core-2'];
+  function copyPoses(input={}){
+    const poses={};
+    for(const id of coreIds){
+      const p=input?.[id];
+      if(p&&[p.x,p.y,p.rotation].every(Number.isFinite))
+        poses[id]={x:p.x,y:p.y,rotation:yaw(p.rotation),hand:p.hand===-1?-1:1};
+    }
+    return poses;
+  }
+  let corePoses={},corePreferences={},selectedCoreId=null;
+  function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit,grid:gridSettings(grid),corePoses:copyPoses(corePoses),corePreferences:copyPoses(corePreferences)};}
   let savedBasementProgram=null;
   function readDraft() {
     const fresh=seed();
     try {
       const raw=JSON.parse(localStorage.getItem(key));
       if(!Array.isArray(raw?.boxes))return fresh;
-      finished=raw.finished===true;
+      finished=raw.finished===true;corePoses=copyPoses(raw.corePoses);corePreferences=copyPoses(raw.corePreferences);
+      selectedCoreId=coreIds.includes(raw.selectedCoreId)?raw.selectedCoreId:null;
       if(raw.grid&&typeof raw.grid==='object')grid=gridSettings(raw.grid);
       if(Number.isFinite(raw.gapLimit)&&raw.gapLimit>=minimumGap)gapLimit=raw.gapLimit;
       if(Array.isArray(raw.stories)&&raw.stories.length===3&&raw.stories.every(n=>Number.isInteger(n)&&n>=133&&n<=189&&n%7===0)&&new Set(raw.stories).size>1)stories=raw.stories.slice();
@@ -21548,6 +22081,9 @@ window.AtlasModelFile=modelFile;
     if(frame&&window.ProgramBracing)frame.bracing=window.ProgramBracing.analyze(frame,boxes,cores,grid.bracingMode);
     return frame;
   }
+  function solveCores(indoor,poses=corePoses,preferred=corePreferences){
+    return window.generateProgramCores(indoor,circulation,{poses,preferred,suppressAccess:conflicts.length>0});
+  }
   function rebuildLayout(){
     const needsSeparation=conflicts.length>0;
     if(needsSeparation)finished=false;
@@ -21556,13 +22092,14 @@ window.AtlasModelFile=modelFile;
     if(nextKey!==coreStudyKey){
       // The preview and finished plan share a solver. Only Finish displays the corridor cells.
       circulation=needsSeparation?{cells:[],area:0,levels:[],narrow:0}:window.generateProgramCirculation(indoor,gapLimit);
-      coreLayout=window.generateProgramCores(indoor,circulation);
       coreStudyKey=nextKey;
     }
+    coreLayout=solveCores(indoor);
+    if(coreLayout?.poseConflicts?.length)finished=false;
     structure=deriveStructure();
   }
   function persist() {
-    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,basementProgram:basementView?selected:null,boxes:draft.map(({id,x,y,z,length,height,rotation,parent,roofHeights})=>({id,x,y,z,length,height,rotation,parent,roofHeights}))}));return true;}
+    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,corePoses,corePreferences,selectedCoreId,basementProgram:basementView?selected:null,boxes:draft.map(({id,x,y,z,length,height,rotation,parent,roofHeights})=>({id,x,y,z,length,height,rotation,parent,roofHeights}))}));return true;}
     catch{return false;}
   }
   const roofLabels=['C1 · Corner 1','E1 · Edge 1–2','C2 · Corner 2','E2 · Edge 2–3','C3 · Corner 3','E3 · Edge 3–4','C4 · Corner 4','E4 · Edge 4–1'];
@@ -21574,6 +22111,7 @@ window.AtlasModelFile=modelFile;
     '<p><strong>This tool recommends a conventional approach to framing and bracing.</strong> You may propose a different structural system. Discuss your choice with your instructor.</p>'+
     '<label>Structural material<select data-grid-material><option value="" disabled>Choose a material</option>'+
     Object.entries(gridMaterials).map(([id,m])=>'<option value="'+id+'">'+m.name+' · '+m.nominal+' ft reference span</option>').join('')+'</select></label>'+
+    '<label data-horizontal-control hidden>Primary horizontal members<select data-horizontal-system><option value="beam">Beams</option><option value="truss">Trusses</option></select></label><p data-horizontal-note hidden></p>'+
     '<div class="pw-rhino"><button type="button" class="abutton" data-rhino-export disabled>Download Rhino model (.3dm)</button><p data-rhino-status role="status" aria-live="polite">Choose a material to include its structural frame.</p></div>'+
     '<div class="pw-grid-controls" data-grid-options hidden><label>Viewport layers<select data-grid-view>'+
     '<option value="combined">Program + frame</option><option value="frame">Frame only</option><option value="program">Program only</option></select></label>'+
@@ -21581,21 +22119,22 @@ window.AtlasModelFile=modelFile;
     '<div class="pw-grid-fields"><label>X spacing (ft)<input type="number" step="any" data-grid-span-x></label><label>Y spacing (ft)<input type="number" step="any" data-grid-span-y></label>'+
     '<label>Grid angle (°)<input type="number" step="any" data-grid-angle></label></div>'+
     '<p>Set X and Y along the grid axes. Clearing a field restores its automatic value.</p>'+
+    '<label>Column merge distance (ft)<input type="number" min="0" step="any" data-merge-distance></label><p data-merge-summary></p>'+
     '<button type="button" data-grid-reset>Restore automatic grid</button><p data-grid-error role="status" hidden></p>'+
     '<div data-grid-lines></div><ul class="pw-grid-notices" data-grid-notices hidden></ul>'+cantileverPanel+lateralPanel+'</div></section>';
   function mount(host) {
     rebuildLayout();
     host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Boxes can touch faces and stack. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
       '<div class="pw-layout"><div class="pw-drawing"><div class="pw-model-tools" data-model-toolbar>'+
-      '<div class="pw-program-tools"><label>Selected program<select data-select></select></label><button type="button" class="pw-basement-action" data-basement-place aria-keyshortcuts="B">Place in basement <kbd>B</kbd></button><button type="button" data-basement-view aria-pressed="false" title="Look below grade to select and edit basement programs">Basement view</button></div>'+
-      '<div class="pw-core-tools"><strong>Stair &amp; elevator cores</strong><div class="pw-core-actions" data-core-actions></div><span data-core-status role="status"></span></div></div>'+
+      '<div class="pw-program-tools"><label>Selected object<select data-select></select></label><button type="button" class="pw-basement-action" data-basement-place aria-keyshortcuts="B">Place in basement <kbd>B</kbd></button><button type="button" data-basement-view aria-pressed="false" title="Look below grade to select and edit basement programs">Basement view</button></div>'+
+      '<div class="pw-core-tools"><strong>Stair &amp; elevator cores</strong><div class="pw-core-actions" data-core-actions></div><button type="button" data-core-overview aria-pressed="false">Cores only</button><span data-core-status role="status"></span></div></div>'+
       '<div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit title="Return to the whole layout">Fit</button></div>'+
       '<div class="pw-viewport-wrap"><div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p></div><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button> <button type="button" data-reset-massing title="Restore all eight program boxes to the starting layout">Reset massing</button></span></div>'+
       '<div class="pw-overlap-warning" data-overlap-warning hidden><p data-overlap-list></p><button type="button" data-repair-overlaps>Separate overlapping boxes</button></div><div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Core A and Core B show possible stair and elevator locations as you arrange the boxes. Finish the layout to add corridors and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div>'+
       '<section class="pw-core-result" data-core-result><h3 data-core-heading>Core reservations · preview</h3><p data-core-count></p><p data-core-notices></p>'+
       '<details class="pw-core-dimensions"><summary>Stair and elevator dimensions</summary><p>Each core contains a switchback stair with 48 in clear flights, 54 in landings and 11 in treads. Equal risers are calculated for each rise, from 4 to 7 in. Flights rise at most 12 ft.</p>'+
       '<p>The classroom lift reserves a 9 × 10 ft shaft, an 84 × 96 in clear car and a 42 in door. Confirm shaft clearances, pit, overrun and equipment with the selected manufacturer.</p><p>Use the 2021 Michigan Building Code, including IBC Chapters 10 and 30, and ADA 407.4.1 to review occupant load, exit capacity, separation, fire protection, accessible egress and discharge.</p></details></section></div></div>'+
-      '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
+      '<aside class="pw-panel"><section class="pw-core-editor" data-core-editor hidden><h3 data-core-title></h3><p>Drag the core in Move mode or turn it in Rotate mode. Its footprint may overlap a program.</p><div class="pw-grid-fields"><label>Center X (ft)<input type="number" step="any" data-core-pose="x"></label><label>Center Y (ft)<input type="number" step="any" data-core-pose="y"></label><label>Rotation (°)<input type="number" step="any" data-core-pose="rotation"></label></div><p data-core-height></p><div data-core-access></div><details class="pw-core-schedule"><summary>Stair flights, landings and lift</summary><ol data-core-flights></ol><p data-core-landing></p><p data-core-lift></p></details><button type="button" data-core-auto>Restore automatic position</button></section>'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
       '<div class="pw-dims"><label>Length (ft)<input data-size="length" type="number" min="0.01" step="any"></label><label>Width (ft)<input data-size="width" type="number" min="0.01" step="any"></label><label>Height (ft)<input data-size="height" type="number" min="0.01" step="any"></label></div><p class="pw-equation" data-equation></p><p class="pw-guidance" data-note></p>'+
       roofPanel+'<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
       '<div class="pw-basement"><p class="pw-guidance" data-basement-note></p></div>'+
@@ -21603,12 +22142,14 @@ window.AtlasModelFile=modelFile;
       '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Each placed vertical core includes a stair, an elevator and a shared lobby. The study measures their footprint once on each served program floor.</p></details>';
     const $=s=>host.querySelector(s);
     const options=(arr)=>arr.map(b=>'<option value="'+b.id+'">'+b.name+' · '+f(b.area)+' ft²</option>').join('');
-    $('[data-select]').innerHTML=options(draft);
+    $('[data-select]').innerHTML='<optgroup label="Programs">'+options(draft)+'</optgroup><optgroup label="Vertical circulation"><option value="core-1">Core A · stair + elevator</option><option value="core-2">Core B · stair + elevator</option></optgroup>';
     $('[data-schedule]').innerHTML='<table><thead><tr><th>Program block</th><th>Area (ft²)</th></tr></thead><tbody>'+schedule.map(r=>'<tr><td>'+r[1]+'</td><td>'+f(r[2])+'</td></tr>').join('')+'<tr><td>Circulation · approximate allowance</td><td>'+f(circulationAllowance)+'</td></tr></tbody></table>';
     let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true,gridError='',gridLineGuide=null,wasFrameStudy=false,dragging=false,contact='';
     let bracingFocus=null,lastFrame=null,exporting=false,exportedFrame=null,exportMessage='';
+    let movingShaft=false;
     function updateView(){
-      view?.update({boxes:arrangedBoxes(),selected,mode,snap:snapEnabled,structure,structureView:structure?grid.view:'program',coreLayout,corePreview:!finished,basementView,
+      const visibleFrame=movingShaft?null:structure;
+      view?.update({boxes:arrangedBoxes(),selected,selectedCoreId,mode,snap:snapEnabled,structure:visibleFrame,structureView:visibleFrame?grid.view:'program',coreLayout,corePreview:!finished,basementView,
         roofActiveIndex:!finished&&document.activeElement?.matches?.('[data-roof-point],[data-roof-height]')?Number($('[data-roof-point]').value):null,gridLineGuide,showBracing:grid.showBracing,bracingFocus,finished});
     }
     const lineEditor=window.mountProgramGridLines?.($('[data-grid-lines]'),
@@ -21617,7 +22158,7 @@ window.AtlasModelFile=modelFile;
     function current(){return draft.find(b=>b.id===selected);}
     function remember(old){past.push(old);if(past.length>45)past.shift();future=[];}
     function begin(source){if(!snapshot){snapshot=snapshotOfDraft();changed=false;dragging=source==='drag';}}
-    function end(){if(!snapshot)return;if(changed){rebuildLayout();remember(snapshot);if(!persist())status='Changes are available for this session.';}snapshot=null;changed=false;dragging=false;sync();}
+    function end(){if(!snapshot)return;if(changed){rebuildLayout();remember(snapshot);if(!persist())status='Changes are available for this session.';}snapshot=null;changed=false;dragging=false;movingShaft=false;sync();}
     function change(fn,contactMessage=''){
       const single=!snapshot;
       if(single)begin();
@@ -21717,17 +22258,21 @@ window.AtlasModelFile=modelFile;
       const reserved=coreLayout?.reservedFloorArea||0;
       const ledger=modeledCores().length?f(coreLayout.horizontalArea)+' ft² clear horizontal circulation + '+f(coreLayout.floorArea)+' ft² connected cores'+(reserved?' + '+f(reserved)+' ft² reserved cores':'')+' = '+f(total)+' ft². ':'';
       const comparison=Math.abs(difference)<.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
-      return measured+ledger+comparison+(narrow?' Clearances under 4 ft were left open.':'');
+      const embedded=coreLayout?.embeddedFloorArea||0;
+      const overlap=embedded>.005?' The cores occupy '+f(embedded)+' ft² within the assigned program footprints.':'';
+      return measured+ledger+comparison+overlap+(narrow?' Clearances under 4 ft were left open.':'');
     }
     let shownCores,shownFinished,inspectedCore=null;
     function setInspectedCore(id){
       inspectedCore=id||null;
+      $('[data-core-overview]').setAttribute('aria-pressed',String(inspectedCore==='all'));
       for(const b of host.querySelectorAll('[data-core-focus]'))b.setAttribute('aria-pressed',String(b.dataset.coreFocus===inspectedCore));
     }
     function inspectCore(id){
       if(inspectedCore===id){view?.fit();return;}
       if(basementView){basementView=false;sync();persist();}
-      view?.focusCore(id);
+      if(id==='all')view?.focusCores?.();
+      else {selectCore(id);view?.focusCore(id);}
     }
     function syncCores(){
       $('[data-core-result]').hidden=false;
@@ -21744,15 +22289,18 @@ window.AtlasModelFile=modelFile;
       }
       const {cores,levels,notices,top,reservations=[]}=coreLayout;
       const available=modeledCores();
+      $('[data-core-overview]').disabled=!available.length;
+      for(const id of coreIds)$('[data-select] option[value="'+id+'"]').disabled=!available.some(c=>c.id===id);
       const missingLevels=[...new Set(reservations.flatMap(c=>c.unservedLevels||[]))].sort((a,b)=>a-b);
       const issue=[missingLevels.length?'access pending at Z '+missingLevels.map(z=>f(z)+' ft').join(', '):'',
         reservations.some(c=>c.stairUnresolved)?'check stair rise':''].filter(Boolean).join(' · ');
       summary.textContent=reservations.length?reservations.length+' reserved'+(issue?' · '+issue:''):
-        cores.length===2?(finished?'Both connected':'Both located'):(cores.length+' of 2 located');
+        cores.length===2?(finished?'Both have floor access':'Both located'):(cores.length+' of 2 located');
       const floorText=levels.map(z=>f(z)+' ft').join(', ');
       const coverage=cores.length?' Entrances at Z '+floorText+'. The stair reaches the schematic roof landing at Z '+f(top)+' ft.':'';
       $('[data-core-count]').textContent=cores.length+(finished?' of 2 full-height cores placed.':' of 2 core locations available in this layout.')+coverage;
-      if(reservations.length)$('[data-core-count]').textContent=cores.length+' of 2 cores have a corridor approach on every occupied floor. '+reservations.map(c=>c.name+' is reserved. '+(c.pendingReason||'Check floor access.')).join(' ');
+      if(reservations.length)$('[data-core-count]').textContent=cores.length+' of 2 cores have floor access on every occupied floor. '+reservations.map(c=>c.name+' is reserved. '+(c.pendingReason||'Check floor access.')).join(' ');
+      if(coreLayout.poseConflicts?.length)summary.textContent='The two core footprints overlap. Move a core before finishing.';
       const messages=conflicts.length?['Separate overlapping indoor programs to check the core entrances.',...notices]:notices;
       const note=$('[data-core-notices]');note.textContent=messages.join(' ');note.hidden=!messages.length;
       const buttons=available.map(core=>{
@@ -21818,6 +22366,14 @@ window.AtlasModelFile=modelFile;
     function syncGrid(){
       $('[data-grid-stage]').hidden=!finished;
       $('[data-grid-material]').value=grid.material||'';
+      const canTruss=grid.material==='steel'||grid.material==='timber';
+      $('[data-horizontal-control]').hidden=!canTruss;
+      $('[data-horizontal-system]').value=canTruss?grid.horizontalSystem:'beam';
+      $('[data-horizontal-note]').hidden=!canTruss;
+      if(canTruss){
+        const target=window.ProgramTrusses.defaults(grid.material,grid.horizontalSystem);
+        $('[data-horizontal-note]').textContent=(grid.horizontalSystem==='truss'?'Trusses':'Beams')+' start at '+f(target.y)+' ft along grid Y, with '+f(target.x)+' ft across grid X. You can change either spacing below.';
+      }
       $('[data-grid-options]').hidden=!structure;
       const exportReady=!!structure?.members?.length;
       $('[data-rhino-export]').disabled=!exportReady||exporting;
@@ -21831,6 +22387,10 @@ window.AtlasModelFile=modelFile;
       lineEditor?.update(structure,grid.lineOffsets);
       if(!structure)return;
       syncStudies();
+      const merge=$('[data-merge-distance]'),maximum=Math.min(structure.spanX,structure.spanY)/2;
+      merge.max=fieldValue(maximum);merge.placeholder='Auto '+f(structure.mergeDistance??0);
+      if(document.activeElement!==merge)merge.value=grid.mergeDistance===null?'':fieldValue(grid.mergeDistance);
+      $('[data-merge-summary]').textContent='Column axes within '+f(structure.mergeDistance??0)+' ft share a support where the frame can connect. Enter 0 to keep independent axes.';
       $('[data-grid-view]').value=grid.view;
       const controls=[['[data-grid-span-x]','spanX',structure.spanX],['[data-grid-span-y]','spanY',structure.spanY],['[data-grid-angle]','angle',structure.angle]];
       for(const [selector,property,fitted] of controls){
@@ -21838,7 +22398,7 @@ window.AtlasModelFile=modelFile;
         if(document.activeElement!==el)el.value=grid[property]===null?'':fieldValue(grid[property]);
         el.placeholder='Auto '+fieldValue(fitted);
       }
-      $('[data-grid-reset]').disabled=grid.spanX===null&&grid.spanY===null&&grid.angle===null&&!Object.keys(grid.lineOffsets).length;
+      $('[data-grid-reset]').disabled=grid.spanX===null&&grid.spanY===null&&grid.angle===null&&grid.mergeDistance===null&&!Object.keys(grid.lineOffsets).length;
       $('[data-grid-error]').hidden=!gridError;
       $('[data-grid-error]').textContent=gridError;
       const rows=structure.components;
@@ -21860,15 +22420,79 @@ window.AtlasModelFile=modelFile;
       }
       const columnLines=structure.columnLineCount??structure.columnCount;
       const members=columnLines+' '+(columnLines===1?'column line':'column lines')+' · '+structure.beamCount+' '+(structure.beamCount===1?'beam':'beams');
-      readout.textContent=(spacings?spacings+' ':'')+boundary+members+'.';
+      const truss=structure.trussCount?' · '+structure.trussCount+' trusses, spanning '+range(structure.trusses.map(t=>t.span))+' ft':'';
+      readout.textContent=(spacings?spacings+' ':'')+boundary+members+truss+'.';
       const notices=$('[data-grid-notices]');
       const items=structure.notices.map(note=>{const li=document.createElement('li');li.textContent=note;return li;});
       notices.replaceChildren(...items);notices.hidden=!items.length;
     }
+    function currentCore(id=selectedCoreId){return modeledCores().find(c=>c.id===id);}
+    function poseOf(c){
+      const center=c.center||c.footprint.reduce(([x,y],p)=>[x+p[0]/c.footprint.length,y+p[1]/c.footprint.length],[0,0]);
+      const axes=c.axes,hand=c.hand??(axes.u[0]*axes.v[1]-axes.u[1]*axes.v[0]<0?-1:1);
+      return {x:center[0],y:center[1],rotation:yaw(c.rotation||0),hand};
+    }
+    function selectCore(id){
+      if(!currentCore(id))return;
+      selectedCoreId=id;if(mode==='stack')mode='move';
+      desiredTarget=null;contact='';status='';sync();
+    }
+    function setCorePose(id,values){
+      const core=currentCore(id);if(!core)return false;
+      const base=poseOf(core),pose=values?{...base,...values}:null;
+      if(pose&&![pose.x,pose.y,pose.rotation].every(Number.isFinite))return false;
+      if(pose)pose.rotation=yaw(pose.rotation);
+      if(pose&&['x','y','rotation'].every(k=>Math.abs(base[k]-pose[k])<1e-8))return true;
+      if(!pose&&!corePoses[id])return true;
+      const next={...corePoses},preferred={};
+      if(pose)next[id]=pose;else delete next[id];
+      if(Object.keys(next).length)for(const c of modeledCores())if(c.id!==id&&!next[c.id])preferred[c.id]=poseOf(c);
+      const indoor=withWidths().filter(b=>b.id!=='outside'),trial=solveCores(indoor,next,preferred);
+      if(trial.poseConflicts?.length)return reject('The two core footprints overlap. Move the selected core clear of the other shaft.');
+      const single=!snapshot;if(single)begin();
+      corePoses=next;corePreferences=preferred;coreLayout=trial;selectedCoreId=id;
+      changed=true;contact='';status='';movingShaft=dragging&&finished;
+      if(single)end();else sync();
+      return true;
+    }
+    let stairScheduleKey;
+    function syncCoreEditor(core){
+      $('[data-core-editor]').hidden=!core;$('[data-program-properties]').hidden=!!core;
+      if(!core)return;
+      const pose=poseOf(core);
+      $('[data-core-title]').textContent=core.name+' · '+(core.manual?'Student position':'Automatic position');
+      for(const el of host.querySelectorAll('[data-core-pose]')){
+        if(el!==document.activeElement)el.value=fieldValue(pose[el.dataset.corePose]);
+      }
+      const flights=core.stair?.flights||[];
+      const rises=[...new Set(flights.map(t=>f(t.riser*12)))];
+      $('[data-core-height]').textContent='Base '+f(core.z)+' ft · top '+f(core.top)+' ft. '+(flights.length?flights.length+' flights · '+rises.join(' / ')+' in risers · '+f(flights[0].tread*12)+' in treads.':'Review the available height for the stair.');
+      const scheduleKey=JSON.stringify([core.id,core.z,core.top,core.levels,flights.length]);
+      if(stairScheduleKey!==scheduleKey){
+        stairScheduleKey=scheduleKey;
+        const rows=flights.map(flight=>{
+          const li=document.createElement('li');
+          const run=Math.hypot(flight.b[0]-flight.a[0],flight.b[1]-flight.a[1]);
+          li.textContent=f(flight.a[2])+' to '+f(flight.b[2])+' ft · '+flight.risers+' risers at '+f(flight.riser*12)+' in · '+f(flight.tread*12)+' in tread · '+f(run)+' ft run.';
+          return li;
+        });
+        $('[data-core-flights]').replaceChildren(...rows);
+        const stair=core.stair,lift=core.elevator;
+        $('[data-core-landing]').textContent=stair?'Clear stair width '+f(stair.clearWidth*12)+' in · landing depth '+f(stair.landingDepth*12)+' in.':'';
+        $('[data-core-lift]').textContent=lift?'Lift shaft '+f(lift.shaftLength)+' × '+f(lift.shaftWidth)+' ft · clear car '+f(lift.clearWidth*12)+' × '+f(lift.clearDepth*12)+' in · clear door '+f(lift.doorWidth*12)+' in.':'';
+      }
+      const entries=core.entries||[],missing=core.unservedLevels||[];
+      const sources={program:'program floor',circulation:'corridor',mixed:'program floor + corridor'};
+      $('[data-core-access]').textContent=[entries.length?'Floor access at '+entries.map(e=>f(e.z)+' ft ('+(sources[e.source]||'landing')+')').join(', ')+'.':'',missing.length?'Connection pending at '+missing.map(z=>f(z)+' ft').join(', ')+'.':'',core.stairUnresolved?core.pendingReason:''].filter(Boolean).join(' ');
+      $('[data-core-auto]').disabled=!corePoses[core.id];
+    }
     function sync(){
       if(!alive)return;
       const b=current();
-      $('[data-select]').value=b.id;
+      const core=currentCore();
+      if(!core)selectedCoreId=null;
+      $('[data-select]').value=selectedCoreId||b.id;
+      syncCoreEditor(core);
       $('[data-area]').textContent=f(b.area)+' ft²';
       $('.pw-swatch').style.background=b.color;
       const width=b.area/b.length;
@@ -21893,8 +22517,8 @@ window.AtlasModelFile=modelFile;
       const below=draft.some(q=>q.z<-.000001);
       if(!below)basementView=false;
       const basementAction=$('[data-basement-place]');
-      basementAction.disabled=b.id==='outside';
-      basementAction.title=basementAction.disabled?'Roof-covered exterior is an above-grade program.':
+      basementAction.disabled=!!core||b.id==='outside';
+      basementAction.title=core?'The shaft follows the building floor elevations.':basementAction.disabled?'Roof-covered exterior is an above-grade program.':
         'Move '+b.name+' below grade with its top at 0 ft'+(finished?' and return to layout editing.':'.');
       basementAction.setAttribute('aria-label','Place '+b.name+' in basement (B)');
       $('[data-basement-view]').disabled=!below;
@@ -21915,7 +22539,7 @@ window.AtlasModelFile=modelFile;
       if(document.activeElement!==gapField)gapField.value=fieldValue(gapLimit);
       $('[data-snap]').setAttribute('aria-pressed',String(snapEnabled));
       $('[data-finish]').textContent=finished?'Edit layout':'Finish layout';
-      $('[data-finish]').disabled=conflicts.length>0;
+      $('[data-finish]').disabled=conflicts.length>0||!!coreLayout?.poseConflicts?.length;
       $('[data-contact]').hidden=!contact;$('[data-contact]').textContent=contact;
       $('[data-overlap-warning]').hidden=!conflicts.length;
       if(conflicts.length)$('[data-overlap-list]').textContent='Overlapping programs include '+conflicts.map(pairNames).join(' / ')+'. Move them apart before finishing, or separate the overlapping boxes automatically.';
@@ -21940,10 +22564,14 @@ window.AtlasModelFile=modelFile;
       const frameOnly=structure&&grid.view==='frame';
       if(frameOnly)$('[data-help]').textContent='Drag to orbit the frame. Scroll to zoom. Choose Top or Front to study alignment.';
       if(basementView&&!frameOnly)$('[data-help]').textContent='Basement view · dashed outlines mark grade at Z = 0 ft. Drag to move in plan. L and W reshape the footprint at its current elevation.';
+      $('[data-mode="stack"]').disabled=!!core;
+      if(core)$('[data-help]').textContent='Drag '+core.name+' in plan or choose Rotate. The shaft and stair follow the floor elevations.';
       updateView();
     }
     const api={
-      begin,end,onCoreFocusChange:setInspectedCore,onCoreInspectRequest:inspectCore,
+      begin,end,onCoreFocusChange:setInspectedCore,onCoreInspectRequest:inspectCore,selectCore,
+      moveCore(id,x,y){return setCorePose(id,{x,y});},
+      rotateCore(id,rotation){return setCorePose(id,{rotation});},
       roof(id,index,h){
         const original=draft.find(b=>b.id===id);
         if(!original||finished||!Number.isInteger(index)||index<0||index>7||!Number.isFinite(h)||!roof.exposed(original,draft))return false;
@@ -21956,7 +22584,7 @@ window.AtlasModelFile=modelFile;
         $('[data-roof-point]').value=String(index);
         change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});return true;
       },
-      select(id){if(!byId.has(id))return;selected=id;if(current().z>=0)basementView=false;desiredTarget=null;status='';contact='';sync();},
+      select(id){if(coreIds.includes(id))return selectCore(id);if(!byId.has(id))return;selectedCoreId=null;if(inspectedCore)view?.fit();selected=id;if(current().z>=0)basementView=false;desiredTarget=null;status='';contact='';sync();},
       move(id,x,y,z){
         const b=draft.find(q=>q.id===id);
         if(!b||!Number.isFinite(x)||!Number.isFinite(y)||(z!==undefined&&!Number.isFinite(z)))return false;
@@ -22033,7 +22661,23 @@ window.AtlasModelFile=modelFile;
       change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});
     };
     view=window.createMassingView($('[data-canvas]'),api);
-    $('[data-select]').onchange=ev=>api.select(ev.target.value);
+    $('[data-select]').onchange=ev=>{
+      const id=ev.target.value;
+      if(inspectedCore&&!coreIds.includes(id))view.fit();
+      else if(inspectedCore&&inspectedCore!=='all'&&inspectedCore!==id){inspectCore(id);return;}
+      api.select(id);
+    };
+    $('[data-core-overview]').onclick=()=>inspectCore('all');
+    $('[data-core-auto]').onclick=()=>setCorePose(selectedCoreId,null);
+    for(const el of host.querySelectorAll('[data-core-pose]')){
+      const key=el.dataset.corePose;
+      el.onchange=()=>{
+        const c=currentCore();if(!c)return;
+        if(el.value.trim()&&Number.isFinite(el.valueAsNumber))setCorePose(c.id,{[key]:el.valueAsNumber});
+        el.value=fieldValue(poseOf(currentCore(c.id)||c)[key]);
+      };
+      el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur();}};
+    }
     $('[data-target]').onchange=ev=>{desiredTarget=ev.target.value;};
     $('[data-place]').onclick=()=>api.stack(selected,$('[data-target]').value||null);
     $('[data-snap]').onclick=()=>{snapEnabled=!snapEnabled;sync();};
@@ -22047,7 +22691,7 @@ window.AtlasModelFile=modelFile;
       }
     };
     $('[data-finish]').onclick=()=>{
-      if(conflicts.length)return;
+      if(conflicts.length||coreLayout?.poseConflicts?.length)return;
       end();remember(snapshotOfDraft());
       finished=!finished;gridError='';contact='';rebuildLayout();
       status=persist()?'':'Changes are available for this session.';
@@ -22091,7 +22735,18 @@ window.AtlasModelFile=modelFile;
     $('[data-grid-material]').onchange=ev=>{
       const material=ev.target.value;
       if(Object.hasOwn(gridMaterials,material)&&material!==grid.material)
-        updateGrid({material,spanX:null,spanY:null,angle:null,view:'combined',lineOffsets:{}});
+        updateGrid({material,horizontalSystem:material==='precast'?'beam':grid.horizontalSystem,spanX:null,spanY:null,angle:null,view:'combined',lineOffsets:{}});
+    };
+    $('[data-horizontal-system]').onchange=e=>{
+      if(!['steel','timber'].includes(grid.material))return;
+      updateGrid({horizontalSystem:e.target.value==='truss'?'truss':'beam'});
+    };
+    $('[data-merge-distance]').onchange=e=>{
+      const field=e.target,value=field.value.trim()===''?null:field.valueAsNumber;
+      if(value!==null&&(!Number.isFinite(value)||value<0||value>Number(field.max))){
+        gridError='Use a column merge distance from 0 to '+field.max+' ft.';field.value=grid.mergeDistance??'';sync();return;
+      }
+      updateGrid({mergeDistance:value});
     };
     $('[data-cantilever-ratio]').onchange=e=>{
       const pct=e.target.valueAsNumber;
@@ -22104,7 +22759,7 @@ window.AtlasModelFile=modelFile;
     $('[data-bracing-bay]').onchange=e=>{bracingFocus=e.target.value||null;sync();};
     $('[data-bracing-focus]').onclick=()=>{if(!grid.showBracing||grid.view==='program')updateGrid({showBracing:true,view:grid.view==='program'?'combined':grid.view},false);view.focusBracing?.(bracingFocus);};
     $('[data-grid-view]').onchange=ev=>updateGrid({view:ev.target.value},false);
-    $('[data-grid-reset]').onclick=()=>updateGrid({spanX:null,spanY:null,angle:null,lineOffsets:{}});
+    $('[data-grid-reset]').onclick=()=>updateGrid({spanX:null,spanY:null,angle:null,mergeDistance:null,lineOffsets:{}});
     for(const [selector,property] of [['[data-grid-span-x]','spanX'],['[data-grid-span-y]','spanY'],['[data-grid-angle]','angle']]){
       const el=$(selector);
       el.onchange=()=>{
@@ -22171,7 +22826,7 @@ window.AtlasModelFile=modelFile;
     for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';contact='';sync();};
     function placeInBasement(){
       const b=current();
-      if(b.id==='outside')return;
+      if(selectedCoreId||b.id==='outside')return;
       end();
       const before=snapshotOfDraft(),boxes=clone(draft),item=boxes.find(q=>q.id===b.id);
       const heights=roof.heights(b),isFlat=heights.every(h=>Math.abs(h-heights[0])<1e-8);
@@ -22191,7 +22846,7 @@ window.AtlasModelFile=modelFile;
     $('[data-basement-place]').onclick=placeInBasement;
     $('[data-basement-view]').onclick=()=>{
       basementView=!basementView;
-      if(basementView&&current().z>=0)selected=draft.find(b=>b.z<0).id;
+      if(basementView&&current().z>=0&&!selectedCoreId)selected=draft.find(b=>b.z<0).id;
       if(basementView)mode='move';
       status='';contact='';sync();persist();view.fit();
     };
@@ -22199,21 +22854,21 @@ window.AtlasModelFile=modelFile;
       if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='b')return;
       if(e.target.closest?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),dialog'))return;
       if(e.target!==document.body&&e.target!==document&&!host.contains(e.target))return;
-      if(current().id!=='outside'){e.preventDefault();placeInBasement();}
+      if(!selectedCoreId&&current().id!=='outside'){e.preventDefault();placeInBasement();}
     }
     document.addEventListener('keydown',basementKey);
     $('[data-fit]').onclick=()=>view.fit();
     $('[data-view]').onchange=ev=>view.setView(ev.target.value);
     function editorState(){
-      return {selected,mode,snapEnabled,basementView,view:$('[data-view]').value,roofPoint:$('[data-roof-point]').value};
+      return {selected,selectedCoreId,mode,snapEnabled,basementView,view:$('[data-view]').value,roofPoint:$('[data-roof-point]').value};
     }
     function applyLayout(layout,message=''){
       draft=layout.boxes;stories=layout.stories;finished=layout.finished;
-      gapLimit=layout.gapLimit;grid=gridSettings(layout.grid);
+      gapLimit=layout.gapLimit;grid=gridSettings(layout.grid);corePoses=copyPoses(layout.corePoses);corePreferences=copyPoses(layout.corePreferences);
       conflicts=collisions.overlaps(draft);contact='';gridError='';desiredTarget=null;
       gridLineGuide=null;bracingFocus=null;
       if(layout.editor){
-        ({selected,mode,snapEnabled}=layout.editor);basementView=!!layout.editor.basementView;
+        ({selected,mode,snapEnabled}=layout.editor);selectedCoreId=layout.editor.selectedCoreId||null;basementView=!!layout.editor.basementView;
         $('[data-view]').value=layout.editor.view;
         $('[data-roof-point]').value=layout.editor.roofPoint;
       }
@@ -22223,7 +22878,7 @@ window.AtlasModelFile=modelFile;
     $('[data-reset-massing]').onclick=()=>{
       end();
       const before=snapshotOfDraft();
-      const initial={boxes:seed(),stories:defaultStories.slice(),finished:false,gapLimit:defaultGapLimit,grid:gridSettings()};
+      const initial={boxes:seed(),stories:defaultStories.slice(),finished:false,gapLimit:defaultGapLimit,grid:gridSettings(),corePoses:{},corePreferences:{}};
       // A second click on the starting layout should leave the previous design one undo away.
       if(JSON.stringify(before)!==JSON.stringify(initial))remember({...before,editor:editorState()});
       initial.editor={selected:'public',mode:'move',snapEnabled:true,basementView:false,view:'Perspective',roofPoint:'0'};

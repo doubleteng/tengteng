@@ -153,7 +153,11 @@
         stations=Array.from({length:n-1},(_,i)=>ab[0]+(i+1)*(ab[1]-ab[0])/n);
       }
       const bearings=directGirders.get(h)||[];
-      stations.push(...ab,...bearings.map(p=>dot(p,long)));
+      // A transfer station already carries framing across the entire hall.
+      // Omit a redundant nearby regular girder, retaining every required upper bearing.
+      const transferStations=bearings.map(p=>dot(p,long));
+      stations=stations.filter(s=>!transferStations.some(t=>Math.abs(s-t)<=grid.mergeDistance));
+      stations.push(...ab,...transferStations);
       for(const s of unique(stations)){
         const a=xy([0,0],long,short,s,side[0]),b=xy([0,0],long,short,s,side[1]);
         for(const [p,q] of portions(a,b,[h.poly],blockers.filter(k=>k!==h && k.top>level+EPS).map(k=>k.poly))) {
@@ -203,7 +207,7 @@
   // Unify bearing axes where neighboring program edges nearly meet. The grid
   // stations and program polygons remain design inputs, independent of this joint.
   function shareColumnLines(result,rooms,withInfill=false,cores=[],settings={}) {
-    const limit=Math.min(3,.15*Math.min(result.spanX,result.spanY));
+    const limit=result.mergeDistance;
     if (limit<=EPS) return;
     const lines=new Map(), beams=result.members.filter(m=>m.kind==='beam');
     for (const m of result.members) if (m.kind==='column') {
@@ -215,19 +219,42 @@
     }
     for(const beam of beams) for(const end of [beam.a,beam.b]){
       const line=lines.get(key(end.slice(0,2)));
-      if(line && line.joints.has(end[2])) line.incident.push(beam);
+      if(line&&line.spans.some(([lo,hi])=>end[2]>=lo-EPS&&end[2]<=hi+EPS)){
+        line.incident.push(beam);
+        line.joints.add(end[2]);
+      }
     }
+    const nearLinks=new Set(beams.filter(b=>len(b.a,b.b)<=limit+EPS).map(b=>
+      [key(b.a.slice(0,2)),key(b.b.slice(0,2))].sort().join('|')));
     const real=rooms.filter(r=>!r.b.generated);
+    const overlappingFootprints=real.some((r,i)=>r.b.id!=='outside'&&real.slice(i+1).some(s=>
+      s.b.id!=='outside'&&Math.min(r.top,s.top)-Math.max(r.z,s.z)>EPS&&
+      r.poly.some(p=>contains(s.poly,p,true))));
     const protectedRooms=rooms.filter(r=>r.hall||r.b.generated);
     const bySpan=(r,[lo,hi])=>r.top>lo+EPS && r.z<hi-EPS;
     const inRoom=(r,p)=>contains(r.poly,p);
-    const occupiedGroups=withInfill?connected(rooms):[];
-    const fixedGrid=Number.isFinite(settings.spanX)||Number.isFinite(settings.spanY)||Object.keys(settings.lineOffsets||{}).length>0;
+    const occupiedGroups=connected(rooms);
+    const manualX=Number.isFinite(settings.spanX),manualY=Number.isFinite(settings.spanY);
+    const [u,v]=axes(result.angle);
+    const gridByGroup=new Map(occupiedGroups.map(g=>[g,result.components.find(c=>c.id===g.filter(r=>!r.b.generated).map(r=>r.b.id).sort().join('+'))]));
+    const explicit=Number.isFinite(settings.mergeDistance);
+    // Retain two deliberately distinct grid intersections, even for a very small authored end bay.
+    function assignedStations(g,p){
+      const c=gridByGroup.get(g);if(!c)return null;
+      const x=c.gridX.findIndex(a=>Math.abs(a-dot(u,p))<EPS*2),y=c.gridY.findIndex(a=>Math.abs(a-dot(v,p))<EPS*2);
+      return x<0||y<0?null:{x,y,edits:settings.lineOffsets?.[c.id]};
+    }
+    function prescribedPair(a,b){
+      if(!a.station||!b.station||a.group!==b.group)return false;
+      return ['x','y'].some(k=>a.station[k]!==b.station[k]&&
+        ((!explicit&&(k==='x'?manualX:manualY))||Object.hasOwn(a.station.edits?.[k]||{},a.station[k])||Object.hasOwn(b.station.edits?.[k]||{},b.station[k])));
+    }
     const stations=[...lines.values()];
     for(const [index,line] of stations.entries()) {
       line.index=index;
       line.owners=real.filter(r=>inRoom(r,line.p)&&line.spans.some(s=>bySpan(r,s)));
-      line.group=withInfill?occupiedGroups.find(g=>g.some(r=>inRoom(r,line.p)&&line.spans.some(s=>bySpan(r,s)))):null;
+      line.group=occupiedGroups.find(g=>g.some(r=>inRoom(r,line.p)));
+      line.station=assignedStations(line.group,line.p);
       line.edge=line.owners.some(r=>!contains(r.poly,line.p,true));
       line.anyEdge=line.edge||withInfill&&rooms.some(r=>r.b.generated&&inRoom(r,line.p)&&!contains(r.poly,line.p,true));
       line.corner=line.owners.some(r=>r.poly.some(p=>len(p,line.p)<EPS));
@@ -239,16 +266,25 @@
     }
     function shareable(a,b) {
       const neighboring=a.owners.some(r=>b.owners.some(q=>r!==q))&&(a.edge||b.edge);
-      const infill=withInfill&&!fixedGrid&&a.group&&a.group===b.group&&a.group.some(r=>r.b.generated)&&(a.anyEdge||b.anyEdge||a.coreEdge.length||b.coreEdge.length);
-      const oblique=withInfill&&!fixedGrid&&(a.anyEdge||b.anyEdge)&&a.owners.some(r=>b.owners.includes(r)&&
+      const infill=withInfill&&a.group&&a.group===b.group&&a.group.some(r=>r.b.generated);
+      const oblique=withInfill&&(a.anyEdge||b.anyEdge)&&a.owners.some(r=>b.owners.includes(r)&&
         Math.abs(Math.sin(((r.b.rotation||0)-result.angle)*Math.PI/90))>.001);
-      if(!neighboring&&!infill&&!oblique)return false;
-      return a.spans.some(([lo,hi])=>b.spans.some(s=>Math.min(hi,s[1])-Math.max(lo,s[0])>EPS));
+      if(prescribedPair(a,b))return false;
+      const related=withInfill&&a.group&&a.group===b.group&&(a.group.length>1||oblique);
+      const shortBeam=withInfill&&nearLinks.has([a.id,b.id].sort().join('|'));
+      if(!neighboring&&!infill&&!oblique&&!related&&!shortBeam)return false;
+      // Upper/lower columns can meet at a floor without sharing a vertical interval.
+      return a.spans.some(([lo,hi])=>b.spans.some(s=>Math.min(hi,s[1])-Math.max(lo,s[0])>=-EPS));
     }
     function legalAnchor(master,group) {
       return group.every(line=>{
         if (line===master) return true;
-        if (line.locked) return false;
+        if(line.locked){
+          // An upper post on a hall transfer girder may move onto a nearby
+          // existing post reaching that level, creating a direct vertical bearing.
+          const transfers=real.filter(r=>r.hall&&contains(r.poly,line.p,true)&&line.spans.some(([lo])=>Math.abs(lo-r.top)<EPS));
+          if(transfers.some(h=>!master.spans.some(([lo,hi])=>lo<h.top-EPS&&hi>=h.top-EPS)))return false;
+        }
         if(withInfill){
           for(const m of line.coreEdge){
             const d=delta(m.b,m.a),l=Math.hypot(...d);
@@ -264,6 +300,11 @@
         // A changed beam beside a hall must stay outside its clear volume.
         for (const m of line.incident) {
           const other=key(m.a.slice(0,2))===line.id?m.b:m.a;
+          if(overlappingFootprints){
+            const plates=rooms.filter(r=>Math.abs(r.top-m.a[2])<EPS||Math.abs(r.z-m.a[2])<EPS);
+            const kept=merge(plates.map(r=>clip(master.p,other,r.poly)).filter(Boolean));
+            if(kept.length!==1||kept[0][0]>EPS||kept[0][1]<1-EPS)return false;
+          }
           for (const r of real) if (r.hall && m.a[2]>r.z+EPS && m.a[2]<r.top-EPS) {
             const cut=clip(master.p,other,r.poly);
             if (cut && cut[1]-cut[0]>EPS &&
@@ -279,7 +320,8 @@
       for (let i=ix-1;i<=ix+1;i++) for (let j=iy-1;j<=iy+1;j++) {
         for (const other of buckets.get(i+','+j)||[]) {
           const distance=len(line.p,other.p);
-          if (distance<=limit+EPS && shareable(line,other)) pairs.push({line,other,distance});
+          const independent=!explicit&&line.group&&other.group&&line.group!==other.group;
+          if (distance<=(independent?Math.min(limit,3):limit)+EPS && shareable(line,other)) pairs.push({line,other,distance});
         }
       }
       const cell=ix+','+iy;
@@ -287,15 +329,15 @@
       buckets.get(cell).push(line);
     }
     function preference(a,b) {
-      return Number(b.locked)-Number(a.locked) || (withInfill?Number(b.corner)-Number(a.corner):0) || b.totalHeight-a.totalHeight ||
+      return Number(b.locked)-Number(a.locked) || (withInfill?Number(!!b.station)-Number(!!a.station)||Number(b.corner)-Number(a.corner):0) || (withInfill&&explicit?Number(b.edge)-Number(a.edge):0) || b.totalHeight-a.totalHeight ||
         b.joints.size-a.joints.size || b.incident.length-a.incident.length || a.index-b.index;
     }
     for (const {line,other} of pairs.sort((a,b)=>a.distance-b.distance)) {
       if (line.cluster===other.cluster) continue;
-      // Bound the diameter, so a chain of short distances cannot consume a bay.
-      if (line.cluster.some(a=>other.cluster.some(b=>len(a.p,b.p)>limit+EPS))) continue;
+      // Keep every original bearing within one merge distance of the chosen axis.
+      if (line.cluster.some(a=>other.cluster.some(b=>prescribedPair(a,b)))) continue;
       const joined=line.cluster.concat(other.cluster).sort(preference);
-      const master=joined.find(m=>legalAnchor(m,joined));
+      const master=joined.find(m=>joined.every(s=>len(m.p,s.p)<=limit+EPS)&&legalAnchor(m,joined));
       if (!master) continue;
       for (const s of joined) {s.cluster=joined;s.master=master;}
     }
@@ -309,7 +351,7 @@
     const replacement=[],atJoint=new Map();
     for (const group of clusters) {
       const master=group[0].master;
-      const intervals=group.flatMap(s=>s.spans),ends=unique(intervals.flat());
+      const intervals=group.flatMap(s=>s.spans),ends=unique(group.flatMap(s=>[...s.joints]));
       for (let i=1;i<ends.length;i++) {
         const lo=ends[i-1],hi=ends[i],mid=(lo+hi)/2;
         if (intervals.some(s=>s[0]<mid&&s[1]>mid)) replacement.push({kind:'column',material:result.material,
@@ -341,10 +383,22 @@
   // Reconcile the physical centerlines, including a facade, landing header or hall
   // girder that picks up several staggered bays. Every incident end follows its node.
   function consolidateFrame(result,rooms,cores,settings) {
-    const limit=Math.min(3,.15*Math.min(result.spanX,result.spanY));
+    const limit=result.mergeDistance;
     if(limit<EPS || rooms.length<2)return;
-    const manual=Number.isFinite(settings.spanX)||Number.isFinite(settings.spanY)||Object.keys(settings.lineOffsets||{}).length>0;
-    const groups=connected(rooms);
+    const groups=connected(rooms),gridAxes=axes(result.angle);
+    function authoredBeamAxis(s){
+      const c=result.components.find(component=>component.id===s.groupId);
+      if(!c)return null;
+      for(const [k,dir,stations] of [['x',gridAxes[0],c.gridX],['y',gridAxes[1],c.gridY]]){
+        if(Math.abs(dot(s.u,dir))>EPS)continue;
+        const index=stations.findIndex(t=>Math.abs(t-dot(s.a,dir))<2*EPS);
+        if(index<0)continue;
+        const fixed=Object.hasOwn(settings.lineOffsets?.[c.id]?.[k]||{},index);
+        const target=k==='x'?settings.spanX:settings.spanY;
+        if(fixed||(!Number.isFinite(settings.mergeDistance)&&Number.isFinite(target)))return {k,index};
+      }
+      return null;
+    }
     const beams=result.members.filter(m=>m.kind==='beam'), columns=result.members.filter(m=>m.kind==='column');
     const nodes=new Map(),floors=new Map(),proposals=[];
     function node(p) {
@@ -367,6 +421,8 @@
       const zoneIndex=groups.indexOf(zone);
       if(!activeGroups.has(zoneIndex))activeGroups.set(zoneIndex,zone?.some(r=>r.b.generated)||zone?.some((r,i)=>zone.some((t,j)=>i!==j&&Math.min(r.top,t.top)-Math.max(r.z,t.z)>EPS))||false);
       const s={a,b,l,u,n:[-u[1],u[0]],z,m,zoneIndex,rank:m.role==='core-edge'?5:hallEdge?4:m.role==='edge'?3:m.role==='clear-span'?2:1};
+      s.groupId=zone?.filter(r=>!r.b.generated).map(r=>r.b.id).sort().join('+');
+      s.authored=authoredBeamAxis(s);
       node(a).beams.push(s);node(b).beams.push(s);addFloor(z,s);
     }
     const onAxis=(p,s)=>dot(delta(p,s.a),s.u);
@@ -381,13 +437,15 @@
         // A designer's close-spaced interior stations and the residual end
         // bay of an isolated room are intentional. Preserve them in any material.
         if(!distinct && !activeGroups.get(s.zoneIndex))continue;
-        if(!distinct && (s.rank===1&&t.rank===1||manual&&s.rank<4&&t.rank<4))continue;
+        if(!distinct&&s.authored&&t.authored&&s.authored.k===t.authored.k&&s.authored.index!==t.authored.index)continue;
+        if(!distinct&&s.rank===1&&t.rank===1)continue;
         const master=s.rank>t.rank||s.rank===t.rank&&s.l>=t.l?s:t,slave=master===s?t:s;
         const p=onAxis(slave.a,master),q=onAxis(slave.b,master),lo=Math.max(0,Math.min(p,q)),hi=Math.min(master.l,Math.max(p,q));
         if(hi-lo<Math.min(4,limit*1.5)-EPS||hi-lo<.25*Math.min(s.l,t.l))continue;
         const gap=x=>Math.abs(distToAxis(at(slave.a,slave.b,(x-p)/(q-p)),master));
         const d=Math.max(gap(lo),gap(hi));
-        if(d<EPS||d>limit+EPS)continue;
+        const allowed=distinct&&!Number.isFinite(settings.mergeDistance)?Math.min(3,limit):limit;
+        if(d<EPS||d>allowed+EPS)continue;
         proposals.push({slave,master,lo,hi,d});
       }
     }
@@ -480,6 +538,49 @@
   }
   // Trim the assembled frame so a shaft opening survives alignment and column
   // sharing. A cut beam terminates on a wall or on its header above a doorway.
+  // Use the same enclosing walls and verified doorway openings for the core study
+  // before a structural material is selected and for the completed structural frame.
+  function coreEnclosure(core){
+    const walls=[],landings=[];
+    const entries=core.landings||[],poly=core.footprint;
+    const doors=[];
+    for(const landing of entries){
+      const z=landing.z;
+      if(!Number.isFinite(z)||(z<core.z-EPS||z>core.top+EPS))continue;
+      const contact=landing.contact;
+      if(!Array.isArray(contact)||contact.length!==2)continue;
+      const mid=at(contact[0],contact[1],.5);
+      let nearest=null;
+      for(let i=0;i<poly.length;i++){
+        const a=poly[i],b=poly[(i+1)%poly.length],d=delta(b,a),l=len(a,b);
+        if(l<EPS)continue;
+        const u=dot(delta(mid,a),d)/(l*l),q=at(a,b,Math.max(0,Math.min(1,u))),distance=len(q,mid);
+        if(!nearest||distance<nearest.distance)nearest={i,s:u*l,l,distance};
+      }
+      if(!nearest||nearest.distance>.05)continue;
+      const spread=Math.min(4,len(contact[0],contact[1]),nearest.l)/2,s=Math.max(spread,Math.min(nearest.l-spread,nearest.s));
+      if(spread<EPS)continue;
+      doors.push({edge:nearest.i,s0:s-spread,s1:s+spread,z,top:Math.min(z+7,core.top)});
+      if(Array.isArray(landing.footprint)&&landing.footprint.length>=3)landings.push(landing);
+    }
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],l=len(a,b);
+      const entries=doors.filter(d=>d.edge===i),coords=unique([0,l,...entries.flatMap(d=>[d.s0,d.s1])]);
+      for(let j=1;j<coords.length;j++){
+        const s=(coords[j-1]+coords[j])/2,voids=entries.filter(d=>d.s0<s&&d.s1>s);
+        const heights=unique([core.z,core.top,...voids.flatMap(d=>[d.z,d.top])]);
+        for(let k=1;k<heights.length;k++){
+          const z=heights[k-1],top=heights[k],height=(z+top)/2;
+          if(voids.some(d=>height>d.z&&height<d.top))continue;
+          walls.push({kind:'wall',role:'core-wall',material:'concrete',coreId:core.id,
+            a:[...at(a,b,coords[j-1]/l),z],b:[...at(a,b,coords[j]/l),z],top,thickness:1});
+        }
+      }
+    }
+    return {walls,landings};
+  }
+  window.programCoreWallPanels=core=>coreEnclosure(core).walls;
+
   function integrateCores(result,cores,rooms) {
     if(!cores.length)return;
     const floors=new Map(),columns=[],walls=[],landings=new Map();
@@ -491,42 +592,11 @@
     function add(z,a,b,role){
       const seg=member(a,b,role);if(seg)plane(z).push(seg);
     }
-    for(const c of cores) {
-      const entries=c.b.landings||[];
-      const doors=[];
-      for(const landing of entries){
-        const z=landing.z;
-        if(!Number.isFinite(z)||!atLevel(c,z))continue;
-        const contact=landing.contact;
-        if(!Array.isArray(contact)||contact.length!==2)continue;
-        const mid=at(contact[0],contact[1],.5);
-        let nearest=null;
-        for(let i=0;i<c.poly.length;i++){
-          const a=c.poly[i],b=c.poly[(i+1)%c.poly.length],d=delta(b,a),l=len(a,b);
-          if(l<EPS)continue;
-          const u=dot(delta(mid,a),d)/(l*l),q=at(a,b,Math.max(0,Math.min(1,u))),distance=len(q,mid);
-          if(!nearest||distance<nearest.distance)nearest={i,s:u*l,l,distance};
-        }
-        if(!nearest||nearest.distance>.05)continue;
-        const spread=Math.min(4,len(contact[0],contact[1]),nearest.l)/2,s=Math.max(spread,Math.min(nearest.l-spread,nearest.s));
-        if(spread<EPS)continue;
-        doors.push({edge:nearest.i,s0:s-spread,s1:s+spread,z,top:Math.min(z+7,c.top)});
-        if(!landings.has(z))landings.set(z,[]);
-        if(Array.isArray(landing.footprint)&&landing.footprint.length>=3)landings.get(z).push(landing.footprint);
-      }
-      for(let i=0;i<c.poly.length;i++){
-        const a=c.poly[i],b=c.poly[(i+1)%c.poly.length],l=len(a,b);
-        const entries=doors.filter(d=>d.edge===i),coords=unique([0,l,...entries.flatMap(d=>[d.s0,d.s1])]);
-        for(let j=1;j<coords.length;j++){
-          const s=(coords[j-1]+coords[j])/2,voids=entries.filter(d=>d.s0<s&&d.s1>s);
-          const heights=unique([c.z,c.top,...voids.flatMap(d=>[d.z,d.top])]);
-          for(let k=1;k<heights.length;k++){
-            const z=heights[k-1],top=heights[k],height=(z+top)/2;
-            if(voids.some(d=>height>d.z&&height<d.top))continue;
-            walls.push({kind:'wall',role:'core-wall',material:'concrete',coreId:c.b.id,
-              a:[...at(a,b,coords[j-1]/l),z],b:[...at(a,b,coords[j]/l),z],top,thickness:1});
-          }
-        }
+    for(const c of cores){
+      const enclosure=coreEnclosure({...c.b,footprint:c.poly,z:c.z,top:c.top});walls.push(...enclosure.walls);
+      for(const landing of enclosure.landings){
+        if(!landings.has(landing.z))landings.set(landing.z,[]);
+        landings.get(landing.z).push(landing.footprint);
       }
     }
     for(const m of result.members){
@@ -710,9 +780,12 @@
   function generate(boxes,settings={}) {
     const material=settings.material==='concrete'?'precast':settings.material,nominal=defaults[material];
     const manualX=Number.isFinite(settings.spanX)&&settings.spanX>0,manualY=Number.isFinite(settings.spanY)&&settings.spanY>0;
-    const spanX=manualX?settings.spanX:nominal,spanY=manualY?settings.spanY:nominal;
+    const targets=window.ProgramTrusses?.defaults(material,settings.horizontalSystem);
+    const spanX=manualX?settings.spanX:(targets?.x??nominal),spanY=manualY?settings.spanY:(targets?.y??nominal);
+    const shortSpan=Math.min(spanX||0,spanY||0);
+    const mergeDistance=Number.isFinite(settings.mergeDistance)?Math.max(0,Math.min(settings.mergeDistance,shortSpan/2)):Math.min(5,shortSpan*.20);
     const rooms=boxes.map(geometry).filter(Boolean),angle=Number.isFinite(settings.angle)?settings.angle:layoutAngle(rooms);
-    const result={material,spanX,spanY,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,columnLineCount:0,beamCount:0,sharedSupportCount:0,sharedColumnCount:0,coreCount:0,coreWalls:[],coreWallCount:0,coreBearingCount:0,cantilevers:[],overhangSupportCount:0,
+    const result={material,spanX,spanY,mergeDistance,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,columnLineCount:0,beamCount:0,sharedSupportCount:0,sharedColumnCount:0,coreCount:0,coreWalls:[],coreWallCount:0,coreBearingCount:0,cantilevers:[],overhangSupportCount:0,
       cantileverRatio:Number.isFinite(settings.cantileverRatio)&&settings.cantileverRatio>0?settings.cantileverRatio:1/3};
     if(!nominal||!rooms.length)return result;
     const directions=axes(angle),[u,v]=directions,notices=new Set(),groups=connected(rooms);
@@ -730,7 +803,7 @@
         result.notices=['This grid would exceed the interactive framing limit. Increase the target spans or shorten the longest program footprint.'];return result;
       }
       const g={id,programNames:programs.map(r=>r.b.name||r.b.id),baseZ:Math.min(0,...group.map(r=>r.z)),angle,countX:x.count,countY:y.count,spacingX:x.spacing,spacingY:y.spacing,
-        baseGridX:x.base,baseGridY:y.base,gridX:x.grid,gridY:y.grid,hallStep:Math.min(spanX,spanY)};
+        baseGridX:x.base,baseGridY:y.base,gridX:x.grid,gridY:y.grid,mergeDistance,hallStep:Math.min(spanX,spanY)};
       for(const [axis,values,manual,target] of [['X',x.grid,manualX,spanX],['Y',y.grid,manualY,spanY]]) {
         if(!manual||values.length<3)continue;
         const end=Math.min(values[1]-values[0],values.at(-1)-values.at(-2));
@@ -795,15 +868,23 @@
 
     if(transfers)notices.add('Columns above an event hall land on schematic clear-span roof girders. Review these transfer loads and girder depths.');
     if(hallConflict)notices.add('Program volumes overlap an event zone. Framing through its reserved clear volume is omitted. Review the conflicting floor and roof levels.');
-    shareColumnLines(result,rooms);
+    shareColumnLines(result,rooms,false,[],settings);
     const cores=(settings.cores||[]).map(c=>geometry({...c,height:c.top-c.z})).filter(Boolean);
     integrateCores(result,cores,rooms);
     const cutFrame=result.members;
-    consolidateFrame(result,rooms,cores,settings);
-    shareColumnLines(result,rooms,true,cores,settings);
+    // Unifying columns can make two formerly skewed edge beams nearly parallel.
+    // Reconcile those final bearings before computing overhang reactions.
+    for(let pass=0;pass<2;pass++){
+      const before=result.members;
+      consolidateFrame(result,rooms,cores,settings);
+      shareColumnLines(result,rooms,true,cores,settings);
+      if(result.members===before)break;
+    }
     // A shared exterior post can now land exactly on a shaft wall. Reclip
     // only edited framing so the wall takes that reaction and doors stay open.
     if(cores.length&&result.members!==cutFrame)integrateCores(result,cores,rooms);
+    // Overhang evaluation removes or relabels existing column intervals. All
+    // surviving edge supports therefore inherit the same consolidated axes.
     resolveOverhangs(result,rooms,cores,settings);
     if(result.overhangSupportCount)notices.add(result.overhangSupportCount+' exposed edge support'+(result.overhangSupportCount===1?'':'s')+' under elevated program. Review the bearing and open space below.');
     if(result.cantilevers.some(r=>r.action==='review'))notices.add('Long cantilevers were retained for design review. Check the beam, backspan and connection for these projections.');
@@ -813,6 +894,7 @@
       result.sharedSupportCount+' shared column lines carry framing from adjoining program blocks.');
     result.levels=unique(result.levels);result.notices=[...notices];
     window.ProgramRoofs?.conformFrame?.(result,boxes);
+    window.ProgramTrusses?.apply(result,boxes,settings);
     return result;
   }
   window.generateProgramBays=generate;

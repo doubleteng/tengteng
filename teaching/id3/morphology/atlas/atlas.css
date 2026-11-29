@@ -209,3 +209,11 @@
   .pw-program-tools select { flex:1; width:0; }
   .pw-model-tools button { min-height:2.3rem; }
 }
+
+.pw [hidden] { display:none !important; }
+.pw-core-editor { display:grid; gap:.6rem; padding:.8rem; border:1px solid #98afa3; border-left:4px solid #47746b; border-radius:4px; background:#eff3ec; }
+.pw-core-editor h3 { margin:0; color:#294f47; font-size:1.13rem; }
+.pw-core-editor p,.pw-core-editor [data-core-access] { margin:0; font-size:.86rem; line-height:1.42; }
+.pw-core-editor button { justify-self:start; min-height:2rem; }
+.pw-model-tools [data-core-overview] { font-weight:600; }
+@media(max-width:800px) { .pw-core-editor { grid-column:1/-1; } }

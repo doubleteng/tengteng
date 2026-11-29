@@ -41,9 +41,14 @@
     const tops=Array.isArray(top)?top:outline.map(()=>top);
     const bases=Array.isArray(base)?base:outline.map(()=>base);
     if (Math.max(...tops)<=0) return;
-    const pts=[bases,tops].flatMap(zs=>outline.map(([x,y],i)=>{
-      const z=Math.max(0,zs[i]);return new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1);
-    }));
+    shadowFromPoints(mesh,[bases,tops].flatMap(zs=>outline.map(([x,y],i)=>[x,y,zs[i]])));
+  }
+
+  function shadowFromPoints(mesh,vertices) {
+    if(!vertices.some(p=>p[2]>0))return;
+    const pts=vertices.map(([x,y,height])=>{
+      const z=Math.max(0,height);return new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1);
+    });
     pts.sort((a,b)=>a.x-b.x||a.y-b.y);
     function chain(points) {
       const edge=[];
@@ -61,6 +66,22 @@
     if (polygon.length>=3) mesh.shadows.push(polygon);
   }
 
+  // The exporter consumes the same oriented end rings, including the vertical webs.
+  function trussMember(result,m,style) {
+    const rings=window.ProgramTrusses.rings(m);
+    if(!rings)return;
+    const start=result.points.length,vertices=rings.flat();
+    result.points.push(...vertices.map(p=>new T.Vector3(...p)));
+    const web=m.trussPart==='diagonal'||m.trussPart==='vertical',hex=style.colors[web?2:1];
+    const quads=[[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+    for(const q of quads){
+      const indices=q.map(i=>start+i),[p,a,b]=indices.map(i=>result.points[i]);
+      const normal=a.clone().sub(p).cross(b.clone().sub(p)).normalize();
+      result.faces.push({indices,normal,rgb:color(hex,normal,false)});
+    }
+    shadowFromPoints(result,vertices);
+  }
+
   function makeFrame(structure) {
     const result=mesh(),orientations=new Map();
     const key=p=>p.slice(0,2).map(q=>Math.round(q*1000)).join('/');
@@ -70,6 +91,7 @@
     }
     for (const m of structure.members) {
       const s=styles[m.material]||styles.steel, a=m.a,b=m.b;
+      if(m.trussPart){trussMember(result,m,s);continue;}
       if (m.kind==='column') {
         const angle=orientations.get(key(a))??((structure.angle||0)*Math.PI/180);
         const x=Math.cos(angle)*s.column/2, y=Math.sin(angle)*s.column/2;
@@ -111,7 +133,7 @@
       const nx=-dy/l*wall.thickness/2,ny=dx/l*wall.thickness/2;
       const shell=[[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny],[a[0]+nx,a[1]+ny]];
       const start=result.faces.length;
-      prism(result,shell,a[2],wall.top,'#87928b');
+      prism(result,shell,a[2],wall.top,'#48897f');
       for(let i=start;i<result.faces.length;i++) Object.assign(result.faces[i],{core:wall.coreId,edge:[a,b]});
     }
     return result;
@@ -138,7 +160,7 @@
     for(const p of parts){
       const start=result.faces.length;
       prism(result,p.footprint,p.z,p.z+p.height,p.color);
-      for(let i=start;i<result.faces.length;i++)Object.assign(result.faces[i],{core:p.id,edge:p.edge,cutOrigin:p.origin});
+      for(let i=start;i<result.faces.length;i++)Object.assign(result.faces[i],{core:p.id,edge:p.edge,cutOrigin:p.origin,outerWall:p.outerWall});
     }
     return result;
   }
@@ -196,10 +218,12 @@
     const matrix=new T.Matrix4(), direction=new T.Vector3();
     let pixels,backgroundDepth,frameDepth,w=0,h=0;
     let source=null,proposalSource=null,frame=null,context=null,details=null,proposals=null;
+    let coreCenters={},framedCoreIds=new Set();
 
     function update(structure,boxes,footprint,scene) {
       if(source!==structure) {
         source=structure;frame=structure?makeFrame(structure):null;
+        framedCoreIds=new Set((structure?.coreWalls||[]).map(w=>w.coreId));
       }
       if(proposalSource!==structure?.bracing){
         proposalSource=structure?.bracing;
@@ -207,6 +231,7 @@
       }
       context=scene?.raster?sceneMesh(scene.forms):(structure?makeContext(boxes,footprint):null);
       details=scene?.details?.length?detailMesh(scene.details):null;
+      coreCenters=scene?.coreCenters||{};
     }
 
     function draw(ctx,c,width,height,pixelRatio,combined,program=false,focus=null,bracing=true,bracingFocus=null) {
@@ -226,7 +251,7 @@
       function screen(q) {
         return {x:(q.x/q.w+1)*w/2,y:(1-q.y/q.w)*h/2,d:orthographic?-q.z:1/q.w};
       }
-      function triangle(a,b,c,rgb,backdrop,opacity=1) {
+      function triangle(a,b,c,rgb,backdrop,opacity=1,core=false) {
         const det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
         if (Math.abs(det)<1e-8) return;
         const x0=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)-.5));
@@ -242,10 +267,13 @@
             if (u< -1e-7||v< -1e-7||u+v>1.0000001) continue;
             const i=y*w+x, depth=a.d+u*(b.d-a.d)+v*(c.d-a.d);
             if (depth<=depths[i]) continue;
+            const insideMass=!backdrop&&!focus&&depth+bias(depth)<backgroundDepth[i];
+            if(insideMass&&program&&!core)continue;
             if(opacity===1)depths[i]=depth;
-            if (!backdrop && program && !focus && depth+bias(depth)<backgroundDepth[i])continue;
             const k=i*4;
-            const veil=!backdrop&&combined&&depth+bias(depth)<backgroundDepth[i] ? .40 : 0;
+            // A core behind an opaque room keeps a light veil and its full depth
+            // ordering against actual steel, walls, flights and lift geometry.
+            const veil=insideMass?(core?.17:combined?.40:0):0;
             if(opacity<1){
               const oldAlpha=data[k+3]/255,alpha=opacity+oldAlpha*(1-opacity);
               for(let n=0;n<3;n++)data[k+n]=(rgb[n]*opacity+data[k+n]*oldAlpha*(1-opacity))/alpha;
@@ -262,19 +290,24 @@
         const clips=mesh.points.map(p=>new T.Vector4(p.x,p.y,p.z,1).applyMatrix4(matrix));
         const projected=clips.map(q=>q.z>=-q.w?screen(q):null);
         for (const f of mesh.faces) {
-          if(focus && f.core!==focus.id)continue;
-          if(focus && f.edge){
-            const [a,b]=f.edge,origin=f.cutOrigin||[focus.x,focus.y];
-            const dx=(a[0]+b[0])/2-origin[0],dy=(a[1]+b[1])/2-origin[1];
-            const ex=orthographic?-direction.x:c.position.x-focus.x,ey=orthographic?-direction.y:c.position.y-focus.y;
-            if(dx*ex+dy*ey>0 || (orthographic&&Math.abs(direction.z)>.95))continue;
+          if(focus && (!f.core || (focus.id&&f.core!==focus.id) || (focus.ids&&!focus.ids.includes(f.core))))continue;
+          if(f.outerWall&&(!program||focus)&&framedCoreIds.has(f.core))continue;
+          // Classify the entire wall plane by its outward normal. Doorway and
+          // lintel fragments on the same face must be cut together as we orbit.
+          if(f.core&&f.edge){
+            const center=f.cutOrigin||coreCenters[f.core]||focus?.centers?.[f.core]||(focus?.id?[focus.x,focus.y]:null);
+            if(center){
+              const [a,b]=f.edge,nx=b[1]-a[1],ny=a[0]-b[0],outward=Math.sign((a[0]-center[0])*nx+(a[1]-center[1])*ny);
+              const vx=orthographic?-direction.x:c.position.x-center[0],vy=orthographic?-direction.y:c.position.y-center[1];
+              if(outward*(nx*vx+ny*vy)>.08*Math.hypot(nx,ny)*Math.hypot(vx,vy) && !(orthographic&&Math.abs(direction.z)>.98))continue;
+            }
           }
           const facing=orthographic?-f.normal.dot(direction):f.normal.dot(c.position)-f.normal.dot(mesh.points[f.indices[0]]);
           if (!f.double && facing<1e-8) continue;
           let ps=f.indices.map(i=>projected[i]);
           if (ps.some(p=>p===null)) ps=clipNear(f.indices.map(i=>clips[i])).map(screen);
           const rgb=f.proposal&&f.proposal===bracingFocus?[117,55,87]:program&&backdrop?(f.strong||f.rgb):f.rgb;
-          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],rgb,backdrop,f.opacity);
+          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],rgb,backdrop,f.opacity,!!f.core);
         }
         if (!backdrop) return;
         for (const [i,j] of mesh.edges) {

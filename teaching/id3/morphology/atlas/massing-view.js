@@ -177,12 +177,20 @@
     return Number.isFinite(nearest)?out:null;
   }
 
+  function coreCenter(core) {
+    const poly=core.footprint,n=poly.length;
+    return [poly.reduce((sum,p)=>sum+p[0],0)/n,poly.reduce((sum,p)=>sum+p[1],0)/n];
+  }
+  function coreBox(core){
+    const [x,y]=coreCenter(core);
+    return {...core,x,y,height:core.top-core.z};
+  }
   function makeCoreParts(cores) {
     const parts=[];
-    function plate(core,outline,base,top,color,edge=null,section=null) {
+    function plate(core,outline,base,top,color,edge=null,section=null,outerWall=false) {
       if(!Array.isArray(outline)||outline.length<3||!(top>base))return;
       const origin=section?.length ? section.reduce((q,v)=>[q[0]+v[0]/section.length,q[1]+v[1]/section.length],[0,0]) : null;
-      parts.push({id:core.id,footprint:outline,z:base,height:top-base,color,edge,origin});
+      parts.push({id:core.id,footprint:outline,z:base,height:top-base,color,edge,origin,outerWall});
     }
     function strip(a,b,width) {
       const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
@@ -190,13 +198,21 @@
       const x=-dy/l*width/2,y=dx/l*width/2;
       return [[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[b[0]+x,b[1]+y],[a[0]+x,a[1]+y]];
     }
-    function partition(core,zone,hex,enclose) {
+    function perimeterSegment(a,b,footprint) {
+      return footprint.some((p,i)=>{
+        const q=footprint[(i+1)%footprint.length],dx=q[0]-p[0],dy=q[1]-p[1],len=Math.hypot(dx,dy);
+        if(len<1e-8)return false;
+        return [a,b].every(v=>Math.abs((v[0]-p[0])*dy-(v[1]-p[1])*dx)/len<1e-5&&
+          (v[0]-p[0])*(v[0]-q[0])+(v[1]-p[1])*(v[1]-q[1])<=1e-5);
+      });
+    }
+    function partition(core,zone,hex,enclose,outerShell) {
       const ring=zone?.footprint;
       if(!ring?.length)return;
       for(let i=0;i<ring.length;i++){
         const a=ring[i],b=ring[(i+1)%ring.length];
         const [d0,d1]=zone.entrance||[],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
-        if(l<1e-8)continue;
+        if(l<1e-8 || (outerShell&&perimeterSegment(a,b,core.footprint)))continue;
         const coordinate=p=>((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(l*l);
         const cross=p=>Math.abs((p[0]-a[0])*dy-(p[1]-a[1])*dx)/l;
         const part=(x,y,lo,hi)=>plate(core,strip(x,y,.33),lo,hi,hex,[a,b],ring);
@@ -213,8 +229,13 @@
       }
     }
     for(const core of cores) {
-      partition(core,core.elevator,'#628781',true);
-      partition(core,core.stair,'#a6977e',false);
+      const shell=window.programCoreWallPanels?.(core)||[];
+      for(const w of shell){
+        plate(core,strip(w.a,w.b,w.thickness),w.a[2],w.top,core.pending?'#98774e':'#52877f',
+          [w.a,w.b],core.footprint,true);
+      }
+      partition(core,core.elevator,'#53867e',true,!!shell.length);
+      partition(core,core.stair,'#a6977e',false,!!shell.length);
       if(core.elevator?.footprint?.length){
         const cabin=core.elevator.carFootprint;
         if(cabin?.length) {
@@ -356,7 +377,7 @@
   function createMassingView(holder, api) {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Click a Core A or Core B label to inspect its stair and elevator. Home fits all boxes.');
+    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag a C grip to change one corner. Drag an E grip at its midpoint to move the entire roof edge vertically. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Click a core label to inspect its stair and elevator. Drag a selected core or its XY grip to move it in plan, or drag R to rotate. Home fits all boxes.');
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -365,7 +386,7 @@
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
     let solids = [], forms=[], coreParts=[], focusedCore=null, hoverRoofEdge=null, handles = [], pointer = null, gesture = null, ghost = null;
-    let displayedCores=[], coreHits=[];
+    let displayedCores=[],coreHits=[],bothCores=false;
     const shadowPlanes = new Map();
     let width = 1, height = 1, pixelRatio = 1, frame = 0, disposed = false, fitted = false;
     let yaw = initialYaw, pitch = initialPitch, view = 'Perspective';
@@ -392,29 +413,34 @@
       return c;
     }
 
-    function focusOn(core) {
-      const previous=focusedCore?.id||null;
-      focusedCore=core||null;
-      const selected=focusedCore?.id||null;
+    function focusOn(core,both=false) {
+      const previous=bothCores?'all':focusedCore?.id||null;
+      bothCores=both;focusedCore=core||null;
+      const selected=bothCores?'all':focusedCore?.id||null;
       if(previous!==selected)api.onCoreFocusChange?.(selected);
     }
 
     function fit(coreId=null,bracingId=null) {
       if ((!solids.length&&!displayedCores.length) || width < 4 || height < 4) return;
-      focusOn(displayedCores.find(core=>core.id===coreId));
+      focusOn(displayedCores.find(core=>core.id===coreId),coreId==='all'&&displayedCores.length>0);
       const bounds=new T.Box3();
       let points;
       const brace=!state.basementView && bracingId && state.structure?.bracing?.items?.find(item=>item.id===bracingId);
       if(brace) {
         points=[brace.a,brace.b,brace.topA,brace.topB].map(a=>point(...a));
         bounds.setFromPoints(points);
-      }else if(focusedCore){
-        const outline=focusedCore.footprint;
-        points=[focusedCore.z,focusedCore.top].flatMap(z=>outline.map(([x,y])=>point(x,y,z)));
+      }else if(focusedCore||bothCores){
+        points=(focusedCore?[focusedCore]:displayedCores).flatMap(core=>
+          [core.z,core.top].flatMap(z=>core.footprint.map(([x,y])=>point(x,y,z))));
         bounds.setFromPoints(points);
       }else{
         solids.forEach(solid=>bounds.union(solid.bounds));
         points=solids.flatMap(s=>s.fitPoints||boxCorners(s.box));
+        if(state.structureView!=='program'&&!state.basementView){
+          for(const m of state.structure?.members||[])if(m.trussPart)for(const v of [m.a,m.b]){
+            const p=point(...v);points.push(p);bounds.expandByPoint(p);
+          }
+        }
         for(const core of displayedCores){
           const shaft=[core.z,core.top].flatMap(z=>core.footprint.map(([x,y])=>point(x,y,z)));
           const landings=(core.landings||[]).flatMap(p=>p.footprint.map(([x,y])=>point(x,y,p.z)));
@@ -465,7 +491,7 @@
     function frameOnly() { return !state.basementView && !!state.structure && state.structureView==='frame'; }
 
     function pick(p, c, omit) {
-      if(frameOnly()||focusedCore)return null;
+      if(frameOnly()||focusedCore||bothCores)return null;
       const ray = rayAt(p, c), hit = new T.Vector3();
       let nearest = Infinity, best = null;
       for (const solid of solids) {
@@ -478,6 +504,21 @@
       return best;
     }
 
+    function pickCore(p,c,program){
+      // Selecting a room or shaft explicitly keeps it editable through an overlapping projection.
+      if(program&&state.selected===program.id&&!state.selectedCoreId)return null;
+      const ray=rayAt(p,c),hit=new T.Vector3();
+      let best=null,nearest=Infinity;
+      if(program&&hitProgram(ray,program,hit))nearest=hit.distanceToSquared(ray.origin)+1e-5;
+      for(const core of focusedCore?[focusedCore]:displayedCores){
+        const b=coreBox(core);
+        if(!rayPrism(ray,b,hit))continue;
+        if(core.id===state.selectedCoreId)return b;
+        const d=hit.distanceToSquared(ray.origin);
+        if(d<nearest){nearest=d;best=b;}
+      }
+      return best;
+    }
     function hitProgram(ray,box,out) {
       if(box.id!=='outside' && !window.ProgramRoofs?.profiled(box))return rayPrism(ray,box,out);
       let nearest=Infinity;const sample=new T.Vector3();
@@ -758,15 +799,21 @@
             const line=coreEdge(a,b,c);if(line)list.push(line);
           }
         }
-        if(!rim.length&&!uprights.length&&!foot.length)continue;
+        const offscreen=!rim.length&&!uprights.length&&!foot.length;
+        if(offscreen&&focusedCore)continue;
         const center=top.reduce((sum,p)=>sum.add(p),new T.Vector3()).divideScalar(top.length);
         let screen=project(center,c);
-        if(screen.z< -1||screen.z>1||screen.x<0||screen.x>width||screen.y<0||screen.y>height){
+        if(offscreen){
+          let vx=screen.x-width/2,vy=screen.y-height/2;
+          if(screen.z>1){vx=-vx;vy=-vy;}
+          const t=Math.min((width/2-44)/Math.max(1,Math.abs(vx)),(height/2-25)/Math.max(1,Math.abs(vy)));
+          screen={x:clamp(width/2+vx*t,42,width-42),y:clamp(height/2+vy*t,20,height-20)};
+        }else if(screen.z< -1||screen.z>1||screen.x<0||screen.x>width||screen.y<0||screen.y>height){
           // At close range the roof can be off-screen while the shaft still fills the view.
           const line=rim[0]||uprights[0]||foot[0];
           screen={x:(line[0].x+line[1].x)/2,y:(line[0].y+line[1].y)/2};
         }
-        anchors.push({core,top,rim,uprights,foot,screen});
+        anchors.push({core,top,rim,uprights,foot,screen,offscreen});
       }
       return anchors;
     }
@@ -779,7 +826,8 @@
         for(const [a,b] of lines){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
         ctx.stroke();
       }
-      for(const {core,top,rim,uprights,foot} of anchors){
+      for(const {core,top,rim,uprights,foot,offscreen} of anchors){
+        if(offscreen)continue;
         const pending=!!core.pending,ink=pending?'#98602a':'#276a64';
         const roof=visiblePolygon(top,c);
         if(roof.length>2){
@@ -800,8 +848,8 @@
       const occupied=roomLabels.map(p=>({x:p.x,y:p.y,w:p.w+4,h:23}));
       for(const h of handles)occupied.push({x:h.x,y:h.y,w:29,h:29});
       const preview=!!state.corePreview;
-      for(const {core,screen:at} of anchors){
-        const detail=core.pending?'Reserved':preview?'preview':'',ink=core.pending?'#855122':'#275e59';
+      for(const {core,screen:at,offscreen} of anchors){
+        const detail=offscreen?'Off screen':core.pending?'Reserved':preview?'preview':'',ink=core.pending?'#855122':'#275e59';
         ctx.save();ctx.font='600 11px Chivo, Arial, sans-serif';
         const w=Math.max(ctx.measureText(core.name).width,ctx.measureText(detail).width)+17,h=detail?30:22;
         const directions=[[-.7,-1],[.7,-1],[-1,-.15],[1,-.15],[-.6,1],[.6,1],[0,-1],[0,1]];
@@ -877,7 +925,25 @@
 
     function drawHandles(c) {
       handles = [];
-      if (state.mode === 'stack' || frameOnly() || focusedCore) return;
+      const active=displayedCores.find(core=>core.id===state.selectedCoreId);
+      if(active && (!focusedCore||focusedCore.id===active.id)){
+        const b=coreBox(active),center=project(point(b.x,b.y,active.top),c);
+        if(center.z< -1||center.z>1||center.x<0||center.x>width||center.y<0||center.y>height)return;
+        const corner=b.footprint.map(([x,y])=>project(point(x,y,active.top),c)).sort((a,b)=>b.x-a.x)[0];
+        const knobs=[
+          {key:'coreMove',label:'XY',x:center.x,y:center.y},
+          {key:'coreRotate',label:'R',x:clamp(corner.x+24,15,width-15),y:clamp(corner.y-12,15,height-15)}
+        ];
+        ctx.save();ctx.strokeStyle='#245751';ctx.lineWidth=1.6;ctx.setLineDash([3,3]);poly([center,knobs[1]]);ctx.stroke();ctx.setLineDash([]);
+        for(const h of knobs){
+          ctx.fillStyle='#255e59';ctx.beginPath();ctx.arc(h.x,h.y,11.5,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.stroke();ctx.font='bold 10px Chivo, Arial, sans-serif';
+          ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(h.label,h.x,h.y+.3);
+          handles.push({...h,core:active.id});
+        }
+        ctx.restore();return;
+      }
+      if (state.mode === 'stack' || frameOnly() || focusedCore || bothCores) return;
       const box = state.boxes.find(item => item.id === state.selected);
       if (!box || box.generated || (state.basementView && box.z>=-1e-6)) return;
       const center = point(box.x, box.y, box.z + box.height);
@@ -1042,20 +1108,21 @@
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
       const studying=!state.basementView && frameLayer && state.structure && state.structureView!=='program';
-      const detailed=frameLayer && (coreParts.length || focusedCore || solids.some(s=>s.shaped));
+      const detailed=frameLayer && (coreParts.length || focusedCore || bothCores || solids.some(s=>s.shaped));
       if (studying || detailed) {
         const combined=!!studying&&!frameOnly();
-        let focus=null;
+        let focus=bothCores?{allCores:true,centers:Object.fromEntries(displayedCores.map(core=>[core.id,coreCenter(core)]))}:null;
         if(focusedCore){
           const p=focusedCore.footprint,n=p.length;
           focus={id:focusedCore.id,x:p.reduce((a,b)=>a+b[0],0)/n,y:p.reduce((a,b)=>a+b[1],0)/n};
         }
         if(!studying && !focus && !state.basementView && view==='Perspective' && c.position.z>0)shadows(c,worldAxes[2],0);
         frameLayer.draw(ctx,c,width,height,pixelRatio,combined,!studying,focus,state.showBracing!==false,state.bracingFocus);
-        if (state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
+        if (!focus&&state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
           xyz=>project(point(...xyz),c));
 
-        if(focus){
+        if(bothCores)pill('Core A and Core B · stairs and elevators',12,19,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
+        if(focusedCore){
           const status=focusedCore.stairUnresolved?' · reserved · check stair heights':focusedCore.pending?' · reserved · check floor access':' · stair and elevator';
           pill(focusedCore.name+status,12,19,focusedCore.pending?'#855122':'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
           for(const [title,poly] of [[focusedCore.stairUnresolved?'Stair zone':'Stair',focusedCore.stair?.footprint],['Elevator',focusedCore.elevator?.footprint]]){
@@ -1071,7 +1138,7 @@
       if(state.basementView)aboveGradeOutlines(c);
       const anchors=coreAnchors(c);
       drawCoreOutlines(c,anchors);
-      const roomLabels=focusedCore||frameOnly()?[]:labels(c);
+      const roomLabels=focusedCore||bothCores||frameOnly()?[]:labels(c);
       drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
       coreMarkers(anchors,roomLabels);
       if(state.basementView)pill('Basement view · grade Z = 0 ft',width/2,15,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
@@ -1176,7 +1243,7 @@
         else if (Math.abs(nearest-angle)<=3) angle=g.angleLock=nearest;
         else g.angleLock=null;
       } else g.angleLock=null;
-      const accepted=api.rotate(g.b.id,angle,{turn:angle-g.appliedAngle});
+      const accepted=g.core?api.rotateCore?.(g.b.id,angle):api.rotate(g.b.id,angle,{turn:angle-g.appliedAngle});
       g.appliedAngle=angle;
       contactResult(g,p,accepted);
     }
@@ -1186,10 +1253,11 @@
       if (!g.blocked) return;
       // Reanchor after clipping: reversing or dragging along the obstacle
       // immediately moves the accepted box, even after a long pointer jump.
-      const current=state.boxes.find(b=>b.id===g.b.id);
+      const core=g.core&&displayedCores.find(c=>c.id===g.b.id);
+      const current=core?coreBox(core):state.boxes.find(b=>b.id===g.b.id);
       if (!current) return;
       g.b={...current};g.start=p;g.locks=[];
-      if (g.kind==='move') g.initialXY=xyOnLevel(p,dragPlane(current),g.c);
+      if (g.kind==='move') g.initialXY=xyOnLevel(p,g.core?current.top:dragPlane(current),g.c);
       if (g.kind==='handle') {
         g.initialAxis=coordinateOnAxis(p,g.h,g.c);
         if(g.h.key==='roof')g.roofStartHeight=window.ProgramRoofs.heights(current)[g.h.index];
@@ -1215,7 +1283,8 @@
 
     function beginBoxInteraction(g) {
       if(!g.b)return;
-      if(['rotate','move','stack'].includes(g.kind))api.select(g.b.id);
+      if(g.core)api.selectCore?.(g.b.id);
+      else if(['rotate','move','stack'].includes(g.kind))api.select(g.b.id);
     }
 
     function start(e) {
@@ -1233,11 +1302,14 @@
       if(pointer||gesture)return;
       const c=camera(),h=hitHandle(p,e.pointerType==='touch'),hit=pick(p,c);
       const marker=e.button===0&&!e.shiftKey&&!h?hitCoreLabel(p):null;
-      const nav=e.button!==0||e.shiftKey||(!h&&!hit);
+      const core=h?.core?displayedCores.find(item=>item.id===h.core):
+        (!h&&!marker&&api.selectCore?pickCore(p,c,hit):null);
+      const nav=e.button!==0||e.shiftKey||(!h&&!hit&&!core);
       const camKind=e.shiftKey||e.button===1||view!=='Perspective'?'pan':'orbit';
-      const kind=nav?camKind:h?(h.key==='rotate'?'rotate':'handle'):state.mode;
-      const b=(!nav&&h)?state.boxes.find(x=>x.id===state.selected):hit;
-      pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,h,c,marker,moved:false,transaction:false};
+      const kind=nav?camKind:core?((h?.key==='coreRotate'||!h&&state.mode==='rotate')?'rotate':'move'):
+        h?(h.key==='rotate'?'rotate':'handle'):state.mode;
+      const b=(!nav&&core)?coreBox(core):(!nav&&h)?state.boxes.find(x=>x.id===state.selected):hit;
+      pointer={id:e.pointerId,start:p,last:p,kind,b:b?{...b}:null,core:!!core&&!nav,h,c,marker,moved:false,transaction:false};
       if(b)pointer.exclude=movingFamily(b.id);
       if(kind==='handle'){
         pointer.initialAxis=coordinateOnAxis(p,h,c);
@@ -1251,7 +1323,7 @@
         pointer.freeAngle=pointer.appliedAngle=b.rotation||0;
       }
       if((kind==='move'||kind==='stack')&&b){
-        pointer.initialXY=xyOnLevel(p,dragPlane(b),c);
+        pointer.initialXY=xyOnLevel(p,pointer.core?b.top:dragPlane(b),c);
         if (kind === 'stack') pointer.anchor = hitProgram(rayAt(p,c),b,new T.Vector3());
       }
       if(!marker)beginBoxInteraction(pointer);
@@ -1301,10 +1373,12 @@
         }
       }
       if(g.kind==='move'||g.kind==='stack'){
-        const found=xyOnLevel(p,dragPlane(g.b),g.c), units=worldPerPixel(g.c,target);
+        const found=xyOnLevel(p,g.core?g.b.top:dragPlane(g.b),g.c), units=worldPerPixel(g.c,target);
         const x=found&&g.initialXY?g.b.x+found.x-g.initialXY.x:g.b.x+(p.x-g.start.x)*units;
         const y=found&&g.initialXY?g.b.y+found.y-g.initialXY.y:g.b.y;
-        if(g.kind==='move'){
+        if(g.core){
+          contactResult(g,p,api.moveCore?.(g.b.id,x,y));
+        }else if(g.kind==='move'){
           const front = view === 'Front';
           const z = front&&!state.basementView ? g.b.z-(p.y-g.start.y)*units : g.b.z;
           const axes=front?(state.basementView?[0]:[0,2]):[0,1];
@@ -1369,7 +1443,7 @@
 
     function setView(name){
       if(!['Perspective','Top','Front'].includes(name))return;
-      view=name;syncSize();fit(focusedCore?.id);schedule();
+      view=name;syncSize();fit(bothCores?'all':focusedCore?.id);schedule();
     }
 
     function key(e) {
@@ -1398,9 +1472,12 @@
       update(next) {
         // Restoring or revising a layout can reuse core IDs at new locations.
         const cutChanged=!!next.basementView!==!!state.basementView;
-        const exitFocus=!!focusedCore && (cutChanged || next.coreLayout!==state.coreLayout ||
-          next.corePreview!==state.corePreview || next.selected!==state.selected ||
-          next.boxes.some((b,i)=>{const prev=state.boxes[i];return !prev||['id','x','y','z','length','width','height','rotation'].some(k=>prev[k]!==b[k]);}));
+        // Core pose edits update the derived layout on every drag frame. Keep the
+        // camera fixed while editing so the model follows the pointer in world space.
+        const coreEdit=!!(next.selectedCoreId&&next.selectedCoreId===state.selectedCoreId);
+        const exitFocus=!!(focusedCore||bothCores) && (cutChanged || (!coreEdit&&(
+          next.coreLayout!==state.coreLayout || next.corePreview!==state.corePreview ||
+          next.selected!==state.selected || next.boxes.some((b,i)=>{const prev=state.boxes[i];return !prev||['id','x','y','z','length','width','height','rotation'].some(k=>prev[k]!==b[k]);}))));
         if(next.selected!==state.selected)hoverRoofEdge=null;
         state=next;
         const layout=state.coreLayout;
@@ -1420,12 +1497,12 @@
         forms=boxes.flatMap(owner=>physicalParts(owner,boxes,!!coreParts.length).map(box=>({box,owner,geometry:prismGeometry(box)})));
         const structure=state.basementView?null:state.structure;
         const raster=!!structure || !!coreParts.length || solids.some(s=>s.shaped);
-        frameLayer?.update(structure,boxes,boxFootprint,{forms,raster,details:coreParts});
+        frameLayer?.update(structure,boxes,boxFootprint,{forms,raster,details:coreParts,coreCenters:Object.fromEntries(displayedCores.map(core=>[core.id,coreCenter(core)]))});
         shadowPlanes.clear();
         if(cutChanged||exitFocus){syncSize();fit();}
         schedule();
       },
-      fit(){syncSize();fit();},focusCore(id){syncSize();fit(id);},focusBracing(id){syncSize();fit(null,id);},setView,navigate,
+      fit(){syncSize();fit();},focusCores(){syncSize();fit('all');},focusCore(id){syncSize();fit(id);},focusBracing(id){syncSize();fit(null,id);},setView,navigate,
       destroy(){finishTransaction();disposed=true;observer.disconnect();cancelAnimationFrame(frame);frameLayer?.dispose();
         shadowPlanes.clear();solids=[];forms=[];coreParts=[];canvas.width=canvas.height=1;
         events.forEach(([n,f,o])=>canvas.removeEventListener(n,f,o));holder.replaceChildren();}

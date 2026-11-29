@@ -165,10 +165,14 @@
     return (c.name||c.id)+(c.pending?' – reservation':'');
   }
   function accessData(c) {
-    const entrances=(c.landings||[]).map(l=>l.z);
+    const entries=c.landings||[],mixedAccess=entries.some(l=>l.source&&l.source!=='circulation');
     return {
-      CoreId:c.id,CoreStatus:c.pending?'Reservation for review':'Placed with circulation access',
-      ApproachFloorZFt:entrances.join(', '),UnservedFloorZFt:(c.unservedLevels||[]).join(', '),
+      CoreId:c.id,CoreStatus:c.pending?'Reservation for review':mixedAccess?'Placed with floor access':'Placed with circulation access',
+      Placement:c.manual?'Student positioned':'Automatic',CoreRotationDeg:c.rotation||0,
+      ...(c.center?{CoreCenterXYFt:c.center.join(', ')}:{}),CoreBaseZFt:c.z,CoreTopZFt:c.top,
+      CoreLevelsZFt:(c.levels||[]).join(', '),
+      ApproachFloorZFt:entries.map(l=>l.z).join(', '),ApproachSources:entries.map(l=>levelName(l.z)+' · '+(l.source||'circulation')).join(', '),
+      UnservedFloorZFt:(c.unservedLevels||[]).join(', '),
       ...(c.pending?{ReviewNote:c.pendingReason||'Check floor access.',StairGeometry:c.stair?.flights?.length?'Schematic flights':'Space reservation only'}:{})
     };
   }
@@ -237,7 +241,8 @@
   }
 
   function collectStructure(frame,cores,put) {
-    const orientations=new Map();
+    const orientations=new Map(),trusses=new Map((frame.trusses||[]).map(t=>[t.id,t]));
+    const trussLayers={'top-chord':'Top chord','bottom-chord':'Bottom chord',diagonal:'Diagonals',vertical:'Verticals'};
     for(const m of frame.members)if(m.kind==='beam'&&m.role!=='secondary'){
       const theta=Math.atan2(m.b[1]-m.a[1],m.b[0]-m.a[0]);
       orientations.set(key(m.a.slice(0,2)),theta);orientations.set(key(m.b.slice(0,2)),theta);
@@ -246,6 +251,16 @@
       const a=m.a,b=m.b,s=sections[m.material]||sections[frame.material]||sections.steel;
       const root=['Structure',s.name],extra={Member:i+1,Material:m.material||frame.material,Role:m.role,
         StartFt:a.join(', '),EndFt:b.join(', '),SectionBasis:'Concept study'};
+      if(m.trussPart){
+        const rings=window.ProgramTrusses.rings(m);
+        if(!rings)continue;
+        const truss=trusses.get(m.trussId),part=trussLayers[m.trussPart],web=m.trussPart==='diagonal'||m.trussPart==='vertical';
+        const geometry=sweptProfile([[-1,-1],[1,-1],[1,1],[-1,1]],rings[0],rings[1]);
+        put(root.concat('Trusses',m.trussId,part),m.trussId+' · '+m.trussPart+' '+symbol(i+1),'truss-'+m.trussPart,
+          s.colors[web?2:1],geometry,{...extra,TrussId:m.trussId,TrussPart:m.trussPart,TrussSpanFt:truss?.span,
+            TrussDepthFt:truss?.depth,PanelCount:truss?.panels,SectionWidthFt:m.width,SectionDepthFt:m.depth});
+        continue;
+      }
       if(m.kind==='column'){
         const low=Math.min(a[2],b[2]),top=Math.max(a[2],b[2]),added=!!(m.autoSupport||m.projectedSupport);
         const angle=orientations.get(key(a.slice(0,2)))??(frame.angle||0)*Math.PI/180;
@@ -265,7 +280,7 @@
     }
     for(const [i,w] of (frame.coreWalls||[]).entries()){
       const core=cores.find(c=>c.id===w.coreId),name=core?.name||w.coreId;
-      put(['Structure','Concrete','Core walls',core?coreLayer(core):name],name+' wall '+symbol(i+1),'core-wall',core?.pending?'#978c6d':'#87928b',
+      put(['Structure','Concrete','Core walls',core?coreLayer(core):name],name+' wall '+symbol(i+1),'core-wall',core?.pending?'#978c6d':'#48897f',
         prism(band(w.a,w.b,w.thickness),w.a[2],w.top),{...(core?accessData(core):{CoreId:w.coreId}),Material:'Concrete',ThicknessFt:w.thickness});
     }
     for(const [i,r] of (frame.bracing?.items||[]).entries()){

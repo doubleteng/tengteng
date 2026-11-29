@@ -20,14 +20,15 @@
 
   function prism(mesh,outline,base,top,hex,context=false,outlineEdges=false) {
     const n=outline.length, start=mesh.points.length;
-    if (n<3 || top<=base) return;
-    for (const z of [base,top]) for (const [x,y] of outline) mesh.points.push(new T.Vector3(x,y,z));
+    if (n<3 || (!Array.isArray(top) && top<=base)) return;
+    for (const z of [base,top]) outline.forEach(([x,y],i)=>mesh.points.push(new T.Vector3(x,y,Array.isArray(z)?z[i]:z)));
     function face(indices,normal) {
       mesh.faces.push({indices:indices.map(i=>i+start),normal,rgb:color(hex,normal,context)});
     }
     const ring=outline.map((_,i)=>i);
-    face(ring.slice().reverse(),new T.Vector3(0,0,-1));
-    face(ring.map(i=>i+n),new T.Vector3(0,0,1));
+    const roofNormal=mesh.points[start+1].clone().sub(mesh.points[start]).cross(mesh.points[start+2].clone().sub(mesh.points[start])).normalize();
+    face(ring.slice().reverse(),roofNormal.clone().negate());
+    face(ring.map(i=>i+n),roofNormal);
     for (let i=0;i<n;i++) {
       const j=(i+1)%n,dx=outline[j][0]-outline[i][0],dy=outline[j][1]-outline[i][1];
       if (dx*dx+dy*dy<1e-14) continue;
@@ -37,9 +38,12 @@
   }
 
   function gradeShadow(mesh,outline,base,top) {
-    if (top<=0) return;
-    const pts=[Math.max(0,base),top].flatMap(z=>outline.map(([x,y])=>
-      new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1)));
+    const tops=Array.isArray(top)?top:outline.map(()=>top);
+    const bases=Array.isArray(base)?base:outline.map(()=>base);
+    if (Math.max(...tops)<=0) return;
+    const pts=[bases,tops].flatMap(zs=>outline.map(([x,y],i)=>{
+      const z=Math.max(0,zs[i]);return new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1);
+    }));
     pts.sort((a,b)=>a.x-b.x||a.y-b.y);
     function chain(points) {
       const edge=[];
@@ -71,7 +75,12 @@
         const x=Math.cos(angle)*s.column/2, y=Math.sin(angle)*s.column/2;
         const outline=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[a[0]+x*i-y*j,a[1]+y*i+x*j]);
         const low=Math.min(a[2],b[2]),high=Math.max(a[2],b[2]);
-        prism(result,outline,low,high,s.colors[0]);
+        const added=m.autoSupport||m.projectedSupport;
+        prism(result,outline,low,high,added?'#72583e':s.colors[0]);
+        if(added && Math.abs(low)<.05){
+          const footing=outline.map(([x,y])=>[a[0]+(x-a[0])*1.65,a[1]+(y-a[1])*1.65]);
+          prism(result,footing,low,Math.min(high,low+.32),'#746858');
+        }
         gradeShadow(result,outline,low,high);
         continue;
       }
@@ -84,8 +93,11 @@
         const tx=-dy/length*w/2,ty=dx/length*w/2;
         return [[a[0]-tx,a[1]-ty],[b[0]-tx,b[1]-ty],[b[0]+tx,b[1]+ty],[a[0]+tx,a[1]+ty]];
       }
-      function piece(w,lo,hi) { prism(result,outline(w),lo,hi,hex); }
-      gradeShadow(result,outline(width),top-depth,top);
+      function piece(w,lo,hi) {
+        const dz=b[2]-a[2],rise=[0,dz,dz,0];
+        prism(result,outline(w),rise.map(d=>lo+d),rise.map(d=>hi+d),hex);
+      }
+      const ends=[a[2],b[2],b[2],a[2]];gradeShadow(result,outline(width),ends.map(z=>z-depth),ends);
       if (m.material==='steel') {
         const flange=depth*.16;
         piece(width,top-flange,top);
@@ -93,7 +105,73 @@
         piece(width,top-depth,top-depth+flange);
       } else piece(width,top-depth,top);
     }
+    for(const wall of structure.coreWalls||[]){
+      const a=wall.a,b=wall.b,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+      if(l<1e-6)continue;
+      const nx=-dy/l*wall.thickness/2,ny=dx/l*wall.thickness/2;
+      const shell=[[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny],[a[0]+nx,a[1]+ny]];
+      const start=result.faces.length;
+      prism(result,shell,a[2],wall.top,'#87928b');
+      for(let i=start;i<result.faces.length;i++) Object.assign(result.faces[i],{core:wall.coreId,edge:[a,b]});
+    }
     return result;
+  }
+
+  function sceneMesh(forms) {
+    const result=mesh();
+    for(const {box,geometry} of forms) {
+      for(const f of geometry.faces){
+        const start=result.points.length;
+        result.points.push(...f.vertices);
+        result.faces.push({indices:f.vertices.map((_,i)=>start+i),normal:f.normal,
+          rgb:color(box.color,f.normal,true),strong:color(box.color,f.normal,false)});
+      }
+      if(!box.generated) for(const [a,b] of geometry.edges){
+        const k=result.points.length;result.points.push(a,b);result.edges.push([k,k+1]);
+      }
+    }
+    return result;
+  }
+
+  function detailMesh(parts){
+    const result=mesh();
+    for(const p of parts){
+      const start=result.faces.length;
+      prism(result,p.footprint,p.z,p.z+p.height,p.color);
+      for(let i=start;i<result.faces.length;i++)Object.assign(result.faces[i],{core:p.id,edge:p.edge,cutOrigin:p.origin});
+    }
+    return result;
+  }
+
+  function proposalMesh(items) {
+    const out=mesh();
+    function quad(q,colorHex,item,opacity=1) {
+      const normal=q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0])).normalize(),at=out.points.length;
+      out.points.push(...q);
+      out.faces.push({indices:q.map((_,i)=>at+i),normal,rgb:color(colorHex,normal,false),proposal:item.id,opacity,double:true});
+    }
+    function bar(a,b,d,item) {
+      const n=b.clone().sub(a).normalize(),side=new T.Vector3(-n.y,n.x,0);
+      if(side.lengthSq()<1e-10)side.set(1,0,0);
+      side.normalize().multiplyScalar(d/2);
+      const up=n.clone().cross(side).normalize().multiplyScalar(d/2);
+      const corners=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>p.clone().addScaledVector(side,u).addScaledVector(up,v));
+      const aa=corners(a),bb=corners(b);
+      for(let i=0;i<4;i++){const j=(i+1)%4;quad([aa[i],aa[j],bb[j],bb[i]],'#996579',item);}
+      quad(aa,'#996579',item);quad(bb,'#996579',item);
+    }
+    for(const item of items){
+      const [a,b,u,v]=[item.a,item.b,item.topA,item.topB].map(p=>new T.Vector3(...p));
+      if(item.kind==='brace'){bar(a,v,.53,item);bar(b,u,.53,item);continue;}
+      quad([a,b,v,u],'#b38a9a',item,.46);
+      for(const [p,q] of [[a,b],[b,v],[v,u],[u,a]])bar(p,q,.33,item);
+      for(const f of [.2,.4,.6,.8]) {
+        // Diagonal hatching distinguishes a proposed shear panel in elevation.
+        bar(a.clone().lerp(b,f),b.clone().lerp(v,1-f),.14,item);
+        bar(a.clone().lerp(u,f),u.clone().lerp(v,1-f),.14,item);
+      }
+    }
+    return out;
   }
 
   function makeContext(boxes,footprint) {
@@ -117,15 +195,22 @@
     const layer=document.createElement('canvas'),brush=layer.getContext('2d');
     const matrix=new T.Matrix4(), direction=new T.Vector3();
     let pixels,backgroundDepth,frameDepth,w=0,h=0;
-    let source=null,frame=null,context=null;
+    let source=null,proposalSource=null,frame=null,context=null,details=null,proposals=null;
 
-    function update(structure,boxes,footprint) {
-      if(source!==structure) {source=structure;frame=structure?makeFrame(structure):null;}
-      context=structure?makeContext(boxes,footprint):null;
+    function update(structure,boxes,footprint,scene) {
+      if(source!==structure) {
+        source=structure;frame=structure?makeFrame(structure):null;
+      }
+      if(proposalSource!==structure?.bracing){
+        proposalSource=structure?.bracing;
+        proposals=proposalSource?.items?.length?proposalMesh(proposalSource.items):null;
+      }
+      context=scene?.raster?sceneMesh(scene.forms):(structure?makeContext(boxes,footprint):null);
+      details=scene?.details?.length?detailMesh(scene.details):null;
     }
 
-    function draw(ctx,c,width,height,pixelRatio,combined) {
-      if (!frame) return;
+    function draw(ctx,c,width,height,pixelRatio,combined,program=false,focus=null,bracing=true,bracingFocus=null) {
+      if (!frame && !context && !details) return;
       const scale=Math.min(Math.max(1.25,pixelRatio),1.75,1650/width);
       const rw=Math.max(1,Math.round(width*scale)),rh=Math.max(1,Math.round(height*scale));
       if (rw!==w || rh!==h) {
@@ -141,13 +226,14 @@
       function screen(q) {
         return {x:(q.x/q.w+1)*w/2,y:(1-q.y/q.w)*h/2,d:orthographic?-q.z:1/q.w};
       }
-      function triangle(a,b,c,rgb,backdrop) {
+      function triangle(a,b,c,rgb,backdrop,opacity=1) {
         const det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
         if (Math.abs(det)<1e-8) return;
         const x0=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)-.5));
         const x1=Math.min(w-1,Math.floor(Math.max(a.x,b.x,c.x)-.5));
         const y0=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)-.5));
         const y1=Math.min(h-1,Math.floor(Math.max(a.y,b.y,c.y)-.5));
+        if(x0>x1||y0>y1)return;
         const ubx=(c.y-a.y)/det,uby=(a.x-c.x)/det,vcx=(a.y-b.y)/det,vcy=(b.x-a.x)/det;
         const depths=backdrop?backgroundDepth:frameDepth;
         for (let y=y0;y<=y1;y++) {
@@ -156,13 +242,19 @@
             if (u< -1e-7||v< -1e-7||u+v>1.0000001) continue;
             const i=y*w+x, depth=a.d+u*(b.d-a.d)+v*(c.d-a.d);
             if (depth<=depths[i]) continue;
-            depths[i]=depth;
+            if(opacity===1)depths[i]=depth;
+            if (!backdrop && program && !focus && depth+bias(depth)<backgroundDepth[i])continue;
             const k=i*4;
             const veil=!backdrop&&combined&&depth+bias(depth)<backgroundDepth[i] ? .40 : 0;
+            if(opacity<1){
+              const oldAlpha=data[k+3]/255,alpha=opacity+oldAlpha*(1-opacity);
+              for(let n=0;n<3;n++)data[k+n]=(rgb[n]*opacity+data[k+n]*oldAlpha*(1-opacity))/alpha;
+              data[k+3]=alpha*255;continue;
+            }
             data[k]=rgb[0]+(228-rgb[0])*veil;
             data[k+1]=rgb[1]+(231-rgb[1])*veil;
             data[k+2]=rgb[2]+(225-rgb[2])*veil;
-            data[k+3]=backdrop?165:255;
+            data[k+3]=backdrop&&!program?165:255;
           }
         }
       }
@@ -170,11 +262,19 @@
         const clips=mesh.points.map(p=>new T.Vector4(p.x,p.y,p.z,1).applyMatrix4(matrix));
         const projected=clips.map(q=>q.z>=-q.w?screen(q):null);
         for (const f of mesh.faces) {
+          if(focus && f.core!==focus.id)continue;
+          if(focus && f.edge){
+            const [a,b]=f.edge,origin=f.cutOrigin||[focus.x,focus.y];
+            const dx=(a[0]+b[0])/2-origin[0],dy=(a[1]+b[1])/2-origin[1];
+            const ex=orthographic?-direction.x:c.position.x-focus.x,ey=orthographic?-direction.y:c.position.y-focus.y;
+            if(dx*ex+dy*ey>0 || (orthographic&&Math.abs(direction.z)>.95))continue;
+          }
           const facing=orthographic?-f.normal.dot(direction):f.normal.dot(c.position)-f.normal.dot(mesh.points[f.indices[0]]);
-          if (facing<1e-8) continue;
+          if (!f.double && facing<1e-8) continue;
           let ps=f.indices.map(i=>projected[i]);
           if (ps.some(p=>p===null)) ps=clipNear(f.indices.map(i=>clips[i])).map(screen);
-          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],f.rgb,backdrop);
+          const rgb=f.proposal&&f.proposal===bracingFocus?[117,55,87]:program&&backdrop?(f.strong||f.rgb):f.rgb;
+          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],rgb,backdrop,f.opacity);
         }
         if (!backdrop) return;
         for (const [i,j] of mesh.edges) {
@@ -198,7 +298,7 @@
           }
         }
       }
-      if (!orthographic && c.position.z>0) {
+      if (frame && !program && !focus && !orthographic && c.position.z>0) {
         const path=new Path2D();
         for(const polygon of frame.shadows) {
           let q=polygon.map(p=>p.clone().applyMatrix4(matrix));
@@ -212,8 +312,10 @@
         }
         ctx.fillStyle='rgba(56,72,66,.14)';ctx.fill(path);
       }
-      if (combined) paint(context,true);
-      paint(frame,false);
+      if (!focus && (combined||program) && context) paint(context,true);
+      if (details) paint(details,false);
+      if (frame && (!program||focus)) paint(frame,false);
+      if(!program && !focus && bracing && proposals)paint(proposals,false);
       brush.putImageData(pixels,0,0);
       ctx.drawImage(layer,0,0,width,height);
     }

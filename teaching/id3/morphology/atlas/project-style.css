@@ -228,6 +228,35 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}bu
   .pw-structure,.pw-program-properties { grid-column:1/-1; }
 }
 
+.pw-drawing { position:relative; }
+.pw-contact {
+  position:absolute; z-index:2; top:3.25rem; right:.55rem; max-width:72%;
+  margin:0; padding:.35rem .55rem; border:1px solid #a66c45; border-radius:3px;
+  font-size:.83rem; line-height:1.35; color:var(--ink); background:#fff3d6;
+  pointer-events:none;
+}
+.pw-overlap-warning { padding:.7rem .85rem; background:#fff3d6; border-top:1px solid #b6a288; }
+.pw-overlap-warning p { margin:0 0 .45rem; font-size:.88rem; }
+.pw-overlap-warning button { font:inherit; font-size:.85rem; border:1px solid var(--ink); border-radius:3px; padding:.35rem .65rem; background:var(--paper); color:var(--ink); }
+@media(max-width:570px) { .pw-contact { top:6.2rem; } }
+
+.pw-roof,.pw-cantilevers,.pw-bracing{margin:.8rem 0;padding:.8rem 0;border-top:1px solid #bdc6be}
+.pw-roof h3,.pw-bracing h4,.pw-cantilevers h4{margin:0 0 .4rem;color:#263c3d}
+.pw-roof p,.pw-bracing p,.pw-cantilevers p{margin:.35rem 0 .6rem;line-height:1.4}
+.pw-roof-fields{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.45rem 0}
+.pw-roof[hidden],.pw-bracing[hidden],.pw-cantilevers[hidden]{display:none}
+.pw-structure label.pw-layer-toggle{display:flex;align-items:center;gap:.5rem;cursor:pointer}
+.pw-layer-toggle input[type=checkbox]{width:1.1rem;height:1.1rem;flex:none}
+.pw-bracing [data-bracing-focus]{margin-top:.4rem}
+.pw-roof button,.pw-bracing button,.pw-cantilevers button{min-height:2rem}
+.pw-cantilevers details,.pw-bracing details{margin-top:.4rem}
+.pw-core-result{grid-column:1 / -1;min-width:0;border-top:1px solid var(--atlas-rule);padding-top:.6rem}
+.pw-core-result h4{margin:.2rem 0 .4rem}
+.pw-core-actions{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
+.pw-core-actions small{color:var(--atlas-dim)}
+.pw-core-dimensions{margin-top:.55rem}
+.pw-core-dimensions > summary,.pw-cantilevers summary,.pw-bracing summary{cursor:pointer}
+
 
 
 .lecture-heading p { max-width: 64ch; }

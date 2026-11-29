@@ -86,7 +86,7 @@
   }
 
   // Acquire from the raw drag position. The wider release band stabilizes
-  // contact while still letting a continuous gesture pass through the plane.
+  // face alignment. The editor separately resolves physical contact for every edit.
   function nearestFace(axis, moving, targets, tolerances, previous, movingSides) {
     const axes = boxAxes(moving), n = axes[axis], span = spanAlong(moving,n);
     if (tolerances[axis] <= 0) return null;
@@ -133,23 +133,142 @@
   const shadowLights = lightSamples.map(l => point(...l));
   const geometryEpsilon = 1e-7;
 
+  function canopyParts(box,boxes) {
+    const roofs=window.ProgramRoofs;
+    const outline=boxFootprint(box), local=boxAxes(box), plate=Math.min(.55,box.height/3);
+    const shape=roofs?.profiled(box);
+    const roof=shape?{...box,canopySkin:plate,roofSource:box}:
+      {...box,z:box.z+box.height-plate,height:plate};
+    const pieces=[roof];
+    const size=Math.min(1.05,box.length*.08,box.width*.08);
+    for (const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+      const x=box.x+i*(box.length-size)/2*local[0].x+j*(box.width-size)/2*local[1].x;
+      const y=box.y+i*(box.length-size)/2*local[0].y+j*(box.width-size)/2*local[1].y;
+      const top=box.z+(shape?roofs.heightAt(box,x,y):box.height)-plate;
+      let z=box.z;
+      for (const other of boxes) {
+        if(other===box || other.generated || other.id==='outside' || other.z>=top)continue;
+        const [u,v]=boxAxes(other),dx=x-other.x,dy=y-other.y;
+        if(Math.abs(dx*u.x+dy*u.y)<=other.length/2 && Math.abs(dx*v.x+dy*v.y)<=other.width/2)
+          z=Math.max(z,other.z+(roofs?.profiled(other)?roofs.heightAt(other,x,y):other.height));
+      }
+      if(top-z>.02)pieces.push({id:box.id,name:box.name,color:'#a68243',rotation:box.rotation,
+        x,y,z,length:size,width:size,height:top-z,canopyPost:true});
+    }
+    return pieces;
+  }
+
+  function physicalParts(box,boxes,hasCores) {
+    if(box.id==='outside')return canopyParts(box,boxes);
+    if(box.generated && hasCores)return [{...box,height:Math.min(.40,box.height)}];
+    return [box];
+  }
+
+  function exactRay(ray,geo,out) {
+    const scratch=new T.Vector3();let nearest=Infinity;
+    for(const face of geo.faces) {
+      const ps=face.vertices;
+      for(let i=1;i+1<ps.length;i++){
+        if(!ray.intersectTriangle(ps[0],ps[i],ps[i+1],false,scratch))continue;
+        const d=scratch.distanceToSquared(ray.origin);
+        if(d<nearest){nearest=d;out.copy(scratch);}
+      }
+    }
+    return Number.isFinite(nearest)?out:null;
+  }
+
+  function makeCoreParts(cores) {
+    const parts=[];
+    function plate(core,outline,base,top,color,edge=null,section=null) {
+      if(!Array.isArray(outline)||outline.length<3||!(top>base))return;
+      const origin=section?.length ? section.reduce((q,v)=>[q[0]+v[0]/section.length,q[1]+v[1]/section.length],[0,0]) : null;
+      parts.push({id:core.id,footprint:outline,z:base,height:top-base,color,edge,origin});
+    }
+    function strip(a,b,width) {
+      const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+      if(l<1e-8)return null;
+      const x=-dy/l*width/2,y=dx/l*width/2;
+      return [[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[b[0]+x,b[1]+y],[a[0]+x,a[1]+y]];
+    }
+    function partition(core,zone,hex,enclose) {
+      const ring=zone?.footprint;
+      if(!ring?.length)return;
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length];
+        const [d0,d1]=zone.entrance||[],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+        if(l<1e-8)continue;
+        const coordinate=p=>((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(l*l);
+        const cross=p=>Math.abs((p[0]-a[0])*dy-(p[1]-a[1])*dx)/l;
+        const part=(x,y,lo,hi)=>plate(core,strip(x,y,.33),lo,hi,hex,[a,b],ring);
+        if(d0&&d1&&cross(d0)<.02&&cross(d1)<.02){
+          const [t0,t1]=[coordinate(d0),coordinate(d1)].sort((x,y)=>x-y);
+          const lo=[a[0]+dx*t0,a[1]+dy*t0],hi=[a[0]+dx*t1,a[1]+dy*t1];
+          part(a,lo,core.z,core.top);part(hi,b,core.z,core.top);
+          let head=core.z;
+          for(const landing of (core.landings||[]).slice().sort((x,y)=>x.z-y.z)) {
+            part(lo,hi,head,landing.z);head=Math.max(head,landing.z+7);
+          }
+          part(lo,hi,head,core.top);
+        }else if(enclose)part(a,b,core.z,core.top);
+      }
+    }
+    for(const core of cores) {
+      partition(core,core.elevator,'#628781',true);
+      partition(core,core.stair,'#a6977e',false);
+      if(core.elevator?.footprint?.length){
+        const cabin=core.elevator.carFootprint;
+        if(cabin?.length) {
+          const landing=core.z,head=Math.min(core.top,landing+7.5);
+          plate(core,cabin,landing,landing+.35,'#284e55');
+          plate(core,cabin,head-.23,head,'#426f75');
+          for(const v of cabin)plate(core,[[v[0]-.09,v[1]-.09],[v[0]+.09,v[1]-.09],[v[0]+.09,v[1]+.09],[v[0]-.09,v[1]+.09]],landing,head,'#426f75');
+        }
+      }
+      for(const landing of [...(core.stair?.landings||[]),...(core.landings||[])])
+        plate(core,landing.footprint,landing.z-.32,landing.z,'#a86f45');
+      for(const landing of core.landings||[])plate(core,core.lobbyFootprint,landing.z-.32,landing.z,'#bda47f');
+      for(const f of core.stair?.flights||[]) {
+        const n=Math.max(1,Math.round(f.risers)),a=f.a,b=f.b;
+        if(!a||!b||!Number.isFinite(n))continue;
+        const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+        const treads=Math.max(1,n-1);
+        for(let i=0;i<treads;i++){
+          const p=[a[0]+dx*i/treads,a[1]+dy*i/treads],q=[a[0]+dx*(i+1)/treads,a[1]+dy*(i+1)/treads];
+          const z=a[2]+dz*(i+1)/n;
+          plate(core,strip(p,q,f.width),z-Math.abs(dz/n)-.15,z,i%2?'#c8955f':'#d5a775');
+        }
+      }
+    }
+    return parts;
+  }
+
   function prismGeometry(box) {
     if (geometryCache.has(box)) return geometryCache.get(box);
+    const source=box.roofSource||box,roof=window.ProgramRoofs;
+    const shaped=roof?.profiled(source)?roof.mesh(source):null;
     const outline = boxFootprint(box);
-    const bottom = outline.map(([x,y]) => point(x,y,box.z));
-    const top = outline.map(([x,y]) => point(x,y,box.z+box.height));
+    const top=shaped?shaped.rim.map(p=>point(...p)):outline.map(([x,y])=>point(x,y,box.z+box.height));
+    const bottom=top.map(p=>point(p.x,p.y,box.canopySkin?p.z-box.canopySkin:box.z));
     const edges = [], faces = [];
-    function addFace(vertices, normal) {
+    function addFace(vertices, normal, outline=true) {
       // These perpendicular in-plane normals identify actual outlines after BSP clipping.
-      const border = vertices.map((a,i) => {
+      const border = outline ? vertices.map((a,i) => {
         const b = vertices[(i+1)%vertices.length];
         const inward = b.clone().sub(a).cross(normal).normalize();
         return {inward, offset:inward.dot(a)};
-      });
+      }) : [];
       faces.push({vertices, normal, plane:normal.dot(vertices[0]), border});
     }
-    addFace(top, worldAxes[2]);
-    addFace(bottom.slice().reverse(), point(0,0,-1));
+    if(shaped){
+      for(const triangle of shaped.triangles){
+        const ps=triangle.map(v=>point(...v));
+        const normal=ps[1].clone().sub(ps[0]).cross(ps[2].clone().sub(ps[0])).normalize();
+        if(normal.z<=0)continue;
+        addFace(ps,normal,false);
+        if(box.canopySkin)addFace(ps.map(p=>point(p.x,p.y,p.z-box.canopySkin)).reverse(),normal.clone().negate(),false);
+      }
+    }else addFace(top,worldAxes[2]);
+    if(!box.canopySkin)addFace(outline.map(([x,y])=>point(x,y,box.z)).reverse(),point(0,0,-1));
     for (let i=0;i<top.length;i++) {
       const j = (i+1)%top.length;
       const normal = point(bottom[j].y-bottom[i].y,bottom[i].x-bottom[j].x,0).normalize();
@@ -237,7 +356,7 @@
   function createMassingView(holder, api) {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap for free placement. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
+    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag C1 to C4 or E1 to E4 to change one corner or edge midpoint. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -245,7 +364,7 @@
     const raycaster = new T.Raycaster();
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
-    let solids = [], handles = [], pointer = null, gesture = null, ghost = null;
+    let solids = [], forms=[], coreParts=[], focusedCore=null, handles = [], pointer = null, gesture = null, ghost = null;
     const shadowPlanes = new Map();
     let width = 1, height = 1, pixelRatio = 1, frame = 0, disposed = false, fitted = false;
     let yaw = initialYaw, pitch = initialPitch, view = 'Perspective';
@@ -272,18 +391,31 @@
       return c;
     }
 
-    function fit() {
+    function fit(coreId=null,bracingId=null) {
       if (!solids.length || width < 4 || height < 4) return;
-      const bounds = new T.Box3();
-      solids.forEach(solid => bounds.union(solid.bounds));
+      focusedCore=state.coreLayout?.cores?.find(core=>core.id===coreId)||null;
+      const bounds=new T.Box3();
+      let points;
+      const brace=bracingId && state.structure?.bracing?.items?.find(item=>item.id===bracingId);
+      if(brace) {
+        points=[brace.a,brace.b,brace.topA,brace.topB].map(a=>point(...a));
+        bounds.setFromPoints(points);
+      }else if(focusedCore){
+        const outline=focusedCore.footprint;
+        points=[focusedCore.z,focusedCore.top].flatMap(z=>outline.map(([x,y])=>point(x,y,z)));
+        bounds.setFromPoints(points);
+      }else{
+        solids.forEach(solid=>bounds.union(solid.bounds));
+        points=solids.flatMap(s=>s.fitPoints||boxCorners(s.box));
+      }
       bounds.getCenter(target);
       const c = camera(), eye = eyeDirection();
       const right = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 0);
       const up = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
       const aspect = width / height;
       let needDistance = 18, needHeight = 10;
-      for (const solid of solids) for (const p of boxCorners(solid.box)) {
-        const offset = p.sub(target);
+      for (const p of points) {
+        const offset = p.clone().sub(target);
         const extent = Math.max(Math.abs(offset.dot(right)) / aspect, Math.abs(offset.dot(up)));
         needDistance = Math.max(needDistance, offset.dot(eye) + extent / tanFov);
         needHeight = Math.max(needHeight, extent);
@@ -320,17 +452,26 @@
     function frameOnly() { return !!state.structure && state.structureView==='frame'; }
 
     function pick(p, c, omit) {
-      if(frameOnly())return null;
+      if(frameOnly()||focusedCore)return null;
       const ray = rayAt(p, c), hit = new T.Vector3();
       let nearest = Infinity, best = null;
       for (const solid of solids) {
-        if (solid.box.generated || omit?.has(solid.box.id) || !rayPrism(ray,solid.box,hit)) continue;
+        if (solid.box.generated || omit?.has(solid.box.id) || !hitProgram(ray,solid.box,hit)) continue;
         const d = hit.distanceToSquared(ray.origin);
         if (d < nearest - 1e-5 || (Math.abs(d - nearest) < 1e-5 && solid.box.id === state.selected)) {
           nearest = d; best = solid.box;
         }
       }
       return best;
+    }
+
+    function hitProgram(ray,box,out) {
+      if(box.id!=='outside' && !window.ProgramRoofs?.profiled(box))return rayPrism(ray,box,out);
+      let nearest=Infinity;const sample=new T.Vector3();
+      for(const f of forms)if(f.owner===box && exactRay(ray,prismGeometry(f.box),sample)){
+        const d=sample.distanceToSquared(ray.origin);if(d<nearest){nearest=d;out.copy(sample);}
+      }
+      return Number.isFinite(nearest)?out:null;
     }
 
     function xyOnLevel(p, z, c) {
@@ -348,7 +489,7 @@
     function surfaceFaces(c) {
       const faces = [];
       const direction = eyeDirection();
-      for (const {box} of solids) for (const surface of prismGeometry(box).faces) {
+      for (const {box} of forms) for (const surface of prismGeometry(box).faces) {
         const normal=surface.normal;
         const visible = view==='Perspective' ? normal.dot(c.position)-surface.plane : normal.dot(direction);
         if (visible<=geometryEpsilon) continue;
@@ -379,7 +520,7 @@
       if (!shadowPlanes.has(id)) {
         const u = Math.abs(normal.z)>.9 ? worldAxes[0] : point(-normal.y,normal.x,0);
         const v = new T.Vector3().crossVectors(normal,u);
-        const geometries=solids.map(s=>prismGeometry(s.box));
+        const geometries=forms.map(s=>prismGeometry(s.box));
         const casts=shadowLights.map(light=>geometries.map(g=>castFootprint(g,normal,plane,u,v,light)).filter(Boolean));
         const contacts=[];
         if (normal.z>.999) for (const g of geometries) {
@@ -532,7 +673,7 @@
         const p = project(groundPoint,c);
         if (p.z < -1 || p.z > 1 || p.x < 12 || p.x > width-12 || p.y < 26 || p.y > height-48) continue;
         const ray = rayAt(p,c), distanceToGrade = groundPoint.distanceTo(ray.origin);
-        if (!frameOnly() && solids.some(s => rayPrism(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
+        if (!frameOnly() && solids.some(s => hitProgram(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
           overModel = true;
           continue;
         }
@@ -568,9 +709,40 @@
       }
     }
 
+    function roofHandles(c,box) {
+      const roofs=window.ProgramRoofs;
+      if(!roofs || state.finished || state.mode!=='move' || !roofs.exposed(box,state.boxes))return;
+      const outline=boxFootprint(box),levels=roofs.heights(box);
+      const center=project(point(box.x,box.y,box.z+box.height),c);
+      for(let i=0;i<8;i++) {
+        const index=Math.floor(i/2),a=outline[index],b=outline[(index+1)%4];
+        const wx=i%2?(a[0]+b[0])/2:a[0],wy=i%2?(a[1]+b[1])/2:a[1];
+        const vertex=point(wx,wy,box.z+levels[i]),anchor=project(vertex,c);
+        if(anchor.z < -1 || anchor.z>1 || anchor.x<0 || anchor.x>width || anchor.y<0 || anchor.y>height)continue;
+        const along=project(vertex.clone().addScaledVector(worldAxes[2],8),c);
+        const delta=Math.hypot(along.x-anchor.x,along.y-anchor.y);
+        const dx=delta>.8?(along.x-anchor.x)/delta:0,dy=delta>.8?(along.y-anchor.y)/delta:-1;
+        const ang=Math.atan2(anchor.y-center.y,anchor.x-center.x);
+        const candidates=[{x:anchor.x,y:anchor.y}];
+        for(const dist of [18,31,46,62]) for(const da of [0,.65,-.65,1.3,-1.3,Math.PI]){
+          const x=clamp(anchor.x+Math.cos(ang+da)*dist,15,width-15);
+          const y=clamp(anchor.y+Math.sin(ang+da)*dist,14,height-14);
+          candidates.push({x,y});
+        }
+        const grip=candidates.find(q=>handles.every(h=>Math.hypot(h.x-q.x,h.y-q.y)>25))||candidates[0];
+        const {x,y}=grip,label=(i%2?'E':'C')+(index+1);
+        ctx.save();ctx.strokeStyle='#496967';ctx.lineWidth=1;poly([anchor,grip]);ctx.stroke();
+        ctx.beginPath();ctx.arc(anchor.x,anchor.y,2.3,0,Math.PI*2);ctx.fillStyle='#385b58';ctx.fill();
+        ctx.beginPath();ctx.roundRect(x-9.5,y-7.3,19,14.6,i%2?5:2);ctx.fillStyle=i%2?'#477774':'#2f5b58';
+        ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#f9faf4';ctx.stroke();
+        ctx.font='bold 9px Chivo, Arial, sans-serif';ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+.2);ctx.restore();
+        handles.push({key:'roof',index:i,x,y,axis:2,direction:worldAxes[2],center:vertex,dx,dy,axial:view==='Top'||delta<.8});
+      }
+    }
+
     function drawHandles(c) {
       handles = [];
-      if (state.mode === 'stack' || frameOnly()) return;
+      if (state.mode === 'stack' || frameOnly() || focusedCore) return;
       const box = state.boxes.find(item => item.id === state.selected);
       if (!box || box.generated) return;
       const center = point(box.x, box.y, box.z + box.height);
@@ -624,6 +796,7 @@
       ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
       ctx.fillStyle='white';ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold 11px Chivo, Arial, sans-serif';
       ctx.fillText('R',x,y+.2);ctx.restore();handles.push({key:'rotate',corner:index,x,y});
+      roofHandles(c,box);
 
     }
 
@@ -631,11 +804,15 @@
       if (!ghost) return;
       const box = { ...ghost.box, x:ghost.x, y:ghost.y, z:ghost.z };
       const ps = boxCorners(box).map(p=>project(p,c));
-      ctx.save();ctx.setLineDash([6,4]);ctx.lineWidth=2;ctx.strokeStyle='#953f25';
+      const ink=ghost.blocked?'#962f32':'#385d51';
+      ctx.save();ctx.setLineDash(ghost.blocked?[3,4]:[6,4]);ctx.lineWidth=2;ctx.strokeStyle=ink;
       for(let n=0;n<8;n++) for(const b of [1,2,4]) if((n&b)===0){poly([ps[n],ps[n|b]]);ctx.stroke();}
+      if(ghost.blocked){
+        ctx.setLineDash([]);poly([ps[4],ps[7]]);ctx.stroke();poly([ps[5],ps[6]]);ctx.stroke();
+      }
       ctx.restore();
       const at=project(point(box.x,box.y,box.z+box.height),c);
-      pill(ghost.label,at.x,at.y-16,'#873f29','white','600 12px Chivo, Arial, sans-serif');
+      pill(ghost.label,at.x,at.y-16,ink,'white','600 12px Chivo, Arial, sans-serif');
     }
 
     function contactPatch(box,lock) {
@@ -661,7 +838,11 @@
     }
 
     function drawSnapGuides(c) {
-      if (!pointer?.moved) return;
+      if (!pointer?.moved || ghost?.blocked) return;
+      if (pointer.blocked) {
+        pill('Contact limit',12,19,'#7c3f36','#fff','600 11px Chivo, Arial, sans-serif');
+        return;
+      }
       if (pointer.kind==='rotate') {
         const box=state.boxes.find(b=>b.id===pointer.b.id);
         if (box) pill('Rotation · '+Number((box.rotation||0).toFixed(1))+'°',12,19,
@@ -710,12 +891,32 @@
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
       const studying=frameLayer && state.structure && state.structureView!=='program';
-      if (studying) {
-        const combined=!frameOnly();
-        frameLayer.draw(ctx,c,width,height,pixelRatio,combined);
+      const detailed=frameLayer && (coreParts.length || solids.some(s=>s.shaped));
+      if (studying || detailed) {
+        const combined=!!studying&&!frameOnly();
+        let focus=null;
+        if(focusedCore){
+          const p=focusedCore.footprint,n=p.length;
+          focus={id:focusedCore.id,x:p.reduce((a,b)=>a+b[0],0)/n,y:p.reduce((a,b)=>a+b[1],0)/n};
+        }
+        if(!studying && !focus && view==='Perspective' && c.position.z>0)shadows(c,worldAxes[2],0);
+        frameLayer.draw(ctx,c,width,height,pixelRatio,combined,!studying,focus,state.showBracing!==false,state.bracingFocus);
         if (state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
           xyz=>project(point(...xyz),c));
-        if (combined) labels(c);
+        if (!focus && !frameOnly()) labels(c);
+        if(focus){
+          pill(focusedCore.name+' · stair and elevator',12,19,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
+          for(const [title,poly] of [['Stair',focusedCore.stair.footprint],['Elevator',focusedCore.elevator.footprint]]){
+            const n=poly.length,at=project(point(poly.reduce((s,p)=>s+p[0],0)/n,poly.reduce((s,p)=>s+p[1],0)/n,focusedCore.top),c);
+            pill(title,at.x,at.y-15,'rgba(249,250,244,.96)','#345957','600 10px Chivo, Arial, sans-serif');
+          }
+        }
+        else for(const core of state.coreLayout?.cores||[]){
+          const p=core.footprint,n=p.length;
+          const loc=project(point(p.reduce((a,b)=>a+b[0],0)/n,p.reduce((a,b)=>a+b[1],0)/n,core.top),c);
+          if(loc.z>=-1 && loc.z<=1 && loc.x>10 && loc.x<width-10 && loc.y>10 && loc.y<height-10)
+            pill(core.name,loc.x,loc.y-11,'#385b58','#fff','600 10px Chivo, Arial, sans-serif');
+        }
       } else {
         if (view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
         orderedFaces(surfaceFaces(c),c.position,f=>face(f,c));
@@ -806,7 +1007,14 @@
     }
 
     function dragRotation(p,g,e) {
-      let angle=(g.b.rotation||0)+(g.slideRotate?(p.x-g.start.x)*.7:bearing(p,g)-g.initialBearing);
+      const nextBearing=bearing(p,g);
+      // atan2 jumps from +180 to -180. Accumulate each signed pointer motion
+      // so the collision sweep always follows the path taken by the student.
+      const step=g.slideRotate?(p.x-g.priorRotateX)*.7:
+        ((nextBearing-g.priorBearing+540)%360)-180;
+      g.priorBearing=nextBearing;g.priorRotateX=p.x;
+      g.freeAngle+=step;
+      let angle=g.freeAngle;
       if (!e.altKey && state.snap!==false) {
         const references=[0,...solids.filter(s=>!s.box.generated&&!g.exclude.has(s.box.id)).map(s=>s.box.rotation||0)];
         const candidates=references.map(a=>a+90*Math.round((angle-a)/90));
@@ -816,7 +1024,25 @@
         else if (Math.abs(nearest-angle)<=3) angle=g.angleLock=nearest;
         else g.angleLock=null;
       } else g.angleLock=null;
-      api.rotate(g.b.id,angle);
+      const accepted=api.rotate(g.b.id,angle,{turn:angle-g.appliedAngle});
+      g.appliedAngle=angle;
+      contactResult(g,p,accepted);
+    }
+
+    function contactResult(g,p,accepted) {
+      g.blocked=accepted===false;
+      if (!g.blocked) return;
+      // Reanchor after clipping: reversing or dragging along the obstacle
+      // immediately moves the accepted box, even after a long pointer jump.
+      const current=state.boxes.find(b=>b.id===g.b.id);
+      if (!current) return;
+      g.b={...current};g.start=p;g.locks=[];
+      if (g.kind==='move') g.initialXY=xyOnLevel(p,current.z,g.c);
+      if (g.kind==='handle') g.initialAxis=coordinateOnAxis(p,g.h,g.c);
+      if (g.kind==='rotate') {
+        g.freeAngle=g.appliedAngle=current.rotation||0;
+        g.angleLock=null;
+      }
     }
 
     function movingFamily(id) {
@@ -857,12 +1083,13 @@
         const center=project(point(b.x,b.y,b.z+b.height),c);
         const middle=project(point(b.x,b.y,b.z+b.height/2),c);
         pointer.slideRotate=view==='Front'||[center,middle].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<14);
-        pointer.initialBearing=bearing(p,pointer);
+        pointer.priorBearing=bearing(p,pointer);pointer.priorRotateX=p.x;
+        pointer.freeAngle=pointer.appliedAngle=b.rotation||0;
         api.select(b.id);
       }
       if((kind==='move'||kind==='stack')&&b){
         pointer.initialXY=xyOnLevel(p,b.z,c);
-        if (kind === 'stack') pointer.anchor = rayPrism(rayAt(p,c),b,new T.Vector3());
+        if (kind === 'stack') pointer.anchor = hitProgram(rayAt(p,c),b,new T.Vector3());
         api.select(b.id);
       }
       canvas.style.cursor=kind==='orbit'||kind==='move'?'grabbing':kind==='pan'?'move':'crosshair';
@@ -886,7 +1113,7 @@
       const dx=p.x-g.last.x,dy=p.y-g.last.y;
       if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)<3)return;
       g.moved=true;g.last=p;
-      if(!g.transaction&&['handle','move','stack','rotate'].includes(g.kind)){api.begin?.();g.transaction=true;}
+      if(!g.transaction&&['handle','move','stack','rotate'].includes(g.kind)){api.begin?.('drag');g.transaction=true;}
       if(g.kind==='orbit')rotate(dx,dy);
       if(g.kind==='pan')pan(dx,dy,camera());
       if(g.kind==='rotate')dragRotation(p,g,e);
@@ -894,16 +1121,19 @@
         const h=g.h;const now=coordinateOnAxis(p,h,g.c);
         const delta=now!==null&&g.initialAxis!==null?now-g.initialAxis:
           ((p.x-g.start.x)*h.dx+(p.y-g.start.y)*h.dy)*worldPerPixel(g.c,h.center);
-        if (h.key === 'z') {
+        if(h.key==='roof'){
+          const current=window.ProgramRoofs.heights(g.b)[h.index];
+          contactResult(g,p,api.roof(g.b.id,h.index,Math.max(.1,current+delta)));
+        } else if (h.key === 'z') {
           const next = snapBox(g,{...g.b,z:g.b.z+delta},[2],e);
-          api.elevate(g.b.id,next.z);
+          contactResult(g,p,api.elevate(g.b.id,next.z));
         } else {
           const value = Math.max(.1,g.b[h.key]+delta*(h.key === 'height' ? 1 : 2));
           const raw = {...g.b,[h.key]:value};
           if (h.key === 'length') raw.width = raw.area / value;
           if (h.key === 'width') raw.length = raw.area / value;
           const next = snapBox(g,raw,[h.axis],e,h.key);
-          api.resize(g.b.id,h.key,next[h.key]);
+          contactResult(g,p,api.resize(g.b.id,h.key,next[h.key]));
         }
       }
       if(g.kind==='move'||g.kind==='stack'){
@@ -914,11 +1144,11 @@
           const front = view === 'Front';
           const z = front ? g.b.z-(p.y-g.start.y)*units : g.b.z;
           const next = snapBox(g,{...g.b,x,y,z},front?[0,2]:[0,1],e);
-          api.move(g.b.id,next.x,next.y,next.z);
+          contactResult(g,p,api.move(g.b.id,next.x,next.y,next.z));
         } else {
           const dest = pick(p,g.c,g.exclude);
           const z = dest ? dest.z+dest.height : 0;
-          const hit = dest ? rayPrism(rayAt(p,g.c),dest,new T.Vector3()) : xyOnLevel(p,z,g.c);
+          const hit = dest ? hitProgram(rayAt(p,g.c),dest,new T.Vector3()) : xyOnLevel(p,z,g.c);
           const raw = {...g.b,x,y,z};
           if (hit && g.anchor) {
             raw.x = hit.x + g.b.x-g.anchor.x;
@@ -932,8 +1162,10 @@
             raw.x+=dx*travel;raw.y+=dy*travel;
           }
           const next = snapBox(g,raw,view === 'Front' ? [0] : [0,1],e,null,dest);
-          ghost = {box:g.b,x:next.x,y:next.y,z,target:dest?.id??null,
-            label:dest?'Stack on '+dest.name:'Place at grade'};
+          const target=dest?.id??null;
+          const blocked=api.canStack?.(g.b.id,target,{x:next.x,y:next.y})===false;
+          ghost = {box:g.b,x:next.x,y:next.y,z,target,blocked,
+            label:blocked?'Blocked · occupied space':dest?'Stack on '+dest.name:'Place at grade'};
         }
       }
       schedule();
@@ -967,7 +1199,7 @@
 
     function setView(name){
       if(!['Perspective','Top','Front'].includes(name))return;
-      view=name;syncSize();fit();schedule();
+      view=name;syncSize();fit(focusedCore?.id);schedule();
     }
 
     function key(e) {
@@ -995,13 +1227,22 @@
     return {
       update(next) {
         state=next;
-        frameLayer?.update(state.structure,state.boxes,boxFootprint);
-        if(frameOnly())handles=[];
-        solids=state.boxes.map(box=>({box,bounds:extents(box)}));
+        const cores=state.coreLayout?.cores||[];
+        if(focusedCore)focusedCore=cores.find(core=>core.id===focusedCore.id)||null;
+        coreParts=makeCoreParts(cores);
+        if(frameOnly()||focusedCore)handles=[];
+        solids=state.boxes.map(box=>{
+          const shaped=!!window.ProgramRoofs?.profiled(box);
+          const fitPoints=shaped?window.ProgramRoofs.mesh(box).triangles.flat().map(p=>point(...p)).concat(boxCorners(box).slice(0,4)):null;
+          return {box,shaped,fitPoints,bounds:fitPoints?new T.Box3().setFromPoints(fitPoints):extents(box)};
+        });
+        forms=state.boxes.flatMap(owner=>physicalParts(owner,state.boxes,!!coreParts.length).map(box=>({box,owner,geometry:prismGeometry(box)})));
+        const raster=!!state.structure || !!coreParts.length || solids.some(s=>s.shaped);
+        frameLayer?.update(state.structure,state.boxes,boxFootprint,{forms,raster,details:coreParts});
         shadowPlanes.clear();
         schedule();
       },
-      fit(){syncSize();fit();},setView,navigate,
+      fit(){syncSize();fit();},focusCore(id){syncSize();fit(id);},focusBracing(id){syncSize();fit(null,id);},setView,navigate,
       destroy(){finishTransaction();disposed=true;observer.disconnect();cancelAnimationFrame(frame);
         events.forEach(([n,f,o])=>canvas.removeEventListener(n,f,o));holder.replaceChildren();}
     };

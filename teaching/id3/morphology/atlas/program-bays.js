@@ -171,10 +171,13 @@
     }
     return segments;
   }
-  const priority={'secondary':0,'primary':1,'edge':2,'clear-span':3};
+  const priority={'secondary':0,'primary':1,'edge':2,'clear-span':3,'core-edge':4};
   function splitBeams(segments) {
-    for(let i=0;i<segments.length;i++)for(let j=i+1;j<segments.length;j++){
-      const s=segments[i],t=segments[j];if(!overlap(s.bb,t.bb))continue;
+    const ordered=segments.slice().sort((a,b)=>a.bb[0]-b.bb[0]);
+    for(let i=0;i<ordered.length;i++)for(let j=i+1;j<ordered.length;j++){
+      const s=ordered[i],t=ordered[j];
+      if(t.bb[0]>s.bb[1]+EPS)break;
+      if(!overlap(s.bb,t.bb))continue;
       const p=delta(s.b,s.a),q=delta(t.b,t.a),r=delta(t.a,s.a),det=cross(p,q);
       function cut(s,n){if(n>1e-9&&n<1-1e-9)s.cuts.push(n);}
       if(Math.abs(det)>1e-9*Math.hypot(...p)*Math.hypot(...q)){
@@ -197,6 +200,340 @@
     }
     return [...beams.values()];
   }
+  // Unify bearing axes where neighboring program edges nearly meet. The grid
+  // stations and program polygons remain design inputs, independent of this joint.
+  function shareColumnLines(result,rooms) {
+    const limit=Math.min(3,.15*Math.min(result.spanX,result.spanY));
+    if (limit<=EPS) return;
+    const lines=new Map(), beams=result.members.filter(m=>m.kind==='beam');
+    for (const m of result.members) if (m.kind==='column') {
+      const p=m.a.slice(0,2),id=key(p);
+      if (!lines.has(id)) lines.set(id,{id,p,spans:[],joints:new Set(),incident:[],owners:[],edge:false,locked:false});
+      const line=lines.get(id);
+      line.spans.push([Math.min(m.a[2],m.b[2]),Math.max(m.a[2],m.b[2])]);
+      line.joints.add(m.a[2]);line.joints.add(m.b[2]);
+    }
+    for(const beam of beams) for(const end of [beam.a,beam.b]){
+      const line=lines.get(key(end.slice(0,2)));
+      if(line && line.joints.has(end[2])) line.incident.push(beam);
+    }
+    const real=rooms.filter(r=>!r.b.generated);
+    const protectedRooms=rooms.filter(r=>r.hall||r.b.generated);
+    const bySpan=(r,[lo,hi])=>r.top>lo+EPS && r.z<hi-EPS;
+    const inRoom=(r,p)=>contains(r.poly,p);
+    const stations=[...lines.values()];
+    for(const [index,line] of stations.entries()) {
+      line.index=index;
+      line.owners=real.filter(r=>inRoom(r,line.p)&&line.spans.some(s=>bySpan(r,s)));
+      line.edge=line.owners.some(r=>!contains(r.poly,line.p,true));
+      line.locked=real.some(r=>r.hall && contains(r.poly,line.p,true) &&
+        line.spans.some(s=>Math.abs(s[0]-r.top)<EPS));
+      line.totalHeight=line.spans.reduce((sum,s)=>sum+s[1]-s[0],0);
+      line.cluster=[line];
+    }
+    function shareable(a,b) {
+      if (!(a.edge||b.edge) || !a.owners.some(r=>b.owners.some(q=>r!==q))) return false;
+      return a.spans.some(([lo,hi])=>b.spans.some(s=>Math.min(hi,s[1])-Math.max(lo,s[0])>EPS));
+    }
+    function legalAnchor(master,group) {
+      return group.every(line=>{
+        if (line===master) return true;
+        if (line.locked) return false;
+        for (const r of protectedRooms) {
+          if (!contains(r.poly,master.p,true) || contains(r.poly,line.p,true)) continue;
+          if (line.spans.some(s=>bySpan(r,s))) return false;
+        }
+        // A changed beam beside a hall must stay outside its clear volume.
+        for (const m of line.incident) {
+          const other=key(m.a.slice(0,2))===line.id?m.b:m.a;
+          for (const r of real) if (r.hall && m.a[2]>r.z+EPS && m.a[2]<r.top-EPS) {
+            const cut=clip(master.p,other,r.poly);
+            if (cut && cut[1]-cut[0]>EPS &&
+                contains(r.poly,at(master.p,other,(cut[0]+cut[1])/2),true)) return false;
+          }
+        }
+        return true;
+      });
+    }
+    const buckets=new Map(),pairs=[];
+    for (const line of stations) {
+      const [ix,iy]=line.p.map(v=>Math.floor(v/limit));
+      for (let i=ix-1;i<=ix+1;i++) for (let j=iy-1;j<=iy+1;j++) {
+        for (const other of buckets.get(i+','+j)||[]) {
+          const distance=len(line.p,other.p);
+          if (distance<=limit+EPS && shareable(line,other)) pairs.push({line,other,distance});
+        }
+      }
+      const cell=ix+','+iy;
+      if (!buckets.has(cell)) buckets.set(cell,[]);
+      buckets.get(cell).push(line);
+    }
+    function preference(a,b) {
+      return Number(b.locked)-Number(a.locked) || b.totalHeight-a.totalHeight ||
+        b.joints.size-a.joints.size || b.incident.length-a.incident.length || a.index-b.index;
+    }
+    for (const {line,other} of pairs.sort((a,b)=>a.distance-b.distance)) {
+      if (line.cluster===other.cluster) continue;
+      // Bound the diameter, so a chain of short distances cannot consume a bay.
+      if (line.cluster.some(a=>other.cluster.some(b=>len(a.p,b.p)>limit+EPS))) continue;
+      const joined=line.cluster.concat(other.cluster).sort(preference);
+      const master=joined.find(m=>legalAnchor(m,joined));
+      if (!master) continue;
+      for (const s of joined) {s.cluster=joined;s.master=master;}
+    }
+    const clusters=[...new Set(stations.map(s=>s.cluster))].filter(g=>g.length>1);
+    if (!clusters.length) return;
+    result.sharedSupportCount=clusters.length;
+    result.sharedColumnCount=clusters.reduce((sum,g)=>sum+g.length-1,0);
+
+    // Rebuild complete column runs at each common axis, splitting at every
+    // original bearing elevation, including the shorter wing's roof.
+    const replacement=[],atJoint=new Map();
+    for (const group of clusters) {
+      const master=group[0].master;
+      const intervals=group.flatMap(s=>s.spans),ends=unique(intervals.flat());
+      for (let i=1;i<ends.length;i++) {
+        const lo=ends[i-1],hi=ends[i],mid=(lo+hi)/2;
+        if (intervals.some(s=>s[0]<mid&&s[1]>mid)) replacement.push({kind:'column',material:result.material,
+          role:'column',a:[...master.p,lo],b:[...master.p,hi],shared:true});
+      }
+      for (const line of group) if (line!==master) for (const z of line.joints)
+        atJoint.set(key([...line.p,z]),master.p);
+    }
+    const columns=result.members.filter(m=>m.kind==='column' && !lines.get(key(m.a.slice(0,2))).master).concat(replacement);
+    // Reconnect both wings to the very same joint. Re-split affected floors
+    // so seams with unequal bay counts have one beam at each overlapping edge.
+    const levels=new Map(),changedLevels=new Set();
+    for (const m of beams) {
+      const z=m.a[2];
+      if (!levels.has(z)) levels.set(z,[]);
+      const from=atJoint.get(key(m.a)),to=atJoint.get(key(m.b));
+      if(from||to) changedLevels.add(z);
+      const a=from||m.a.slice(0,2),b=to||m.b.slice(0,2);
+      if (len(a,b)>EPS) levels.get(z).push({member:m,a,b,role:m.role});
+    }
+    const connected=[];
+    for (const [z,segments] of levels) {
+      if (!changedLevels.has(z)) {connected.push(...segments.map(s=>s.member));continue;}
+      const spans=splitBeams(segments.map(s=>({...s,bb:bounds([s.a,s.b]),cuts:[0,1]})));
+      for (const s of spans) connected.push({kind:'beam',material:result.material,role:s.role,a:[...s.a,z],b:[...s.b,z]});
+    }
+    result.members=columns.concat(connected);result.columnCount=columns.length;result.beamCount=connected.length;
+  }
+  // Trim the assembled frame so a shaft opening survives alignment and column
+  // sharing. A cut beam terminates on a wall or on its header above a doorway.
+  function integrateCores(result,cores,rooms) {
+    if(!cores.length)return;
+    const floors=new Map(),columns=[],walls=[],landings=new Map();
+    const plane=z=>{if(!floors.has(z))floors.set(z,[]);return floors.get(z);};
+    const atLevel=(c,z)=>c.z<=z+EPS&&c.top>=z-EPS;
+    function member(a,b,role) {
+      if(len(a,b)>EPS)return {a,b,role,bb:bounds([a,b]),cuts:[0,1]};
+    }
+    function add(z,a,b,role){
+      const seg=member(a,b,role);if(seg)plane(z).push(seg);
+    }
+    for(const c of cores) {
+      const entries=c.b.landings||[];
+      const doors=[];
+      for(const landing of entries){
+        const z=landing.z;
+        if(!Number.isFinite(z)||!atLevel(c,z))continue;
+        const contact=landing.contact;
+        if(!Array.isArray(contact)||contact.length!==2)continue;
+        const mid=at(contact[0],contact[1],.5);
+        let nearest=null;
+        for(let i=0;i<c.poly.length;i++){
+          const a=c.poly[i],b=c.poly[(i+1)%c.poly.length],d=delta(b,a),l=len(a,b);
+          if(l<EPS)continue;
+          const u=dot(delta(mid,a),d)/(l*l),q=at(a,b,Math.max(0,Math.min(1,u))),distance=len(q,mid);
+          if(!nearest||distance<nearest.distance)nearest={i,s:u*l,l,distance};
+        }
+        if(!nearest||nearest.distance>.05)continue;
+        const spread=Math.min(4,len(contact[0],contact[1]),nearest.l)/2,s=Math.max(spread,Math.min(nearest.l-spread,nearest.s));
+        if(spread<EPS)continue;
+        doors.push({edge:nearest.i,s0:s-spread,s1:s+spread,z,top:Math.min(z+7,c.top)});
+        if(!landings.has(z))landings.set(z,[]);
+        if(Array.isArray(landing.footprint)&&landing.footprint.length>=3)landings.get(z).push(landing.footprint);
+      }
+      for(let i=0;i<c.poly.length;i++){
+        const a=c.poly[i],b=c.poly[(i+1)%c.poly.length],l=len(a,b);
+        const entries=doors.filter(d=>d.edge===i),coords=unique([0,l,...entries.flatMap(d=>[d.s0,d.s1])]);
+        for(let j=1;j<coords.length;j++){
+          const s=(coords[j-1]+coords[j])/2,voids=entries.filter(d=>d.s0<s&&d.s1>s);
+          const heights=unique([c.z,c.top,...voids.flatMap(d=>[d.z,d.top])]);
+          for(let k=1;k<heights.length;k++){
+            const z=heights[k-1],top=heights[k],height=(z+top)/2;
+            if(voids.some(d=>height>d.z&&height<d.top))continue;
+            walls.push({kind:'wall',role:'core-wall',material:'concrete',coreId:c.b.id,
+              a:[...at(a,b,coords[j-1]/l),z],b:[...at(a,b,coords[j]/l),z],top,thickness:1});
+          }
+        }
+      }
+    }
+    for(const m of result.members){
+      if(m.kind==='beam'){
+        const z=m.a[2],voids=cores.filter(c=>atLevel(c,z)),p=m.a.slice(0,2),q=m.b.slice(0,2);
+        const hits=merge(voids.flatMap(c=>{
+          const interval=clip(p,q,c.poly);
+          return interval&&contains(c.poly,at(p,q,(interval[0]+interval[1])/2),true)?[interval]:[];
+        }));
+        let cursor=0;
+        for(const [lo,hi] of hits){if(lo>cursor)add(z,at(p,q,cursor),at(p,q,lo),m.role);cursor=hi;}
+        if(cursor<1)add(z,at(p,q,cursor),q,m.role);
+      }else{
+        const p=m.a.slice(0,2),lo=Math.min(m.a[2],m.b[2]),hi=Math.max(m.a[2],m.b[2]);
+        // A column coincident with an enclosing wall is replaced by that
+        // continuous wall for exactly their common vertical interval.
+        const spans=merge(cores.filter(c=>contains(c.poly,p))
+          .map(c=>[Math.max(lo,c.z),Math.min(hi,c.top)]).filter(([a,b])=>b>a+EPS));
+        let cursor=lo;
+        for(const [start,end] of spans){
+          if(start>cursor+EPS)columns.push({...m,a:[...p,cursor],b:[...p,start]});
+          cursor=end;
+        }
+        if(hi>cursor+EPS)columns.push({...m,a:[...p,cursor],b:[...p,hi]});
+      }
+    }
+    for(const [z,footprints] of landings) {
+      for(const poly of footprints)for(let i=0;i<poly.length;i++)
+        for(const [a,b] of portions(poly[i],poly[(i+1)%poly.length],[poly],cores.filter(c=>atLevel(c,z)).map(c=>c.poly)))
+          add(z,a,b,'core-edge');
+    }
+    // Only frame those lengths of the core perimeter that abut an actual
+    // modeled floor or roof. Other sides remain exposed as vertical walls.
+    for(const z of unique(result.levels.concat([...floors.keys()]))) {
+      const plates=rooms.filter(r=>Math.abs(r.top-z)<EPS||Math.abs(r.z-z)<EPS).map(r=>r.poly).concat(landings.get(z)||[]);
+      if(!plates.length)continue;
+      for(const c of cores.filter(c=>atLevel(c,z)))for(let i=0;i<c.poly.length;i++){
+        const a=c.poly[i],b=c.poly[(i+1)%c.poly.length];
+        for(const [p,q] of portions(a,b,plates))add(z,p,q,'core-edge');
+      }
+    }
+    const beams=[];
+    for(const [z,segments] of floors)for(const b of splitBeams(segments)){
+      beams.push({kind:'beam',role:b.role,material:result.material,a:[...b.a,z],b:[...b.b,z]});
+    }
+    result.members=columns.concat(beams);
+    result.beamCount=beams.length;result.columnCount=columns.length;
+    result.coreWalls=walls;result.coreCount=cores.length;
+    result.coreWallCount=walls.length;
+    result.coreBearingCount=beams.filter(b=>cores.some(c=>atLevel(c,b.a[2])&&[b.a,b.b].some(p=>contains(c.poly,p)&&!contains(c.poly,p,true)))).length;
+  }
+  // Evaluate a projection against the preceding support interval along its
+  // own continuous floor beam. A disconnected raised building has no backspan.
+  function resolveOverhangs(result,rooms,cores,settings) {
+    const ratio=result.cantileverRatio;
+    const cols=new Map(),beamsByZ=new Map(),targets=new Map(),records=[];
+    for(const m of result.members){
+      if(m.kind==='column'){
+        const k=key(m.a.slice(0,2));if(!cols.has(k))cols.set(k,[]);
+        cols.get(k).push(m);
+      }else{
+        const z=m.a[2];if(!beamsByZ.has(z))beamsByZ.set(z,[]);
+        beamsByZ.get(z).push(m);
+      }
+    }
+    const inside=(room,p)=>contains(room.poly,p);
+    for(const upper of rooms.filter(r=>!r.b.generated&&(r.z>EPS||r.b.id==='outside'))){
+      // Open-sided covered exterior is framed at its roof. A neighboring
+      // full-height interior frame can furnish an actual backspan at the eave.
+      const canopy=upper.b.id==='outside' && upper.z<=EPS;
+      const z=canopy?upper.top:upper.z;
+      const lower=rooms.filter(r=>r!==upper&&!r.b.generated&&r.z<z-EPS&&r.top>=z-EPS);
+      const supported=lower.some(r=>touch(r,upper));
+      const floor=beamsByZ.get(z)||[],sameFloorUppers=rooms.filter(r=>!r.b.generated&&Math.abs(r.z-z)<EPS);
+      const rays=new Map();
+      function addRay(p,q){const k=key(p);if(!rays.has(k))rays.set(k,[]);rays.get(k).push(q);}
+      for(const m of floor){addRay(m.a.slice(0,2),m.b.slice(0,2));addRay(m.b.slice(0,2),m.a.slice(0,2));}
+      function bearing(p){
+        const walls=cores.some(c=>c.z<z+EPS&&c.top>=z-EPS&&contains(c.poly,p)&&!contains(c.poly,p,true));
+        if(walls)return true;
+        return lower.some(r=>inside(r,p))&&cols.get(key(p))?.some(c=>Math.min(c.a[2],c.b[2])<z-EPS&&Math.max(c.a[2],c.b[2])>=z-EPS);
+      }
+      function traverse(tip,first) {
+        const length=len(tip,first),dir=delta(first,tip).map(x=>x/length);
+        const bearings=[];let p=first,steps=0;
+        while(p&&steps++<=floor.length+1){
+          if(bearing(p)){
+            bearings.push(p);if(bearings.length===2)break;
+          }
+          p=(rays.get(key(p))||[]).find(q=>{
+            const v=delta(q,p),l=Math.hypot(...v);
+            return l>EPS && dot(v,dir)>0 && Math.abs(cross(v,dir))<EPS*l;
+          });
+        }
+        if(bearings.length<2)return null;
+        const [support,end]=bearings,projection=len(tip,support),backspan=len(support,end);
+        if(backspan<EPS)return null;
+        return {tip:[...tip,z],support:[...support,z],backspanEnd:[...end,z],projection,backspan,ratio:projection/backspan};
+      }
+      for(const [id,stack] of cols){
+        const m=stack.find(c=>Math.min(c.a[2],c.b[2])<z-EPS&&Math.max(c.a[2],c.b[2])>=z-EPS);
+        if(!m)continue;
+        const p=m.a.slice(0,2);
+        if(!inside(upper,p)||lower.some(r=>inside(r,p))||!rays.has(id))continue;
+        const marker=id+'@'+z;if(targets.has(marker))continue;
+        const boundary=upper.poly.some((a,i)=>{
+          const b=upper.poly[(i+1)%upper.poly.length],d=delta(b,a),l=Math.hypot(...d);
+          if(l<EPS||Math.abs(cross(d,delta(p,a)))>EPS*l)return false;
+          const out=[p[0]+d[1]/l*.001,p[1]-d[0]/l*.001];
+          return !sameFloorUppers.some(r=>r!==upper&&inside(r,out));
+        });
+        // A wide projection may contain several unseen rows below the
+        // elevated floor. Evaluate all its exposed joints, including the
+        // intermediate rows. A fully detached building has ordinary interior columns.
+        if(!boundary&&(!supported||canopy))continue;
+        if(canopy&&!supported)continue;
+        const options=supported?(rays.get(id)||[]).map(q=>traverse(p,q)).filter(Boolean):[];
+        const best=options.sort((a,b)=>a.ratio-b.ratio)[0];
+        if(best) {
+          best.action=best.ratio<=ratio+EPS?'cantilever':settings.keepLongCantilevers===true?'review':'post';
+          best.edge=boundary;
+          records.push(best);
+        }
+        targets.set(marker,{p,z,action:best?.action||'post'});
+      }
+    }
+    if(!targets.size)return;
+    const applies=new Map();
+    for(const t of targets.values()){
+      const id=key(t.p);if(!applies.has(id))applies.set(id,[]);
+      applies.get(id).push(t);
+    }
+    // Keep the segment above the overhanging floor. It lands on that floor
+    // beam, while the removed lower length becomes the clear space below.
+    // If a projected post lands on a lower roof without an existing
+    // vertical bearing at its plan position, keep the post continuous to
+    // grade. Where there is a lower framed beam/column the segment of
+    // that existing support remains ordinary framing.
+    const next=[],supports=new Set();
+    for(const m of result.members){
+      const rules=m.kind==='column'&&applies.get(key(m.a.slice(0,2)));
+      if(!rules){next.push(m);continue;}
+      const lo=Math.min(m.a[2],m.b[2]),hi=Math.max(m.a[2],m.b[2]);
+      const levels=unique([lo,hi,...rules.map(t=>t.z).filter(z=>z>lo+EPS&&z<hi-EPS)]);
+      for(let i=1;i<levels.length;i++){
+        const base=levels[i-1],top=levels[i],mid=(base+top)/2;
+        const nearest=rules.filter(t=>t.z>mid).sort((a,b)=>a.z-b.z)[0];
+        const p=m.a.slice(0,2);
+        const lowerRoof=nearest?Math.max(0,...rooms.filter(r=>!r.b.generated&&r.top<nearest.z-EPS&&inside(r,p)&&
+          (beamsByZ.get(r.top)||[]).some(b=>{
+            const a=b.a.slice(0,2),d=delta(b.b,a),t=dot(delta(p,a),d)/dot(d,d);
+            return t>=-EPS&&t<=1+EPS&&len(p,at(a,b.b,t))<EPS;
+          })).map(r=>r.top)):-Infinity;
+        if(nearest&&mid>=lowerRoof-EPS&&nearest.action!=='post')continue;
+        const segment={...m,a:[...p,base],b:[...p,top]};
+        if(nearest&&mid>=lowerRoof-EPS&&nearest.action==='post'){
+          segment.role='overhang-support';segment.autoSupport=true;segment.projectedSupport=true;
+          supports.add(key(p));
+        }
+        next.push(segment);
+      }
+    }
+    result.members=next;result.columnCount=next.filter(m=>m.kind==='column').length;
+    result.overhangSupportCount=supports.size;result.cantilevers=records;
+  }
   function countCells(group,g,angle){
     const [u,v]=angle;
     const polys=group.map(r=>{const p=r.poly.map(q=>[dot(q,u),dot(q,v)]);return {p,b:bounds(p)};});
@@ -217,11 +554,12 @@
     const manualX=Number.isFinite(settings.spanX)&&settings.spanX>0,manualY=Number.isFinite(settings.spanY)&&settings.spanY>0;
     const spanX=manualX?settings.spanX:nominal,spanY=manualY?settings.spanY:nominal;
     const rooms=boxes.map(geometry).filter(Boolean),angle=Number.isFinite(settings.angle)?settings.angle:layoutAngle(rooms);
-    const result={material,spanX,spanY,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,beamCount:0};
+    const result={material,spanX,spanY,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,columnLineCount:0,beamCount:0,sharedSupportCount:0,sharedColumnCount:0,coreCount:0,coreWalls:[],coreWallCount:0,coreBearingCount:0,cantilevers:[],overhangSupportCount:0,
+      cantileverRatio:Number.isFinite(settings.cantileverRatio)&&settings.cantileverRatio>0?settings.cantileverRatio:1/3};
     if(!nominal||!rooms.length)return result;
     const directions=axes(angle),[u,v]=directions,notices=new Set(),groups=connected(rooms);
     const work=[];
-    let complexity=0,projected=false,transfers=false,hallConflict=false;
+    let complexity=0,transfers=false,hallConflict=false;
     for (const group of groups) {
       const programs=group.filter(r=>!r.b.generated),id=programs.map(r=>r.b.id).sort().join('+');
       if(!programs.length)continue;
@@ -275,7 +613,6 @@
             directGirders.get(roof).push(p);transfers=true;
           }
           if(level<=bottom+EPS)continue;
-          if(under.every(r=>r.z>EPS) && bottom<=EPS)projected=true;
           const k=key(p);
           if(!vertical.has(k))vertical.set(k,{p,spans:[]});
           vertical.get(k).spans.push([bottom,level]);
@@ -297,10 +634,21 @@
       }
     }
     if(rooms.some(r=>r.b.id==='architectural'))notices.add('Architectural spaces are shown as one volume. Locate the open-to-sky area before developing the roof framing.');
-    if(projected)notices.add('Some elevated program edges have no box beneath them. Their proposed columns continue to grade. Check the open space and footing locations below.');
+
     if(transfers)notices.add('Columns above an event hall land on schematic clear-span roof girders. Review these transfer loads and girder depths.');
     if(hallConflict)notices.add('Program volumes overlap an event zone. Framing through its reserved clear volume is omitted. Review the conflicting floor and roof levels.');
+    shareColumnLines(result,rooms);
+    const cores=(settings.cores||[]).map(c=>geometry({...c,height:c.top-c.z})).filter(Boolean);
+    integrateCores(result,cores,rooms);
+    resolveOverhangs(result,rooms,cores,settings);
+    if(result.overhangSupportCount)notices.add(result.overhangSupportCount+' exposed edge support'+(result.overhangSupportCount===1?'':'s')+' under elevated program. Review the bearing and open space below.');
+    if(result.cantilevers.some(r=>r.action==='review'))notices.add('Long cantilevers were retained for design review. Check the beam, backspan and connection for these projections.');
+    result.columnLineCount=new Set(result.members.filter(m=>m.kind==='column').map(m=>key(m.a.slice(0,2)))).size;
+    if (result.sharedSupportCount) notices.add(result.sharedSupportCount===1?
+      'One shared column line carries framing from adjoining program blocks.':
+      result.sharedSupportCount+' shared column lines carry framing from adjoining program blocks.');
     result.levels=unique(result.levels);result.notices=[...notices];
+    window.ProgramRoofs?.conformFrame?.(result,boxes);
     return result;
   }
   window.generateProgramBays=generate;

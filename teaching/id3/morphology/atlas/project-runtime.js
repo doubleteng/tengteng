@@ -16765,6 +16765,117 @@ window.AtlasModelFile=modelFile;
 
 ;
 
+/* Program roof controls use feet above the floor. World geometry is Z-up. */
+(function () {
+  'use strict';
+  const eps=1e-6;
+  const controlUV=[[0,0],[.5,0],[1,0],[1,.5],[1,1],[.5,1],[0,1],[0,.5]];
+  const limit=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  function valid(values){return Array.isArray(values)&&values.length===8&&values.every(v=>Number.isFinite(v)&&v>=.01);}
+  function heights(b){return valid(b.roofHeights)?b.roofHeights.slice():Array(8).fill(b.height);}
+  function peak(b){return valid(b.roofHeights)?Math.max(...b.roofHeights):b.height;}
+  function profiled(b){return valid(b.roofHeights)&&b.roofHeights.some(n=>Math.abs(n-b.height)>eps);}
+  function world(b,u,v){
+    const a=(b.rotation||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+    const x=(u-.5)*b.length,y=(v-.5)*(b.width??b.area/b.length);
+    return [b.x+x*c-y*s,b.y+x*s+y*c];
+  }
+  function uv(b,p){
+    const a=(b.rotation||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=p[0]-b.x,dy=p[1]-b.y;
+    return [.5+(dx*c+dy*s)/b.length,.5+(-dx*s+dy*c)/(b.width??b.area/b.length)];
+  }
+  function overlapsPlan(a,b){
+    const A=controlUV.filter((_,i)=>i%2===0).map(([u,v])=>world(a,u,v));
+    const B=controlUV.filter((_,i)=>i%2===0).map(([u,v])=>world(b,u,v));
+    for(const p of [A,B])for(let i=0;i<2;i++){
+      const dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1],d=Math.hypot(dx,dy);
+      const project=q=>q.map(t=>(t[0]*dy-t[1]*dx)/d);
+      const x=project(A),y=project(B);
+      if(Math.min(Math.max(...x),Math.max(...y))-Math.max(Math.min(...x),Math.min(...y))<=eps)return false;
+    }
+    return true;
+  }
+  function exposed(b,boxes){
+    if(!b||b.generated)return false;
+    return !boxes.some(q=>q.id!==b.id&&!q.generated&&overlapsPlan(b,q)&&
+      (q.parent===b.id||q.z>=b.z+peak(b)-eps||
+       ((q.id==='outside'||b.id==='outside')&&q.z+peak(q)>b.z+peak(b)+eps)));
+  }
+  // Monotone cubic Hermite interpolation through each end and midpoint.
+  // The bounds of each interval are its two handles, including at a valley or crest.
+  function curve(a,b,c,t){
+    const d=b-a,e=c-b;
+    const tangent=(m,d0)=>m*d0<=0?0:Math.sign(m)*Math.min(Math.abs(m),3*Math.abs(d0));
+    const middle=d*e>0?2*d*e/(d+e):0;
+    let v0=a,v1=b,s0=tangent((3*d-e)/2,d),s1=middle,f=limit(t,0,1)*2;
+    if(f>1){f--;v0=b;v1=c;s0=middle;s1=tangent((3*e-d)/2,e);}
+    return v0+(v1-v0)*(3-2*f)*f*f+f*(1-f)*(s0*(1-f)-s1*f);
+  }
+  function sample(h,u,v){
+    const center=(h[1]+h[3]+h[5]+h[7])/4;
+    return curve(curve(h[0],h[1],h[2],u),curve(h[7],center,h[3],u),curve(h[6],h[5],h[4],u),v);
+  }
+  function heightAt(b,x,y){return profiled(b)?sample(b.roofHeights,...uv(b,[x,y])):b.height;}
+  function mesh(b){
+    const h=heights(b),n=profiled(b)?8:2,triangles=[],rim=[];
+    const grid=Array.from({length:n+1},(_,j)=>Array.from({length:n+1},(_,i)=>{
+      const u=i/n,v=j/n;return [...world(b,u,v),b.z+sample(h,u,v)];
+    }));
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const a=grid[y][x],c=grid[y+1][x+1];
+      triangles.push([a,grid[y][x+1],c],[a,c,grid[y+1][x]]);
+    }
+    for(let i=0;i<n;i++)rim.push(grid[0][i]);
+    for(let j=0;j<n;j++)rim.push(grid[j][n]);
+    for(let i=n;i>0;i--)rim.push(grid[n][i]);
+    for(let j=n;j>0;j--)rim.push(grid[j][0]);
+    return {triangles,rim};
+  }
+  function conformFrame(frame,boxes){
+    const roofs=boxes.filter(b=>!b.generated&&profiled(b));
+    if(!roofs.length)return;
+    function localRoof(b,p){const q=uv(b,p);return q.every(n=>n>=-eps&&n<=1+eps);}
+    const key=p=>p.map(v=>Math.round(v*1e5)).join('/');
+    const isAtRoof=(b,p)=>Math.abs(b.z+b.height-p[2])<eps&&localRoof(b,p);
+    const pinned=new Set();
+    for(const b of boxes.filter(b=>!b.generated&&!profiled(b))){
+      for(const m of frame.members)for(const p of [m.a,m.b]){
+        if((Math.abs(p[2]-b.z)<eps||Math.abs(p[2]-b.z-b.height)<eps)&&localRoof(b,p))pinned.add(key(p));
+      }
+    }
+    const attachments=frame.coreWalls||[];
+    function elevation(p){
+      if(pinned.has(key(p)))return p[2];
+      for(const w of attachments){
+        const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],l2=dx*dx+dy*dy;
+        if(l2<eps||p[2]<w.a[2]-eps||p[2]>w.top+eps)continue;
+        const t=limit(((p[0]-w.a[0])*dx+(p[1]-w.a[1])*dy)/l2,0,1);
+        if(Math.hypot(p[0]-w.a[0]-t*dx,p[1]-w.a[1]-t*dy)<.02)return p[2];
+      }
+      const roof=roofs.find(b=>isAtRoof(b,p));
+      return roof?roof.z+heightAt(roof,p[0],p[1]):p[2];
+    }
+    const out=[];
+    for(const m of frame.members){
+      const a=m.a,b=m.b,h0=elevation(a),h1=elevation(b);
+      const roof=m.kind==='beam'&&roofs.find(box=>isAtRoof(box,a)&&isAtRoof(box,b));
+      // Subdivide curving beams so the schematic frame follows the roof between its supports.
+      const n=roof?Math.max(1,Math.min(12,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/8))):1;
+      let prev=[a[0],a[1],h0];
+      for(let i=1;i<=n;i++){
+        const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+        const z=roof&&i<n?roof.z+heightAt(roof,x,y):h1;
+        const next=[x,y,z];out.push({...m,a:prev,b:next});prev=next;
+      }
+    }
+    frame.members=out;
+  }
+  window.ProgramRoofs={valid,heights,profiled,peak,heightAt,exposed,mesh,conformFrame};
+})();
+
+
+;
+
 /* Draw the generated structural centerlines as concept sections. World units are feet. */
 (function () {
   'use strict';
@@ -16787,14 +16898,15 @@ window.AtlasModelFile=modelFile;
 
   function prism(mesh,outline,base,top,hex,context=false,outlineEdges=false) {
     const n=outline.length, start=mesh.points.length;
-    if (n<3 || top<=base) return;
-    for (const z of [base,top]) for (const [x,y] of outline) mesh.points.push(new T.Vector3(x,y,z));
+    if (n<3 || (!Array.isArray(top) && top<=base)) return;
+    for (const z of [base,top]) outline.forEach(([x,y],i)=>mesh.points.push(new T.Vector3(x,y,Array.isArray(z)?z[i]:z)));
     function face(indices,normal) {
       mesh.faces.push({indices:indices.map(i=>i+start),normal,rgb:color(hex,normal,context)});
     }
     const ring=outline.map((_,i)=>i);
-    face(ring.slice().reverse(),new T.Vector3(0,0,-1));
-    face(ring.map(i=>i+n),new T.Vector3(0,0,1));
+    const roofNormal=mesh.points[start+1].clone().sub(mesh.points[start]).cross(mesh.points[start+2].clone().sub(mesh.points[start])).normalize();
+    face(ring.slice().reverse(),roofNormal.clone().negate());
+    face(ring.map(i=>i+n),roofNormal);
     for (let i=0;i<n;i++) {
       const j=(i+1)%n,dx=outline[j][0]-outline[i][0],dy=outline[j][1]-outline[i][1];
       if (dx*dx+dy*dy<1e-14) continue;
@@ -16804,9 +16916,12 @@ window.AtlasModelFile=modelFile;
   }
 
   function gradeShadow(mesh,outline,base,top) {
-    if (top<=0) return;
-    const pts=[Math.max(0,base),top].flatMap(z=>outline.map(([x,y])=>
-      new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1)));
+    const tops=Array.isArray(top)?top:outline.map(()=>top);
+    const bases=Array.isArray(base)?base:outline.map(()=>base);
+    if (Math.max(...tops)<=0) return;
+    const pts=[bases,tops].flatMap(zs=>outline.map(([x,y],i)=>{
+      const z=Math.max(0,zs[i]);return new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1);
+    }));
     pts.sort((a,b)=>a.x-b.x||a.y-b.y);
     function chain(points) {
       const edge=[];
@@ -16838,7 +16953,12 @@ window.AtlasModelFile=modelFile;
         const x=Math.cos(angle)*s.column/2, y=Math.sin(angle)*s.column/2;
         const outline=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[a[0]+x*i-y*j,a[1]+y*i+x*j]);
         const low=Math.min(a[2],b[2]),high=Math.max(a[2],b[2]);
-        prism(result,outline,low,high,s.colors[0]);
+        const added=m.autoSupport||m.projectedSupport;
+        prism(result,outline,low,high,added?'#72583e':s.colors[0]);
+        if(added && Math.abs(low)<.05){
+          const footing=outline.map(([x,y])=>[a[0]+(x-a[0])*1.65,a[1]+(y-a[1])*1.65]);
+          prism(result,footing,low,Math.min(high,low+.32),'#746858');
+        }
         gradeShadow(result,outline,low,high);
         continue;
       }
@@ -16851,8 +16971,11 @@ window.AtlasModelFile=modelFile;
         const tx=-dy/length*w/2,ty=dx/length*w/2;
         return [[a[0]-tx,a[1]-ty],[b[0]-tx,b[1]-ty],[b[0]+tx,b[1]+ty],[a[0]+tx,a[1]+ty]];
       }
-      function piece(w,lo,hi) { prism(result,outline(w),lo,hi,hex); }
-      gradeShadow(result,outline(width),top-depth,top);
+      function piece(w,lo,hi) {
+        const dz=b[2]-a[2],rise=[0,dz,dz,0];
+        prism(result,outline(w),rise.map(d=>lo+d),rise.map(d=>hi+d),hex);
+      }
+      const ends=[a[2],b[2],b[2],a[2]];gradeShadow(result,outline(width),ends.map(z=>z-depth),ends);
       if (m.material==='steel') {
         const flange=depth*.16;
         piece(width,top-flange,top);
@@ -16860,7 +16983,73 @@ window.AtlasModelFile=modelFile;
         piece(width,top-depth,top-depth+flange);
       } else piece(width,top-depth,top);
     }
+    for(const wall of structure.coreWalls||[]){
+      const a=wall.a,b=wall.b,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+      if(l<1e-6)continue;
+      const nx=-dy/l*wall.thickness/2,ny=dx/l*wall.thickness/2;
+      const shell=[[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny],[a[0]+nx,a[1]+ny]];
+      const start=result.faces.length;
+      prism(result,shell,a[2],wall.top,'#87928b');
+      for(let i=start;i<result.faces.length;i++) Object.assign(result.faces[i],{core:wall.coreId,edge:[a,b]});
+    }
     return result;
+  }
+
+  function sceneMesh(forms) {
+    const result=mesh();
+    for(const {box,geometry} of forms) {
+      for(const f of geometry.faces){
+        const start=result.points.length;
+        result.points.push(...f.vertices);
+        result.faces.push({indices:f.vertices.map((_,i)=>start+i),normal:f.normal,
+          rgb:color(box.color,f.normal,true),strong:color(box.color,f.normal,false)});
+      }
+      if(!box.generated) for(const [a,b] of geometry.edges){
+        const k=result.points.length;result.points.push(a,b);result.edges.push([k,k+1]);
+      }
+    }
+    return result;
+  }
+
+  function detailMesh(parts){
+    const result=mesh();
+    for(const p of parts){
+      const start=result.faces.length;
+      prism(result,p.footprint,p.z,p.z+p.height,p.color);
+      for(let i=start;i<result.faces.length;i++)Object.assign(result.faces[i],{core:p.id,edge:p.edge,cutOrigin:p.origin});
+    }
+    return result;
+  }
+
+  function proposalMesh(items) {
+    const out=mesh();
+    function quad(q,colorHex,item,opacity=1) {
+      const normal=q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0])).normalize(),at=out.points.length;
+      out.points.push(...q);
+      out.faces.push({indices:q.map((_,i)=>at+i),normal,rgb:color(colorHex,normal,false),proposal:item.id,opacity,double:true});
+    }
+    function bar(a,b,d,item) {
+      const n=b.clone().sub(a).normalize(),side=new T.Vector3(-n.y,n.x,0);
+      if(side.lengthSq()<1e-10)side.set(1,0,0);
+      side.normalize().multiplyScalar(d/2);
+      const up=n.clone().cross(side).normalize().multiplyScalar(d/2);
+      const corners=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>p.clone().addScaledVector(side,u).addScaledVector(up,v));
+      const aa=corners(a),bb=corners(b);
+      for(let i=0;i<4;i++){const j=(i+1)%4;quad([aa[i],aa[j],bb[j],bb[i]],'#996579',item);}
+      quad(aa,'#996579',item);quad(bb,'#996579',item);
+    }
+    for(const item of items){
+      const [a,b,u,v]=[item.a,item.b,item.topA,item.topB].map(p=>new T.Vector3(...p));
+      if(item.kind==='brace'){bar(a,v,.53,item);bar(b,u,.53,item);continue;}
+      quad([a,b,v,u],'#b38a9a',item,.46);
+      for(const [p,q] of [[a,b],[b,v],[v,u],[u,a]])bar(p,q,.33,item);
+      for(const f of [.2,.4,.6,.8]) {
+        // Diagonal hatching distinguishes a proposed shear panel in elevation.
+        bar(a.clone().lerp(b,f),b.clone().lerp(v,1-f),.14,item);
+        bar(a.clone().lerp(u,f),u.clone().lerp(v,1-f),.14,item);
+      }
+    }
+    return out;
   }
 
   function makeContext(boxes,footprint) {
@@ -16884,15 +17073,22 @@ window.AtlasModelFile=modelFile;
     const layer=document.createElement('canvas'),brush=layer.getContext('2d');
     const matrix=new T.Matrix4(), direction=new T.Vector3();
     let pixels,backgroundDepth,frameDepth,w=0,h=0;
-    let source=null,frame=null,context=null;
+    let source=null,proposalSource=null,frame=null,context=null,details=null,proposals=null;
 
-    function update(structure,boxes,footprint) {
-      if(source!==structure) {source=structure;frame=structure?makeFrame(structure):null;}
-      context=structure?makeContext(boxes,footprint):null;
+    function update(structure,boxes,footprint,scene) {
+      if(source!==structure) {
+        source=structure;frame=structure?makeFrame(structure):null;
+      }
+      if(proposalSource!==structure?.bracing){
+        proposalSource=structure?.bracing;
+        proposals=proposalSource?.items?.length?proposalMesh(proposalSource.items):null;
+      }
+      context=scene?.raster?sceneMesh(scene.forms):(structure?makeContext(boxes,footprint):null);
+      details=scene?.details?.length?detailMesh(scene.details):null;
     }
 
-    function draw(ctx,c,width,height,pixelRatio,combined) {
-      if (!frame) return;
+    function draw(ctx,c,width,height,pixelRatio,combined,program=false,focus=null,bracing=true,bracingFocus=null) {
+      if (!frame && !context && !details) return;
       const scale=Math.min(Math.max(1.25,pixelRatio),1.75,1650/width);
       const rw=Math.max(1,Math.round(width*scale)),rh=Math.max(1,Math.round(height*scale));
       if (rw!==w || rh!==h) {
@@ -16908,13 +17104,14 @@ window.AtlasModelFile=modelFile;
       function screen(q) {
         return {x:(q.x/q.w+1)*w/2,y:(1-q.y/q.w)*h/2,d:orthographic?-q.z:1/q.w};
       }
-      function triangle(a,b,c,rgb,backdrop) {
+      function triangle(a,b,c,rgb,backdrop,opacity=1) {
         const det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
         if (Math.abs(det)<1e-8) return;
         const x0=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)-.5));
         const x1=Math.min(w-1,Math.floor(Math.max(a.x,b.x,c.x)-.5));
         const y0=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)-.5));
         const y1=Math.min(h-1,Math.floor(Math.max(a.y,b.y,c.y)-.5));
+        if(x0>x1||y0>y1)return;
         const ubx=(c.y-a.y)/det,uby=(a.x-c.x)/det,vcx=(a.y-b.y)/det,vcy=(b.x-a.x)/det;
         const depths=backdrop?backgroundDepth:frameDepth;
         for (let y=y0;y<=y1;y++) {
@@ -16923,13 +17120,19 @@ window.AtlasModelFile=modelFile;
             if (u< -1e-7||v< -1e-7||u+v>1.0000001) continue;
             const i=y*w+x, depth=a.d+u*(b.d-a.d)+v*(c.d-a.d);
             if (depth<=depths[i]) continue;
-            depths[i]=depth;
+            if(opacity===1)depths[i]=depth;
+            if (!backdrop && program && !focus && depth+bias(depth)<backgroundDepth[i])continue;
             const k=i*4;
             const veil=!backdrop&&combined&&depth+bias(depth)<backgroundDepth[i] ? .40 : 0;
+            if(opacity<1){
+              const oldAlpha=data[k+3]/255,alpha=opacity+oldAlpha*(1-opacity);
+              for(let n=0;n<3;n++)data[k+n]=(rgb[n]*opacity+data[k+n]*oldAlpha*(1-opacity))/alpha;
+              data[k+3]=alpha*255;continue;
+            }
             data[k]=rgb[0]+(228-rgb[0])*veil;
             data[k+1]=rgb[1]+(231-rgb[1])*veil;
             data[k+2]=rgb[2]+(225-rgb[2])*veil;
-            data[k+3]=backdrop?165:255;
+            data[k+3]=backdrop&&!program?165:255;
           }
         }
       }
@@ -16937,11 +17140,19 @@ window.AtlasModelFile=modelFile;
         const clips=mesh.points.map(p=>new T.Vector4(p.x,p.y,p.z,1).applyMatrix4(matrix));
         const projected=clips.map(q=>q.z>=-q.w?screen(q):null);
         for (const f of mesh.faces) {
+          if(focus && f.core!==focus.id)continue;
+          if(focus && f.edge){
+            const [a,b]=f.edge,origin=f.cutOrigin||[focus.x,focus.y];
+            const dx=(a[0]+b[0])/2-origin[0],dy=(a[1]+b[1])/2-origin[1];
+            const ex=orthographic?-direction.x:c.position.x-focus.x,ey=orthographic?-direction.y:c.position.y-focus.y;
+            if(dx*ex+dy*ey>0 || (orthographic&&Math.abs(direction.z)>.95))continue;
+          }
           const facing=orthographic?-f.normal.dot(direction):f.normal.dot(c.position)-f.normal.dot(mesh.points[f.indices[0]]);
-          if (facing<1e-8) continue;
+          if (!f.double && facing<1e-8) continue;
           let ps=f.indices.map(i=>projected[i]);
           if (ps.some(p=>p===null)) ps=clipNear(f.indices.map(i=>clips[i])).map(screen);
-          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],f.rgb,backdrop);
+          const rgb=f.proposal&&f.proposal===bracingFocus?[117,55,87]:program&&backdrop?(f.strong||f.rgb):f.rgb;
+          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],rgb,backdrop,f.opacity);
         }
         if (!backdrop) return;
         for (const [i,j] of mesh.edges) {
@@ -16965,7 +17176,7 @@ window.AtlasModelFile=modelFile;
           }
         }
       }
-      if (!orthographic && c.position.z>0) {
+      if (frame && !program && !focus && !orthographic && c.position.z>0) {
         const path=new Path2D();
         for(const polygon of frame.shadows) {
           let q=polygon.map(p=>p.clone().applyMatrix4(matrix));
@@ -16979,8 +17190,10 @@ window.AtlasModelFile=modelFile;
         }
         ctx.fillStyle='rgba(56,72,66,.14)';ctx.fill(path);
       }
-      if (combined) paint(context,true);
-      paint(frame,false);
+      if (!focus && (combined||program) && context) paint(context,true);
+      if (details) paint(details,false);
+      if (frame && (!program||focus)) paint(frame,false);
+      if(!program && !focus && bracing && proposals)paint(proposals,false);
       brush.putImageData(pixels,0,0);
       ctx.drawImage(layer,0,0,width,height);
     }
@@ -17080,7 +17293,7 @@ window.AtlasModelFile=modelFile;
   }
 
   // Acquire from the raw drag position. The wider release band stabilizes
-  // contact while still letting a continuous gesture pass through the plane.
+  // face alignment. The editor separately resolves physical contact for every edit.
   function nearestFace(axis, moving, targets, tolerances, previous, movingSides) {
     const axes = boxAxes(moving), n = axes[axis], span = spanAlong(moving,n);
     if (tolerances[axis] <= 0) return null;
@@ -17127,23 +17340,142 @@ window.AtlasModelFile=modelFile;
   const shadowLights = lightSamples.map(l => point(...l));
   const geometryEpsilon = 1e-7;
 
+  function canopyParts(box,boxes) {
+    const roofs=window.ProgramRoofs;
+    const outline=boxFootprint(box), local=boxAxes(box), plate=Math.min(.55,box.height/3);
+    const shape=roofs?.profiled(box);
+    const roof=shape?{...box,canopySkin:plate,roofSource:box}:
+      {...box,z:box.z+box.height-plate,height:plate};
+    const pieces=[roof];
+    const size=Math.min(1.05,box.length*.08,box.width*.08);
+    for (const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+      const x=box.x+i*(box.length-size)/2*local[0].x+j*(box.width-size)/2*local[1].x;
+      const y=box.y+i*(box.length-size)/2*local[0].y+j*(box.width-size)/2*local[1].y;
+      const top=box.z+(shape?roofs.heightAt(box,x,y):box.height)-plate;
+      let z=box.z;
+      for (const other of boxes) {
+        if(other===box || other.generated || other.id==='outside' || other.z>=top)continue;
+        const [u,v]=boxAxes(other),dx=x-other.x,dy=y-other.y;
+        if(Math.abs(dx*u.x+dy*u.y)<=other.length/2 && Math.abs(dx*v.x+dy*v.y)<=other.width/2)
+          z=Math.max(z,other.z+(roofs?.profiled(other)?roofs.heightAt(other,x,y):other.height));
+      }
+      if(top-z>.02)pieces.push({id:box.id,name:box.name,color:'#a68243',rotation:box.rotation,
+        x,y,z,length:size,width:size,height:top-z,canopyPost:true});
+    }
+    return pieces;
+  }
+
+  function physicalParts(box,boxes,hasCores) {
+    if(box.id==='outside')return canopyParts(box,boxes);
+    if(box.generated && hasCores)return [{...box,height:Math.min(.40,box.height)}];
+    return [box];
+  }
+
+  function exactRay(ray,geo,out) {
+    const scratch=new T.Vector3();let nearest=Infinity;
+    for(const face of geo.faces) {
+      const ps=face.vertices;
+      for(let i=1;i+1<ps.length;i++){
+        if(!ray.intersectTriangle(ps[0],ps[i],ps[i+1],false,scratch))continue;
+        const d=scratch.distanceToSquared(ray.origin);
+        if(d<nearest){nearest=d;out.copy(scratch);}
+      }
+    }
+    return Number.isFinite(nearest)?out:null;
+  }
+
+  function makeCoreParts(cores) {
+    const parts=[];
+    function plate(core,outline,base,top,color,edge=null,section=null) {
+      if(!Array.isArray(outline)||outline.length<3||!(top>base))return;
+      const origin=section?.length ? section.reduce((q,v)=>[q[0]+v[0]/section.length,q[1]+v[1]/section.length],[0,0]) : null;
+      parts.push({id:core.id,footprint:outline,z:base,height:top-base,color,edge,origin});
+    }
+    function strip(a,b,width) {
+      const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+      if(l<1e-8)return null;
+      const x=-dy/l*width/2,y=dx/l*width/2;
+      return [[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[b[0]+x,b[1]+y],[a[0]+x,a[1]+y]];
+    }
+    function partition(core,zone,hex,enclose) {
+      const ring=zone?.footprint;
+      if(!ring?.length)return;
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length];
+        const [d0,d1]=zone.entrance||[],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+        if(l<1e-8)continue;
+        const coordinate=p=>((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(l*l);
+        const cross=p=>Math.abs((p[0]-a[0])*dy-(p[1]-a[1])*dx)/l;
+        const part=(x,y,lo,hi)=>plate(core,strip(x,y,.33),lo,hi,hex,[a,b],ring);
+        if(d0&&d1&&cross(d0)<.02&&cross(d1)<.02){
+          const [t0,t1]=[coordinate(d0),coordinate(d1)].sort((x,y)=>x-y);
+          const lo=[a[0]+dx*t0,a[1]+dy*t0],hi=[a[0]+dx*t1,a[1]+dy*t1];
+          part(a,lo,core.z,core.top);part(hi,b,core.z,core.top);
+          let head=core.z;
+          for(const landing of (core.landings||[]).slice().sort((x,y)=>x.z-y.z)) {
+            part(lo,hi,head,landing.z);head=Math.max(head,landing.z+7);
+          }
+          part(lo,hi,head,core.top);
+        }else if(enclose)part(a,b,core.z,core.top);
+      }
+    }
+    for(const core of cores) {
+      partition(core,core.elevator,'#628781',true);
+      partition(core,core.stair,'#a6977e',false);
+      if(core.elevator?.footprint?.length){
+        const cabin=core.elevator.carFootprint;
+        if(cabin?.length) {
+          const landing=core.z,head=Math.min(core.top,landing+7.5);
+          plate(core,cabin,landing,landing+.35,'#284e55');
+          plate(core,cabin,head-.23,head,'#426f75');
+          for(const v of cabin)plate(core,[[v[0]-.09,v[1]-.09],[v[0]+.09,v[1]-.09],[v[0]+.09,v[1]+.09],[v[0]-.09,v[1]+.09]],landing,head,'#426f75');
+        }
+      }
+      for(const landing of [...(core.stair?.landings||[]),...(core.landings||[])])
+        plate(core,landing.footprint,landing.z-.32,landing.z,'#a86f45');
+      for(const landing of core.landings||[])plate(core,core.lobbyFootprint,landing.z-.32,landing.z,'#bda47f');
+      for(const f of core.stair?.flights||[]) {
+        const n=Math.max(1,Math.round(f.risers)),a=f.a,b=f.b;
+        if(!a||!b||!Number.isFinite(n))continue;
+        const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+        const treads=Math.max(1,n-1);
+        for(let i=0;i<treads;i++){
+          const p=[a[0]+dx*i/treads,a[1]+dy*i/treads],q=[a[0]+dx*(i+1)/treads,a[1]+dy*(i+1)/treads];
+          const z=a[2]+dz*(i+1)/n;
+          plate(core,strip(p,q,f.width),z-Math.abs(dz/n)-.15,z,i%2?'#c8955f':'#d5a775');
+        }
+      }
+    }
+    return parts;
+  }
+
   function prismGeometry(box) {
     if (geometryCache.has(box)) return geometryCache.get(box);
+    const source=box.roofSource||box,roof=window.ProgramRoofs;
+    const shaped=roof?.profiled(source)?roof.mesh(source):null;
     const outline = boxFootprint(box);
-    const bottom = outline.map(([x,y]) => point(x,y,box.z));
-    const top = outline.map(([x,y]) => point(x,y,box.z+box.height));
+    const top=shaped?shaped.rim.map(p=>point(...p)):outline.map(([x,y])=>point(x,y,box.z+box.height));
+    const bottom=top.map(p=>point(p.x,p.y,box.canopySkin?p.z-box.canopySkin:box.z));
     const edges = [], faces = [];
-    function addFace(vertices, normal) {
+    function addFace(vertices, normal, outline=true) {
       // These perpendicular in-plane normals identify actual outlines after BSP clipping.
-      const border = vertices.map((a,i) => {
+      const border = outline ? vertices.map((a,i) => {
         const b = vertices[(i+1)%vertices.length];
         const inward = b.clone().sub(a).cross(normal).normalize();
         return {inward, offset:inward.dot(a)};
-      });
+      }) : [];
       faces.push({vertices, normal, plane:normal.dot(vertices[0]), border});
     }
-    addFace(top, worldAxes[2]);
-    addFace(bottom.slice().reverse(), point(0,0,-1));
+    if(shaped){
+      for(const triangle of shaped.triangles){
+        const ps=triangle.map(v=>point(...v));
+        const normal=ps[1].clone().sub(ps[0]).cross(ps[2].clone().sub(ps[0])).normalize();
+        if(normal.z<=0)continue;
+        addFace(ps,normal,false);
+        if(box.canopySkin)addFace(ps.map(p=>point(p.x,p.y,p.z-box.canopySkin)).reverse(),normal.clone().negate(),false);
+      }
+    }else addFace(top,worldAxes[2]);
+    if(!box.canopySkin)addFace(outline.map(([x,y])=>point(x,y,box.z)).reverse(),point(0,0,-1));
     for (let i=0;i<top.length;i++) {
       const j = (i+1)%top.length;
       const normal = point(bottom[j].y-bottom[i].y,bottom[i].x-bottom[j].x,0).normalize();
@@ -17231,7 +17563,7 @@ window.AtlasModelFile=modelFile;
   function createMassingView(holder, api) {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap for free placement. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
+    canvas.setAttribute('aria-label', 'Interactive Public Institute 3D program boxes. Ground is Z = 0 ft. Drag a box to move it, or drag its L or W handle to reshape the footprint, H to change the height, and Z to raise the whole box, and R to rotate its footprint. On an exposed roof, drag C1 to C4 or E1 to E4 to change one corner or edge midpoint. Nearby faces snap on X, Y and Z. Hold Alt or disable Snap to release magnetic alignment. Boxes stop at contact, including during rotation and reshaping. Drag empty space to orbit. Shift-drag to pan. Use the wheel or plus and minus to zoom. Home fits all boxes.');
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -17239,7 +17571,7 @@ window.AtlasModelFile=modelFile;
     const raycaster = new T.Raycaster();
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
-    let solids = [], handles = [], pointer = null, gesture = null, ghost = null;
+    let solids = [], forms=[], coreParts=[], focusedCore=null, handles = [], pointer = null, gesture = null, ghost = null;
     const shadowPlanes = new Map();
     let width = 1, height = 1, pixelRatio = 1, frame = 0, disposed = false, fitted = false;
     let yaw = initialYaw, pitch = initialPitch, view = 'Perspective';
@@ -17266,18 +17598,31 @@ window.AtlasModelFile=modelFile;
       return c;
     }
 
-    function fit() {
+    function fit(coreId=null,bracingId=null) {
       if (!solids.length || width < 4 || height < 4) return;
-      const bounds = new T.Box3();
-      solids.forEach(solid => bounds.union(solid.bounds));
+      focusedCore=state.coreLayout?.cores?.find(core=>core.id===coreId)||null;
+      const bounds=new T.Box3();
+      let points;
+      const brace=bracingId && state.structure?.bracing?.items?.find(item=>item.id===bracingId);
+      if(brace) {
+        points=[brace.a,brace.b,brace.topA,brace.topB].map(a=>point(...a));
+        bounds.setFromPoints(points);
+      }else if(focusedCore){
+        const outline=focusedCore.footprint;
+        points=[focusedCore.z,focusedCore.top].flatMap(z=>outline.map(([x,y])=>point(x,y,z)));
+        bounds.setFromPoints(points);
+      }else{
+        solids.forEach(solid=>bounds.union(solid.bounds));
+        points=solids.flatMap(s=>s.fitPoints||boxCorners(s.box));
+      }
       bounds.getCenter(target);
       const c = camera(), eye = eyeDirection();
       const right = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 0);
       const up = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
       const aspect = width / height;
       let needDistance = 18, needHeight = 10;
-      for (const solid of solids) for (const p of boxCorners(solid.box)) {
-        const offset = p.sub(target);
+      for (const p of points) {
+        const offset = p.clone().sub(target);
         const extent = Math.max(Math.abs(offset.dot(right)) / aspect, Math.abs(offset.dot(up)));
         needDistance = Math.max(needDistance, offset.dot(eye) + extent / tanFov);
         needHeight = Math.max(needHeight, extent);
@@ -17314,17 +17659,26 @@ window.AtlasModelFile=modelFile;
     function frameOnly() { return !!state.structure && state.structureView==='frame'; }
 
     function pick(p, c, omit) {
-      if(frameOnly())return null;
+      if(frameOnly()||focusedCore)return null;
       const ray = rayAt(p, c), hit = new T.Vector3();
       let nearest = Infinity, best = null;
       for (const solid of solids) {
-        if (solid.box.generated || omit?.has(solid.box.id) || !rayPrism(ray,solid.box,hit)) continue;
+        if (solid.box.generated || omit?.has(solid.box.id) || !hitProgram(ray,solid.box,hit)) continue;
         const d = hit.distanceToSquared(ray.origin);
         if (d < nearest - 1e-5 || (Math.abs(d - nearest) < 1e-5 && solid.box.id === state.selected)) {
           nearest = d; best = solid.box;
         }
       }
       return best;
+    }
+
+    function hitProgram(ray,box,out) {
+      if(box.id!=='outside' && !window.ProgramRoofs?.profiled(box))return rayPrism(ray,box,out);
+      let nearest=Infinity;const sample=new T.Vector3();
+      for(const f of forms)if(f.owner===box && exactRay(ray,prismGeometry(f.box),sample)){
+        const d=sample.distanceToSquared(ray.origin);if(d<nearest){nearest=d;out.copy(sample);}
+      }
+      return Number.isFinite(nearest)?out:null;
     }
 
     function xyOnLevel(p, z, c) {
@@ -17342,7 +17696,7 @@ window.AtlasModelFile=modelFile;
     function surfaceFaces(c) {
       const faces = [];
       const direction = eyeDirection();
-      for (const {box} of solids) for (const surface of prismGeometry(box).faces) {
+      for (const {box} of forms) for (const surface of prismGeometry(box).faces) {
         const normal=surface.normal;
         const visible = view==='Perspective' ? normal.dot(c.position)-surface.plane : normal.dot(direction);
         if (visible<=geometryEpsilon) continue;
@@ -17373,7 +17727,7 @@ window.AtlasModelFile=modelFile;
       if (!shadowPlanes.has(id)) {
         const u = Math.abs(normal.z)>.9 ? worldAxes[0] : point(-normal.y,normal.x,0);
         const v = new T.Vector3().crossVectors(normal,u);
-        const geometries=solids.map(s=>prismGeometry(s.box));
+        const geometries=forms.map(s=>prismGeometry(s.box));
         const casts=shadowLights.map(light=>geometries.map(g=>castFootprint(g,normal,plane,u,v,light)).filter(Boolean));
         const contacts=[];
         if (normal.z>.999) for (const g of geometries) {
@@ -17526,7 +17880,7 @@ window.AtlasModelFile=modelFile;
         const p = project(groundPoint,c);
         if (p.z < -1 || p.z > 1 || p.x < 12 || p.x > width-12 || p.y < 26 || p.y > height-48) continue;
         const ray = rayAt(p,c), distanceToGrade = groundPoint.distanceTo(ray.origin);
-        if (!frameOnly() && solids.some(s => rayPrism(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
+        if (!frameOnly() && solids.some(s => hitProgram(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
           overModel = true;
           continue;
         }
@@ -17562,9 +17916,40 @@ window.AtlasModelFile=modelFile;
       }
     }
 
+    function roofHandles(c,box) {
+      const roofs=window.ProgramRoofs;
+      if(!roofs || state.finished || state.mode!=='move' || !roofs.exposed(box,state.boxes))return;
+      const outline=boxFootprint(box),levels=roofs.heights(box);
+      const center=project(point(box.x,box.y,box.z+box.height),c);
+      for(let i=0;i<8;i++) {
+        const index=Math.floor(i/2),a=outline[index],b=outline[(index+1)%4];
+        const wx=i%2?(a[0]+b[0])/2:a[0],wy=i%2?(a[1]+b[1])/2:a[1];
+        const vertex=point(wx,wy,box.z+levels[i]),anchor=project(vertex,c);
+        if(anchor.z < -1 || anchor.z>1 || anchor.x<0 || anchor.x>width || anchor.y<0 || anchor.y>height)continue;
+        const along=project(vertex.clone().addScaledVector(worldAxes[2],8),c);
+        const delta=Math.hypot(along.x-anchor.x,along.y-anchor.y);
+        const dx=delta>.8?(along.x-anchor.x)/delta:0,dy=delta>.8?(along.y-anchor.y)/delta:-1;
+        const ang=Math.atan2(anchor.y-center.y,anchor.x-center.x);
+        const candidates=[{x:anchor.x,y:anchor.y}];
+        for(const dist of [18,31,46,62]) for(const da of [0,.65,-.65,1.3,-1.3,Math.PI]){
+          const x=clamp(anchor.x+Math.cos(ang+da)*dist,15,width-15);
+          const y=clamp(anchor.y+Math.sin(ang+da)*dist,14,height-14);
+          candidates.push({x,y});
+        }
+        const grip=candidates.find(q=>handles.every(h=>Math.hypot(h.x-q.x,h.y-q.y)>25))||candidates[0];
+        const {x,y}=grip,label=(i%2?'E':'C')+(index+1);
+        ctx.save();ctx.strokeStyle='#496967';ctx.lineWidth=1;poly([anchor,grip]);ctx.stroke();
+        ctx.beginPath();ctx.arc(anchor.x,anchor.y,2.3,0,Math.PI*2);ctx.fillStyle='#385b58';ctx.fill();
+        ctx.beginPath();ctx.roundRect(x-9.5,y-7.3,19,14.6,i%2?5:2);ctx.fillStyle=i%2?'#477774':'#2f5b58';
+        ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#f9faf4';ctx.stroke();
+        ctx.font='bold 9px Chivo, Arial, sans-serif';ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+.2);ctx.restore();
+        handles.push({key:'roof',index:i,x,y,axis:2,direction:worldAxes[2],center:vertex,dx,dy,axial:view==='Top'||delta<.8});
+      }
+    }
+
     function drawHandles(c) {
       handles = [];
-      if (state.mode === 'stack' || frameOnly()) return;
+      if (state.mode === 'stack' || frameOnly() || focusedCore) return;
       const box = state.boxes.find(item => item.id === state.selected);
       if (!box || box.generated) return;
       const center = point(box.x, box.y, box.z + box.height);
@@ -17618,6 +18003,7 @@ window.AtlasModelFile=modelFile;
       ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
       ctx.fillStyle='white';ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold 11px Chivo, Arial, sans-serif';
       ctx.fillText('R',x,y+.2);ctx.restore();handles.push({key:'rotate',corner:index,x,y});
+      roofHandles(c,box);
 
     }
 
@@ -17625,11 +18011,15 @@ window.AtlasModelFile=modelFile;
       if (!ghost) return;
       const box = { ...ghost.box, x:ghost.x, y:ghost.y, z:ghost.z };
       const ps = boxCorners(box).map(p=>project(p,c));
-      ctx.save();ctx.setLineDash([6,4]);ctx.lineWidth=2;ctx.strokeStyle='#953f25';
+      const ink=ghost.blocked?'#962f32':'#385d51';
+      ctx.save();ctx.setLineDash(ghost.blocked?[3,4]:[6,4]);ctx.lineWidth=2;ctx.strokeStyle=ink;
       for(let n=0;n<8;n++) for(const b of [1,2,4]) if((n&b)===0){poly([ps[n],ps[n|b]]);ctx.stroke();}
+      if(ghost.blocked){
+        ctx.setLineDash([]);poly([ps[4],ps[7]]);ctx.stroke();poly([ps[5],ps[6]]);ctx.stroke();
+      }
       ctx.restore();
       const at=project(point(box.x,box.y,box.z+box.height),c);
-      pill(ghost.label,at.x,at.y-16,'#873f29','white','600 12px Chivo, Arial, sans-serif');
+      pill(ghost.label,at.x,at.y-16,ink,'white','600 12px Chivo, Arial, sans-serif');
     }
 
     function contactPatch(box,lock) {
@@ -17655,7 +18045,11 @@ window.AtlasModelFile=modelFile;
     }
 
     function drawSnapGuides(c) {
-      if (!pointer?.moved) return;
+      if (!pointer?.moved || ghost?.blocked) return;
+      if (pointer.blocked) {
+        pill('Contact limit',12,19,'#7c3f36','#fff','600 11px Chivo, Arial, sans-serif');
+        return;
+      }
       if (pointer.kind==='rotate') {
         const box=state.boxes.find(b=>b.id===pointer.b.id);
         if (box) pill('Rotation · '+Number((box.rotation||0).toFixed(1))+'°',12,19,
@@ -17704,12 +18098,32 @@ window.AtlasModelFile=modelFile;
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
       const studying=frameLayer && state.structure && state.structureView!=='program';
-      if (studying) {
-        const combined=!frameOnly();
-        frameLayer.draw(ctx,c,width,height,pixelRatio,combined);
+      const detailed=frameLayer && (coreParts.length || solids.some(s=>s.shaped));
+      if (studying || detailed) {
+        const combined=!!studying&&!frameOnly();
+        let focus=null;
+        if(focusedCore){
+          const p=focusedCore.footprint,n=p.length;
+          focus={id:focusedCore.id,x:p.reduce((a,b)=>a+b[0],0)/n,y:p.reduce((a,b)=>a+b[1],0)/n};
+        }
+        if(!studying && !focus && view==='Perspective' && c.position.z>0)shadows(c,worldAxes[2],0);
+        frameLayer.draw(ctx,c,width,height,pixelRatio,combined,!studying,focus,state.showBracing!==false,state.bracingFocus);
         if (state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
           xyz=>project(point(...xyz),c));
-        if (combined) labels(c);
+        if (!focus && !frameOnly()) labels(c);
+        if(focus){
+          pill(focusedCore.name+' · stair and elevator',12,19,'#385b58','#fff','600 11px Chivo, Arial, sans-serif');
+          for(const [title,poly] of [['Stair',focusedCore.stair.footprint],['Elevator',focusedCore.elevator.footprint]]){
+            const n=poly.length,at=project(point(poly.reduce((s,p)=>s+p[0],0)/n,poly.reduce((s,p)=>s+p[1],0)/n,focusedCore.top),c);
+            pill(title,at.x,at.y-15,'rgba(249,250,244,.96)','#345957','600 10px Chivo, Arial, sans-serif');
+          }
+        }
+        else for(const core of state.coreLayout?.cores||[]){
+          const p=core.footprint,n=p.length;
+          const loc=project(point(p.reduce((a,b)=>a+b[0],0)/n,p.reduce((a,b)=>a+b[1],0)/n,core.top),c);
+          if(loc.z>=-1 && loc.z<=1 && loc.x>10 && loc.x<width-10 && loc.y>10 && loc.y<height-10)
+            pill(core.name,loc.x,loc.y-11,'#385b58','#fff','600 10px Chivo, Arial, sans-serif');
+        }
       } else {
         if (view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
         orderedFaces(surfaceFaces(c),c.position,f=>face(f,c));
@@ -17800,7 +18214,14 @@ window.AtlasModelFile=modelFile;
     }
 
     function dragRotation(p,g,e) {
-      let angle=(g.b.rotation||0)+(g.slideRotate?(p.x-g.start.x)*.7:bearing(p,g)-g.initialBearing);
+      const nextBearing=bearing(p,g);
+      // atan2 jumps from +180 to -180. Accumulate each signed pointer motion
+      // so the collision sweep always follows the path taken by the student.
+      const step=g.slideRotate?(p.x-g.priorRotateX)*.7:
+        ((nextBearing-g.priorBearing+540)%360)-180;
+      g.priorBearing=nextBearing;g.priorRotateX=p.x;
+      g.freeAngle+=step;
+      let angle=g.freeAngle;
       if (!e.altKey && state.snap!==false) {
         const references=[0,...solids.filter(s=>!s.box.generated&&!g.exclude.has(s.box.id)).map(s=>s.box.rotation||0)];
         const candidates=references.map(a=>a+90*Math.round((angle-a)/90));
@@ -17810,7 +18231,25 @@ window.AtlasModelFile=modelFile;
         else if (Math.abs(nearest-angle)<=3) angle=g.angleLock=nearest;
         else g.angleLock=null;
       } else g.angleLock=null;
-      api.rotate(g.b.id,angle);
+      const accepted=api.rotate(g.b.id,angle,{turn:angle-g.appliedAngle});
+      g.appliedAngle=angle;
+      contactResult(g,p,accepted);
+    }
+
+    function contactResult(g,p,accepted) {
+      g.blocked=accepted===false;
+      if (!g.blocked) return;
+      // Reanchor after clipping: reversing or dragging along the obstacle
+      // immediately moves the accepted box, even after a long pointer jump.
+      const current=state.boxes.find(b=>b.id===g.b.id);
+      if (!current) return;
+      g.b={...current};g.start=p;g.locks=[];
+      if (g.kind==='move') g.initialXY=xyOnLevel(p,current.z,g.c);
+      if (g.kind==='handle') g.initialAxis=coordinateOnAxis(p,g.h,g.c);
+      if (g.kind==='rotate') {
+        g.freeAngle=g.appliedAngle=current.rotation||0;
+        g.angleLock=null;
+      }
     }
 
     function movingFamily(id) {
@@ -17851,12 +18290,13 @@ window.AtlasModelFile=modelFile;
         const center=project(point(b.x,b.y,b.z+b.height),c);
         const middle=project(point(b.x,b.y,b.z+b.height/2),c);
         pointer.slideRotate=view==='Front'||[center,middle].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<14);
-        pointer.initialBearing=bearing(p,pointer);
+        pointer.priorBearing=bearing(p,pointer);pointer.priorRotateX=p.x;
+        pointer.freeAngle=pointer.appliedAngle=b.rotation||0;
         api.select(b.id);
       }
       if((kind==='move'||kind==='stack')&&b){
         pointer.initialXY=xyOnLevel(p,b.z,c);
-        if (kind === 'stack') pointer.anchor = rayPrism(rayAt(p,c),b,new T.Vector3());
+        if (kind === 'stack') pointer.anchor = hitProgram(rayAt(p,c),b,new T.Vector3());
         api.select(b.id);
       }
       canvas.style.cursor=kind==='orbit'||kind==='move'?'grabbing':kind==='pan'?'move':'crosshair';
@@ -17880,7 +18320,7 @@ window.AtlasModelFile=modelFile;
       const dx=p.x-g.last.x,dy=p.y-g.last.y;
       if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)<3)return;
       g.moved=true;g.last=p;
-      if(!g.transaction&&['handle','move','stack','rotate'].includes(g.kind)){api.begin?.();g.transaction=true;}
+      if(!g.transaction&&['handle','move','stack','rotate'].includes(g.kind)){api.begin?.('drag');g.transaction=true;}
       if(g.kind==='orbit')rotate(dx,dy);
       if(g.kind==='pan')pan(dx,dy,camera());
       if(g.kind==='rotate')dragRotation(p,g,e);
@@ -17888,16 +18328,19 @@ window.AtlasModelFile=modelFile;
         const h=g.h;const now=coordinateOnAxis(p,h,g.c);
         const delta=now!==null&&g.initialAxis!==null?now-g.initialAxis:
           ((p.x-g.start.x)*h.dx+(p.y-g.start.y)*h.dy)*worldPerPixel(g.c,h.center);
-        if (h.key === 'z') {
+        if(h.key==='roof'){
+          const current=window.ProgramRoofs.heights(g.b)[h.index];
+          contactResult(g,p,api.roof(g.b.id,h.index,Math.max(.1,current+delta)));
+        } else if (h.key === 'z') {
           const next = snapBox(g,{...g.b,z:g.b.z+delta},[2],e);
-          api.elevate(g.b.id,next.z);
+          contactResult(g,p,api.elevate(g.b.id,next.z));
         } else {
           const value = Math.max(.1,g.b[h.key]+delta*(h.key === 'height' ? 1 : 2));
           const raw = {...g.b,[h.key]:value};
           if (h.key === 'length') raw.width = raw.area / value;
           if (h.key === 'width') raw.length = raw.area / value;
           const next = snapBox(g,raw,[h.axis],e,h.key);
-          api.resize(g.b.id,h.key,next[h.key]);
+          contactResult(g,p,api.resize(g.b.id,h.key,next[h.key]));
         }
       }
       if(g.kind==='move'||g.kind==='stack'){
@@ -17908,11 +18351,11 @@ window.AtlasModelFile=modelFile;
           const front = view === 'Front';
           const z = front ? g.b.z-(p.y-g.start.y)*units : g.b.z;
           const next = snapBox(g,{...g.b,x,y,z},front?[0,2]:[0,1],e);
-          api.move(g.b.id,next.x,next.y,next.z);
+          contactResult(g,p,api.move(g.b.id,next.x,next.y,next.z));
         } else {
           const dest = pick(p,g.c,g.exclude);
           const z = dest ? dest.z+dest.height : 0;
-          const hit = dest ? rayPrism(rayAt(p,g.c),dest,new T.Vector3()) : xyOnLevel(p,z,g.c);
+          const hit = dest ? hitProgram(rayAt(p,g.c),dest,new T.Vector3()) : xyOnLevel(p,z,g.c);
           const raw = {...g.b,x,y,z};
           if (hit && g.anchor) {
             raw.x = hit.x + g.b.x-g.anchor.x;
@@ -17926,8 +18369,10 @@ window.AtlasModelFile=modelFile;
             raw.x+=dx*travel;raw.y+=dy*travel;
           }
           const next = snapBox(g,raw,view === 'Front' ? [0] : [0,1],e,null,dest);
-          ghost = {box:g.b,x:next.x,y:next.y,z,target:dest?.id??null,
-            label:dest?'Stack on '+dest.name:'Place at grade'};
+          const target=dest?.id??null;
+          const blocked=api.canStack?.(g.b.id,target,{x:next.x,y:next.y})===false;
+          ghost = {box:g.b,x:next.x,y:next.y,z,target,blocked,
+            label:blocked?'Blocked · occupied space':dest?'Stack on '+dest.name:'Place at grade'};
         }
       }
       schedule();
@@ -17961,7 +18406,7 @@ window.AtlasModelFile=modelFile;
 
     function setView(name){
       if(!['Perspective','Top','Front'].includes(name))return;
-      view=name;syncSize();fit();schedule();
+      view=name;syncSize();fit(focusedCore?.id);schedule();
     }
 
     function key(e) {
@@ -17989,13 +18434,22 @@ window.AtlasModelFile=modelFile;
     return {
       update(next) {
         state=next;
-        frameLayer?.update(state.structure,state.boxes,boxFootprint);
-        if(frameOnly())handles=[];
-        solids=state.boxes.map(box=>({box,bounds:extents(box)}));
+        const cores=state.coreLayout?.cores||[];
+        if(focusedCore)focusedCore=cores.find(core=>core.id===focusedCore.id)||null;
+        coreParts=makeCoreParts(cores);
+        if(frameOnly()||focusedCore)handles=[];
+        solids=state.boxes.map(box=>{
+          const shaped=!!window.ProgramRoofs?.profiled(box);
+          const fitPoints=shaped?window.ProgramRoofs.mesh(box).triangles.flat().map(p=>point(...p)).concat(boxCorners(box).slice(0,4)):null;
+          return {box,shaped,fitPoints,bounds:fitPoints?new T.Box3().setFromPoints(fitPoints):extents(box)};
+        });
+        forms=state.boxes.flatMap(owner=>physicalParts(owner,state.boxes,!!coreParts.length).map(box=>({box,owner,geometry:prismGeometry(box)})));
+        const raster=!!state.structure || !!coreParts.length || solids.some(s=>s.shaped);
+        frameLayer?.update(state.structure,state.boxes,boxFootprint,{forms,raster,details:coreParts});
         shadowPlanes.clear();
         schedule();
       },
-      fit(){syncSize();fit();},setView,navigate,
+      fit(){syncSize();fit();},focusCore(id){syncSize();fit(id);},focusBracing(id){syncSize();fit(null,id);},setView,navigate,
       destroy(){finishTransaction();disposed=true;observer.disconnect();cancelAnimationFrame(frame);
         events.forEach(([n,f,o])=>canvas.removeEventListener(n,f,o));holder.replaceChildren();}
     };
@@ -18170,6 +18624,7 @@ window.AtlasModelFile=modelFile;
     }
     return unique;
   }
+  window.ProgramPlanPolygons={footprint,partition,area,ccw};
   window.generateProgramCirculation=function(boxes,maxGap=24) {
     const rooms=boxes.filter(b=>!b.generated).map(b=>{
       const poly=footprint(b);
@@ -18199,6 +18654,188 @@ window.AtlasModelFile=modelFile;
       if (total>EPS) levels.unshift({z,area:total});
     }
     return {cells,levels,area:levels.reduce((s,l)=>s+l.area,0),narrow};
+  };
+})();
+
+
+;
+
+/* Paired stair and elevator cores in feet; every approach is tested on its actual floor. */
+(function(){
+  'use strict';
+  const {footprint,partition,area,ccw}=window.ProgramPlanPolygons;
+  const EPS=1e-6, stairWidth=4, landingDepth=4.5, tread=11/12, maxRiser=7/12;
+  const depth=10, shaftLength=9, lobbyLength=5, clearDoor=3.5, approach=4;
+  const unique=vs=>vs.sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>EPS);
+  const point=(c,u,v,x,y)=>[c[0]+u[0]*x+v[0]*y,c[1]+u[1]*x+v[1]*y];
+  function bounds(poly){
+    const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);
+    return [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+  }
+  function overlapBounds(a,b){return a[0]<b[1]-EPS&&b[0]<a[1]-EPS&&a[2]<b[3]-EPS&&b[2]<a[3]-EPS;}
+  function polygon(poly){return {poly,bb:bounds(poly)};}
+  function overlap(a,b){
+    return overlapBounds(a.bb,b.bb)?area(partition(a.poly,b.poly).inside):0;
+  }
+  function local(p,x0,x1,y0,y1){
+    return ccw([[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y])=>point(p.c,p.u,p.v,x,y)));
+  }
+  function planStair(stops){
+    const runs=[];
+    for(let i=1;i<stops.length;i++){
+      const interval=stops[i]-stops[i-1];
+      // Each pair of opposite flights returns to the floor-side landing.
+      if(stops.length>2 && interval<80/12-EPS)return null;
+      const pairs=Math.max(1,Math.ceil(interval/24-1e-9));
+      if(pairs>256)return null;
+      for(let j=0;j<pairs;j++){
+        const bottom=stops[i-1]+interval*j/pairs,top=stops[i-1]+interval*(j+1)/pairs;
+        const risers=Math.ceil((top-bottom)/(2*maxRiser)-1e-9);
+        const rise=(top-bottom)/(2*risers);
+        if(risers<2||rise<4/12-EPS)return null;
+        runs.push({bottom,top,risers,rise,run:(risers-1)*tread});
+      }
+    }
+    if(!runs.length)return null;
+    const run=Math.max(...runs.map(r=>r.run));
+    const stairLength=1+2*landingDepth+run;
+    return {runs,run,stairLength,length:stairLength+lobbyLength+shaftLength,doorX:stairLength+lobbyLength/2};
+  }
+  function shapeCandidate(c,u,v,plan){
+    const p={c,u,v};
+    const face=polygon(local(p,-plan.doorX,plan.length-plan.doorX,0,depth));
+    const pads=[[-approach,0],[depth,depth+approach]].map(([a,b])=>polygon(local(p,-approach/2,approach/2,a,b)));
+    return {...p,face,pads};
+  }
+  function candidates(rooms,levels,byFloor,plan){
+    const results=[],seen=new Set();
+    // Sampling the floor with the fewest corridor pieces also covers edges at
+    // corridor mouths, where a narrow hall can open into an attached core.
+    const source=[...byFloor].sort((a,b)=>a.length-b.length)[0];
+    const cellEdges=source.flatMap(cell=>cell.poly.map((a,i)=>[a,cell.poly[(i+1)%cell.poly.length]]));
+    for(const [a,b] of cellEdges){
+      const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      if(len<EPS)continue;
+      const u=[(b[0]-a[0])/len,(b[1]-a[1])/len],n=[-u[1],u[0]];
+      const positions=new Set([0,len/2,len,2,len-2]);
+      const steps=Math.min(32,Math.ceil(len/7));
+      for(let j=1;j<steps;j++)positions.add(len*j/steps);
+      for(const pos of positions)for(const shift of [0,4,-4])for(const toward of [1,-1])for(const flip of [1,-1]){
+        if(pos<0||pos>len)continue;
+        const c=point(a,u,n,pos,shift),x=u.map(d=>d*flip),y=n.map(d=>d*toward);
+        const key=[...c,...x,...y].map(d=>Math.round(d*10000)).join('/');
+        if(seen.has(key))continue;
+        seen.add(key);
+        const p=shapeCandidate(c,x,y,plan);
+        if(rooms.some(r=>overlap(p.face,r)>EPS))continue;
+        const pads=[];
+        for(const floor of byFloor){
+          const index=p.pads.findIndex(pad=>{
+            let covered=0;
+            for(const cell of floor)covered+=overlap(pad,cell);
+            return covered>=approach*approach-1e-5;
+          });
+          if(index<0)break;
+          pads.push(index);
+        }
+        if(pads.length!==levels.length)continue;
+        const reserved=byFloor.reduce((sum,floor)=>sum+floor.reduce((s,cell)=>s+overlap(p.face,cell),0),0);
+        results.push({...p,padSides:pads,reserved});
+      }
+    }
+    return results;
+  }
+  function choosePair(list){
+    if(!list.length)return [];
+    let best=null,score=-Infinity;
+    const sorted=list.sort((a,b)=>b.reserved-a.reserved);
+    // Keep spatially distinct representatives before the pair search on complex plans.
+    const buckets=new Map();
+    for(const seat of sorted){
+      const key=[Math.floor(seat.c[0]/6),Math.floor(seat.c[1]/6),
+        Math.round(Math.atan2(seat.u[1],seat.u[0])*12/Math.PI),Math.sign(seat.u[0]*seat.v[1]-seat.u[1]*seat.v[0])].join('/');
+      if(!buckets.has(key))buckets.set(key,seat);
+    }
+    const options=[...buckets.values()];
+    for(let i=0;i<options.length;i++)for(let j=i+1;j<options.length;j++){
+      const a=options[i],b=options[j];
+      const distance=Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1]);
+      const merit=distance+.15*(Math.sqrt(a.reserved)+Math.sqrt(b.reserved));
+      if(merit<=score||distance<2*approach-EPS)continue;
+      if(overlap(a.face,b.face)>EPS)continue;
+      if(a.padSides.some((side,k)=>overlap(a.pads[side],b.face)>EPS||overlap(b.pads[b.padSides[k]],a.face)>EPS))continue;
+      score=merit;best=[a,b];
+    }
+    return best||[sorted[0]];
+  }
+  function detail(p,plan,levels,top,i){
+    const offset=plan.doorX;
+    const rect=(a,b,y0,y1)=>local(p,a-offset,b-offset,y0,y1);
+    const xy=(x,y)=>point(p.c,p.u,p.v,x-offset,y);
+    const xyz=(x,y,z)=>[...xy(x,y),z];
+    const flights=[],stairLandings=[];
+    const right=plan.stairLength-.5-landingDepth;
+    const atFloor=z=>stairLandings.push({z,footprint:rect(right,plan.stairLength-.5,.5,depth-.5)});
+    atFloor(levels[0]);
+    for(const r of plan.runs){
+      const middle=(r.top+r.bottom)/2,left=right-r.run;
+      flights.push({a:xyz(right,2.5,r.bottom),b:xyz(left,2.5,middle),width:stairWidth,risers:r.risers,riser:r.rise,tread});
+      flights.push({a:xyz(left,7.5,middle),b:xyz(right,7.5,r.top),width:stairWidth,risers:r.risers,riser:r.rise,tread});
+      stairLandings.push({z:middle,footprint:rect(left-landingDepth,left,.5,depth-.5)});
+      atFloor(r.top);
+    }
+    const entries=[],landings=levels.map((z,j)=>{
+      const side=p.padSides[j],y=side?depth:0;
+      const a=point(p.c,p.u,p.v,-approach/2,y),b=point(p.c,p.u,p.v,approach/2,y);
+      entries.push({z,a,b});
+      return {z,footprint:p.pads[side].poly,contact:[a,b]};
+    });
+    const shaft=plan.length-shaftLength;
+    return {id:'core-'+(i+1),name:'Core '+(i?'B':'A'),footprint:p.face.poly,z:levels[0],top,
+      rotation:Math.atan2(p.u[1],p.u[0])*180/Math.PI,axes:{u:p.u,v:p.v},length:plan.length,width:depth,
+      entries,landings,lobbyFootprint:rect(plan.stairLength,shaft,.5,depth-.5),
+      stair:{clearWidth:stairWidth,landingDepth,footprint:rect(0,plan.stairLength,0,depth),flights,landings:stairLandings,
+        entrance:[xy(plan.stairLength,depth/2-stairWidth/2),xy(plan.stairLength,depth/2+stairWidth/2)]},
+      elevator:{footprint:rect(shaft,plan.length,0,depth),carFootprint:rect(shaft+.5,shaft+8.5,1.5,8.5),
+        clearWidth:7,clearDepth:8,doorWidth:clearDoor,shaftLength,shaftWidth:depth,
+        entrance:[xy(shaft,depth/2-clearDoor/2),xy(shaft,depth/2+clearDoor/2)]}};
+  }
+  function cutCells(cells,cores){
+    if(!cores.length)return cells;
+    const out=[];
+    for(const cell of cells){
+      let pieces=[cell.footprint];
+      for(const core of cores)pieces=pieces.flatMap(piece=>partition(piece,core.footprint).outside);
+      pieces.forEach((poly,i)=>{
+        const [x0,x1,y0,y1]=bounds(poly);
+        out.push({...cell,id:cell.id+'-clear-'+i,footprint:poly,x:(x0+x1)/2,y:(y0+y1)/2,length:x1-x0,width:y1-y0,area:area(poly)});
+      });
+    }
+    return out;
+  }
+  window.generateProgramCores=function(boxes,circulation){
+    const rooms=boxes.filter(b=>!b.generated&&b.id!=='outside').map(b=>({...polygon(footprint(b)),z:b.z,top:b.z+b.height}));
+    const levels=unique(rooms.map(r=>r.z));
+    const top=rooms.length?Math.max(0,...rooms.map(r=>r.top)):0;
+    // A complete vertical route needs a real approach at its grade arrival.
+    if(levels.length&&!levels.some(z=>Math.abs(z)<EPS))levels.push(0);
+    levels.sort((a,b)=>a-b);
+    const cells=circulation?.cells||[];
+    const byFloor=levels.map(z=>cells.filter(c=>Math.abs(c.z-z)<EPS&&c.height>=80/12-EPS).map(c=>polygon(c.footprint)));
+    const notices=[],plan=planStair(unique([...levels,top]));
+    let chosen=[];
+    const missing=levels.filter((z,i)=>!byFloor[i].length);
+    if(missing.length)notices.push('Make a continuous circulation approach at Z '+missing.map(z=>Number(z.toFixed(2))+' ft').join(', ')+'. Each entrance needs a clear 4 × 4 ft landing.');
+    else if(!plan)notices.push('Review the floor heights. The return stair needs two flights with even risers, landings and 80 in of headroom where flights repeat.');
+    else if(levels.length){
+      const seats=candidates(rooms,levels,byFloor,plan);
+      chosen=choosePair(seats).map((p,i)=>detail(p,plan,levels,top,i));
+      if(chosen.length<2)notices.push('Align circulation on all occupied levels and leave room for two separate '+Number(plan.length.toFixed(1))+' × '+depth+' ft core footprints. A corridor end can open into a core.');
+    }
+    const horizontalCells=cutCells(cells,chosen),horizontalArea=horizontalCells.reduce((s,c)=>s+c.area,0);
+    const floorArea=chosen.reduce((s,c)=>s+area(c.footprint)*levels.length,0);
+    return {cores:chosen,complete:chosen.length===2,levels,top,notices,horizontalCells,horizontalArea,floorArea,
+      totalArea:horizontalArea+floorArea,reservedArea:Math.max(0,(circulation?.area||0)-horizontalArea)};
   };
 })();
 
@@ -18378,10 +19015,13 @@ window.AtlasModelFile=modelFile;
     }
     return segments;
   }
-  const priority={'secondary':0,'primary':1,'edge':2,'clear-span':3};
+  const priority={'secondary':0,'primary':1,'edge':2,'clear-span':3,'core-edge':4};
   function splitBeams(segments) {
-    for(let i=0;i<segments.length;i++)for(let j=i+1;j<segments.length;j++){
-      const s=segments[i],t=segments[j];if(!overlap(s.bb,t.bb))continue;
+    const ordered=segments.slice().sort((a,b)=>a.bb[0]-b.bb[0]);
+    for(let i=0;i<ordered.length;i++)for(let j=i+1;j<ordered.length;j++){
+      const s=ordered[i],t=ordered[j];
+      if(t.bb[0]>s.bb[1]+EPS)break;
+      if(!overlap(s.bb,t.bb))continue;
       const p=delta(s.b,s.a),q=delta(t.b,t.a),r=delta(t.a,s.a),det=cross(p,q);
       function cut(s,n){if(n>1e-9&&n<1-1e-9)s.cuts.push(n);}
       if(Math.abs(det)>1e-9*Math.hypot(...p)*Math.hypot(...q)){
@@ -18404,6 +19044,340 @@ window.AtlasModelFile=modelFile;
     }
     return [...beams.values()];
   }
+  // Unify bearing axes where neighboring program edges nearly meet. The grid
+  // stations and program polygons remain design inputs, independent of this joint.
+  function shareColumnLines(result,rooms) {
+    const limit=Math.min(3,.15*Math.min(result.spanX,result.spanY));
+    if (limit<=EPS) return;
+    const lines=new Map(), beams=result.members.filter(m=>m.kind==='beam');
+    for (const m of result.members) if (m.kind==='column') {
+      const p=m.a.slice(0,2),id=key(p);
+      if (!lines.has(id)) lines.set(id,{id,p,spans:[],joints:new Set(),incident:[],owners:[],edge:false,locked:false});
+      const line=lines.get(id);
+      line.spans.push([Math.min(m.a[2],m.b[2]),Math.max(m.a[2],m.b[2])]);
+      line.joints.add(m.a[2]);line.joints.add(m.b[2]);
+    }
+    for(const beam of beams) for(const end of [beam.a,beam.b]){
+      const line=lines.get(key(end.slice(0,2)));
+      if(line && line.joints.has(end[2])) line.incident.push(beam);
+    }
+    const real=rooms.filter(r=>!r.b.generated);
+    const protectedRooms=rooms.filter(r=>r.hall||r.b.generated);
+    const bySpan=(r,[lo,hi])=>r.top>lo+EPS && r.z<hi-EPS;
+    const inRoom=(r,p)=>contains(r.poly,p);
+    const stations=[...lines.values()];
+    for(const [index,line] of stations.entries()) {
+      line.index=index;
+      line.owners=real.filter(r=>inRoom(r,line.p)&&line.spans.some(s=>bySpan(r,s)));
+      line.edge=line.owners.some(r=>!contains(r.poly,line.p,true));
+      line.locked=real.some(r=>r.hall && contains(r.poly,line.p,true) &&
+        line.spans.some(s=>Math.abs(s[0]-r.top)<EPS));
+      line.totalHeight=line.spans.reduce((sum,s)=>sum+s[1]-s[0],0);
+      line.cluster=[line];
+    }
+    function shareable(a,b) {
+      if (!(a.edge||b.edge) || !a.owners.some(r=>b.owners.some(q=>r!==q))) return false;
+      return a.spans.some(([lo,hi])=>b.spans.some(s=>Math.min(hi,s[1])-Math.max(lo,s[0])>EPS));
+    }
+    function legalAnchor(master,group) {
+      return group.every(line=>{
+        if (line===master) return true;
+        if (line.locked) return false;
+        for (const r of protectedRooms) {
+          if (!contains(r.poly,master.p,true) || contains(r.poly,line.p,true)) continue;
+          if (line.spans.some(s=>bySpan(r,s))) return false;
+        }
+        // A changed beam beside a hall must stay outside its clear volume.
+        for (const m of line.incident) {
+          const other=key(m.a.slice(0,2))===line.id?m.b:m.a;
+          for (const r of real) if (r.hall && m.a[2]>r.z+EPS && m.a[2]<r.top-EPS) {
+            const cut=clip(master.p,other,r.poly);
+            if (cut && cut[1]-cut[0]>EPS &&
+                contains(r.poly,at(master.p,other,(cut[0]+cut[1])/2),true)) return false;
+          }
+        }
+        return true;
+      });
+    }
+    const buckets=new Map(),pairs=[];
+    for (const line of stations) {
+      const [ix,iy]=line.p.map(v=>Math.floor(v/limit));
+      for (let i=ix-1;i<=ix+1;i++) for (let j=iy-1;j<=iy+1;j++) {
+        for (const other of buckets.get(i+','+j)||[]) {
+          const distance=len(line.p,other.p);
+          if (distance<=limit+EPS && shareable(line,other)) pairs.push({line,other,distance});
+        }
+      }
+      const cell=ix+','+iy;
+      if (!buckets.has(cell)) buckets.set(cell,[]);
+      buckets.get(cell).push(line);
+    }
+    function preference(a,b) {
+      return Number(b.locked)-Number(a.locked) || b.totalHeight-a.totalHeight ||
+        b.joints.size-a.joints.size || b.incident.length-a.incident.length || a.index-b.index;
+    }
+    for (const {line,other} of pairs.sort((a,b)=>a.distance-b.distance)) {
+      if (line.cluster===other.cluster) continue;
+      // Bound the diameter, so a chain of short distances cannot consume a bay.
+      if (line.cluster.some(a=>other.cluster.some(b=>len(a.p,b.p)>limit+EPS))) continue;
+      const joined=line.cluster.concat(other.cluster).sort(preference);
+      const master=joined.find(m=>legalAnchor(m,joined));
+      if (!master) continue;
+      for (const s of joined) {s.cluster=joined;s.master=master;}
+    }
+    const clusters=[...new Set(stations.map(s=>s.cluster))].filter(g=>g.length>1);
+    if (!clusters.length) return;
+    result.sharedSupportCount=clusters.length;
+    result.sharedColumnCount=clusters.reduce((sum,g)=>sum+g.length-1,0);
+
+    // Rebuild complete column runs at each common axis, splitting at every
+    // original bearing elevation, including the shorter wing's roof.
+    const replacement=[],atJoint=new Map();
+    for (const group of clusters) {
+      const master=group[0].master;
+      const intervals=group.flatMap(s=>s.spans),ends=unique(intervals.flat());
+      for (let i=1;i<ends.length;i++) {
+        const lo=ends[i-1],hi=ends[i],mid=(lo+hi)/2;
+        if (intervals.some(s=>s[0]<mid&&s[1]>mid)) replacement.push({kind:'column',material:result.material,
+          role:'column',a:[...master.p,lo],b:[...master.p,hi],shared:true});
+      }
+      for (const line of group) if (line!==master) for (const z of line.joints)
+        atJoint.set(key([...line.p,z]),master.p);
+    }
+    const columns=result.members.filter(m=>m.kind==='column' && !lines.get(key(m.a.slice(0,2))).master).concat(replacement);
+    // Reconnect both wings to the very same joint. Re-split affected floors
+    // so seams with unequal bay counts have one beam at each overlapping edge.
+    const levels=new Map(),changedLevels=new Set();
+    for (const m of beams) {
+      const z=m.a[2];
+      if (!levels.has(z)) levels.set(z,[]);
+      const from=atJoint.get(key(m.a)),to=atJoint.get(key(m.b));
+      if(from||to) changedLevels.add(z);
+      const a=from||m.a.slice(0,2),b=to||m.b.slice(0,2);
+      if (len(a,b)>EPS) levels.get(z).push({member:m,a,b,role:m.role});
+    }
+    const connected=[];
+    for (const [z,segments] of levels) {
+      if (!changedLevels.has(z)) {connected.push(...segments.map(s=>s.member));continue;}
+      const spans=splitBeams(segments.map(s=>({...s,bb:bounds([s.a,s.b]),cuts:[0,1]})));
+      for (const s of spans) connected.push({kind:'beam',material:result.material,role:s.role,a:[...s.a,z],b:[...s.b,z]});
+    }
+    result.members=columns.concat(connected);result.columnCount=columns.length;result.beamCount=connected.length;
+  }
+  // Trim the assembled frame so a shaft opening survives alignment and column
+  // sharing. A cut beam terminates on a wall or on its header above a doorway.
+  function integrateCores(result,cores,rooms) {
+    if(!cores.length)return;
+    const floors=new Map(),columns=[],walls=[],landings=new Map();
+    const plane=z=>{if(!floors.has(z))floors.set(z,[]);return floors.get(z);};
+    const atLevel=(c,z)=>c.z<=z+EPS&&c.top>=z-EPS;
+    function member(a,b,role) {
+      if(len(a,b)>EPS)return {a,b,role,bb:bounds([a,b]),cuts:[0,1]};
+    }
+    function add(z,a,b,role){
+      const seg=member(a,b,role);if(seg)plane(z).push(seg);
+    }
+    for(const c of cores) {
+      const entries=c.b.landings||[];
+      const doors=[];
+      for(const landing of entries){
+        const z=landing.z;
+        if(!Number.isFinite(z)||!atLevel(c,z))continue;
+        const contact=landing.contact;
+        if(!Array.isArray(contact)||contact.length!==2)continue;
+        const mid=at(contact[0],contact[1],.5);
+        let nearest=null;
+        for(let i=0;i<c.poly.length;i++){
+          const a=c.poly[i],b=c.poly[(i+1)%c.poly.length],d=delta(b,a),l=len(a,b);
+          if(l<EPS)continue;
+          const u=dot(delta(mid,a),d)/(l*l),q=at(a,b,Math.max(0,Math.min(1,u))),distance=len(q,mid);
+          if(!nearest||distance<nearest.distance)nearest={i,s:u*l,l,distance};
+        }
+        if(!nearest||nearest.distance>.05)continue;
+        const spread=Math.min(4,len(contact[0],contact[1]),nearest.l)/2,s=Math.max(spread,Math.min(nearest.l-spread,nearest.s));
+        if(spread<EPS)continue;
+        doors.push({edge:nearest.i,s0:s-spread,s1:s+spread,z,top:Math.min(z+7,c.top)});
+        if(!landings.has(z))landings.set(z,[]);
+        if(Array.isArray(landing.footprint)&&landing.footprint.length>=3)landings.get(z).push(landing.footprint);
+      }
+      for(let i=0;i<c.poly.length;i++){
+        const a=c.poly[i],b=c.poly[(i+1)%c.poly.length],l=len(a,b);
+        const entries=doors.filter(d=>d.edge===i),coords=unique([0,l,...entries.flatMap(d=>[d.s0,d.s1])]);
+        for(let j=1;j<coords.length;j++){
+          const s=(coords[j-1]+coords[j])/2,voids=entries.filter(d=>d.s0<s&&d.s1>s);
+          const heights=unique([c.z,c.top,...voids.flatMap(d=>[d.z,d.top])]);
+          for(let k=1;k<heights.length;k++){
+            const z=heights[k-1],top=heights[k],height=(z+top)/2;
+            if(voids.some(d=>height>d.z&&height<d.top))continue;
+            walls.push({kind:'wall',role:'core-wall',material:'concrete',coreId:c.b.id,
+              a:[...at(a,b,coords[j-1]/l),z],b:[...at(a,b,coords[j]/l),z],top,thickness:1});
+          }
+        }
+      }
+    }
+    for(const m of result.members){
+      if(m.kind==='beam'){
+        const z=m.a[2],voids=cores.filter(c=>atLevel(c,z)),p=m.a.slice(0,2),q=m.b.slice(0,2);
+        const hits=merge(voids.flatMap(c=>{
+          const interval=clip(p,q,c.poly);
+          return interval&&contains(c.poly,at(p,q,(interval[0]+interval[1])/2),true)?[interval]:[];
+        }));
+        let cursor=0;
+        for(const [lo,hi] of hits){if(lo>cursor)add(z,at(p,q,cursor),at(p,q,lo),m.role);cursor=hi;}
+        if(cursor<1)add(z,at(p,q,cursor),q,m.role);
+      }else{
+        const p=m.a.slice(0,2),lo=Math.min(m.a[2],m.b[2]),hi=Math.max(m.a[2],m.b[2]);
+        // A column coincident with an enclosing wall is replaced by that
+        // continuous wall for exactly their common vertical interval.
+        const spans=merge(cores.filter(c=>contains(c.poly,p))
+          .map(c=>[Math.max(lo,c.z),Math.min(hi,c.top)]).filter(([a,b])=>b>a+EPS));
+        let cursor=lo;
+        for(const [start,end] of spans){
+          if(start>cursor+EPS)columns.push({...m,a:[...p,cursor],b:[...p,start]});
+          cursor=end;
+        }
+        if(hi>cursor+EPS)columns.push({...m,a:[...p,cursor],b:[...p,hi]});
+      }
+    }
+    for(const [z,footprints] of landings) {
+      for(const poly of footprints)for(let i=0;i<poly.length;i++)
+        for(const [a,b] of portions(poly[i],poly[(i+1)%poly.length],[poly],cores.filter(c=>atLevel(c,z)).map(c=>c.poly)))
+          add(z,a,b,'core-edge');
+    }
+    // Only frame those lengths of the core perimeter that abut an actual
+    // modeled floor or roof. Other sides remain exposed as vertical walls.
+    for(const z of unique(result.levels.concat([...floors.keys()]))) {
+      const plates=rooms.filter(r=>Math.abs(r.top-z)<EPS||Math.abs(r.z-z)<EPS).map(r=>r.poly).concat(landings.get(z)||[]);
+      if(!plates.length)continue;
+      for(const c of cores.filter(c=>atLevel(c,z)))for(let i=0;i<c.poly.length;i++){
+        const a=c.poly[i],b=c.poly[(i+1)%c.poly.length];
+        for(const [p,q] of portions(a,b,plates))add(z,p,q,'core-edge');
+      }
+    }
+    const beams=[];
+    for(const [z,segments] of floors)for(const b of splitBeams(segments)){
+      beams.push({kind:'beam',role:b.role,material:result.material,a:[...b.a,z],b:[...b.b,z]});
+    }
+    result.members=columns.concat(beams);
+    result.beamCount=beams.length;result.columnCount=columns.length;
+    result.coreWalls=walls;result.coreCount=cores.length;
+    result.coreWallCount=walls.length;
+    result.coreBearingCount=beams.filter(b=>cores.some(c=>atLevel(c,b.a[2])&&[b.a,b.b].some(p=>contains(c.poly,p)&&!contains(c.poly,p,true)))).length;
+  }
+  // Evaluate a projection against the preceding support interval along its
+  // own continuous floor beam. A disconnected raised building has no backspan.
+  function resolveOverhangs(result,rooms,cores,settings) {
+    const ratio=result.cantileverRatio;
+    const cols=new Map(),beamsByZ=new Map(),targets=new Map(),records=[];
+    for(const m of result.members){
+      if(m.kind==='column'){
+        const k=key(m.a.slice(0,2));if(!cols.has(k))cols.set(k,[]);
+        cols.get(k).push(m);
+      }else{
+        const z=m.a[2];if(!beamsByZ.has(z))beamsByZ.set(z,[]);
+        beamsByZ.get(z).push(m);
+      }
+    }
+    const inside=(room,p)=>contains(room.poly,p);
+    for(const upper of rooms.filter(r=>!r.b.generated&&(r.z>EPS||r.b.id==='outside'))){
+      // Open-sided covered exterior is framed at its roof. A neighboring
+      // full-height interior frame can furnish an actual backspan at the eave.
+      const canopy=upper.b.id==='outside' && upper.z<=EPS;
+      const z=canopy?upper.top:upper.z;
+      const lower=rooms.filter(r=>r!==upper&&!r.b.generated&&r.z<z-EPS&&r.top>=z-EPS);
+      const supported=lower.some(r=>touch(r,upper));
+      const floor=beamsByZ.get(z)||[],sameFloorUppers=rooms.filter(r=>!r.b.generated&&Math.abs(r.z-z)<EPS);
+      const rays=new Map();
+      function addRay(p,q){const k=key(p);if(!rays.has(k))rays.set(k,[]);rays.get(k).push(q);}
+      for(const m of floor){addRay(m.a.slice(0,2),m.b.slice(0,2));addRay(m.b.slice(0,2),m.a.slice(0,2));}
+      function bearing(p){
+        const walls=cores.some(c=>c.z<z+EPS&&c.top>=z-EPS&&contains(c.poly,p)&&!contains(c.poly,p,true));
+        if(walls)return true;
+        return lower.some(r=>inside(r,p))&&cols.get(key(p))?.some(c=>Math.min(c.a[2],c.b[2])<z-EPS&&Math.max(c.a[2],c.b[2])>=z-EPS);
+      }
+      function traverse(tip,first) {
+        const length=len(tip,first),dir=delta(first,tip).map(x=>x/length);
+        const bearings=[];let p=first,steps=0;
+        while(p&&steps++<=floor.length+1){
+          if(bearing(p)){
+            bearings.push(p);if(bearings.length===2)break;
+          }
+          p=(rays.get(key(p))||[]).find(q=>{
+            const v=delta(q,p),l=Math.hypot(...v);
+            return l>EPS && dot(v,dir)>0 && Math.abs(cross(v,dir))<EPS*l;
+          });
+        }
+        if(bearings.length<2)return null;
+        const [support,end]=bearings,projection=len(tip,support),backspan=len(support,end);
+        if(backspan<EPS)return null;
+        return {tip:[...tip,z],support:[...support,z],backspanEnd:[...end,z],projection,backspan,ratio:projection/backspan};
+      }
+      for(const [id,stack] of cols){
+        const m=stack.find(c=>Math.min(c.a[2],c.b[2])<z-EPS&&Math.max(c.a[2],c.b[2])>=z-EPS);
+        if(!m)continue;
+        const p=m.a.slice(0,2);
+        if(!inside(upper,p)||lower.some(r=>inside(r,p))||!rays.has(id))continue;
+        const marker=id+'@'+z;if(targets.has(marker))continue;
+        const boundary=upper.poly.some((a,i)=>{
+          const b=upper.poly[(i+1)%upper.poly.length],d=delta(b,a),l=Math.hypot(...d);
+          if(l<EPS||Math.abs(cross(d,delta(p,a)))>EPS*l)return false;
+          const out=[p[0]+d[1]/l*.001,p[1]-d[0]/l*.001];
+          return !sameFloorUppers.some(r=>r!==upper&&inside(r,out));
+        });
+        // A wide projection may contain several unseen rows below the
+        // elevated floor. Evaluate all its exposed joints, including the
+        // intermediate rows. A fully detached building has ordinary interior columns.
+        if(!boundary&&(!supported||canopy))continue;
+        if(canopy&&!supported)continue;
+        const options=supported?(rays.get(id)||[]).map(q=>traverse(p,q)).filter(Boolean):[];
+        const best=options.sort((a,b)=>a.ratio-b.ratio)[0];
+        if(best) {
+          best.action=best.ratio<=ratio+EPS?'cantilever':settings.keepLongCantilevers===true?'review':'post';
+          best.edge=boundary;
+          records.push(best);
+        }
+        targets.set(marker,{p,z,action:best?.action||'post'});
+      }
+    }
+    if(!targets.size)return;
+    const applies=new Map();
+    for(const t of targets.values()){
+      const id=key(t.p);if(!applies.has(id))applies.set(id,[]);
+      applies.get(id).push(t);
+    }
+    // Keep the segment above the overhanging floor. It lands on that floor
+    // beam, while the removed lower length becomes the clear space below.
+    // If a projected post lands on a lower roof without an existing
+    // vertical bearing at its plan position, keep the post continuous to
+    // grade. Where there is a lower framed beam/column the segment of
+    // that existing support remains ordinary framing.
+    const next=[],supports=new Set();
+    for(const m of result.members){
+      const rules=m.kind==='column'&&applies.get(key(m.a.slice(0,2)));
+      if(!rules){next.push(m);continue;}
+      const lo=Math.min(m.a[2],m.b[2]),hi=Math.max(m.a[2],m.b[2]);
+      const levels=unique([lo,hi,...rules.map(t=>t.z).filter(z=>z>lo+EPS&&z<hi-EPS)]);
+      for(let i=1;i<levels.length;i++){
+        const base=levels[i-1],top=levels[i],mid=(base+top)/2;
+        const nearest=rules.filter(t=>t.z>mid).sort((a,b)=>a.z-b.z)[0];
+        const p=m.a.slice(0,2);
+        const lowerRoof=nearest?Math.max(0,...rooms.filter(r=>!r.b.generated&&r.top<nearest.z-EPS&&inside(r,p)&&
+          (beamsByZ.get(r.top)||[]).some(b=>{
+            const a=b.a.slice(0,2),d=delta(b.b,a),t=dot(delta(p,a),d)/dot(d,d);
+            return t>=-EPS&&t<=1+EPS&&len(p,at(a,b.b,t))<EPS;
+          })).map(r=>r.top)):-Infinity;
+        if(nearest&&mid>=lowerRoof-EPS&&nearest.action!=='post')continue;
+        const segment={...m,a:[...p,base],b:[...p,top]};
+        if(nearest&&mid>=lowerRoof-EPS&&nearest.action==='post'){
+          segment.role='overhang-support';segment.autoSupport=true;segment.projectedSupport=true;
+          supports.add(key(p));
+        }
+        next.push(segment);
+      }
+    }
+    result.members=next;result.columnCount=next.filter(m=>m.kind==='column').length;
+    result.overhangSupportCount=supports.size;result.cantilevers=records;
+  }
   function countCells(group,g,angle){
     const [u,v]=angle;
     const polys=group.map(r=>{const p=r.poly.map(q=>[dot(q,u),dot(q,v)]);return {p,b:bounds(p)};});
@@ -18424,11 +19398,12 @@ window.AtlasModelFile=modelFile;
     const manualX=Number.isFinite(settings.spanX)&&settings.spanX>0,manualY=Number.isFinite(settings.spanY)&&settings.spanY>0;
     const spanX=manualX?settings.spanX:nominal,spanY=manualY?settings.spanY:nominal;
     const rooms=boxes.map(geometry).filter(Boolean),angle=Number.isFinite(settings.angle)?settings.angle:layoutAngle(rooms);
-    const result={material,spanX,spanY,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,beamCount:0};
+    const result={material,spanX,spanY,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,columnLineCount:0,beamCount:0,sharedSupportCount:0,sharedColumnCount:0,coreCount:0,coreWalls:[],coreWallCount:0,coreBearingCount:0,cantilevers:[],overhangSupportCount:0,
+      cantileverRatio:Number.isFinite(settings.cantileverRatio)&&settings.cantileverRatio>0?settings.cantileverRatio:1/3};
     if(!nominal||!rooms.length)return result;
     const directions=axes(angle),[u,v]=directions,notices=new Set(),groups=connected(rooms);
     const work=[];
-    let complexity=0,projected=false,transfers=false,hallConflict=false;
+    let complexity=0,transfers=false,hallConflict=false;
     for (const group of groups) {
       const programs=group.filter(r=>!r.b.generated),id=programs.map(r=>r.b.id).sort().join('+');
       if(!programs.length)continue;
@@ -18482,7 +19457,6 @@ window.AtlasModelFile=modelFile;
             directGirders.get(roof).push(p);transfers=true;
           }
           if(level<=bottom+EPS)continue;
-          if(under.every(r=>r.z>EPS) && bottom<=EPS)projected=true;
           const k=key(p);
           if(!vertical.has(k))vertical.set(k,{p,spans:[]});
           vertical.get(k).spans.push([bottom,level]);
@@ -18504,10 +19478,21 @@ window.AtlasModelFile=modelFile;
       }
     }
     if(rooms.some(r=>r.b.id==='architectural'))notices.add('Architectural spaces are shown as one volume. Locate the open-to-sky area before developing the roof framing.');
-    if(projected)notices.add('Some elevated program edges have no box beneath them. Their proposed columns continue to grade. Check the open space and footing locations below.');
+
     if(transfers)notices.add('Columns above an event hall land on schematic clear-span roof girders. Review these transfer loads and girder depths.');
     if(hallConflict)notices.add('Program volumes overlap an event zone. Framing through its reserved clear volume is omitted. Review the conflicting floor and roof levels.');
+    shareColumnLines(result,rooms);
+    const cores=(settings.cores||[]).map(c=>geometry({...c,height:c.top-c.z})).filter(Boolean);
+    integrateCores(result,cores,rooms);
+    resolveOverhangs(result,rooms,cores,settings);
+    if(result.overhangSupportCount)notices.add(result.overhangSupportCount+' exposed edge support'+(result.overhangSupportCount===1?'':'s')+' under elevated program. Review the bearing and open space below.');
+    if(result.cantilevers.some(r=>r.action==='review'))notices.add('Long cantilevers were retained for design review. Check the beam, backspan and connection for these projections.');
+    result.columnLineCount=new Set(result.members.filter(m=>m.kind==='column').map(m=>key(m.a.slice(0,2)))).size;
+    if (result.sharedSupportCount) notices.add(result.sharedSupportCount===1?
+      'One shared column line carries framing from adjoining program blocks.':
+      result.sharedSupportCount+' shared column lines carry framing from adjoining program blocks.');
     result.levels=unique(result.levels);result.notices=[...notices];
+    window.ProgramRoofs?.conformFrame?.(result,boxes);
     return result;
   }
   window.generateProgramBays=generate;
@@ -18629,6 +19614,514 @@ window.AtlasModelFile=modelFile;
 
 ;
 
+/* Rotated rectangular program volumes. Coordinates and tolerances are in feet. */
+(function () {
+  'use strict';
+  const EPS=1e-7, RAD=Math.PI/180;
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+  const diff=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+  const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+  const turn=(a,b)=>((a-b+540)%360+360)%360-180;
+  const same=(a,b)=>Math.abs(a-b)<=EPS;
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const volumeSlack=v=>Math.max(1e-9,1e-10*v);
+  function shape(b) {
+    // The canopy's study volume may enclose rooms. Its indoor descendants
+    // participate individually when moving or repairing a stack.
+    if(b.id==='outside'||b.generated)return null;
+    const length=b.length,width=b.width??b.area/length,angle=b.rotation||0;
+    // Reserve clearance over the full footprint up to its highest roof point.
+    const h=window.ProgramRoofs?.peak(b)??b.height;
+    if(!(length>0&&width>0&&h>0) || ![b.x,b.y,b.z,length,width,h,angle].every(Number.isFinite))return null;
+    const c=Math.cos(angle*RAD),s=Math.sin(angle*RAD);
+    return {id:b.id,x:b.x,y:b.y,z:b.z,h,l:length/2,w:width/2,angle,u:[c,s],v:[-s,c]};
+  }
+  function shapes(boxes){return new Map(boxes.map(shape).filter(Boolean).map(b=>[b.id,b]));}
+  const axes=(a,b)=>[a.u,a.v,b.u,b.v];
+  const radius=(r,n)=>r.l*Math.abs(dot(r.u,n))+r.w*Math.abs(dot(r.v,n));
+  const separation=(a,b,n)=>Math.abs((a.x-b.x)*n[0]+(a.y-b.y)*n[1])-radius(a,n)-radius(b,n);
+  const zGap=(a,b)=>Math.max(a.z-(b.z+b.h),b.z-(a.z+a.h));
+  function corners(r){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[
+    r.x+x*r.l*r.u[0]+y*r.w*r.v[0],r.y+x*r.l*r.u[1]+y*r.w*r.v[1]]);}
+  function volume(a,b) {
+    const h=-zGap(a,b);
+    if(h<=EPS||axes(a,b).some(n=>separation(a,b,n)>=-EPS))return 0;
+    const clip=corners(a);
+    let poly=corners(b);
+    for(let i=0;i<4&&poly.length;i++) {
+      const p=clip[i],edge=diff(clip[(i+1)%4],p),out=[];
+      for(let j=0;j<poly.length;j++){
+        const q=poly[j],r=poly[(j+1)%poly.length];
+        const dq=cross(edge,diff(q,p)),dr=cross(edge,diff(r,p));
+        if(dq>=0)out.push(q);
+        if((dq<0)!==(dr<0)){
+          const f=dq/(dq-dr);out.push([q[0]+(r[0]-q[0])*f,q[1]+(r[1]-q[1])*f]);
+        }
+      }
+      poly=out;
+    }
+    let sum=0;
+    for(let i=1;i+1<poly.length;i++)sum+=cross(diff(poly[i],poly[0]),diff(poly[i+1],poly[0]));
+    const depth=Math.min(a.z+a.h,b.z+b.h)-Math.max(a.z,b.z);
+    return Math.abs(sum)*depth/2;
+  }
+  function overlaps(boxes) {
+    const all=[...shapes(boxes).values()],out=[];
+    for(let i=0;i<all.length;i++)for(const b of all.slice(i+1)){
+      const a=all[i],value=volume(a,b);
+      if(value>0)out.push({a:a.id,b:b.id,volume:value});
+    }
+    return out;
+  }
+  const pairKey=(a,b)=>JSON.stringify([a,b].sort());
+  function allowed(before,after){
+    const old=new Map(overlaps(before).map(p=>[pairKey(p.a,p.b),p.volume]));
+    return overlaps(after).every(p=>{const was=old.get(pairKey(p.a,p.b));
+      return was!==undefined&&p.volume<=was+volumeSlack(was);});
+  }
+  function translated(a,b,c,d) {
+    // Time-window intersection of the four planar SAT axes and the vertical axis.
+    const shift=[a.x-b.x,a.y-b.y],speed=[(c.x-a.x)-(d.x-b.x),(c.y-a.y)-(d.y-b.y)];
+    let lo=-Infinity,hi=Infinity,normal=[0,0,0];
+    const tests=axes(a,b).map(n=>[dot(shift,n),dot(speed,n),radius(a,n)+radius(b,n),[...n,0]]);
+    tests.push([a.z+a.h/2-b.z-b.h/2,(c.z-a.z)-(d.z-b.z),(a.h+b.h)/2,[0,0,1]]);
+    for(const [s,v,r,n] of tests){
+      if(Math.abs(v)<1e-12){if(Math.abs(s)>=r-EPS)return null;continue;}
+      const t0=(-r-s)/v,t1=(r-s)/v,entry=Math.min(t0,t1);
+      if(entry>lo){lo=entry;normal=n.map(q=>q*(v>0?-1:1));}
+      hi=Math.min(hi,Math.max(t0,t1));
+      if(hi<=lo+1e-13)return null;
+    }
+    return Math.min(1,hi)>Math.max(0,lo)+1e-13 ? {t:Math.max(0,lo),normal} : null;
+  }
+  function geometryUnchanged(a,b) {
+    return same(a.l,b.l)&&same(a.w,b.w)&&same(a.h,b.h)&&Math.abs(turn(a.angle,b.angle))<1e-8;
+  }
+  function unchanged(a,b){return geometryUnchanged(a,b)&&dist(a,b)<EPS&&same(a.z,b.z);}
+  const poseAt=(p,q,t)=>({...p,x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,z:p.z+(q.z-p.z)*t});
+  function legacyMove(a,b,c,d,old) {
+    // Intersection volume under relative translation is unimodal along a line.
+    // Find its maximum to catch a deeper overlap between two acceptable endpoints.
+    const value=t=>volume(poseAt(a,c,t),poseAt(b,d,t));
+    let l=0,r=1;
+    for(let i=0;i<42;i++){
+      const p=(2*l+r)/3,q=(l+2*r)/3;
+      if(value(p)<value(q))l=p;else r=q;
+    }
+    let peak=(l+r)/2;
+    if(value(1)>value(peak))peak=1;
+    const threshold=old+volumeSlack(old);
+    if(value(peak)<=threshold)return null;
+    l=0;r=peak;
+    for(let i=0;i<42;i++){const m=(l+r)/2;if(value(m)>threshold)r=m;else l=m;}
+    return {t:l,normal:null};
+  }
+  function relativeStatic(a,b,c,d){
+    if(!same(a.h,c.h)||!same(a.w,c.w)||!same(a.l,c.l)||!same(b.h,d.h)||!same(b.w,d.w)||!same(b.l,d.l))return false;
+    if(Math.abs(turn(a.angle-b.angle,c.angle-d.angle))>1e-8||!same(a.z-b.z,c.z-d.z))return false;
+    const rel=(p,q)=>[dot([q.x-p.x,q.y-p.y],p.u),dot([q.x-p.x,q.y-p.y],p.v)];
+    const x=rel(a,b),y=rel(c,d);return same(x[0],y[0])&&same(x[1],y[1]);
+  }
+  function curved(a,b,c,d,sample,opts,old) {
+    const angleTravel=Math.abs(opts.turns||0)*RAD;
+    const maxDepth=25;
+    let visited=0;
+    function walk(t0,t1,aa,bb,cc,dd,depth) {
+      if(++visited>12000)return {t:t0,normal:null};
+      const tm=(t0+t1)/2,mid=sample(tm),m=mid.get(a.id),n=mid.get(b.id);
+      if(!m||!n)return null;
+      const span=t1-t0;
+      // A point on an offset rotating child describes a circle, and its
+      // corners move with it. A chord inflated by the arc bound encloses
+      // the centre sweep for subarcs of at most 90 degrees.
+      function travel(x,y,z){
+        const signed=Math.max(Math.abs(turn(x.angle,y.angle)),Math.abs(turn(z.angle,y.angle)))*RAD;
+        const half=Math.max(signed,(!unchanged(x,y)||!unchanged(z,y))?angleTravel*span/2:0);
+        const centre=Math.max(dist(x,y),dist(z,y))*1.42;
+        const arm=Math.hypot(Math.max(x.l,y.l,z.l),Math.max(x.w,y.w,z.w));
+        const size=Math.max(Math.abs(x.l-y.l),Math.abs(z.l-y.l))+Math.max(Math.abs(x.w-y.w),Math.abs(z.w-y.w));
+        return centre+Math.min(2,half)*arm+size;
+      }
+      const vertical=Math.max(Math.abs(aa.z-m.z),Math.abs(cc.z-m.z),Math.abs(aa.z+aa.h-m.z-m.h),Math.abs(cc.z+cc.h-m.z-m.h))+
+        Math.max(Math.abs(bb.z-n.z),Math.abs(dd.z-n.z),Math.abs(bb.z+bb.h-n.z-n.h),Math.abs(dd.z+dd.h-n.z-n.h));
+      if(zGap(m,n)>=vertical-EPS)return null;
+      if(!old && angleTravel*span<=Math.PI/2+EPS){
+        const bound=travel(aa,m,cc)+travel(bb,n,dd);
+        if(axes(m,n).some(v=>separation(m,n,v)>=bound-EPS))return null;
+        if(opts.kind==='rotate' && Number.isFinite(opts.turns)) {
+          // The world projection of each corner of a rigidly rotating
+          // stack is constant + A*cos(t) + B*sin(t), even when the
+          // column of rotation is far from a child's own centroid.
+          const phi=angleTravel*span/2, f=Math.cos(phi)-1, s=Math.sin(phi);
+          if(Math.abs(f)>1e-7&&s>EPS) {
+            function envelope(x,y,z,v) {
+              let lo=Infinity,hi=-Infinity;
+              const start=corners(x),mid=corners(y),end=corners(z);
+              for(let i=0;i<4;i++){
+                const p=dot(start[i],v),q=dot(mid[i],v),r=dot(end[i],v);
+                const A=((p-q)+(r-q))/(2*f),B=(r-p)/(2*s);
+                lo=Math.min(lo,p,q,r);hi=Math.max(hi,p,q,r);
+                const extremum=Math.atan2(B,A);
+                for(const theta of [extremum-Math.PI,extremum,extremum+Math.PI])if(Math.abs(theta)<phi){
+                  const value=q+A*(Math.cos(theta)-1)+B*Math.sin(theta);
+                  lo=Math.min(lo,value);hi=Math.max(hi,value);
+                }
+              }return [lo,hi];
+            }
+            if(axes(m,n).some(v=>{
+              const p=envelope(aa,m,cc,v),q=envelope(bb,n,dd,v);
+              return p[1]<=q[0]+EPS||q[1]<=p[0]+EPS;
+            }))return null;
+          }
+        }
+        // For fixed axes, projections vary monotonically with each local
+        // dimension. Enclose each rectangle along a candidate axis using
+        // its maximum half lengths, enabling exact tangential sliding.
+        if(opts.kind!=='rotate'&&geometryAnglesFixed(aa,cc,bb,dd,m,n)){
+          const possible=axes(m,n).some(v=>{
+            function interval(x,z){const p=x.x*v[0]+x.y*v[1],q=z.x*v[0]+z.y*v[1];
+              const extent=Math.max(x.l,z.l)*Math.abs(dot(x.u,v))+Math.max(x.w,z.w)*Math.abs(dot(x.v,v));
+              return [Math.min(p,q)-extent,Math.max(p,q)+extent];}
+            const i=interval(aa,cc),j=interval(bb,dd);return i[1]<=j[0]+EPS||j[1]<=i[0]+EPS;
+          });
+          if(possible)return null;
+        }
+      }
+      const max=old+volumeSlack(old);
+      if(depth===maxDepth || span<1e-9){
+        if(old){
+          if(volume(m,n)<=max&&volume(cc,dd)<=max)return null;
+        }
+        return {t:t0,normal:null};
+      }
+      // Legacy collision repair remains practical even when the two
+      // volumes touch over a long range of orientations.
+      if(old&&depth>=4&&angleTravel*span<Math.PI/32&&[volume(aa,bb),volume(m,n),volume(cc,dd)].every(v=>v<=max))return null;
+      const first=walk(t0,tm,aa,bb,m,n,depth+1);
+      return first||walk(tm,t1,m,n,cc,dd,depth+1);
+    }
+    return walk(0,1,a,b,c,d,0);
+  }
+  function geometryAnglesFixed(...list){return Math.abs(turn(list[0].angle,list[1].angle))<1e-10&&Math.abs(turn(list[2].angle,list[3].angle))<1e-10&&Math.abs(turn(list[0].angle,list[4].angle))<1e-10&&Math.abs(turn(list[2].angle,list[5].angle))<1e-10;}
+  function sweep(before,sample,options={}) {
+    const orig=shapes(before),cache=new Map([[0,orig]]);
+    function get(t){if(!cache.has(t))cache.set(t,shapes(sample(t)));return cache.get(t);}
+    const end=get(1),items=[...orig.values()];
+    const middle=options.kind==='translate'?null:get(.5);
+    let t=1,hits=[];
+    for(let i=0;i<items.length;i++)for(const b of items.slice(i+1)){
+      const a=items[i],c=end.get(a.id),d=end.get(b.id);
+      if(!c||!d)continue;
+      const m=middle?.get(a.id),n=middle?.get(b.id);
+      const bigTurn=options.kind==='rotate' && Math.abs(options.turns||0)>=359.999;
+      const unchangedRelative=(!m||relativeStatic(a,b,m,n))&&relativeStatic(a,b,c,d);
+      if(unchangedRelative){
+        if(!bigTurn)continue;
+        // A complete turn can produce identical beginning, middle and end
+        // poses. Probe after a small angle to distinguish the moving
+        // assembly from a static obstacle, including on a second turn.
+        const probe=get(Math.min(.25,37/Math.abs(options.turns)));
+        if(relativeStatic(a,b,probe.get(a.id),probe.get(b.id)))continue;
+      }
+      if(m&&unchanged(a,c)&&unchanged(a,m)&&unchanged(b,d)&&unchanged(b,n)&&!options.turns)continue;
+      const old=volume(a,b);
+      const linear=geometryUnchanged(a,c)&&geometryUnchanged(b,d)&&options.kind!=='rotate'&&(!m||(unchanged(poseAt(a,c,.5),m)&&unchanged(poseAt(b,d,.5),n)));
+      const hit=linear?(old?legacyMove(a,b,c,d,old):translated(a,b,c,d)):curved(a,b,c,d,get,options,old);
+      if(!hit || hit.t>=1-1e-12)continue;
+      if(hit.t<t-1e-8){t=hit.t;hits=[];}
+      if(hit.t<=t+1e-8)hits.push({a:a.id,b:b.id,normal:hit.normal});
+    }
+    return {t,blocked:hits.length>0,hits};
+  }
+  function repair(boxes) {
+    const copy=boxes.map(b=>({...b})),placed=[],pending=new Set(copy.filter(b=>!b.generated));
+    const moved=[],byId=new Map(copy.map(b=>[b.id,b]));
+    function family(root){
+      const out=[root];pending.delete(root);
+      for(const p of out)for(const q of pending)if(q.parent===p.id){out.push(q);pending.delete(q);}
+      return out;
+    }
+    while(pending.size){
+      const next=[...pending].find(b=>!pending.has(byId.get(b.parent)))||pending.values().next().value;
+      const group=family(next),internal=overlaps(group);
+      if(internal.length){
+        // A corrupted stack may contain overlapping descendants. Preserve
+        // absolute poses and detach only its constituents that must move.
+        for(const child of group.slice(1))pending.add(child);
+        group.splice(1);
+      }
+      const own=group.map(shape).filter(Boolean),others=placed.map(shape).filter(Boolean);
+      const candidates=[[0,0]],crossPairs=[];
+      for(const a of own)for(const b of others)if(zGap(a,b)<-EPS){
+        crossPairs.push([a,b]);
+        for(const n of axes(a,b)){
+          const dx=a.x-b.x,dy=a.y-b.y,offset=dx*n[0]+dy*n[1],size=radius(a,n)+radius(b,n);
+          for(const sign of [-1,1]){
+            const shift=sign*size-offset;candidates.push([n[0]*shift,n[1]*shift]);
+          }
+        }
+      }
+      if(crossPairs.length){
+        const [x,y]=[Math.max(...others.flatMap(r=>corners(r).map(p=>p[0])))-Math.min(...own.flatMap(r=>corners(r).map(p=>p[0]))),
+          Math.max(...others.flatMap(r=>corners(r).map(p=>p[1])))-Math.min(...own.flatMap(r=>corners(r).map(p=>p[1])))];
+        candidates.push([x,0],[0,y]);
+      }
+      candidates.sort((p,q)=>Math.hypot(...p)-Math.hypot(...q));
+      const best=candidates.find(([x,y])=>crossPairs.every(([a,b])=>!volume({...a,x:a.x+x,y:a.y+y},b)))||[0,0];
+      if(Math.hypot(...best)>EPS){
+        if(next.parent&&!group.some(p=>p.id===next.parent))next.parent=null;
+        for(const b of group){b.x+=best[0];b.y+=best[1];moved.push(b.id);}
+      }
+      placed.push(...group);
+    }
+    const remaining=overlaps(copy);
+    return {boxes:copy,moved,remaining,ok:!remaining.length};
+  }
+  window.ProgramCollisions={overlaps,allowed,sweep,repair};
+})();
+
+
+;
+
+/* Schematic lateral bays on the final student frame. All coordinates are feet. */
+(function () {
+  'use strict';
+  const eps=.002;
+  const key=p=>p.map(n=>Math.round(n*1000)).join(',');
+  const xy=p=>key(p.slice(0,2));
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+  const direction=(a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],d=Math.hypot(x,y);return d>eps?[x/d,y/d]:null;};
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const range=xs=>[Math.min(...xs),Math.max(...xs)];
+  const unique=xs=>xs.sort((a,b)=>a-b).filter((x,i,a)=>!i||x>a[i-1]+eps);
+  function put(map,k,v) {if(!map.has(k))map.set(k,[]);map.get(k).push(v);}
+  function polygon(b) {
+    if(b.footprint?.length>=3)return b.footprint;
+    const a=(b.rotation||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+    const l=b.length/2,w=(b.width??b.area/b.length)/2;
+    return [[-l,-w],[l,-w],[l,w],[-l,w]].map(([x,y])=>[b.x+c*x-s*y,b.y+s*x+c*y]);
+  }
+  function ordered(poly) {
+    const sign=poly.reduce((sum,p,i)=>{const q=poly[(i+1)%poly.length];return sum+p[0]*q[1]-q[0]*p[1];},0);
+    return sign<0?poly.slice().reverse():poly;
+  }
+  // Clip a line segment against a convex occupied footprint, retaining the segment parameter.
+  function insideInterval(a,b,poly) {
+    let lo=0,hi=1;
+    for(let i=0;i<poly.length;i++){
+      const p=poly[i],q=poly[(i+1)%poly.length],nx=p[1]-q[1],ny=q[0]-p[0];
+      const h=(a[0]-p[0])*nx+(a[1]-p[1])*ny,step=(b[0]-a[0])*nx+(b[1]-a[1])*ny;
+      if(Math.abs(step)<1e-9){if(h< -1e-6)return null;continue;}
+      const t=-h/step;
+      if(step>0)lo=Math.max(lo,t);else hi=Math.min(hi,t);
+      if(hi-lo<1e-5)return null;
+    }
+    return [lo,hi];
+  }
+  function intervals(spans) {
+    const merged=[];
+    for(const s of spans.filter(Boolean).sort((a,b)=>a[0]-b[0])){
+      const last=merged.at(-1);
+      if(last&&s[0]<=last[1]+eps)last[1]=Math.max(last[1],s[1]);else merged.push(s.slice());
+    }
+    return merged;
+  }
+  function plate(b){return {id:b.id,poly:ordered(polygon(b)),lo:b.z,hi:b.z+Math.max(b.height,window.ProgramRoofs?.peak(b)??b.height)};}
+  function doorStrip(a,b) {
+    const d=direction(a,b);if(!d)return null;
+    const x=-d[1]*.1,y=d[0]*.1;
+    return ordered([[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[b[0]+x,b[1]+y],[a[0]+x,a[1]+y]]);
+  }
+  function accessVolumes(boxes,cores) {
+    // A canopy can cover the entire institute. Only a modeled route or door
+    // reserves access there. Outdoor-only bays already fail the indoor facade test.
+    const zones=boxes.filter(b=>b.generated).map(plate);
+    for(const b of boxes){
+      for(const e of (b.entries||[]).concat(b.entrances||[],b.openings||[])){
+        if(!Array.isArray(e.a)||!Array.isArray(e.b))continue;
+        const poly=doorStrip(e.a,e.b),lo=e.z??b.z;
+        if(poly)zones.push({poly,lo,hi:e.top??lo+(e.height||7)});
+      }
+    }
+    for(const c of cores){
+      if(c.footprint?.length)zones.push({poly:ordered(c.footprint),lo:c.z,hi:c.top});
+      for(const l of c.landings||[])if(l.footprint?.length)zones.push({poly:ordered(l.footprint),lo:l.z,hi:l.z+7});
+      for(const e of c.entries||[]){const poly=doorStrip(e.a,e.b);if(poly)zones.push({poly,lo:e.z,hi:e.z+7});}
+    }
+    return zones;
+  }
+  function panelOnFacade(a,b,lo,hi,rooms,protectedZones) {
+    if(!(hi>lo+eps))return false;
+    const dir=direction(a,b);if(!dir)return false;
+    const shifted=(p,k)=>[p[0]-k*dir[1],p[1]+k*dir[0]];
+    const left=[shifted(a,.06),shifted(b,.06)],right=[shifted(a,-.06),shifted(b,-.06)];
+    for(const z of protectedZones){
+      if(z.hi<=lo+eps||z.lo>=hi-eps)continue;
+      if([left,right,[a,b]].some(([p,q])=>insideInterval(p,q,z.poly)))return false;
+    }
+    const cuts=unique([lo,hi,...rooms.flatMap(r=>[r.lo,r.hi]).filter(z=>z>lo&&z<hi)]);
+    let side=0;
+    for(let i=1;i<cuts.length;i++){
+      const z=(cuts[i]+cuts[i-1])/2,active=rooms.filter(p=>p.lo<z&&p.hi>z);
+      const covers=([p,q])=>intervals(active.map(r=>insideInterval(p,q,r.poly)));
+      const L=covers(left),R=covers(right);
+      const full=s=>s.length===1&&s[0][0]<.002&&s[0][1]>.998;
+      const current=full(L)&&!R.length?1:full(R)&&!L.length?-1:0;
+      if(!current||(side&&side!==current))return false;
+      side=current;
+    }
+    return !!side;
+  }
+  // Follow real, collinear beam fragments to the next column, including curved roof subdivisions.
+  function frameEdges(frame) {
+    const posts=new Map(),neighbors=new Map(),nodes=new Map();
+    for(const m of frame.members||[]){
+      if(m.kind==='column'&&xy(m.a)===xy(m.b)){put(posts,xy(m.a),range([m.a[2],m.b[2]]));continue;}
+      if(m.kind!=='beam'||!direction(m.a,m.b))continue;
+      for(const [p,q] of [[m.a,m.b],[m.b,m.a]]){put(neighbors,key(p),q);nodes.set(key(p),p);}
+    }
+    for(const [id,runs] of posts)posts.set(id,intervals(runs));
+    function bearing(p){return posts.get(xy(p))?.find(([lo,hi])=>lo<p[2]-eps&&p[2]<=hi+eps);}
+    const spans=new Map();
+    for(const [k,a] of nodes){
+      const start=bearing(a);if(!start||start[0]>eps)continue;
+      for(const next of neighbors.get(k)){
+        const n=direction(a,next),path=[a,next];let b=next,end=bearing(b);
+        for(let i=0;!end&&i<nodes.size;i++){
+          const q=(neighbors.get(key(b))||[]).find(p=>{const d=direction(b,p);return d&&dot(n,d)>.999999;});
+          if(!q)break;
+          path.push(q);b=q;end=bearing(b);
+        }
+        if(!end||end[0]>eps||xy(a)>=xy(b))continue;
+        const id=xy(a)+'/'+xy(b);
+        const record={a,b,path,foundation:Math.max(start[0],end[0]),level:Math.min(a[2],b[2])};
+        if(!(spans.get(id)||[]).some(s=>Math.abs(s.level-record.level)<eps))put(spans,id,record);
+      }
+    }
+    return {spans,nodes:[...nodes.values()]};
+  }
+  function contains(poly,p){return !!insideInterval(p,p,poly);}
+  function nearSegment(p,a,b) {
+    const dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy;
+    const t=d?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/d)):0;
+    return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)<.08;
+  }
+  function towersFor(group,rooms,zones,spans,axis,n,kind) {
+    const out=[],across=[-n[1],n[0]];
+    for(const [id,stack] of spans){
+      const ordered=stack.slice().sort((a,b)=>a.level-b.level);
+      if(Math.abs(dot(direction(ordered[0].a,ordered[0].b),n))<.995)continue;
+      let base=ordered[0].foundation;
+      const items=[];
+      for(const s of ordered){
+        if(s.level<=base+eps)continue;
+        if(!panelOnFacade(s.a,s.b,base,s.level,rooms,zones))break;
+        const length=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]);
+        const intrudes=s.path.some(p=>{
+          const t=Math.hypot(p[0]-s.a[0],p[1]-s.a[1])/length;
+          const upper=kind==='wall'?s.a[2]+t*(s.b[2]-s.a[2]):Math.max(base+t*(s.b[2]-base),base+(1-t)*(s.a[2]-base));
+          return p[2]<upper-.02;
+        });
+        if(intrudes)break;
+        const a=[s.a[0],s.a[1],base],b=[s.b[0],s.b[1],base];
+        items.push({id:group.id+'|'+axis+'|'+id+'|'+Math.round(base*1000),kind,role:'lateral',axis,componentId:group.id,
+          a,b,topA:s.a.slice(),topB:s.b.slice(),topPath:s.path.map(p=>p.slice())});
+        base=s.level;
+        if(Math.abs(s.a[2]-s.b[2])>eps)break;
+      }
+      if(items.length)out.push({id,items,top:base,offset:dot(mid(items[0].a,items[0].b),across)});
+    }
+    return out;
+  }
+  function coreLines(frame,group,rooms,boxes,cores,nodes,basis,top) {
+    const lines=[[],[]],wallsByCore=new Map();
+    for(const w of frame.coreWalls||[])put(wallsByCore,w.coreId,w);
+    // A landing can couple an exterior core to the program through its connected infill.
+    const bounds=rooms.flatMap(r=>r.poly);
+    const xr=range(bounds.map(p=>dot(p,basis[0]))),yr=range(bounds.map(p=>dot(p,basis[1])));
+    const nearGroup=p=>[xr,yr].every(([lo,hi],i)=>dot(p,basis[i])>=lo-.1&&dot(p,basis[i])<=hi+.1);
+    const plates=rooms.concat(boxes.filter(b=>b.generated&&polygon(b).some(nearGroup)).map(plate));
+    for(const [id,walls] of wallsByCore){
+      const c=cores.find(v=>v.id===id);
+      const cap=c?.top??Math.max(...walls.map(w=>w.top)),foot=c?.z??Math.min(...walls.map(w=>w.a[2]));
+      if(foot>eps||cap<top-eps)continue;
+      const connected=nodes.some(p=>p[2]>=top-eps && plates.some(r=>p[2]<=r.hi+eps&&p[2]>=r.lo-eps&&contains(r.poly,p))&&
+        walls.some(w=>p[2]>=w.a[2]-eps&&p[2]<=w.top+eps&&nearSegment(p,w.a,w.b)));
+      if(!connected)continue;
+      const byAxis=basis.map(n=>walls.filter(w=>w.a[2]<=foot+eps && w.top>=top-eps&&
+        Math.hypot(w.a[0]-w.b[0],w.a[1]-w.b[1])>(w.thickness||0)+eps&&Math.abs(dot(direction(w.a,w.b),n))>.995));
+      const offsets=byAxis.map((ws,i)=>unique(ws.map(w=>dot(mid(w.a,w.b),[-basis[i][1],basis[i][0]]))));
+      const closed=offsets.every(xs=>xs.length>=2&&xs.at(-1)-xs[0]>eps);
+      offsets.forEach((xs,i)=>{if(xs.length)lines[i].push({id,closed,offset:(xs[0]+xs.at(-1))/2});});
+    }
+    return lines;
+  }
+  function choices(towers,core,extent,top) {
+    const [lo,hi]=extent,center=(hi+lo)/2,width=hi-lo;
+    const left=x=>x<=lo+width/3+eps,right=x=>x>=hi-width/3-eps;
+    const central=core.find(c=>c.closed&&Math.abs(c.offset-center)<=width/6+eps);
+    if(central||(core.some(c=>left(c.offset))&&core.some(c=>right(c.offset))))
+      return {selected:[],status:'core',reason:central?'A centered, frame-connected concrete core has continuous wall piers in both directions.':'Separated, frame-connected core walls already occupy both sides in this direction.'};
+    const selected=[],positions=core.map(c=>c.offset);
+    const ready=towers.filter(t=>t.top>=top-eps);
+    function select(side,target){
+      if(positions.some(side))return;
+      const ranked=towers.filter(t=>!selected.includes(t)&&side(t.offset)).sort((a,b)=>
+        Number(b.top>=top-eps)-Number(a.top>=top-eps)||b.top-a.top||Math.abs(a.offset-target)-Math.abs(b.offset-target)||a.id.localeCompare(b.id));
+      if(ranked[0]){selected.push(ranked[0]);positions.push(ranked[0].offset);}
+    }
+    select(left,lo);select(right,hi);
+    if(!positions.length&&towers.length)select(()=>true,center);
+    const complete=test=>core.some(c=>test(c.offset))||selected.some(t=>ready.includes(t)&&test(t.offset));
+    const paired=complete(left)&&complete(right);
+    if(paired)return {selected,status:'recommended',reason:core.length?'The added perimeter line balances the available concrete core across the plan.':'Opposite perimeter lines give this direction separated paths from the upper level to bearing.'};
+    return {selected,status:positions.length?'partial':'unresolved',reason:positions.length?
+      'Only part of the height or one side has a traced path. Locate another continuous line or detail a transfer.':
+      'No continuous, access-clear perimeter bay or connected full-height core was found in this direction.'};
+  }
+  function analyze(frame,boxes=[],coreStudy=[],mode='auto') {
+    const result={items:[],groups:[],notices:[],summary:''};
+    if(!frame||!(frame.members||[]).length){result.summary='Generate a supported frame to study lateral bays.';return result;}
+    const cores=Array.isArray(coreStudy)?coreStudy:(coreStudy?.cores||[]);
+    const {spans,nodes}=frameEdges(frame),zones=accessVolumes(boxes,cores);
+    const kind=mode==='wall'||(mode!=='brace'&&frame.material==='precast')?'wall':'brace';
+    for(const g of frame.components||[]){
+      const ids=new Set(g.id.split('+')), programs=boxes.filter(b=>ids.has(b.id)&&!b.generated&&b.id!=='outside');
+      if(!programs.length)continue;
+      const rooms=programs.map(plate),points=rooms.flatMap(r=>r.poly);
+      const top=Math.max(...programs.map(b=>b.z+b.height)),angle=(g.angle??frame.angle??0)*Math.PI/180;
+      const basis=[[Math.cos(angle),Math.sin(angle)],[-Math.sin(angle),Math.cos(angle)]];
+      const existing=coreLines(frame,g,rooms,boxes,cores,nodes,basis,top);
+      const group={id:g.id,name:programs.map(b=>b.name||b.id).join(' / '),axes:[]};
+      for(const [i,n] of basis.entries()){
+        const axis=i?'Y':'X',perp=[-n[1],n[0]],extent=range(points.map(p=>dot(p,perp)));
+        const towers=towersFor(g,rooms,zones,spans,axis,n,kind);
+        const r=choices(towers,existing[i],extent,top);
+        const items=r.selected.flatMap(t=>t.items);
+        for(const item of items){
+          item.material=kind==='wall'?'concrete':frame.material;
+          item.reason=kind==='wall'?'Continuous wall bay between grounded columns; coordinate diaphragm collectors and wall anchorage.':
+            'Both diagonals reach beam-to-column joints; coordinate gussets, collectors and foundation anchorage.';
+        }
+        group.axes.push({axis,status:r.status,reason:r.reason,coreIds:existing[i].map(v=>v.id),itemIds:items.map(v=>v.id)});
+        result.items.push(...items);
+      }
+      result.groups.push(group);
+    }
+    if(!result.groups.length){result.summary='No enclosed program group is available for a perimeter lateral study.';return result;}
+    const counts=result.groups.flatMap(g=>g.axes),missing=counts.filter(c=>c.status==='partial'||c.status==='unresolved').length;
+    result.summary=result.items.length?result.items.length+' proposed '+(kind==='wall'?'shear-wall':'cross-braced')+' bay'+(result.items.length===1?'':'s')+'.':
+      counts.every(c=>c.status==='core')?'Connected concrete cores provide candidate lateral lines in both directions.':'No additional supported perimeter bays were identified.';
+    if(missing)result.notices.push(missing+' group direction'+(missing===1?' needs':'s need')+' a continuous or better-distributed lateral line.');
+    result.notices.push('Confirm facade openings, diaphragm continuity, collectors, connections and foundations. The plan distribution is a geometric study; stiffness and strength require analysis.');
+    return result;
+  }
+  window.ProgramBracing={analyze};
+})();
+
+
+;
+
 (function () {
   'use strict';
   const key = 'id3.public-institution.massing.v1';
@@ -18677,12 +20170,15 @@ window.AtlasModelFile=modelFile;
     const positive=value=>Number.isFinite(value)&&value>0?value:null;
     return {material:Object.hasOwn(gridMaterials,raw.material)?raw.material:null,
       spanX:positive(raw.spanX),spanY:positive(raw.spanY),angle:Number.isFinite(raw.angle)?yaw(raw.angle):null,
+      cantileverRatio:positive(raw.cantileverRatio)??1/3,keepLongCantilevers:raw.keepLongCantilevers===true,
+      bracingMode:['brace','wall'].includes(raw.bracingMode)?raw.bracingMode:'auto',showBracing:raw.showBracing!==false,
       lineOffsets:copyOffsets(raw.lineOffsets),view:['combined','frame','program'].includes(raw.view)?raw.view:'combined'};
   }
   let grid=gridSettings();
   const byId = new Map(schedule.map(row => [row[0], row]));
   const identity = row => ({id:row[0],name:row[1],area:row[2],length:row[3],height:row[4],color:row[5],heightLocked:row[0]==='large'||row[0]==='small',x:0,y:0,z:0,rotation:0,parent:null});
-  const clone = boxes => boxes.map(b => ({...b}));
+  const roof=window.ProgramRoofs;
+  const clone=boxes=>boxes.map(b=>b.roofHeights?{...b,roofHeights:b.roofHeights.slice()}:{...b});
   const fixed = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
   const f = n => fixed.format(n);
   const fieldValue = n => String(Math.round(n * 10000) / 10000);
@@ -18731,13 +20227,15 @@ window.AtlasModelFile=modelFile;
     b.rotation=angle;
     return true;
   }
-  function eventHeight(id){return (id==='large'?stories[0]+stories[1]+stories[2]:stories[1]+stories[2])/12;}
-  function shiftChildren(b,delta){
+  function eventHeight(id,levels=stories){return (id==='large'?levels[0]+levels[1]+levels[2]:levels[1]+levels[2])/12;}
+  function setHeight(boxes,b,n){
+    const delta=n-b.height;
     if(!delta)return;
-    const family=descendants(draft,b.id);
-    for(const child of draft)if(child.id!==b.id&&family.has(child.id))child.z+=delta;
+    if(roof.valid(b.roofHeights))b.roofHeights=b.roofHeights.map(h=>Math.max(b.heightLocked?n:.01,h+delta));
+    b.height=n;
+    const family=descendants(boxes,b.id);
+    for(const child of boxes)if(child.id!==b.id&&family.has(child.id))child.z+=delta;
   }
-  function setHeight(b,n){const delta=n-b.height;b.height=n;shiftChildren(b,delta);}
   function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit,grid:gridSettings(grid)};}
   function readDraft() {
     const fresh=seed();
@@ -18755,6 +20253,7 @@ window.AtlasModelFile=modelFile;
         if(!s||!['length','x','y','z'].every(k=>Number.isFinite(s[k]))||s.length<0.01||b.area/s.length<0.01)continue;
         for(const k of ['length','x','y','z'])b[k]=s[k];
         b.height=b.heightLocked?eventHeight(b.id):(Number.isFinite(s.height)&&s.height>=.01?s.height:b.height);
+        if(roof.valid(s.roofHeights))b.roofHeights=s.roofHeights.map(h=>Math.max(b.heightLocked?b.height:.01,h));
         b.rotation=Number.isFinite(s.rotation)?yaw(s.rotation):0;
         b.parent=byId.has(s.parent)&&s.parent!==b.id?s.parent:null;
       }
@@ -18766,17 +20265,35 @@ window.AtlasModelFile=modelFile;
     return fresh;
   }
   let draft=readDraft(),selected='public',mode='move',past=[],future=[];
+  const collisions=window.ProgramCollisions;
+  let conflicts=collisions.overlaps(draft);
+  if(conflicts.length)finished=false;
   function withWidths(){return draft.map(b=>({...b,width:b.area/b.length}));}
-  function deriveCirculation(){return finished?window.generateProgramCirculation(withWidths(),gapLimit):null;}
+  function deriveCirculation(){return finished?window.generateProgramCirculation(withWidths().filter(b=>b.id!=='outside'),gapLimit):null;}
   let circulation=deriveCirculation();
-  function arrangedBoxes(){return withWidths().concat(circulation?.cells||[]);}
-  function deriveStructure(){return finished&&grid.material?window.generateProgramBays(arrangedBoxes(),grid):null;}
+  function deriveCores(){return circulation?window.generateProgramCores(withWidths(),circulation):null;}
+  let coreLayout=deriveCores();
+  function arrangedBoxes(){return withWidths().concat(coreLayout?.horizontalCells||circulation?.cells||[]);}
+  function deriveStructure(){
+    if(!finished||!grid.material)return null;
+    const boxes=arrangedBoxes(),cores=coreLayout?.cores||[];
+    const frame=window.generateProgramBays(boxes,{...grid,cores});
+    if(frame&&window.ProgramBracing)frame.bracing=window.ProgramBracing.analyze(frame,boxes,cores,grid.bracingMode);
+    return frame;
+  }
   let structure=deriveStructure();
-  function rebuildLayout(){circulation=deriveCirculation();structure=deriveStructure();}
+  function rebuildLayout(){
+    if(conflicts.length)finished=false;
+    circulation=deriveCirculation();coreLayout=deriveCores();structure=deriveStructure();
+  }
   function persist() {
-    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,boxes:draft.map(({id,x,y,z,length,height,rotation,parent})=>({id,x,y,z,length,height,rotation,parent}))}));return true;}
+    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,boxes:draft.map(({id,x,y,z,length,height,rotation,parent,roofHeights})=>({id,x,y,z,length,height,rotation,parent,roofHeights}))}));return true;}
     catch{return false;}
   }
+  const roofLabels=['C1 · Corner 1','E1 · Edge 1–2','C2 · Corner 2','E2 · Edge 2–3','C3 · Corner 3','E3 · Edge 3–4','C4 · Corner 4','E4 · Edge 4–1'];
+  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag a corner or an edge midpoint vertically. Heights are measured from this program’s floor.</p><div class="pw-roof-fields"><label>Roof point<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height above base (ft)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-reset>Restore flat roof</button></section>';
+  const cantileverPanel='<section class="pw-cantilevers" data-cantilevers><h4>Overhang supports</h4><p data-cantilever-summary></p><details><summary>Projection and backspan</summary><label>Default maximum projection (% of backspan)<input type="number" min="0.1" step="any" data-cantilever-ratio></label><label class="pw-layer-toggle"><input type="checkbox" data-cantilever-keep>Keep longer cantilevers for review</label><div data-cantilever-cases></div></details></section>';
+  const lateralPanel='<section class="pw-bracing" data-bracing-panel><h4>Lateral stability</h4><p data-bracing-summary></p><label class="pw-layer-toggle"><input type="checkbox" data-bracing-show>Show recommended bays in 3D</label><details><summary>Inspect lateral recommendations</summary><label>Proposed system<select data-bracing-mode><option value="auto">By frame material</option><option value="wall">Shear walls</option><option value="brace">Cross bracing</option></select></label><label data-bracing-bay-label>Recommended bay<select data-bracing-bay></select></label><p data-bracing-reason></p><button type="button" data-bracing-focus>Focus this bay</button><details data-bracing-axes><summary>Check both frame directions</summary><div data-bracing-groups></div></details><div data-bracing-notices></div></details></section>';
   const gridPanel='<section class="pw-structure" data-grid-stage aria-label="Repeated structural bays" hidden><h3>Repeated structural bays</h3>'+
     '<p>Choose a material to fit a beam-and-column frame to your layout. Member sizes are schematic.</p>'+
     '<label>Structural material<select data-grid-material><option value="" disabled>Choose a material</option>'+
@@ -18788,51 +20305,203 @@ window.AtlasModelFile=modelFile;
     '<label>Grid angle (°)<input type="number" step="any" data-grid-angle></label></div>'+
     '<p>Set X and Y along the grid axes. Clearing a field restores its automatic value.</p>'+
     '<button type="button" data-grid-reset>Restore automatic grid</button><p data-grid-error role="status" hidden></p>'+
-    '<div data-grid-lines></div><ul class="pw-grid-notices" data-grid-notices hidden></ul></div></section>';
+    '<div data-grid-lines></div><ul class="pw-grid-notices" data-grid-notices hidden></ul>'+cantileverPanel+lateralPanel+'</div></section>';
   function mount(host) {
-    host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
+    host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Boxes can touch faces and stack. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
       '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button></div>'+
-      '<div class="pw-viewport" data-canvas></div><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button></span></div>'+
-      '<div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to generate circulation and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div></div></div>'+
+      '<div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button></span></div>'+
+      '<div class="pw-overlap-warning" data-overlap-warning hidden><p data-overlap-list></p><button type="button" data-repair-overlaps>Separate overlapping boxes</button></div><div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to lay out horizontal circulation, place stair and elevator cores, and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div>'+
+      '<section class="pw-core-result" data-core-result hidden><h3>Vertical circulation</h3><p data-core-count></p><p data-core-notices></p><div class="pw-core-actions" data-core-actions></div>'+
+      '<details class="pw-core-dimensions"><summary>Stair and elevator dimensions</summary><p>Each core contains a switchback stair with 48 in clear flights, 54 in landings and 11 in treads. Equal risers are calculated for each rise, from 4 to 7 in. Flights rise at most 12 ft.</p>'+
+      '<p>The classroom lift reserves a 9 × 10 ft shaft, an 84 × 96 in clear car and a 42 in door. Confirm shaft clearances, pit, overrun and equipment with the selected manufacturer.</p><p>Use the 2021 Michigan Building Code, including IBC Chapters 10 and 30, and ADA 407.4.1 to review occupant load, exit capacity, separation, fire protection, accessible egress and discharge.</p></details></section></div></div>'+
       '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><label>Selected program<select data-select></select></label><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
       '<div class="pw-dims"><label>Length (ft)<input data-size="length" type="number" min="0.01" step="any"></label><label>Width (ft)<input data-size="width" type="number" min="0.01" step="any"></label><label>Height (ft)<input data-size="height" type="number" min="0.01" step="any"></label></div><p class="pw-equation" data-equation></p><p class="pw-guidance" data-note></p>'+
-      '<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
+      roofPanel+'<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
       '<label>Place on<select data-target aria-label="Choose supporting box"></select></label><button class="abutton" data-place>Place selected box</button><p class="pw-status" data-status role="status"></p></div></details></aside></div>'+
-      '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Stairs, elevators and egress routes need a separate design study.</p></details>';
+      '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Each placed vertical core includes a stair, an elevator and a shared lobby. The study measures their footprint once on each served program floor.</p></details>';
     const $=s=>host.querySelector(s);
     const options=(arr)=>arr.map(b=>'<option value="'+b.id+'">'+b.name+' · '+f(b.area)+' ft²</option>').join('');
     $('[data-select]').innerHTML=options(draft);
     $('[data-schedule]').innerHTML='<table><thead><tr><th>Program block</th><th>Area (ft²)</th></tr></thead><tbody>'+schedule.map(r=>'<tr><td>'+r[1]+'</td><td>'+f(r[2])+'</td></tr>').join('')+'<tr><td>Circulation · approximate allowance</td><td>'+f(circulationAllowance)+'</td></tr></tbody></table>';
-    let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true,gridError='',gridLineGuide=null,wasFrameStudy=false;
+    let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true,gridError='',gridLineGuide=null,wasFrameStudy=false,dragging=false,contact='';
+    let bracingFocus=null,lastFrame=null;
     function updateView(){
-      view?.update({boxes:arrangedBoxes(),selected,mode,snap:snapEnabled,structure,structureView:structure?grid.view:'program',gridLineGuide});
+      view?.update({boxes:arrangedBoxes(),selected,mode,snap:snapEnabled,structure,structureView:structure?grid.view:'program',coreLayout,gridLineGuide,showBracing:grid.showBracing,bracingFocus,finished});
     }
     const lineEditor=window.mountProgramGridLines?.($('[data-grid-lines]'),
       offsets=>updateGrid({lineOffsets:copyOffsets(offsets)}),
       guide=>{gridLineGuide=guide;updateView();});
     function current(){return draft.find(b=>b.id===selected);}
     function remember(old){past.push(old);if(past.length>45)past.shift();future=[];}
-    function begin(){if(!snapshot){snapshot=snapshotOfDraft();changed=false;}}
-    function end(){if(!snapshot)return;if(changed){remember(snapshot);if(!persist())status='Changes are available for this session.';}snapshot=null;changed=false;sync();}
-    function change(fn){
+    function begin(source){if(!snapshot){snapshot=snapshotOfDraft();changed=false;dragging=source==='drag';}}
+    function end(){if(!snapshot)return;if(changed){remember(snapshot);if(!persist())status='Changes are available for this session.';}snapshot=null;changed=false;dragging=false;sync();}
+    function change(fn,contactMessage=''){
       const single=!snapshot;
       if(single)begin();
-      if(fn()){finished=false;circulation=null;structure=null;if(Object.keys(grid.lineOffsets).length)grid={...grid,lineOffsets:{}};changed=true;status='';gridError='';}
+      if(fn()){finished=false;circulation=null;coreLayout=null;structure=null;if(Object.keys(grid.lineOffsets).length)grid={...grid,lineOffsets:{}};changed=true;status='';contact=contactMessage;gridError='';}
       if(single)end();else sync();
+    }
+    function pairNames(pair){
+      return [pair.a,pair.b].map(id=>byId.get(id)?.[1]||id).join(' and ');
+    }
+    function overlappingPairs(next){
+      const overlaps=collisions.overlaps(next);
+      const changed=overlaps.filter(p=>{
+        const old=conflicts.find(c=>(c.a===p.a&&c.b===p.b)||(c.a===p.b&&c.b===p.a));
+        return !old||p.volume>old.volume;
+      });
+      return changed.length?changed:overlaps;
+    }
+    function blocked(hits,drag){
+      const names=hits?.length?pairNames(hits[0]):'Program boxes';
+      return drag?names+' reached contact.':names+' would overlap. Choose a different placement or dimension.';
+    }
+    function reject(message){contact=message;sync();return false;}
+
+    // Build every proposed edit on a copy. Only the checked geometry enters the draft or history.
+    function submitGeometry(sample,{kind='translate',turns,exact=false,slide,after}={}){
+      const before=draft,goal=sample(1);
+      if(!goal)return false;
+      const fields=['x','y','z','length','height','rotation','parent'];
+      const differs=boxes=>boxes.some((b,i)=>fields.some(k=>b[k]!==before[i][k]));
+      if(!differs(goal)&&!after&&!(dragging&&kind==='rotate'&&Math.abs(turns)>1e-9))return true;
+      let next=goal,hit=false,message='';
+      if(dragging&&!exact){
+        const move=collisions.sweep(before,sample,{kind,turns});
+        if(move.blocked){
+          message=blocked(move.hits,true);hit=true;
+          next=move.t<=1e-10?before:sample(move.t);
+          if(slide)next=slide(next,move.hits);
+        }
+      }
+      if(!collisions.allowed(before,next))return reject(blocked(overlappingPairs(next),dragging&&!exact));
+      if(!differs(next)&&!after)return hit?reject(message):true;
+      change(()=>{
+        draft=next;conflicts=collisions.overlaps(next);desiredTarget=null;
+        if(after)after();return true;
+      },message);
+      return !hit;
+    }
+    function relocateTo(id,x,y,z,parent,exact=false){
+      const b=draft.find(q=>q.id===id);
+      if(!b)return false;
+      const start=draft,dx=x-b.x,dy=y-b.y,dz=z-b.z;
+      function along(boxesAtStart,v,t){
+        const boxes=clone(boxesAtStart),item=boxes.find(q=>q.id===id);
+        relocate(boxes,item,item.x+v[0]*t,item.y+v[1]*t,item.z+v[2]*t,parent);
+        return boxes;
+      }
+      const delta=[dx,dy,dz];
+      function slide(at,hits){
+        const family=descendants(start,id),planes=[];
+        // Remove motion into each contact plane while keeping the axes of the
+        // gesture. A second sweep tests the remaining motion from that contact.
+        for(let i=0;i<3;i++){
+          const block=at.find(q=>q.id===id),v=[x-block.x,y-block.y,z-block.z];
+          for(const {a,b,normal} of hits){
+            if(!normal||family.has(a)===family.has(b))continue;
+            const sign=family.has(a)?1:-1;
+            const n=normal.map((n,k)=>Math.abs(delta[k])>1e-10?sign*n:0);
+            const length=Math.hypot(...n);
+            if(length>1e-8)planes.push(n.map(a=>a/length));
+          }
+          if(!planes.length)break;
+          for(const n of planes){
+            const into=v.reduce((total,d,k)=>total+d*n[k],0);
+            if(into<0)for(let k=0;k<3;k++)v[k]-=into*n[k];
+          }
+          if(Math.hypot(...v)<1e-8)break;
+          const from=at,path=t=>along(from,v,t),result=collisions.sweep(from,path,{kind:'translate'});
+          if(result.t>1e-10)at=path(result.t);
+          if(!result.blocked)break;
+          hits=result.hits;
+        }
+        return at;
+      }
+      return submitGeometry(t=>along(start,delta,t),{exact,slide});
+    }
+    function stackPlacement(id,target,placement){
+      const b=draft.find(q=>q.id===id),onto=draft.find(q=>q.id===target);
+      if(!b||(target&&!onto)||(onto&&descendants(draft,id).has(target))||(onto&&roof.profiled(onto)))return null;
+      return {x:Number.isFinite(placement?.x)?placement.x:(onto?onto.x:b.x),
+        y:Number.isFinite(placement?.y)?placement.y:(onto?onto.y:b.y),z:onto?onto.z+onto.height:0,parent:onto?.id||null};
     }
     function circulationSummary(){
       if(!circulation)return '';
       const {area,narrow,levels}=circulation;
-      const difference=area-circulationAllowance;
-      const measured=area>0?f(area)+' ft² generated on '+levels.length+' '+(levels.length===1?'level':'levels')+'. ':'No qualifying gaps. ';
-      const comparison=Math.abs(difference)<0.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
-      const detail=levels.length>1?' '+levels.map(level=>f(level.area)+' ft² at Z '+f(level.z)+' ft').join(' · ')+'.':'';
-      return measured+comparison+detail+(narrow?' Clearances under 4 ft were left open.':'');
+      const total=coreLayout?.totalArea??area, difference=total-circulationAllowance;
+      const measured=area>0?f(area)+' ft² of horizontal gaps across '+levels.length+' '+(levels.length===1?'level':'levels')+'. ':'No qualifying horizontal gaps. ';
+      const ledger=coreLayout?.cores.length?f(coreLayout.horizontalArea)+' ft² clear horizontal circulation + '+f(coreLayout.floorArea)+' ft² of cores = '+f(total)+' ft². ':'';
+      const comparison=Math.abs(difference)<.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
+      return measured+ledger+comparison+(narrow?' Clearances under 4 ft were left open.':'');
+    }
+    let shownCores=null;
+    function syncCores(){
+      $('[data-core-result]').hidden=!coreLayout;
+      if(shownCores===coreLayout)return;
+      shownCores=coreLayout;
+      if(!coreLayout)return;
+      const {cores,levels,notices,top}=coreLayout;
+      const floorText=levels.map(z=>f(z)+' ft').join(', ');
+      const coverage=cores.length?' Entrances at Z '+floorText+'. The stair reaches the schematic roof landing at Z '+f(top)+' ft.':'';
+      $('[data-core-count]').textContent=cores.length+' of 2 full-height cores placed.'+coverage;
+      const note=$('[data-core-notices]');note.textContent=notices.join(' ');note.hidden=!notices.length;
+      const buttons=cores.map(core=>{
+        const btn=document.createElement('button');btn.type='button';btn.dataset.coreFocus=core.id;btn.textContent='Inspect '+core.name;
+        btn.onclick=()=>view?.focusCore?.(core.id);return btn;
+      });
+      $('[data-core-actions]').replaceChildren(...buttons);
+      if(buttons.length){const help=document.createElement('small');help.textContent='Fit returns to the whole layout.';$('[data-core-actions]').append(help);}
     }
     function range(values){
       if(!values.length)return '—';
       const first=f(Math.min(...values)),last=f(Math.max(...values));
       return first===last?first:first+'–'+last;
+    }
+    function syncStudies(){
+      const options=structure.bracing,focus=$('[data-bracing-bay]'),items=options?.items||[];
+      if(lastFrame!==structure){
+        if(!items.some(item=>item.id===bracingFocus))bracingFocus=null;
+        const blank=new Option('Select a bay','');
+        focus.replaceChildren(blank,...items.map((item,i)=>new Option((item.kind==='wall'?'Shear wall':'Cross braces')+' '+(i+1)+' · '+item.axis+' · base '+f(item.a[2])+' ft',item.id)));
+        const cases=$('[data-cantilever-cases]');
+        const seen=new Set(),samples=[];
+        for(const c of structure.cantilevers||[]){
+          if(!(c.backspan>0))continue;
+          const key=[c.action,f(c.projection),f(c.backspan)].join('|');
+          if(seen.has(key))continue;seen.add(key);
+          const el=document.createElement('p');
+          const action={post:'support below',review:'retain for review',cantilever:'clear below'}[c.action]||'check bearing';
+          el.textContent=f(c.projection)+' ft projection / '+f(c.backspan)+' ft backspan = '+f(100*c.ratio)+'% · '+action+'.';samples.push(el);
+        }
+        cases.replaceChildren(...samples);
+        const rows=(options?.groups||[]).map(group=>{
+          const section=document.createElement('section'),name=document.createElement('strong');
+          name.textContent=group.name;section.append(name);
+          for(const a of group.axes){
+            const p=document.createElement('p');p.textContent=a.axis+' · '+a.reason;section.append(p);
+          }
+          return section;
+        });
+        $('[data-bracing-groups]').replaceChildren(...rows);$('[data-bracing-axes]').hidden=!rows.length;
+        const notes=$('[data-bracing-notices]');
+        notes.replaceChildren(...(options?.notices||[]).map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));
+        lastFrame=structure;
+      }
+      const n=structure.overhangSupportCount||0;
+      $('[data-cantilever-summary]').textContent=n?n+' added support'+(n===1?'':'s')+' under projecting framing.':'No additional overhang posts in this layout.';
+      const ratio=$('[data-cantilever-ratio]');
+      if(document.activeElement!==ratio)ratio.value=fieldValue(grid.cantileverRatio*100);
+      $('[data-cantilever-keep]').checked=grid.keepLongCantilevers;
+      $('[data-bracing-panel]').hidden=!options;
+      $('[data-bracing-summary]').textContent=options?.summary||'';
+      $('[data-bracing-mode]').value=grid.bracingMode;
+      $('[data-bracing-show]').checked=grid.showBracing;
+      $('[data-bracing-bay-label]').hidden=!items.length;
+      focus.value=bracingFocus||'';
+      const selectedItem=items.find(i=>i.id===bracingFocus),reason=$('[data-bracing-reason]');
+      reason.textContent=selectedItem?selectedItem.reason+' Bay ends at ('+f(selectedItem.a[0])+', '+f(selectedItem.a[1])+') and ('+f(selectedItem.b[0])+', '+f(selectedItem.b[1])+') ft.':'';
+      reason.hidden=!selectedItem;$('[data-bracing-focus]').hidden=!selectedItem;
     }
     function syncGrid(){
       $('[data-grid-stage]').hidden=!finished;
@@ -18843,6 +20512,7 @@ window.AtlasModelFile=modelFile;
       if(frameStudy!==wasFrameStudy){$('[data-program-properties]').open=!frameStudy;wasFrameStudy=frameStudy;}
       lineEditor?.update(structure,grid.lineOffsets);
       if(!structure)return;
+      syncStudies();
       $('[data-grid-view]').value=grid.view;
       const controls=[['[data-grid-span-x]','spanX',structure.spanX],['[data-grid-span-y]','spanY',structure.spanY],['[data-grid-angle]','angle',structure.angle]];
       for(const [selector,property,fitted] of controls){
@@ -18870,7 +20540,8 @@ window.AtlasModelFile=modelFile;
       }else if(edgeX.length&&edgeY.length&&(range(edgeX)!==commonX||range(edgeY)!==commonY)){
         boundary='End bays in X '+range(edgeX)+' ft and Y '+range(edgeY)+' ft. ';
       }
-      const members=structure.columnCount+' '+(structure.columnCount===1?'column':'columns')+' · '+structure.beamCount+' '+(structure.beamCount===1?'beam':'beams');
+      const columnLines=structure.columnLineCount??structure.columnCount;
+      const members=columnLines+' '+(columnLines===1?'column line':'column lines')+' · '+structure.beamCount+' '+(structure.beamCount===1?'beam':'beams');
       readout.textContent=(spacings?spacings+' ':'')+boundary+members+'.';
       const notices=$('[data-grid-notices]');
       const items=structure.notices.map(note=>{const li=document.createElement('li');li.textContent=note;return li;});
@@ -18887,27 +20558,38 @@ window.AtlasModelFile=modelFile;
         const field=$('[data-'+(['length','width','height'].includes(k)?'size':'pos')+'="'+k+'"]');
         if(document.activeElement!==field)field.value=fieldValue(n);
       }
+      const roofIndex=Number($('[data-roof-point]').value);
+      $('[data-roof-panel]').hidden=finished||!roof.exposed(b,draft);
+      const roofHeight=$('[data-roof-height]');
+      roofHeight.min=b.heightLocked?fieldValue(b.height):'0.01';
+      if(document.activeElement!==roofHeight)roofHeight.value=fieldValue(roof.heights(b)[roofIndex]);
+      $('[data-roof-reset]').disabled=!roof.profiled(b);
       const rotationField=$('[data-rotation]'),gapField=$('[data-gap-limit]');
       if(document.activeElement!==rotationField)rotationField.value=fieldValue(b.rotation);
       if(document.activeElement!==gapField)gapField.value=fieldValue(gapLimit);
       $('[data-snap]').setAttribute('aria-pressed',String(snapEnabled));
       $('[data-finish]').textContent=finished?'Edit layout':'Finish layout';
+      $('[data-finish]').disabled=conflicts.length>0;
+      $('[data-contact]').hidden=!contact;$('[data-contact]').textContent=contact;
+      $('[data-overlap-warning]').hidden=!conflicts.length;
+      if(conflicts.length)$('[data-overlap-list]').textContent='Overlapping programs include '+conflicts.map(pairNames).join(' / ')+'. Move them apart before finishing, or separate the overlapping boxes automatically.';
       const result=$('[data-circulation-result]');
-      result.hidden=!finished;result.textContent=circulationSummary();
+      result.hidden=!finished;result.textContent=circulationSummary();syncCores();
       $('[data-size="height"]').disabled=b.heightLocked;
       $('[data-levels]').hidden=!b.heightLocked;
       host.querySelectorAll('[data-story]').forEach(el=>el.value=String(stories[Number(el.dataset.story)]));
       $('[data-equation]').textContent=f(b.length)+' ft × '+f(width)+' ft · '+f(b.area)+' ft² locked';
       $('[data-note]').textContent=byId.get(b.id)[6];
       host.querySelectorAll('[data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)));
-      $('[data-help]').textContent=mode==='move'?'Drag to move. L / W resize. H sets height, Z aligns elevations, R rotates in plan. Hold Alt or switch off Snap for free placement. Drag empty space to orbit.':mode==='rotate'?'Drag a box to rotate around its center. Hold Alt for free rotation, or enter an exact angle in degrees.':'Drag one box onto another to stack. Drop on empty ground to return it to grade. Offset stacks keep their placement.';
+      $('[data-help]').textContent=mode==='move'?'Drag to move. L / W resize. H sets height, Z aligns elevations, R rotates in plan. Alt or Snap off bypasses face snapping. Boxes stop at contact. Drag empty space to orbit.':mode==='rotate'?'Drag a box to rotate around its center. Hold Alt for unsnapped angles. Rotation stops at contact.':'Drag one box onto another to stack. Drop on empty ground to return it to grade. Offset stacks keep their placement.';
       const excluded=descendants(draft,b.id);
       const target=$('[data-target]'),eligible=draft.filter(i=>!excluded.has(i.id));
       const targetKey=b.id+'|'+eligible.map(i=>i.id).join(',');
       if(target.dataset.key!==targetKey){target.innerHTML='<option value="">Grade · 0 ft</option>'+options(eligible);target.dataset.key=targetKey;}
       target.value=desiredTarget!==null&&eligible.some(i=>i.id===desiredTarget)?desiredTarget:(desiredTarget===''?'':b.parent||'');
       $('[data-undo]').disabled=!past.length;$('[data-redo]').disabled=!future.length;
-      $('[data-status]').textContent=status||(b.parent?'Stacked on '+draft.find(i=>i.id===b.parent).name+'.':'');
+      $('[data-status]').setAttribute('aria-live',contact?'off':'polite');
+      $('[data-status]').textContent=contact||status||(b.parent?'Stacked on '+draft.find(i=>i.id===b.parent).name+'.':'');
       syncGrid();
       const frameOnly=structure&&grid.view==='frame';
       if(frameOnly)$('[data-help]').textContent='Drag to orbit the frame. Scroll to zoom. Choose Top or Front to study alignment.';
@@ -18915,22 +20597,98 @@ window.AtlasModelFile=modelFile;
     }
     const api={
       begin,end,
-      select(id){if(!byId.has(id))return;selected=id;desiredTarget=null;status='';sync();},
-      move(id,x,y,z){if(!Number.isFinite(x)||!Number.isFinite(y)||(z!==undefined&&!Number.isFinite(z)))return;change(()=>{const b=draft.find(i=>i.id===id);if(!b)return false;const nextZ=z??b.z;if(b.x===x&&b.y===y&&b.z===nextZ)return false;relocate(draft,b,x,y,nextZ,null);desiredTarget=null;return true;});},
-      rotate(id,degrees){if(!Number.isFinite(degrees))return;change(()=>{const b=draft.find(i=>i.id===id);return b?turnStack(draft,b,degrees):false;});},
-      elevate(id,z){if(!Number.isFinite(z))return;change(()=>{const b=draft.find(i=>i.id===id);if(!b||b.z===z)return false;relocate(draft,b,b.x,b.y,z,null);desiredTarget=null;return true;});},
-      resize(id,axis,value){if(!['length','width','height'].includes(axis)||!Number.isFinite(value)||value<.01)return;change(()=>{const b=draft.find(i=>i.id===id);if(!b)return false;if(axis==='height'){if(b.heightLocked||value===b.height)return false;setHeight(b,value);return true;}const length=axis==='length'?value:b.area/value;if(!Number.isFinite(length)||length<.01||b.area/length<.01||length===b.length)return false;b.length=length;return true;});},
-      stack(id,target,placement){const b=draft.find(q=>q.id===id),onto=draft.find(q=>q.id===target);if(!b)return;if(onto&&descendants(draft,id).has(target)){status='Choose a box outside this stack.';sync();return;}
-        change(()=>{const x=Number.isFinite(placement?.x)?placement.x:(onto?onto.x:b.x),y=Number.isFinite(placement?.y)?placement.y:(onto?onto.y:b.y),z=onto?onto.z+onto.height:0,parent=onto?.id||null;if(b.x===x&&b.y===y&&b.z===z&&b.parent===parent)return false;relocate(draft,b,x,y,z,parent);desiredTarget=null;return true;});}
+      roof(id,index,h){
+        const original=draft.find(b=>b.id===id);
+        if(!original||finished||!Number.isInteger(index)||index<0||index>7||!Number.isFinite(h)||!roof.exposed(original,draft))return false;
+        if(h<(original.heightLocked?original.height:.01))return reject(original.heightLocked?'The event roof must preserve its required clear height.':'Set a roof height above the program floor.');
+        const values=roof.heights(original);
+        if(Math.abs(values[index]-h)<1e-8)return true;
+        values[index]=h;
+        const next=draft.map(b=>b.id===id?{...b,roofHeights:values}:b);
+        if(!collisions.allowed(draft,next))return reject(blocked(overlappingPairs(next),false));
+        $('[data-roof-point]').value=String(index);
+        change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});return true;
+      },
+      select(id){if(!byId.has(id))return;selected=id;desiredTarget=null;status='';contact='';sync();},
+      move(id,x,y,z){
+        const b=draft.find(q=>q.id===id);
+        if(!b||!Number.isFinite(x)||!Number.isFinite(y)||(z!==undefined&&!Number.isFinite(z)))return false;
+        if(b.x===x&&b.y===y&&b.z===(z??b.z))return true;
+        return relocateTo(id,x,y,z??b.z,null);
+      },
+      elevate(id,z){
+        const b=draft.find(q=>q.id===id);
+        if(!b||!Number.isFinite(z))return false;
+        return b.z===z||relocateTo(id,b.x,b.y,z,null);
+      },
+      rotate(id,degrees,options){
+        const b=draft.find(q=>q.id===id);
+        if(!b||!Number.isFinite(degrees))return false;
+        const start=draft,angle=b.rotation;
+        const turns=Number.isFinite(options?.turn)?options.turn:((yaw(degrees)-angle+540)%360)-180;
+        return submitGeometry(t=>{
+          const boxes=clone(start);
+          turnStack(boxes,boxes.find(q=>q.id===id),t===1?degrees:angle+turns*t);
+          return boxes;
+        },{kind:'rotate',turns});
+      },
+      resize(id,axis,value){
+        const b=draft.find(q=>q.id===id);
+        if(!b||!['length','width','height'].includes(axis)||!Number.isFinite(value)||value<.01)return false;
+        if(axis==='height'&&b.heightLocked)return false;
+        const start=draft,initial=axis==='width'?b.area/b.length:b[axis];
+        const length=axis==='width'?b.area/value:(axis==='length'?value:b.length);
+        if(!Number.isFinite(length)||length<.01||b.area/length<.01)return false;
+        return submitGeometry(t=>{
+          const boxes=clone(start),item=boxes.find(q=>q.id===id);
+          const n=t===1?value:initial+(value-initial)*t;
+          if(axis==='height')setHeight(boxes,item,n);
+          else item.length=axis==='width'?item.area/n:n;
+          return boxes;
+        },{kind:'resize'});
+      },
+      canStack(id,target,placement){
+        const at=stackPlacement(id,target,placement);
+        if(!at)return false;
+        const boxes=clone(draft);
+        relocate(boxes,boxes.find(q=>q.id===id),at.x,at.y,at.z,at.parent);
+        return collisions.allowed(draft,boxes);
+      },
+      stack(id,target,placement){
+        const at=stackPlacement(id,target,placement);
+        if(!at)return reject(roof.profiled(draft.find(q=>q.id===target)||{})?'Restore the supporting roof to flat before stacking a program on it.':'Choose a supporting program outside the selected stack.');
+        return relocateTo(id,at.x,at.y,at.z,at.parent,true);
+      }
+    };
+    $('[data-roof-point]').onchange=()=>sync();
+    $('[data-roof-height]').onchange=e=>{
+      const i=Number($('[data-roof-point]').value);
+      api.roof(selected,i,e.target.valueAsNumber);e.target.value=fieldValue(roof.heights(current())[i]);
+    };
+    $('[data-roof-reset]').onclick=()=>{
+      const b=current();if(!roof.exposed(b,draft)||finished||!roof.profiled(b))return;
+      const next=draft.map(q=>{if(q!==b)return q;const flat={...q};delete flat.roofHeights;return flat;});
+      if(!collisions.allowed(draft,next))return reject(blocked(overlappingPairs(next),false));
+      change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});
     };
     view=window.createMassingView($('[data-canvas]'),api);
     $('[data-select]').onchange=ev=>api.select(ev.target.value);
     $('[data-target]').onchange=ev=>{desiredTarget=ev.target.value;};
     $('[data-place]').onclick=()=>api.stack(selected,$('[data-target]').value||null);
     $('[data-snap]').onclick=()=>{snapEnabled=!snapEnabled;sync();};
+    $('[data-repair-overlaps]').onclick=()=>{
+      if(!conflicts.length)return;
+      end();
+      const repair=collisions.repair(clone(draft));
+      if(!repair.ok||collisions.overlaps(repair.boxes).length){reject('Move the overlapping programs apart to finish this layout.');return;}
+      if(submitGeometry(()=>repair.boxes,{exact:true})){
+        status='Overlapping programs separated. Undo restores your previous layout.';sync();view.fit();
+      }
+    };
     $('[data-finish]').onclick=()=>{
+      if(conflicts.length)return;
       end();remember(snapshotOfDraft());
-      finished=!finished;gridError='';rebuildLayout();
+      finished=!finished;gridError='';contact='';rebuildLayout();
       status=persist()?'':'Changes are available for this session.';
       sync();
       if(finished&&!grid.material){
@@ -18952,6 +20710,16 @@ window.AtlasModelFile=modelFile;
       if(Object.hasOwn(gridMaterials,material)&&material!==grid.material)
         updateGrid({material,spanX:null,spanY:null,angle:null,view:'combined',lineOffsets:{}});
     };
+    $('[data-cantilever-ratio]').onchange=e=>{
+      const pct=e.target.valueAsNumber;
+      if(pct>0&&Number.isFinite(pct))updateGrid({cantileverRatio:pct/100});
+      e.target.value=fieldValue(grid.cantileverRatio*100);
+    };
+    $('[data-cantilever-keep]').onchange=e=>updateGrid({keepLongCantilevers:e.target.checked});
+    $('[data-bracing-mode]').onchange=e=>updateGrid({bracingMode:e.target.value});
+    $('[data-bracing-show]').onchange=e=>updateGrid({showBracing:e.target.checked},false);
+    $('[data-bracing-bay]').onchange=e=>{bracingFocus=e.target.value||null;sync();};
+    $('[data-bracing-focus]').onclick=()=>{if(!grid.showBracing||grid.view==='program')updateGrid({showBracing:true,view:grid.view==='program'?'combined':grid.view},false);view.focusBracing?.(bracingFocus);};
     $('[data-grid-view]').onchange=ev=>updateGrid({view:ev.target.value},false);
     $('[data-grid-reset]').onclick=()=>updateGrid({spanX:null,spanY:null,angle:null,lineOffsets:{}});
     for(const [selector,property] of [['[data-grid-span-x]','spanX'],['[data-grid-span-y]','spanY'],['[data-grid-angle]','angle']]){
@@ -18984,13 +20752,18 @@ window.AtlasModelFile=modelFile;
         if(!el.value.trim())return;
         const value=Number(el.value),b=current();
         if(!Number.isFinite(value))return;
-        if(axis==='rotation')api.rotate(selected,value);
-        else if(el.dataset.size)api.resize(selected,axis,value);
-        else if(axis==='z')api.elevate(selected,value);
-        else api.move(selected,axis==='x'?value:b.x,axis==='y'?value:b.y);
+        let accepted;
+        if(axis==='rotation')accepted=api.rotate(selected,value);
+        else if(el.dataset.size)accepted=api.resize(selected,axis,value);
+        else if(axis==='z')accepted=api.elevate(selected,value);
+        else accepted=api.move(selected,axis==='x'?value:b.x,axis==='y'?value:b.y);
+        if(accepted===false){
+          const unchanged=current();
+          el.value=fieldValue(axis==='width'?unchanged.area/unchanged.length:unchanged[axis]);
+          lastEntry=el.value;
+        }
       };
       el.addEventListener('focus',()=>{lastEntry=el.value;begin();});
-      el.addEventListener('input',applyValue);
       el.addEventListener('change',applyValue);
       el.addEventListener('blur',()=>{
         applyValue();
@@ -19003,12 +20776,19 @@ window.AtlasModelFile=modelFile;
     for(const el of host.querySelectorAll('[data-story]'))el.onchange=()=>{
       const next=stories.slice();next[Number(el.dataset.story)]=Number(el.value);
       if(new Set(next).size<2){status='The brief allows at most two equal floor-to-floor heights.';sync();return;}
-      change(()=>{stories=next;for(const b of draft)if(b.heightLocked)setHeight(b,eventHeight(b.id));return true;});
+      if(next.every((value,i)=>value===stories[i]))return;
+      const start=draft;
+      submitGeometry(()=>{
+        const boxes=clone(start);
+        for(const b of boxes)if(b.heightLocked)setHeight(boxes,b,eventHeight(b.id,next));
+        return boxes;
+      },{exact:true,after:()=>{stories=next;}});
+
     };
-    for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';sync();};
+    for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';contact='';sync();};
     $('[data-fit]').onclick=()=>view.fit();
     $('[data-view]').onchange=ev=>view.setView(ev.target.value);
-    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;stories=restored.stories;finished=restored.finished;gapLimit=restored.gapLimit;grid=gridSettings(restored.grid);gridError='';rebuildLayout();desiredTarget=null;status='';persist();sync();}
+    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;conflicts=collisions.overlaps(draft);contact='';stories=restored.stories;finished=restored.finished;gapLimit=restored.gapLimit;grid=gridSettings(restored.grid);gridError='';rebuildLayout();desiredTarget=null;status='';persist();sync();}
     $('[data-undo]').onclick=()=>restore(past,future);
     $('[data-redo]').onclick=()=>restore(future,past);
     sync();view.fit();

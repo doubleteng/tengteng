@@ -162,6 +162,7 @@
     }
     return unique;
   }
+  window.ProgramPlanPolygons={footprint,partition,area,ccw};
   window.generateProgramCirculation=function(boxes,maxGap=24) {
     const rooms=boxes.filter(b=>!b.generated).map(b=>{
       const poly=footprint(b);

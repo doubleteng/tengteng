@@ -46,12 +46,15 @@
     const positive=value=>Number.isFinite(value)&&value>0?value:null;
     return {material:Object.hasOwn(gridMaterials,raw.material)?raw.material:null,
       spanX:positive(raw.spanX),spanY:positive(raw.spanY),angle:Number.isFinite(raw.angle)?yaw(raw.angle):null,
+      cantileverRatio:positive(raw.cantileverRatio)??1/3,keepLongCantilevers:raw.keepLongCantilevers===true,
+      bracingMode:['brace','wall'].includes(raw.bracingMode)?raw.bracingMode:'auto',showBracing:raw.showBracing!==false,
       lineOffsets:copyOffsets(raw.lineOffsets),view:['combined','frame','program'].includes(raw.view)?raw.view:'combined'};
   }
   let grid=gridSettings();
   const byId = new Map(schedule.map(row => [row[0], row]));
   const identity = row => ({id:row[0],name:row[1],area:row[2],length:row[3],height:row[4],color:row[5],heightLocked:row[0]==='large'||row[0]==='small',x:0,y:0,z:0,rotation:0,parent:null});
-  const clone = boxes => boxes.map(b => ({...b}));
+  const roof=window.ProgramRoofs;
+  const clone=boxes=>boxes.map(b=>b.roofHeights?{...b,roofHeights:b.roofHeights.slice()}:{...b});
   const fixed = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
   const f = n => fixed.format(n);
   const fieldValue = n => String(Math.round(n * 10000) / 10000);
@@ -100,13 +103,15 @@
     b.rotation=angle;
     return true;
   }
-  function eventHeight(id){return (id==='large'?stories[0]+stories[1]+stories[2]:stories[1]+stories[2])/12;}
-  function shiftChildren(b,delta){
+  function eventHeight(id,levels=stories){return (id==='large'?levels[0]+levels[1]+levels[2]:levels[1]+levels[2])/12;}
+  function setHeight(boxes,b,n){
+    const delta=n-b.height;
     if(!delta)return;
-    const family=descendants(draft,b.id);
-    for(const child of draft)if(child.id!==b.id&&family.has(child.id))child.z+=delta;
+    if(roof.valid(b.roofHeights))b.roofHeights=b.roofHeights.map(h=>Math.max(b.heightLocked?n:.01,h+delta));
+    b.height=n;
+    const family=descendants(boxes,b.id);
+    for(const child of boxes)if(child.id!==b.id&&family.has(child.id))child.z+=delta;
   }
-  function setHeight(b,n){const delta=n-b.height;b.height=n;shiftChildren(b,delta);}
   function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit,grid:gridSettings(grid)};}
   function readDraft() {
     const fresh=seed();
@@ -124,6 +129,7 @@
         if(!s||!['length','x','y','z'].every(k=>Number.isFinite(s[k]))||s.length<0.01||b.area/s.length<0.01)continue;
         for(const k of ['length','x','y','z'])b[k]=s[k];
         b.height=b.heightLocked?eventHeight(b.id):(Number.isFinite(s.height)&&s.height>=.01?s.height:b.height);
+        if(roof.valid(s.roofHeights))b.roofHeights=s.roofHeights.map(h=>Math.max(b.heightLocked?b.height:.01,h));
         b.rotation=Number.isFinite(s.rotation)?yaw(s.rotation):0;
         b.parent=byId.has(s.parent)&&s.parent!==b.id?s.parent:null;
       }
@@ -135,17 +141,35 @@
     return fresh;
   }
   let draft=readDraft(),selected='public',mode='move',past=[],future=[];
+  const collisions=window.ProgramCollisions;
+  let conflicts=collisions.overlaps(draft);
+  if(conflicts.length)finished=false;
   function withWidths(){return draft.map(b=>({...b,width:b.area/b.length}));}
-  function deriveCirculation(){return finished?window.generateProgramCirculation(withWidths(),gapLimit):null;}
+  function deriveCirculation(){return finished?window.generateProgramCirculation(withWidths().filter(b=>b.id!=='outside'),gapLimit):null;}
   let circulation=deriveCirculation();
-  function arrangedBoxes(){return withWidths().concat(circulation?.cells||[]);}
-  function deriveStructure(){return finished&&grid.material?window.generateProgramBays(arrangedBoxes(),grid):null;}
+  function deriveCores(){return circulation?window.generateProgramCores(withWidths(),circulation):null;}
+  let coreLayout=deriveCores();
+  function arrangedBoxes(){return withWidths().concat(coreLayout?.horizontalCells||circulation?.cells||[]);}
+  function deriveStructure(){
+    if(!finished||!grid.material)return null;
+    const boxes=arrangedBoxes(),cores=coreLayout?.cores||[];
+    const frame=window.generateProgramBays(boxes,{...grid,cores});
+    if(frame&&window.ProgramBracing)frame.bracing=window.ProgramBracing.analyze(frame,boxes,cores,grid.bracingMode);
+    return frame;
+  }
   let structure=deriveStructure();
-  function rebuildLayout(){circulation=deriveCirculation();structure=deriveStructure();}
+  function rebuildLayout(){
+    if(conflicts.length)finished=false;
+    circulation=deriveCirculation();coreLayout=deriveCores();structure=deriveStructure();
+  }
   function persist() {
-    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,boxes:draft.map(({id,x,y,z,length,height,rotation,parent})=>({id,x,y,z,length,height,rotation,parent}))}));return true;}
+    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,boxes:draft.map(({id,x,y,z,length,height,rotation,parent,roofHeights})=>({id,x,y,z,length,height,rotation,parent,roofHeights}))}));return true;}
     catch{return false;}
   }
+  const roofLabels=['C1 · Corner 1','E1 · Edge 1–2','C2 · Corner 2','E2 · Edge 2–3','C3 · Corner 3','E3 · Edge 3–4','C4 · Corner 4','E4 · Edge 4–1'];
+  const roofPanel='<section class="pw-roof" data-roof-panel hidden><h3>Roof profile</h3><p>Drag a corner or an edge midpoint vertically. Heights are measured from this program’s floor.</p><div class="pw-roof-fields"><label>Roof point<select data-roof-point>'+roofLabels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><label>Height above base (ft)<input type="number" step="any" min="0.01" data-roof-height></label></div><button type="button" data-roof-reset>Restore flat roof</button></section>';
+  const cantileverPanel='<section class="pw-cantilevers" data-cantilevers><h4>Overhang supports</h4><p data-cantilever-summary></p><details><summary>Projection and backspan</summary><label>Default maximum projection (% of backspan)<input type="number" min="0.1" step="any" data-cantilever-ratio></label><label class="pw-layer-toggle"><input type="checkbox" data-cantilever-keep>Keep longer cantilevers for review</label><div data-cantilever-cases></div></details></section>';
+  const lateralPanel='<section class="pw-bracing" data-bracing-panel><h4>Lateral stability</h4><p data-bracing-summary></p><label class="pw-layer-toggle"><input type="checkbox" data-bracing-show>Show recommended bays in 3D</label><details><summary>Inspect lateral recommendations</summary><label>Proposed system<select data-bracing-mode><option value="auto">By frame material</option><option value="wall">Shear walls</option><option value="brace">Cross bracing</option></select></label><label data-bracing-bay-label>Recommended bay<select data-bracing-bay></select></label><p data-bracing-reason></p><button type="button" data-bracing-focus>Focus this bay</button><details data-bracing-axes><summary>Check both frame directions</summary><div data-bracing-groups></div></details><div data-bracing-notices></div></details></section>';
   const gridPanel='<section class="pw-structure" data-grid-stage aria-label="Repeated structural bays" hidden><h3>Repeated structural bays</h3>'+
     '<p>Choose a material to fit a beam-and-column frame to your layout. Member sizes are schematic.</p>'+
     '<label>Structural material<select data-grid-material><option value="" disabled>Choose a material</option>'+
@@ -157,51 +181,203 @@
     '<label>Grid angle (°)<input type="number" step="any" data-grid-angle></label></div>'+
     '<p>Set X and Y along the grid axes. Clearing a field restores its automatic value.</p>'+
     '<button type="button" data-grid-reset>Restore automatic grid</button><p data-grid-error role="status" hidden></p>'+
-    '<div data-grid-lines></div><ul class="pw-grid-notices" data-grid-notices hidden></ul></div></section>';
+    '<div data-grid-lines></div><ul class="pw-grid-notices" data-grid-notices hidden></ul>'+cantileverPanel+lateralPanel+'</div></section>';
   function mount(host) {
-    host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
+    host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Boxes can touch faces and stack. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
       '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button></div>'+
-      '<div class="pw-viewport" data-canvas></div><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button></span></div>'+
-      '<div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to generate circulation and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div></div></div>'+
+      '<div class="pw-viewport" data-canvas></div><p class="pw-contact" data-contact role="status" hidden></p><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button></span></div>'+
+      '<div class="pw-overlap-warning" data-overlap-warning hidden><p data-overlap-list></p><button type="button" data-repair-overlaps>Separate overlapping boxes</button></div><div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to lay out horizontal circulation, place stair and elevator cores, and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div>'+
+      '<section class="pw-core-result" data-core-result hidden><h3>Vertical circulation</h3><p data-core-count></p><p data-core-notices></p><div class="pw-core-actions" data-core-actions></div>'+
+      '<details class="pw-core-dimensions"><summary>Stair and elevator dimensions</summary><p>Each core contains a switchback stair with 48 in clear flights, 54 in landings and 11 in treads. Equal risers are calculated for each rise, from 4 to 7 in. Flights rise at most 12 ft.</p>'+
+      '<p>The classroom lift reserves a 9 × 10 ft shaft, an 84 × 96 in clear car and a 42 in door. Confirm shaft clearances, pit, overrun and equipment with the selected manufacturer.</p><p>Use the 2021 Michigan Building Code, including IBC Chapters 10 and 30, and ADA 407.4.1 to review occupant load, exit capacity, separation, fire protection, accessible egress and discharge.</p></details></section></div></div>'+
       '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><label>Selected program<select data-select></select></label><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
       '<div class="pw-dims"><label>Length (ft)<input data-size="length" type="number" min="0.01" step="any"></label><label>Width (ft)<input data-size="width" type="number" min="0.01" step="any"></label><label>Height (ft)<input data-size="height" type="number" min="0.01" step="any"></label></div><p class="pw-equation" data-equation></p><p class="pw-guidance" data-note></p>'+
-      '<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
+      roofPanel+'<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
       '<label>Place on<select data-target aria-label="Choose supporting box"></select></label><button class="abutton" data-place>Place selected box</button><p class="pw-status" data-status role="status"></p></div></details></aside></div>'+
-      '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Stairs, elevators and egress routes need a separate design study.</p></details>';
+      '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Each placed vertical core includes a stair, an elevator and a shared lobby. The study measures their footprint once on each served program floor.</p></details>';
     const $=s=>host.querySelector(s);
     const options=(arr)=>arr.map(b=>'<option value="'+b.id+'">'+b.name+' · '+f(b.area)+' ft²</option>').join('');
     $('[data-select]').innerHTML=options(draft);
     $('[data-schedule]').innerHTML='<table><thead><tr><th>Program block</th><th>Area (ft²)</th></tr></thead><tbody>'+schedule.map(r=>'<tr><td>'+r[1]+'</td><td>'+f(r[2])+'</td></tr>').join('')+'<tr><td>Circulation · approximate allowance</td><td>'+f(circulationAllowance)+'</td></tr></tbody></table>';
-    let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true,gridError='',gridLineGuide=null,wasFrameStudy=false;
+    let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true,gridError='',gridLineGuide=null,wasFrameStudy=false,dragging=false,contact='';
+    let bracingFocus=null,lastFrame=null;
     function updateView(){
-      view?.update({boxes:arrangedBoxes(),selected,mode,snap:snapEnabled,structure,structureView:structure?grid.view:'program',gridLineGuide});
+      view?.update({boxes:arrangedBoxes(),selected,mode,snap:snapEnabled,structure,structureView:structure?grid.view:'program',coreLayout,gridLineGuide,showBracing:grid.showBracing,bracingFocus,finished});
     }
     const lineEditor=window.mountProgramGridLines?.($('[data-grid-lines]'),
       offsets=>updateGrid({lineOffsets:copyOffsets(offsets)}),
       guide=>{gridLineGuide=guide;updateView();});
     function current(){return draft.find(b=>b.id===selected);}
     function remember(old){past.push(old);if(past.length>45)past.shift();future=[];}
-    function begin(){if(!snapshot){snapshot=snapshotOfDraft();changed=false;}}
-    function end(){if(!snapshot)return;if(changed){remember(snapshot);if(!persist())status='Changes are available for this session.';}snapshot=null;changed=false;sync();}
-    function change(fn){
+    function begin(source){if(!snapshot){snapshot=snapshotOfDraft();changed=false;dragging=source==='drag';}}
+    function end(){if(!snapshot)return;if(changed){remember(snapshot);if(!persist())status='Changes are available for this session.';}snapshot=null;changed=false;dragging=false;sync();}
+    function change(fn,contactMessage=''){
       const single=!snapshot;
       if(single)begin();
-      if(fn()){finished=false;circulation=null;structure=null;if(Object.keys(grid.lineOffsets).length)grid={...grid,lineOffsets:{}};changed=true;status='';gridError='';}
+      if(fn()){finished=false;circulation=null;coreLayout=null;structure=null;if(Object.keys(grid.lineOffsets).length)grid={...grid,lineOffsets:{}};changed=true;status='';contact=contactMessage;gridError='';}
       if(single)end();else sync();
+    }
+    function pairNames(pair){
+      return [pair.a,pair.b].map(id=>byId.get(id)?.[1]||id).join(' and ');
+    }
+    function overlappingPairs(next){
+      const overlaps=collisions.overlaps(next);
+      const changed=overlaps.filter(p=>{
+        const old=conflicts.find(c=>(c.a===p.a&&c.b===p.b)||(c.a===p.b&&c.b===p.a));
+        return !old||p.volume>old.volume;
+      });
+      return changed.length?changed:overlaps;
+    }
+    function blocked(hits,drag){
+      const names=hits?.length?pairNames(hits[0]):'Program boxes';
+      return drag?names+' reached contact.':names+' would overlap. Choose a different placement or dimension.';
+    }
+    function reject(message){contact=message;sync();return false;}
+
+    // Build every proposed edit on a copy. Only the checked geometry enters the draft or history.
+    function submitGeometry(sample,{kind='translate',turns,exact=false,slide,after}={}){
+      const before=draft,goal=sample(1);
+      if(!goal)return false;
+      const fields=['x','y','z','length','height','rotation','parent'];
+      const differs=boxes=>boxes.some((b,i)=>fields.some(k=>b[k]!==before[i][k]));
+      if(!differs(goal)&&!after&&!(dragging&&kind==='rotate'&&Math.abs(turns)>1e-9))return true;
+      let next=goal,hit=false,message='';
+      if(dragging&&!exact){
+        const move=collisions.sweep(before,sample,{kind,turns});
+        if(move.blocked){
+          message=blocked(move.hits,true);hit=true;
+          next=move.t<=1e-10?before:sample(move.t);
+          if(slide)next=slide(next,move.hits);
+        }
+      }
+      if(!collisions.allowed(before,next))return reject(blocked(overlappingPairs(next),dragging&&!exact));
+      if(!differs(next)&&!after)return hit?reject(message):true;
+      change(()=>{
+        draft=next;conflicts=collisions.overlaps(next);desiredTarget=null;
+        if(after)after();return true;
+      },message);
+      return !hit;
+    }
+    function relocateTo(id,x,y,z,parent,exact=false){
+      const b=draft.find(q=>q.id===id);
+      if(!b)return false;
+      const start=draft,dx=x-b.x,dy=y-b.y,dz=z-b.z;
+      function along(boxesAtStart,v,t){
+        const boxes=clone(boxesAtStart),item=boxes.find(q=>q.id===id);
+        relocate(boxes,item,item.x+v[0]*t,item.y+v[1]*t,item.z+v[2]*t,parent);
+        return boxes;
+      }
+      const delta=[dx,dy,dz];
+      function slide(at,hits){
+        const family=descendants(start,id),planes=[];
+        // Remove motion into each contact plane while keeping the axes of the
+        // gesture. A second sweep tests the remaining motion from that contact.
+        for(let i=0;i<3;i++){
+          const block=at.find(q=>q.id===id),v=[x-block.x,y-block.y,z-block.z];
+          for(const {a,b,normal} of hits){
+            if(!normal||family.has(a)===family.has(b))continue;
+            const sign=family.has(a)?1:-1;
+            const n=normal.map((n,k)=>Math.abs(delta[k])>1e-10?sign*n:0);
+            const length=Math.hypot(...n);
+            if(length>1e-8)planes.push(n.map(a=>a/length));
+          }
+          if(!planes.length)break;
+          for(const n of planes){
+            const into=v.reduce((total,d,k)=>total+d*n[k],0);
+            if(into<0)for(let k=0;k<3;k++)v[k]-=into*n[k];
+          }
+          if(Math.hypot(...v)<1e-8)break;
+          const from=at,path=t=>along(from,v,t),result=collisions.sweep(from,path,{kind:'translate'});
+          if(result.t>1e-10)at=path(result.t);
+          if(!result.blocked)break;
+          hits=result.hits;
+        }
+        return at;
+      }
+      return submitGeometry(t=>along(start,delta,t),{exact,slide});
+    }
+    function stackPlacement(id,target,placement){
+      const b=draft.find(q=>q.id===id),onto=draft.find(q=>q.id===target);
+      if(!b||(target&&!onto)||(onto&&descendants(draft,id).has(target))||(onto&&roof.profiled(onto)))return null;
+      return {x:Number.isFinite(placement?.x)?placement.x:(onto?onto.x:b.x),
+        y:Number.isFinite(placement?.y)?placement.y:(onto?onto.y:b.y),z:onto?onto.z+onto.height:0,parent:onto?.id||null};
     }
     function circulationSummary(){
       if(!circulation)return '';
       const {area,narrow,levels}=circulation;
-      const difference=area-circulationAllowance;
-      const measured=area>0?f(area)+' ft² generated on '+levels.length+' '+(levels.length===1?'level':'levels')+'. ':'No qualifying gaps. ';
-      const comparison=Math.abs(difference)<0.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
-      const detail=levels.length>1?' '+levels.map(level=>f(level.area)+' ft² at Z '+f(level.z)+' ft').join(' · ')+'.':'';
-      return measured+comparison+detail+(narrow?' Clearances under 4 ft were left open.':'');
+      const total=coreLayout?.totalArea??area, difference=total-circulationAllowance;
+      const measured=area>0?f(area)+' ft² of horizontal gaps across '+levels.length+' '+(levels.length===1?'level':'levels')+'. ':'No qualifying horizontal gaps. ';
+      const ledger=coreLayout?.cores.length?f(coreLayout.horizontalArea)+' ft² clear horizontal circulation + '+f(coreLayout.floorArea)+' ft² of cores = '+f(total)+' ft². ':'';
+      const comparison=Math.abs(difference)<.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
+      return measured+ledger+comparison+(narrow?' Clearances under 4 ft were left open.':'');
+    }
+    let shownCores=null;
+    function syncCores(){
+      $('[data-core-result]').hidden=!coreLayout;
+      if(shownCores===coreLayout)return;
+      shownCores=coreLayout;
+      if(!coreLayout)return;
+      const {cores,levels,notices,top}=coreLayout;
+      const floorText=levels.map(z=>f(z)+' ft').join(', ');
+      const coverage=cores.length?' Entrances at Z '+floorText+'. The stair reaches the schematic roof landing at Z '+f(top)+' ft.':'';
+      $('[data-core-count]').textContent=cores.length+' of 2 full-height cores placed.'+coverage;
+      const note=$('[data-core-notices]');note.textContent=notices.join(' ');note.hidden=!notices.length;
+      const buttons=cores.map(core=>{
+        const btn=document.createElement('button');btn.type='button';btn.dataset.coreFocus=core.id;btn.textContent='Inspect '+core.name;
+        btn.onclick=()=>view?.focusCore?.(core.id);return btn;
+      });
+      $('[data-core-actions]').replaceChildren(...buttons);
+      if(buttons.length){const help=document.createElement('small');help.textContent='Fit returns to the whole layout.';$('[data-core-actions]').append(help);}
     }
     function range(values){
       if(!values.length)return '—';
       const first=f(Math.min(...values)),last=f(Math.max(...values));
       return first===last?first:first+'–'+last;
+    }
+    function syncStudies(){
+      const options=structure.bracing,focus=$('[data-bracing-bay]'),items=options?.items||[];
+      if(lastFrame!==structure){
+        if(!items.some(item=>item.id===bracingFocus))bracingFocus=null;
+        const blank=new Option('Select a bay','');
+        focus.replaceChildren(blank,...items.map((item,i)=>new Option((item.kind==='wall'?'Shear wall':'Cross braces')+' '+(i+1)+' · '+item.axis+' · base '+f(item.a[2])+' ft',item.id)));
+        const cases=$('[data-cantilever-cases]');
+        const seen=new Set(),samples=[];
+        for(const c of structure.cantilevers||[]){
+          if(!(c.backspan>0))continue;
+          const key=[c.action,f(c.projection),f(c.backspan)].join('|');
+          if(seen.has(key))continue;seen.add(key);
+          const el=document.createElement('p');
+          const action={post:'support below',review:'retain for review',cantilever:'clear below'}[c.action]||'check bearing';
+          el.textContent=f(c.projection)+' ft projection / '+f(c.backspan)+' ft backspan = '+f(100*c.ratio)+'% · '+action+'.';samples.push(el);
+        }
+        cases.replaceChildren(...samples);
+        const rows=(options?.groups||[]).map(group=>{
+          const section=document.createElement('section'),name=document.createElement('strong');
+          name.textContent=group.name;section.append(name);
+          for(const a of group.axes){
+            const p=document.createElement('p');p.textContent=a.axis+' · '+a.reason;section.append(p);
+          }
+          return section;
+        });
+        $('[data-bracing-groups]').replaceChildren(...rows);$('[data-bracing-axes]').hidden=!rows.length;
+        const notes=$('[data-bracing-notices]');
+        notes.replaceChildren(...(options?.notices||[]).map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));
+        lastFrame=structure;
+      }
+      const n=structure.overhangSupportCount||0;
+      $('[data-cantilever-summary]').textContent=n?n+' added support'+(n===1?'':'s')+' under projecting framing.':'No additional overhang posts in this layout.';
+      const ratio=$('[data-cantilever-ratio]');
+      if(document.activeElement!==ratio)ratio.value=fieldValue(grid.cantileverRatio*100);
+      $('[data-cantilever-keep]').checked=grid.keepLongCantilevers;
+      $('[data-bracing-panel]').hidden=!options;
+      $('[data-bracing-summary]').textContent=options?.summary||'';
+      $('[data-bracing-mode]').value=grid.bracingMode;
+      $('[data-bracing-show]').checked=grid.showBracing;
+      $('[data-bracing-bay-label]').hidden=!items.length;
+      focus.value=bracingFocus||'';
+      const selectedItem=items.find(i=>i.id===bracingFocus),reason=$('[data-bracing-reason]');
+      reason.textContent=selectedItem?selectedItem.reason+' Bay ends at ('+f(selectedItem.a[0])+', '+f(selectedItem.a[1])+') and ('+f(selectedItem.b[0])+', '+f(selectedItem.b[1])+') ft.':'';
+      reason.hidden=!selectedItem;$('[data-bracing-focus]').hidden=!selectedItem;
     }
     function syncGrid(){
       $('[data-grid-stage]').hidden=!finished;
@@ -212,6 +388,7 @@
       if(frameStudy!==wasFrameStudy){$('[data-program-properties]').open=!frameStudy;wasFrameStudy=frameStudy;}
       lineEditor?.update(structure,grid.lineOffsets);
       if(!structure)return;
+      syncStudies();
       $('[data-grid-view]').value=grid.view;
       const controls=[['[data-grid-span-x]','spanX',structure.spanX],['[data-grid-span-y]','spanY',structure.spanY],['[data-grid-angle]','angle',structure.angle]];
       for(const [selector,property,fitted] of controls){
@@ -239,7 +416,8 @@
       }else if(edgeX.length&&edgeY.length&&(range(edgeX)!==commonX||range(edgeY)!==commonY)){
         boundary='End bays in X '+range(edgeX)+' ft and Y '+range(edgeY)+' ft. ';
       }
-      const members=structure.columnCount+' '+(structure.columnCount===1?'column':'columns')+' · '+structure.beamCount+' '+(structure.beamCount===1?'beam':'beams');
+      const columnLines=structure.columnLineCount??structure.columnCount;
+      const members=columnLines+' '+(columnLines===1?'column line':'column lines')+' · '+structure.beamCount+' '+(structure.beamCount===1?'beam':'beams');
       readout.textContent=(spacings?spacings+' ':'')+boundary+members+'.';
       const notices=$('[data-grid-notices]');
       const items=structure.notices.map(note=>{const li=document.createElement('li');li.textContent=note;return li;});
@@ -256,27 +434,38 @@
         const field=$('[data-'+(['length','width','height'].includes(k)?'size':'pos')+'="'+k+'"]');
         if(document.activeElement!==field)field.value=fieldValue(n);
       }
+      const roofIndex=Number($('[data-roof-point]').value);
+      $('[data-roof-panel]').hidden=finished||!roof.exposed(b,draft);
+      const roofHeight=$('[data-roof-height]');
+      roofHeight.min=b.heightLocked?fieldValue(b.height):'0.01';
+      if(document.activeElement!==roofHeight)roofHeight.value=fieldValue(roof.heights(b)[roofIndex]);
+      $('[data-roof-reset]').disabled=!roof.profiled(b);
       const rotationField=$('[data-rotation]'),gapField=$('[data-gap-limit]');
       if(document.activeElement!==rotationField)rotationField.value=fieldValue(b.rotation);
       if(document.activeElement!==gapField)gapField.value=fieldValue(gapLimit);
       $('[data-snap]').setAttribute('aria-pressed',String(snapEnabled));
       $('[data-finish]').textContent=finished?'Edit layout':'Finish layout';
+      $('[data-finish]').disabled=conflicts.length>0;
+      $('[data-contact]').hidden=!contact;$('[data-contact]').textContent=contact;
+      $('[data-overlap-warning]').hidden=!conflicts.length;
+      if(conflicts.length)$('[data-overlap-list]').textContent='Overlapping programs include '+conflicts.map(pairNames).join(' / ')+'. Move them apart before finishing, or separate the overlapping boxes automatically.';
       const result=$('[data-circulation-result]');
-      result.hidden=!finished;result.textContent=circulationSummary();
+      result.hidden=!finished;result.textContent=circulationSummary();syncCores();
       $('[data-size="height"]').disabled=b.heightLocked;
       $('[data-levels]').hidden=!b.heightLocked;
       host.querySelectorAll('[data-story]').forEach(el=>el.value=String(stories[Number(el.dataset.story)]));
       $('[data-equation]').textContent=f(b.length)+' ft × '+f(width)+' ft · '+f(b.area)+' ft² locked';
       $('[data-note]').textContent=byId.get(b.id)[6];
       host.querySelectorAll('[data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)));
-      $('[data-help]').textContent=mode==='move'?'Drag to move. L / W resize. H sets height, Z aligns elevations, R rotates in plan. Hold Alt or switch off Snap for free placement. Drag empty space to orbit.':mode==='rotate'?'Drag a box to rotate around its center. Hold Alt for free rotation, or enter an exact angle in degrees.':'Drag one box onto another to stack. Drop on empty ground to return it to grade. Offset stacks keep their placement.';
+      $('[data-help]').textContent=mode==='move'?'Drag to move. L / W resize. H sets height, Z aligns elevations, R rotates in plan. Alt or Snap off bypasses face snapping. Boxes stop at contact. Drag empty space to orbit.':mode==='rotate'?'Drag a box to rotate around its center. Hold Alt for unsnapped angles. Rotation stops at contact.':'Drag one box onto another to stack. Drop on empty ground to return it to grade. Offset stacks keep their placement.';
       const excluded=descendants(draft,b.id);
       const target=$('[data-target]'),eligible=draft.filter(i=>!excluded.has(i.id));
       const targetKey=b.id+'|'+eligible.map(i=>i.id).join(',');
       if(target.dataset.key!==targetKey){target.innerHTML='<option value="">Grade · 0 ft</option>'+options(eligible);target.dataset.key=targetKey;}
       target.value=desiredTarget!==null&&eligible.some(i=>i.id===desiredTarget)?desiredTarget:(desiredTarget===''?'':b.parent||'');
       $('[data-undo]').disabled=!past.length;$('[data-redo]').disabled=!future.length;
-      $('[data-status]').textContent=status||(b.parent?'Stacked on '+draft.find(i=>i.id===b.parent).name+'.':'');
+      $('[data-status]').setAttribute('aria-live',contact?'off':'polite');
+      $('[data-status]').textContent=contact||status||(b.parent?'Stacked on '+draft.find(i=>i.id===b.parent).name+'.':'');
       syncGrid();
       const frameOnly=structure&&grid.view==='frame';
       if(frameOnly)$('[data-help]').textContent='Drag to orbit the frame. Scroll to zoom. Choose Top or Front to study alignment.';
@@ -284,22 +473,98 @@
     }
     const api={
       begin,end,
-      select(id){if(!byId.has(id))return;selected=id;desiredTarget=null;status='';sync();},
-      move(id,x,y,z){if(!Number.isFinite(x)||!Number.isFinite(y)||(z!==undefined&&!Number.isFinite(z)))return;change(()=>{const b=draft.find(i=>i.id===id);if(!b)return false;const nextZ=z??b.z;if(b.x===x&&b.y===y&&b.z===nextZ)return false;relocate(draft,b,x,y,nextZ,null);desiredTarget=null;return true;});},
-      rotate(id,degrees){if(!Number.isFinite(degrees))return;change(()=>{const b=draft.find(i=>i.id===id);return b?turnStack(draft,b,degrees):false;});},
-      elevate(id,z){if(!Number.isFinite(z))return;change(()=>{const b=draft.find(i=>i.id===id);if(!b||b.z===z)return false;relocate(draft,b,b.x,b.y,z,null);desiredTarget=null;return true;});},
-      resize(id,axis,value){if(!['length','width','height'].includes(axis)||!Number.isFinite(value)||value<.01)return;change(()=>{const b=draft.find(i=>i.id===id);if(!b)return false;if(axis==='height'){if(b.heightLocked||value===b.height)return false;setHeight(b,value);return true;}const length=axis==='length'?value:b.area/value;if(!Number.isFinite(length)||length<.01||b.area/length<.01||length===b.length)return false;b.length=length;return true;});},
-      stack(id,target,placement){const b=draft.find(q=>q.id===id),onto=draft.find(q=>q.id===target);if(!b)return;if(onto&&descendants(draft,id).has(target)){status='Choose a box outside this stack.';sync();return;}
-        change(()=>{const x=Number.isFinite(placement?.x)?placement.x:(onto?onto.x:b.x),y=Number.isFinite(placement?.y)?placement.y:(onto?onto.y:b.y),z=onto?onto.z+onto.height:0,parent=onto?.id||null;if(b.x===x&&b.y===y&&b.z===z&&b.parent===parent)return false;relocate(draft,b,x,y,z,parent);desiredTarget=null;return true;});}
+      roof(id,index,h){
+        const original=draft.find(b=>b.id===id);
+        if(!original||finished||!Number.isInteger(index)||index<0||index>7||!Number.isFinite(h)||!roof.exposed(original,draft))return false;
+        if(h<(original.heightLocked?original.height:.01))return reject(original.heightLocked?'The event roof must preserve its required clear height.':'Set a roof height above the program floor.');
+        const values=roof.heights(original);
+        if(Math.abs(values[index]-h)<1e-8)return true;
+        values[index]=h;
+        const next=draft.map(b=>b.id===id?{...b,roofHeights:values}:b);
+        if(!collisions.allowed(draft,next))return reject(blocked(overlappingPairs(next),false));
+        $('[data-roof-point]').value=String(index);
+        change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});return true;
+      },
+      select(id){if(!byId.has(id))return;selected=id;desiredTarget=null;status='';contact='';sync();},
+      move(id,x,y,z){
+        const b=draft.find(q=>q.id===id);
+        if(!b||!Number.isFinite(x)||!Number.isFinite(y)||(z!==undefined&&!Number.isFinite(z)))return false;
+        if(b.x===x&&b.y===y&&b.z===(z??b.z))return true;
+        return relocateTo(id,x,y,z??b.z,null);
+      },
+      elevate(id,z){
+        const b=draft.find(q=>q.id===id);
+        if(!b||!Number.isFinite(z))return false;
+        return b.z===z||relocateTo(id,b.x,b.y,z,null);
+      },
+      rotate(id,degrees,options){
+        const b=draft.find(q=>q.id===id);
+        if(!b||!Number.isFinite(degrees))return false;
+        const start=draft,angle=b.rotation;
+        const turns=Number.isFinite(options?.turn)?options.turn:((yaw(degrees)-angle+540)%360)-180;
+        return submitGeometry(t=>{
+          const boxes=clone(start);
+          turnStack(boxes,boxes.find(q=>q.id===id),t===1?degrees:angle+turns*t);
+          return boxes;
+        },{kind:'rotate',turns});
+      },
+      resize(id,axis,value){
+        const b=draft.find(q=>q.id===id);
+        if(!b||!['length','width','height'].includes(axis)||!Number.isFinite(value)||value<.01)return false;
+        if(axis==='height'&&b.heightLocked)return false;
+        const start=draft,initial=axis==='width'?b.area/b.length:b[axis];
+        const length=axis==='width'?b.area/value:(axis==='length'?value:b.length);
+        if(!Number.isFinite(length)||length<.01||b.area/length<.01)return false;
+        return submitGeometry(t=>{
+          const boxes=clone(start),item=boxes.find(q=>q.id===id);
+          const n=t===1?value:initial+(value-initial)*t;
+          if(axis==='height')setHeight(boxes,item,n);
+          else item.length=axis==='width'?item.area/n:n;
+          return boxes;
+        },{kind:'resize'});
+      },
+      canStack(id,target,placement){
+        const at=stackPlacement(id,target,placement);
+        if(!at)return false;
+        const boxes=clone(draft);
+        relocate(boxes,boxes.find(q=>q.id===id),at.x,at.y,at.z,at.parent);
+        return collisions.allowed(draft,boxes);
+      },
+      stack(id,target,placement){
+        const at=stackPlacement(id,target,placement);
+        if(!at)return reject(roof.profiled(draft.find(q=>q.id===target)||{})?'Restore the supporting roof to flat before stacking a program on it.':'Choose a supporting program outside the selected stack.');
+        return relocateTo(id,at.x,at.y,at.z,at.parent,true);
+      }
+    };
+    $('[data-roof-point]').onchange=()=>sync();
+    $('[data-roof-height]').onchange=e=>{
+      const i=Number($('[data-roof-point]').value);
+      api.roof(selected,i,e.target.valueAsNumber);e.target.value=fieldValue(roof.heights(current())[i]);
+    };
+    $('[data-roof-reset]').onclick=()=>{
+      const b=current();if(!roof.exposed(b,draft)||finished||!roof.profiled(b))return;
+      const next=draft.map(q=>{if(q!==b)return q;const flat={...q};delete flat.roofHeights;return flat;});
+      if(!collisions.allowed(draft,next))return reject(blocked(overlappingPairs(next),false));
+      change(()=>{draft=next;conflicts=collisions.overlaps(next);return true;});
     };
     view=window.createMassingView($('[data-canvas]'),api);
     $('[data-select]').onchange=ev=>api.select(ev.target.value);
     $('[data-target]').onchange=ev=>{desiredTarget=ev.target.value;};
     $('[data-place]').onclick=()=>api.stack(selected,$('[data-target]').value||null);
     $('[data-snap]').onclick=()=>{snapEnabled=!snapEnabled;sync();};
+    $('[data-repair-overlaps]').onclick=()=>{
+      if(!conflicts.length)return;
+      end();
+      const repair=collisions.repair(clone(draft));
+      if(!repair.ok||collisions.overlaps(repair.boxes).length){reject('Move the overlapping programs apart to finish this layout.');return;}
+      if(submitGeometry(()=>repair.boxes,{exact:true})){
+        status='Overlapping programs separated. Undo restores your previous layout.';sync();view.fit();
+      }
+    };
     $('[data-finish]').onclick=()=>{
+      if(conflicts.length)return;
       end();remember(snapshotOfDraft());
-      finished=!finished;gridError='';rebuildLayout();
+      finished=!finished;gridError='';contact='';rebuildLayout();
       status=persist()?'':'Changes are available for this session.';
       sync();
       if(finished&&!grid.material){
@@ -321,6 +586,16 @@
       if(Object.hasOwn(gridMaterials,material)&&material!==grid.material)
         updateGrid({material,spanX:null,spanY:null,angle:null,view:'combined',lineOffsets:{}});
     };
+    $('[data-cantilever-ratio]').onchange=e=>{
+      const pct=e.target.valueAsNumber;
+      if(pct>0&&Number.isFinite(pct))updateGrid({cantileverRatio:pct/100});
+      e.target.value=fieldValue(grid.cantileverRatio*100);
+    };
+    $('[data-cantilever-keep]').onchange=e=>updateGrid({keepLongCantilevers:e.target.checked});
+    $('[data-bracing-mode]').onchange=e=>updateGrid({bracingMode:e.target.value});
+    $('[data-bracing-show]').onchange=e=>updateGrid({showBracing:e.target.checked},false);
+    $('[data-bracing-bay]').onchange=e=>{bracingFocus=e.target.value||null;sync();};
+    $('[data-bracing-focus]').onclick=()=>{if(!grid.showBracing||grid.view==='program')updateGrid({showBracing:true,view:grid.view==='program'?'combined':grid.view},false);view.focusBracing?.(bracingFocus);};
     $('[data-grid-view]').onchange=ev=>updateGrid({view:ev.target.value},false);
     $('[data-grid-reset]').onclick=()=>updateGrid({spanX:null,spanY:null,angle:null,lineOffsets:{}});
     for(const [selector,property] of [['[data-grid-span-x]','spanX'],['[data-grid-span-y]','spanY'],['[data-grid-angle]','angle']]){
@@ -353,13 +628,18 @@
         if(!el.value.trim())return;
         const value=Number(el.value),b=current();
         if(!Number.isFinite(value))return;
-        if(axis==='rotation')api.rotate(selected,value);
-        else if(el.dataset.size)api.resize(selected,axis,value);
-        else if(axis==='z')api.elevate(selected,value);
-        else api.move(selected,axis==='x'?value:b.x,axis==='y'?value:b.y);
+        let accepted;
+        if(axis==='rotation')accepted=api.rotate(selected,value);
+        else if(el.dataset.size)accepted=api.resize(selected,axis,value);
+        else if(axis==='z')accepted=api.elevate(selected,value);
+        else accepted=api.move(selected,axis==='x'?value:b.x,axis==='y'?value:b.y);
+        if(accepted===false){
+          const unchanged=current();
+          el.value=fieldValue(axis==='width'?unchanged.area/unchanged.length:unchanged[axis]);
+          lastEntry=el.value;
+        }
       };
       el.addEventListener('focus',()=>{lastEntry=el.value;begin();});
-      el.addEventListener('input',applyValue);
       el.addEventListener('change',applyValue);
       el.addEventListener('blur',()=>{
         applyValue();
@@ -372,12 +652,19 @@
     for(const el of host.querySelectorAll('[data-story]'))el.onchange=()=>{
       const next=stories.slice();next[Number(el.dataset.story)]=Number(el.value);
       if(new Set(next).size<2){status='The brief allows at most two equal floor-to-floor heights.';sync();return;}
-      change(()=>{stories=next;for(const b of draft)if(b.heightLocked)setHeight(b,eventHeight(b.id));return true;});
+      if(next.every((value,i)=>value===stories[i]))return;
+      const start=draft;
+      submitGeometry(()=>{
+        const boxes=clone(start);
+        for(const b of boxes)if(b.heightLocked)setHeight(boxes,b,eventHeight(b.id,next));
+        return boxes;
+      },{exact:true,after:()=>{stories=next;}});
+
     };
-    for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';sync();};
+    for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';contact='';sync();};
     $('[data-fit]').onclick=()=>view.fit();
     $('[data-view]').onchange=ev=>view.setView(ev.target.value);
-    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;stories=restored.stories;finished=restored.finished;gapLimit=restored.gapLimit;grid=gridSettings(restored.grid);gridError='';rebuildLayout();desiredTarget=null;status='';persist();sync();}
+    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;conflicts=collisions.overlaps(draft);contact='';stories=restored.stories;finished=restored.finished;gapLimit=restored.gapLimit;grid=gridSettings(restored.grid);gridError='';rebuildLayout();desiredTarget=null;status='';persist();sync();}
     $('[data-undo]').onclick=()=>restore(past,future);
     $('[data-redo]').onclick=()=>restore(future,past);
     sync();view.fit();

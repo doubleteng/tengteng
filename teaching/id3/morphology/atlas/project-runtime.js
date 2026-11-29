@@ -16765,6 +16765,233 @@ window.AtlasModelFile=modelFile;
 
 ;
 
+/* Draw the generated structural centerlines as concept sections. World units are feet. */
+(function () {
+  'use strict';
+  const T = window.ATLAS_THREE;
+  // Named widths and depths are drawing conventions for the study.
+  const styles = {
+    precast:{column:1.6,width:1.25,depth:2,colors:['#758583','#82928d','#a3ada1']},
+    timber:{column:1.35,width:.95,depth:1.85,colors:['#855633','#ac7647','#c79863']},
+    steel:{column:1.15,width:1.05,depth:1.65,colors:['#425d69','#527687','#82979b']}
+  };
+  const lamp = new T.Vector3(-.68,-.54,1.12).normalize();
+
+  function mesh() { return {points:[],faces:[],edges:[],shadows:[]}; }
+  function color(hex,normal,context) {
+    const n=parseInt(hex.slice(1),16);
+    const intensity=.64+.12*Math.max(0,normal.z)+.28*Math.max(0,normal.dot(lamp));
+    return [n>>16,(n>>8)&255,n&255].map(v=>Math.round(context
+      ? 239*.43+v*intensity*.57 : Math.min(255,v*intensity)));
+  }
+
+  function prism(mesh,outline,base,top,hex,context=false,outlineEdges=false) {
+    const n=outline.length, start=mesh.points.length;
+    if (n<3 || top<=base) return;
+    for (const z of [base,top]) for (const [x,y] of outline) mesh.points.push(new T.Vector3(x,y,z));
+    function face(indices,normal) {
+      mesh.faces.push({indices:indices.map(i=>i+start),normal,rgb:color(hex,normal,context)});
+    }
+    const ring=outline.map((_,i)=>i);
+    face(ring.slice().reverse(),new T.Vector3(0,0,-1));
+    face(ring.map(i=>i+n),new T.Vector3(0,0,1));
+    for (let i=0;i<n;i++) {
+      const j=(i+1)%n,dx=outline[j][0]-outline[i][0],dy=outline[j][1]-outline[i][1];
+      if (dx*dx+dy*dy<1e-14) continue;
+      face([i,j,j+n,i+n],new T.Vector3(dy,-dx,0).normalize());
+      if (outlineEdges) mesh.edges.push([start+i,start+j],[start+n+i,start+n+j],[start+i,start+n+i]);
+    }
+  }
+
+  function gradeShadow(mesh,outline,base,top) {
+    if (top<=0) return;
+    const pts=[Math.max(0,base),top].flatMap(z=>outline.map(([x,y])=>
+      new T.Vector4(x-z*lamp.x/lamp.z,y-z*lamp.y/lamp.z,0,1)));
+    pts.sort((a,b)=>a.x-b.x||a.y-b.y);
+    function chain(points) {
+      const edge=[];
+      for(const p of points) {
+        while(edge.length>=2) {
+          const a=edge[edge.length-2],b=edge[edge.length-1];
+          if((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)>1e-9)break;
+          edge.pop();
+        }
+        edge.push(p);
+      }
+      edge.pop();return edge;
+    }
+    const polygon=chain(pts).concat(chain(pts.reverse()));
+    if (polygon.length>=3) mesh.shadows.push(polygon);
+  }
+
+  function makeFrame(structure) {
+    const result=mesh(),orientations=new Map();
+    const key=p=>p.slice(0,2).map(q=>Math.round(q*1000)).join('/');
+    for (const m of structure.members) if (m.kind==='beam' && m.role!=='secondary') {
+      const theta=Math.atan2(m.b[1]-m.a[1],m.b[0]-m.a[0]);
+      orientations.set(key(m.a),theta); orientations.set(key(m.b),theta);
+    }
+    for (const m of structure.members) {
+      const s=styles[m.material]||styles.steel, a=m.a,b=m.b;
+      if (m.kind==='column') {
+        const angle=orientations.get(key(a))??((structure.angle||0)*Math.PI/180);
+        const x=Math.cos(angle)*s.column/2, y=Math.sin(angle)*s.column/2;
+        const outline=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[a[0]+x*i-y*j,a[1]+y*i+x*j]);
+        const low=Math.min(a[2],b[2]),high=Math.max(a[2],b[2]);
+        prism(result,outline,low,high,s.colors[0]);
+        gradeShadow(result,outline,low,high);
+        continue;
+      }
+      const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+      if (length<1e-6) continue;
+      const secondary=m.role==='secondary',clear=m.role==='clear-span';
+      const width=s.width*(secondary?.70:clear?1.18:1),depth=s.depth*(secondary?.70:clear?1.75:1);
+      const hex=s.colors[secondary?2:1], top=a[2];
+      function outline(w) {
+        const tx=-dy/length*w/2,ty=dx/length*w/2;
+        return [[a[0]-tx,a[1]-ty],[b[0]-tx,b[1]-ty],[b[0]+tx,b[1]+ty],[a[0]+tx,a[1]+ty]];
+      }
+      function piece(w,lo,hi) { prism(result,outline(w),lo,hi,hex); }
+      gradeShadow(result,outline(width),top-depth,top);
+      if (m.material==='steel') {
+        const flange=depth*.16;
+        piece(width,top-flange,top);
+        piece(width*.29,top-depth+flange,top-flange);
+        piece(width,top-depth,top-depth+flange);
+      } else piece(width,top-depth,top);
+    }
+    return result;
+  }
+
+  function makeContext(boxes,footprint) {
+    const result=mesh();
+    for (const b of boxes) prism(result,footprint(b),b.z,b.z+b.height,b.color,true,!b.generated);
+    return result;
+  }
+
+  // Clip polygons in homogeneous camera coordinates before dividing by w.
+  function clipNear(vertices) {
+    const out=[];
+    for (let i=0;i<vertices.length;i++) {
+      const a=vertices[i],b=vertices[(i+1)%vertices.length],da=a.z+a.w,db=b.z+b.w;
+      if (da>=0) out.push(a);
+      if ((da<0)!==(db<0)) out.push(a.clone().lerp(b,da/(da-db)));
+    }
+    return out;
+  }
+
+  function createProgramFrameView() {
+    const layer=document.createElement('canvas'),brush=layer.getContext('2d');
+    const matrix=new T.Matrix4(), direction=new T.Vector3();
+    let pixels,backgroundDepth,frameDepth,w=0,h=0;
+    let source=null,frame=null,context=null;
+
+    function update(structure,boxes,footprint) {
+      if(source!==structure) {source=structure;frame=structure?makeFrame(structure):null;}
+      context=structure?makeContext(boxes,footprint):null;
+    }
+
+    function draw(ctx,c,width,height,pixelRatio,combined) {
+      if (!frame) return;
+      const scale=Math.min(Math.max(1.25,pixelRatio),1.75,1650/width);
+      const rw=Math.max(1,Math.round(width*scale)),rh=Math.max(1,Math.round(height*scale));
+      if (rw!==w || rh!==h) {
+        layer.width=w=rw;layer.height=h=rh;
+        pixels=brush.createImageData(w,h);
+        backgroundDepth=new Float32Array(w*h);frameDepth=new Float32Array(w*h);
+      }
+      pixels.data.fill(0);backgroundDepth.fill(-Infinity);frameDepth.fill(-Infinity);
+      matrix.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);
+      c.getWorldDirection(direction);
+      const orthographic=c.isOrthographicCamera, data=pixels.data;
+      const bias=depth=>orthographic?.18*2/(c.far-c.near):.18*depth*depth;
+      function screen(q) {
+        return {x:(q.x/q.w+1)*w/2,y:(1-q.y/q.w)*h/2,d:orthographic?-q.z:1/q.w};
+      }
+      function triangle(a,b,c,rgb,backdrop) {
+        const det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+        if (Math.abs(det)<1e-8) return;
+        const x0=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)-.5));
+        const x1=Math.min(w-1,Math.floor(Math.max(a.x,b.x,c.x)-.5));
+        const y0=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)-.5));
+        const y1=Math.min(h-1,Math.floor(Math.max(a.y,b.y,c.y)-.5));
+        const ubx=(c.y-a.y)/det,uby=(a.x-c.x)/det,vcx=(a.y-b.y)/det,vcy=(b.x-a.x)/det;
+        const depths=backdrop?backgroundDepth:frameDepth;
+        for (let y=y0;y<=y1;y++) {
+          let u=(x0+.5-a.x)*ubx+(y+.5-a.y)*uby,v=(x0+.5-a.x)*vcx+(y+.5-a.y)*vcy;
+          for (let x=x0;x<=x1;x++,u+=ubx,v+=vcx) {
+            if (u< -1e-7||v< -1e-7||u+v>1.0000001) continue;
+            const i=y*w+x, depth=a.d+u*(b.d-a.d)+v*(c.d-a.d);
+            if (depth<=depths[i]) continue;
+            depths[i]=depth;
+            const k=i*4;
+            const veil=!backdrop&&combined&&depth+bias(depth)<backgroundDepth[i] ? .40 : 0;
+            data[k]=rgb[0]+(228-rgb[0])*veil;
+            data[k+1]=rgb[1]+(231-rgb[1])*veil;
+            data[k+2]=rgb[2]+(225-rgb[2])*veil;
+            data[k+3]=backdrop?165:255;
+          }
+        }
+      }
+      function paint(mesh,backdrop) {
+        const clips=mesh.points.map(p=>new T.Vector4(p.x,p.y,p.z,1).applyMatrix4(matrix));
+        const projected=clips.map(q=>q.z>=-q.w?screen(q):null);
+        for (const f of mesh.faces) {
+          const facing=orthographic?-f.normal.dot(direction):f.normal.dot(c.position)-f.normal.dot(mesh.points[f.indices[0]]);
+          if (facing<1e-8) continue;
+          let ps=f.indices.map(i=>projected[i]);
+          if (ps.some(p=>p===null)) ps=clipNear(f.indices.map(i=>clips[i])).map(screen);
+          for (let j=1;j+1<ps.length;j++) triangle(ps[0],ps[j],ps[j+1],f.rgb,backdrop);
+        }
+        if (!backdrop) return;
+        for (const [i,j] of mesh.edges) {
+          const a=projected[i],b=projected[j];
+          if (!a||!b) continue;
+          // Limit line sampling to the part inside the actual viewport at high zoom.
+          let start=0,end=1;
+          for(const [p,d,max] of [[a.x,b.x-a.x,w],[a.y,b.y-a.y,h]]) {
+            if (Math.abs(d)<1e-9){if(p<0||p>=max)end=-1;continue;}
+            const t0=-p/d,t1=(max-p)/d;
+            start=Math.max(start,Math.min(t0,t1));end=Math.min(end,Math.max(t0,t1));
+          }
+          if(end<start)continue;
+          const count=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*(end-start)));
+          for(let k=0;k<=count;k++) {
+            const t=start+(end-start)*k/count,x=Math.floor(a.x+(b.x-a.x)*t),y=Math.floor(a.y+(b.y-a.y)*t);
+            if(x<0||x>=w||y<0||y>=h)continue;
+            const at=y*w+x,depth=a.d+(b.d-a.d)*t;
+            if(depth+bias(depth)<backgroundDepth[at])continue;
+            const p=at*4;data[p]=119;data[p+1]=137;data[p+2]=134;data[p+3]=150;
+          }
+        }
+      }
+      if (!orthographic && c.position.z>0) {
+        const path=new Path2D();
+        for(const polygon of frame.shadows) {
+          let q=polygon.map(p=>p.clone().applyMatrix4(matrix));
+          if(q.some(p=>p.z< -p.w))q=clipNear(q);
+          if(q.length<3)continue;
+          q.forEach((p,i)=>{
+            const x=(p.x/p.w+1)*width/2,y=(1-p.y/p.w)*height/2;
+            if(i)path.lineTo(x,y);else path.moveTo(x,y);
+          });
+          path.closePath();
+        }
+        ctx.fillStyle='rgba(56,72,66,.14)';ctx.fill(path);
+      }
+      if (combined) paint(context,true);
+      paint(frame,false);
+      brush.putImageData(pixels,0,0);
+      ctx.drawImage(layer,0,0,width,height);
+    }
+    return {update,draw};
+  }
+  window.createProgramFrameView=createProgramFrameView;
+})();
+
+
+;
+
 /* Interactive Z-up, foot-based study model. Only the owning editor mutates program data. */
 (function () {
   'use strict';
@@ -17008,6 +17235,7 @@ window.AtlasModelFile=modelFile;
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
+    const frameLayer = window.createProgramFrameView?.();
     const raycaster = new T.Raycaster();
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
@@ -17083,7 +17311,10 @@ window.AtlasModelFile=modelFile;
       return raycaster.ray;
     }
 
+    function frameOnly() { return !!state.structure && state.structureView==='frame'; }
+
     function pick(p, c, omit) {
+      if(frameOnly())return null;
       const ray = rayAt(p, c), hit = new T.Vector3();
       let nearest = Infinity, best = null;
       for (const solid of solids) {
@@ -17295,7 +17526,7 @@ window.AtlasModelFile=modelFile;
         const p = project(groundPoint,c);
         if (p.z < -1 || p.z > 1 || p.x < 12 || p.x > width-12 || p.y < 26 || p.y > height-48) continue;
         const ray = rayAt(p,c), distanceToGrade = groundPoint.distanceTo(ray.origin);
-        if (solids.some(s => rayPrism(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
+        if (!frameOnly() && solids.some(s => rayPrism(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
           overModel = true;
           continue;
         }
@@ -17333,7 +17564,7 @@ window.AtlasModelFile=modelFile;
 
     function drawHandles(c) {
       handles = [];
-      if (state.mode === 'stack') return;
+      if (state.mode === 'stack' || frameOnly()) return;
       const box = state.boxes.find(item => item.id === state.selected);
       if (!box || box.generated) return;
       const center = point(box.x, box.y, box.z + box.height);
@@ -17472,9 +17703,19 @@ window.AtlasModelFile=modelFile;
       wash.addColorStop(0,'#eceee8'); wash.addColorStop(1,'#dce0d9');
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
-      if (view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
-      orderedFaces(surfaceFaces(c),c.position,f=>face(f,c));
-      labels(c);drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
+      const studying=frameLayer && state.structure && state.structureView!=='program';
+      if (studying) {
+        const combined=!frameOnly();
+        frameLayer.draw(ctx,c,width,height,pixelRatio,combined);
+        if (state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
+          xyz=>project(point(...xyz),c));
+        if (combined) labels(c);
+      } else {
+        if (view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
+        orderedFaces(surfaceFaces(c),c.position,f=>face(f,c));
+        labels(c);
+      }
+      drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
     }
 
     function schedule() { if(!disposed&&!frame)frame=requestAnimationFrame(draw); }
@@ -17748,6 +17989,8 @@ window.AtlasModelFile=modelFile;
     return {
       update(next) {
         state=next;
+        frameLayer?.update(state.structure,state.boxes,boxFootprint);
+        if(frameOnly())handles=[];
         solids=state.boxes.map(box=>({box,bounds:extents(box)}));
         shadowPlanes.clear();
         schedule();
@@ -17962,6 +18205,430 @@ window.AtlasModelFile=modelFile;
 
 ;
 
+/* Concept framing from the finished program. Plan stations, elevations and spans are in feet. */
+(function () {
+  'use strict';
+  const defaults={precast:20,timber:30,steel:40};
+  const EPS=1e-6;
+  const budget=3200;
+  const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+  const delta=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+  const at=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const key=(p)=>p.map(v=>Math.round(v*1e5)).join('/');
+  const axes=angle=>{const t=angle*Math.PI/180;return [[Math.cos(t),Math.sin(t)],[-Math.sin(t),Math.cos(t)]];};
+  const xy=(origin,u,v,x,y)=>[origin[0]+u[0]*x+v[0]*y,origin[1]+u[1]*x+v[1]*y];
+  const unique=a=>a.sort((x,y)=>x-y).filter((x,i,all)=>!i||x-all[i-1]>EPS);
+  const extents=values=>[Math.min(...values),Math.max(...values)];
+  const bounds=poly=>[...extents(poly.map(p=>p[0])),...extents(poly.map(p=>p[1]))];
+  const overlap=(a,b)=>a[0]<=b[1]+EPS&&a[1]>=b[0]-EPS&&a[2]<=b[3]+EPS&&a[3]>=b[2]-EPS;
+  const contains=(poly,p,strict=false)=>poly.every((a,i)=>{
+    const b=poly[(i+1)%poly.length],side=cross(delta(b,a),delta(p,a));
+    return strict ? side>EPS*len(a,b) : side>=-EPS*len(a,b);
+  });
+  function geometry(b) {
+    const [u,v]=axes(b.rotation||0), center=[b.x,b.y],w=b.width??b.area/b.length;
+    const pts=b.footprint || [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>xy(center,u,v,i*b.length/2,j*w/2));
+    if (!pts || pts.length<3 || !pts.every(p=>p.every(Number.isFinite)) || !(b.height>EPS) || !Number.isFinite(b.z)) return null;
+    const poly=pts.slice();
+    const signed=poly.reduce((s,a,i)=>s+cross(delta(a,poly[0]),delta(poly[(i+1)%poly.length],poly[0])),0);
+    if (Math.abs(signed)<EPS) return null;
+    if (signed<0) poly.reverse();
+    return {b,poly,bb:bounds(poly),z:b.z,top:b.z+b.height,hall:b.id==='large'||b.id==='small',width:w};
+  }
+  function touch(a,b) {
+    if (!overlap(a.bb,b.bb)) return false;
+    for (const poly of [a.poly,b.poly]) for (let i=0;i<poly.length;i++) {
+      const edge=delta(poly[(i+1)%poly.length],poly[i]),normal=[edge[1],-edge[0]];
+      const p=extents(a.poly.map(q=>dot(q,normal))),q=extents(b.poly.map(q=>dot(q,normal)));
+      const e=EPS*Math.hypot(...normal);
+      if (p[1]<q[0]-e || q[1]<p[0]-e) return false;
+    }
+    return true;
+  }
+  function connected(rooms) {
+    const groups=[],remaining=new Set(rooms);
+    while (remaining.size) {
+      const group=[remaining.values().next().value];remaining.delete(group[0]);
+      for (const room of group) for (const next of remaining) if(touch(room,next)){group.push(next);remaining.delete(next);}
+      groups.push(group);
+    }
+    return groups;
+  }
+  function layoutAngle(rooms) {
+    // Select a direction already present in the design, weighted by program area.
+    const boxes=rooms.filter(r=>!r.b.generated).sort((a,b)=>b.b.area-a.b.area);
+    let best=0,score=-1;
+    for(const {b} of boxes){
+      const angle=b.rotation||0;
+      const vote=boxes.reduce((sum,r)=>sum+(r.b.area||1)*Math.exp(-15*Math.sin((angle-(r.b.rotation||0))*Math.PI/90)**2),0);
+      if(vote>score+EPS){best=angle;score=vote;}
+    }
+    return ((best+540)%360)-180;
+  }
+  // Clip the unit parameter interval of a segment to a convex CCW footprint.
+  function clip(a,b,poly) {
+    const d=delta(b,a);
+    let lo=0,hi=1;
+    for(let i=0;i<poly.length;i++) {
+      const p=poly[i],q=poly[(i+1)%poly.length],edge=delta(q,p),c=cross(edge,delta(a,p)),s=cross(edge,d);
+      const tolerance=EPS*Math.hypot(...edge);
+      if (Math.abs(s)<tolerance){if(c<-tolerance)return null;continue;}
+      const t=-c/s;
+      if(s>0)lo=Math.max(lo,t);else hi=Math.min(hi,t);
+      if (lo>hi+1e-10)return null;
+    }
+    return [Math.max(0,lo),Math.min(1,hi)];
+  }
+  function merge(intervals) {
+    const result=[];
+    for (const [a,b] of intervals.sort((x,y)=>x[0]-y[0])) {
+      if (b<=a+1e-10)continue;
+      const prev=result[result.length-1];
+      if(prev && a<=prev[1]+1e-9)prev[1]=Math.max(prev[1],b);else result.push([a,b]);
+    }
+    return result;
+  }
+  function portions(a,b,polys,voids=[]) {
+    const ins=merge(polys.map(p=>clip(a,b,p)).filter(Boolean));
+    const outs=merge(voids.flatMap(poly=>{
+      const r=clip(a,b,poly);
+      return r && contains(poly,at(a,b,(r[0]+r[1])/2),true) ? [r] : [];
+    }));
+    const result=[];
+    for(const [lo,hi] of ins) {
+      let cursor=lo;
+      for(const [l,h] of outs){if(h<=cursor)continue;if(l>=hi)break;
+        if(l>cursor)result.push([cursor,Math.min(l,hi)]);cursor=Math.max(cursor,h);}
+      if(hi>cursor) result.push([cursor,hi]);
+    }
+    return result.map(([lo,hi])=>[at(a,b,lo),at(a,b,hi)]).filter(([p,q])=>len(p,q)>EPS);
+  }
+  function stations(lo,hi,target,manual,offsets) {
+    const width=hi-lo,n=Math.max(1,Math.ceil(width/target-1e-9)),step=manual?target:width/n;
+    if(n>budget)return null;
+    const base=Array.from({length:n+1},(_,i)=>i===n?hi:lo+i*step),grid=base.slice();
+    for(let i=1;i<n;i++) {
+      const move=offsets?.[i];
+      if(!Number.isFinite(move))continue;
+      grid[i]=base[i]+move;
+    }
+    // Evaluate the final position of every line together: two neighbors can
+    // legitimately shift past a former station while remaining in order.
+    let changed;
+    do {
+      changed=false;
+      for(let i=1;i<grid.length;i++) {
+        if(grid[i]>grid[i-1]+EPS)continue;
+        for(const k of [i-1,i])if(grid[k]!==base[k]){grid[k]=base[k];changed=true;}
+      }
+    }while(changed);
+    return {base,grid,spacing:Math.min(width,step),count:n};
+  }
+  function segmentsAtLevel(rooms,halls,level,grid,angles,directGirders) {
+    const [u,v]=angles;
+    const world=(x,y)=>xy([0,0],u,v,x,y);
+    const on=rooms.filter(r=>Math.abs(r.top-level)<EPS || (r.z>EPS&&Math.abs(r.z-level)<EPS));
+    const blockers=halls.filter(r=>r.z<level-EPS && r.top>=level-EPS);
+    const plates=on.map(r=>r.poly),voids=blockers.map(r=>r.poly);
+    const segments=[];
+    function add(a,b,role){if(len(a,b)>EPS)segments.push({a,b,role,bb:bounds([a,b]),cuts:[0,1]});}
+    const xs=grid.gridX,ys=grid.gridY;
+    for(const x of xs)for(const [a,b] of portions(world(x,ys[0]),world(x,ys.at(-1)),plates,voids))add(a,b,'primary');
+    for(const y of ys)for(const [a,b] of portions(world(xs[0],y),world(xs.at(-1),y),plates,voids))add(a,b,'secondary');
+    // Exposed portions of oblique edges terminate and support clipped grid lines.
+    for(const r of on)for(let i=0;i<r.poly.length;i++){
+      const a=r.poly[i],b=r.poly[(i+1)%r.poly.length],d=delta(b,a),l=len(a,b);
+      if(l<EPS)continue;
+      const out=[d[1]/l,-d[0]/l],cuts=unique([0,1,...plates.flatMap(p=>clip(a,b,p)||[])]);
+      for(let j=1;j<cuts.length;j++){
+        const p=at(a,b,(cuts[j-1]+cuts[j])/2),outside=[p[0]+out[0]*EPS*8,p[1]+out[1]*EPS*8];
+        if(plates.some(poly=>poly!==r.poly&&contains(poly,outside)))continue;
+        for(const [x,y] of portions(at(a,b,cuts[j-1]),at(a,b,cuts[j]),[r.poly],voids))add(x,y,'edge');
+      }
+    }
+    for (const h of halls.filter(r=>Math.abs(r.top-level)<EPS)) {
+      const [long,short]=h.longAxes, ab=h.longBounds, side=h.shortBounds;
+      const isParallel=(a,b)=>Math.abs(dot(a,b))>1-1e-7;
+      let stations;
+      if(isParallel(long,u)||isParallel(long,v)){
+        const axis=isParallel(long,u)?u:v,lines=isParallel(long,u)?xs:ys;
+        stations=lines.map(n=>dot(long,axis)*n).filter(n=>n>ab[0]+EPS&&n<ab[1]-EPS);
+      }else{
+        const n=Math.max(1,Math.ceil((ab[1]-ab[0])/grid.hallStep-1e-9));
+        stations=Array.from({length:n-1},(_,i)=>ab[0]+(i+1)*(ab[1]-ab[0])/n);
+      }
+      const bearings=directGirders.get(h)||[];
+      stations.push(...ab,...bearings.map(p=>dot(p,long)));
+      for(const s of unique(stations)){
+        const a=xy([0,0],long,short,s,side[0]),b=xy([0,0],long,short,s,side[1]);
+        for(const [p,q] of portions(a,b,[h.poly],blockers.filter(k=>k!==h && k.top>level+EPS).map(k=>k.poly))) {
+          const d=delta(q,p),l2=dot(d,d);
+          const joints=unique([0,1,...bearings.filter(n=>Math.abs(dot(n,long)-s)<EPS)
+            .map(n=>dot(delta(n,p),d)/l2).filter(t=>t>0&&t<1)]);
+          for(let j=1;j<joints.length;j++)add(at(p,q,joints[j-1]),at(p,q,joints[j]),'clear-span');
+        }
+      }
+      // Hall edge supports may be internal to the union with another program.
+      for (let i=0;i<h.poly.length;i++) {
+        const a=h.poly[i],b=h.poly[(i+1)%h.poly.length];
+        for(const [p,q] of portions(a,b,[h.poly],blockers.filter(k=>k!==h).map(k=>k.poly)))add(p,q,'edge');
+      }
+    }
+    return segments;
+  }
+  const priority={'secondary':0,'primary':1,'edge':2,'clear-span':3};
+  function splitBeams(segments) {
+    for(let i=0;i<segments.length;i++)for(let j=i+1;j<segments.length;j++){
+      const s=segments[i],t=segments[j];if(!overlap(s.bb,t.bb))continue;
+      const p=delta(s.b,s.a),q=delta(t.b,t.a),r=delta(t.a,s.a),det=cross(p,q);
+      function cut(s,n){if(n>1e-9&&n<1-1e-9)s.cuts.push(n);}
+      if(Math.abs(det)>1e-9*Math.hypot(...p)*Math.hypot(...q)){
+        const a=cross(r,q)/det,b=cross(r,p)/det;
+        if(a>=-1e-9&&a<=1+1e-9&&b>=-1e-9&&b<=1+1e-9){cut(s,a);cut(t,b);}
+      }else if(Math.abs(cross(r,p))<=EPS*Math.hypot(...p)) {
+        for(const a of [t.a,t.b])cut(s,dot(delta(a,s.a),p)/dot(p,p));
+        for(const a of [s.a,s.b])cut(t,dot(delta(a,t.a),q)/dot(q,q));
+      }
+    }
+    const beams=new Map();
+    for(const s of segments){
+      const cuts=s.cuts.sort((a,b)=>a-b);
+      for(let i=1;i<cuts.length;i++){
+        const a=at(s.a,s.b,cuts[i-1]),b=at(s.a,s.b,cuts[i]);
+        if(len(a,b)<EPS)continue;
+        const k=[key(a),key(b)].sort().join('|'),old=beams.get(k);
+        if(!old||priority[s.role]>priority[old.role])beams.set(k,{a,b,role:s.role});
+      }
+    }
+    return [...beams.values()];
+  }
+  function countCells(group,g,angle){
+    const [u,v]=angle;
+    const polys=group.map(r=>{const p=r.poly.map(q=>[dot(q,u),dot(q,v)]);return {p,b:bounds(p)};});
+    let count=0;
+    for(let i=0;i<g.countX;i++)for(let j=0;j<g.countY;j++){
+      const box=[g.gridX[i],g.gridX[i+1],g.gridY[j],g.gridY[j+1]];
+      // SAT with strict overlap counts cells touched by positive area only.
+      const p=[[box[0],box[2]],[box[1],box[2]],[box[1],box[3]],[box[0],box[3]]];
+      if(polys.some(r=>{
+        if(Math.min(box[1],r.b[1])-Math.max(box[0],r.b[0])<=EPS||Math.min(box[3],r.b[3])-Math.max(box[2],r.b[2])<=EPS)return false;
+        return r.p.every((a,k)=>{const d=delta(r.p[(k+1)%r.p.length],a);return p.some(q=>cross(d,delta(q,a))>EPS*Math.hypot(...d));});
+      }))count++;
+    }
+    return count;
+  }
+  function generate(boxes,settings={}) {
+    const material=settings.material==='concrete'?'precast':settings.material,nominal=defaults[material];
+    const manualX=Number.isFinite(settings.spanX)&&settings.spanX>0,manualY=Number.isFinite(settings.spanY)&&settings.spanY>0;
+    const spanX=manualX?settings.spanX:nominal,spanY=manualY?settings.spanY:nominal;
+    const rooms=boxes.map(geometry).filter(Boolean),angle=Number.isFinite(settings.angle)?settings.angle:layoutAngle(rooms);
+    const result={material,spanX,spanY,angle,components:[],members:[],levels:[],notices:[],bayCount:0,maxClearSpan:0,columnCount:0,beamCount:0};
+    if(!nominal||!rooms.length)return result;
+    const directions=axes(angle),[u,v]=directions,notices=new Set(),groups=connected(rooms);
+    const work=[];
+    let complexity=0,projected=false,transfers=false,hallConflict=false;
+    for (const group of groups) {
+      const programs=group.filter(r=>!r.b.generated),id=programs.map(r=>r.b.id).sort().join('+');
+      if(!programs.length)continue;
+      const pts=group.flatMap(r=>r.poly);
+      const [x0,x1]=extents(pts.map(p=>dot(p,u))),[y0,y1]=extents(pts.map(p=>dot(p,v)));
+      const edits=settings.lineOffsets?.[id],x=stations(x0,x1,spanX,manualX,edits?.x),y=stations(y0,y1,spanY,manualY,edits?.y);
+      const levels=unique(group.flatMap(r=>r.z>EPS?[r.z,r.top]:[r.top]));
+      complexity+=x&&y?x.count*y.count*levels.length:Infinity;
+      if(complexity>budget){
+        result.notices=['This grid would exceed the interactive framing limit. Increase the target spans or shorten the longest program footprint.'];return result;
+      }
+      const g={id,programNames:programs.map(r=>r.b.name||r.b.id),baseZ:Math.min(0,...group.map(r=>r.z)),angle,countX:x.count,countY:y.count,spacingX:x.spacing,spacingY:y.spacing,
+        baseGridX:x.base,baseGridY:y.base,gridX:x.grid,gridY:y.grid,hallStep:Math.min(spanX,spanY)};
+      for(const [axis,values,manual,target] of [['X',x.grid,manualX,spanX],['Y',y.grid,manualY,spanY]]) {
+        if(!manual||values.length<3)continue;
+        const end=Math.min(values[1]-values[0],values.at(-1)-values.at(-2));
+        if(end<target/4)notices.add('A fixed '+axis+' target leaves a '+Number(end.toFixed(2))+' ft end bay. Adjust the target or move the adjoining grid line.');
+      }
+      work.push({group,g,levels});
+    }
+    for (const {group,g,levels} of work) {
+      result.components.push(g);result.levels.push(...levels);result.bayCount+=countCells(group,g,directions);
+      const halls=group.filter(r=>r.hall);
+      for(const h of halls){
+        const own=axes(h.b.rotation||0);
+        h.longAxes=h.b.length>=h.width?own:[own[1],own[0]];
+        h.longBounds=extents(h.poly.map(p=>dot(p,h.longAxes[0])));h.shortBounds=extents(h.poly.map(p=>dot(p,h.longAxes[1])));
+        const clear=h.shortBounds[1]-h.shortBounds[0];result.maxClearSpan=Math.max(clear,result.maxClearSpan);
+        if(clear>Math.min(spanX,spanY)+EPS)notices.add((h.b.name||'Event hall')+' uses a '+Number(clear.toFixed(2))+' ft clear span across its short direction. Review a long-span system for the selected material.');
+      }
+      const directGirders=new Map(),vertical=new Map();
+      for(const level of levels.slice().reverse()){
+        const profile=segmentsAtLevel(group,halls,level,g,directions,directGirders);
+        const beams=splitBeams(profile);
+        const nodes=new Map();
+        for(const b of beams){
+          result.members.push({kind:'beam',material,role:b.role,a:[...b.a,level],b:[...b.b,level]});
+          nodes.set(key(b.a),b.a);nodes.set(key(b.b),b.b);
+        }
+        result.beamCount+=beams.length;
+        for (const p of nodes.values()){
+          const activeHalls=halls.filter(h=>contains(h.poly,p,true));
+          if(activeHalls.some(h=>h.z<level-EPS&&h.top>=level-EPS))continue;
+          const under=group.filter(r=>contains(r.poly,p));
+          // Grade is the schematic bearing plane. Where a lower program exists
+          // under this joint, carry the same column down to its lowest base.
+          let bottom=Math.min(0,...under.map(r=>r.z)),roof=null;
+          for(const h of activeHalls)if(h.top<level-EPS && h.top>bottom+EPS){bottom=h.top;roof=h;}
+          if(roof){
+            if(!directGirders.has(roof))directGirders.set(roof,[]);
+            directGirders.get(roof).push(p);transfers=true;
+          }
+          if(level<=bottom+EPS)continue;
+          if(under.every(r=>r.z>EPS) && bottom<=EPS)projected=true;
+          const k=key(p);
+          if(!vertical.has(k))vertical.set(k,{p,spans:[]});
+          vertical.get(k).spans.push([bottom,level]);
+        }
+      }
+      // Keep columns continuous and split only at actual framing nodes or bearings.
+      for(const {p,spans} of vertical.values()){
+        const ends=unique(spans.flat());
+        for(let i=1;i<ends.length;i++){
+          const z=ends[i-1],t=ends[i],mid=(z+t)/2;
+          if(!spans.some(([a,b])=>a<mid&&b>mid))continue;
+          result.members.push({kind:'column',material,role:'column',a:[...p,z],b:[...p,t]});result.columnCount++;
+        }
+      }
+      for(const h of halls)for(const r of group){
+        if(h===r||r.b.generated||Math.min(h.top,r.top)-Math.max(h.z,r.z)<=EPS)continue;
+        const inward=r.poly.map(p=>at(p,[r.b.x,r.b.y],1e-5)),hr={poly:inward,bb:bounds(inward)};
+        if(touch(h,hr))hallConflict=true;
+      }
+    }
+    if(rooms.some(r=>r.b.id==='architectural'))notices.add('Architectural spaces are shown as one volume. Locate the open-to-sky area before developing the roof framing.');
+    if(projected)notices.add('Some elevated program edges have no box beneath them. Their proposed columns continue to grade. Check the open space and footing locations below.');
+    if(transfers)notices.add('Columns above an event hall land on schematic clear-span roof girders. Review these transfer loads and girder depths.');
+    if(hallConflict)notices.add('Program volumes overlap an event zone. Framing through its reserved clear volume is omitted. Review the conflicting floor and roof levels.');
+    result.levels=unique(result.levels);result.notices=[...notices];
+    return result;
+  }
+  window.generateProgramBays=generate;
+})();
+
+
+;
+
+(function () {
+  'use strict';
+  const feet = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+  const axes = {x:'X',y:'Y'};
+
+  function designation(axis,index) {
+    if (axis==='y') return String(index+1);
+    let name='';
+    for (let n=index+1; n>0; n=Math.floor((n-1)/26))
+      name=String.fromCharCode(65+(n-1)%26)+name;
+    return name;
+  }
+
+  function mountProgramGridLines(host,commit,onGuide=()=>{}) {
+    host.innerHTML='<details class="pw-grid-line-editor"><summary>Adjust one grid line</summary>'+
+      '<div class="pw-grid-line-body"><label data-grid-line-group>Grid group<select data-grid-line-component></select></label>'+
+      '<div class="pw-grid-line-pair"><label>Axis<select data-grid-line-axis><option value="x">X · lettered</option><option value="y">Y · numbered</option></select></label>'+
+      '<label>Interior line<select data-grid-line-index></select></label></div>'+
+      '<div class="pw-grid-line-shift"><label>Offset from initial line (ft)<input type="number" step="any" value="0" data-grid-line-shift></label>'+
+      '<button class="abutton" type="button" data-grid-line-apply>Apply offset</button></div>'+
+      '<p class="pw-grid-adjacent" data-grid-line-help aria-live="polite"></p></div></details>';
+    const get=s=>host.querySelector(s);
+    const details=get('details'),group=get('[data-grid-line-component]'),axis=get('[data-grid-line-axis]');
+    const station=get('[data-grid-line-index]'),shift=get('[data-grid-line-shift]'),apply=get('[data-grid-line-apply]');
+    const help=get('[data-grid-line-help]');
+    let structure=null,offsets={},guideKey='',formKey='';
+    function options(select,items) {
+      const key=JSON.stringify(items);
+      if (select.dataset.options===key) return;
+      const previous=select.value;
+      select.replaceChildren(...items.map(([value,name])=>new Option(name,String(value))));
+      if (items.some(([value])=>String(value)===previous)) select.value=previous;
+      select.dataset.options=key;
+    }
+    function guide(value) {
+      const key=JSON.stringify(value);
+      if (key===guideKey) return;
+      guideKey=key;onGuide(value);
+    }
+    function current() {
+      const comp=structure?.components.find(c=>c.id===group.value);
+      const suffix=axes[axis.value];
+      return {comp,index:Number(station.value),lines:comp?.['grid'+suffix]||[],base:comp?.['baseGrid'+suffix]||[]};
+    }
+    function refresh() {
+      const comps=structure?.components || [];
+      options(group,comps.map((c,i)=>[c.id,c.programNames?.join(' / ') || 'Grid '+(i+1)]));
+      get('[data-grid-line-group]').hidden=comps.length<=1;
+      const {comp,lines,base}=current();
+      options(station,lines.slice(1,-1).map((n,i)=>[i+1,designation(axis.value,i+1)]));
+      const i=Number(station.value);
+      const enabled=Boolean(station.value && i>0 && i+1<lines.length);
+      shift.disabled=apply.disabled=station.disabled=!enabled;
+      if (!enabled) {
+        help.textContent='This direction has one bay. Reduce the spacing or choose another direction to create an interior line.';
+        formKey='';guide(null);return;
+      }
+      const value=lines[i]-base[i];
+      const key=JSON.stringify([comp.id,axis.value,i,lines,base]);
+      if (key!==formKey) {
+        shift.value=String(Math.round(value*1e5)/1e5);
+        formKey=key;
+      }
+      help.textContent='Adjacent bays measure '+feet.format(lines[i]-lines[i-1])+' ft and '+feet.format(lines[i+1]-lines[i])+' ft.';
+      if (!details.open) {guide(null);return;}
+      const xSelected=axis.value==='x',other=xSelected?comp.gridY:comp.gridX;
+      if (!other?.length) {guide(null);return;}
+      const angle=(comp.angle??structure.angle??0)*Math.PI/180;
+      const pt=across=>{
+        const x=xSelected?lines[i]:across,y=xSelected?across:lines[i];
+        return [x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle),comp.baseZ??0];
+      };
+      guide({a:pt(other[0]),b:pt(other[other.length-1]),label:'Grid '+designation(axis.value,i)});
+    }
+    function applyOffset() {
+      const {comp,index,lines,base}=current();
+      if (!comp || !station.value) return;
+      const value=shift.valueAsNumber,at=base[index]+value;
+      if (!Number.isFinite(value) || at<=lines[index-1]+1e-6 || at>=lines[index+1]-1e-6) {
+        help.textContent='Enter an offset between '+feet.format(lines[index-1]-base[index])+' ft and '+feet.format(lines[index+1]-base[index])+' ft, keeping both bays open.';
+        return;
+      }
+      const next={...offsets}, edits={...next[comp.id]}, band={...edits[axis.value]};
+      if (Math.abs(value)<1e-8) delete band[index]; else band[index]=value;
+      if (Object.keys(band).length) edits[axis.value]=band; else delete edits[axis.value];
+      if (Object.keys(edits).length) next[comp.id]=edits; else delete next[comp.id];
+      commit(next);
+    }
+    for (const select of [group,axis,station]) select.onchange=refresh;
+    apply.onclick=applyOffset;
+    shift.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();applyOffset();}};
+    details.ontoggle=refresh;
+    return {update(next,updatedOffsets={}) {structure=next;offsets=updatedOffsets;host.hidden=!structure;refresh();}};
+  }
+
+  function drawProgramGridLineGuide(ctx,guide,project) {
+    const a=project(guide.a),b=project(guide.b);
+    if (![a.x,a.y,b.x,b.y].every(Number.isFinite)) return;
+    ctx.save();
+    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.setLineDash([6,4]);ctx.lineWidth=1.7;ctx.strokeStyle='#88412f';ctx.stroke();
+    ctx.setLineDash([]);ctx.font='600 11px Chivo, Arial, sans-serif';
+    const label=guide.label,w=ctx.measureText(label).width+12;
+    const x=(a.x+b.x-w)/2,y=(a.y+b.y)/2;
+    ctx.fillStyle='#88412f';ctx.fillRect(x,y-8,w,16);ctx.fillStyle='white';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(label,x+6,y);ctx.restore();
+  }
+  window.mountProgramGridLines=mountProgramGridLines;
+  window.drawProgramGridLineGuide=drawProgramGridLineGuide;
+})();
+
+
+;
+
 (function () {
   'use strict';
   const key = 'id3.public-institution.massing.v1';
@@ -17985,6 +18652,34 @@ window.AtlasModelFile=modelFile;
   const minimumGap=4;
   let finished=false, gapLimit=defaultGapLimit;
   const yaw=degrees=>((degrees%360)+360)%360;
+  const gridMaterials={
+    precast:{name:'Precast concrete',nominal:20},
+    timber:{name:'Mass timber',nominal:30},
+    steel:{name:'Steel',nominal:40}
+  };
+  function copyOffsets(input){
+    if(!input||typeof input!=='object')return {};
+    const result={};
+    for(const [id,axes] of Object.entries(input)){
+      if(!id||['__proto__','constructor','prototype'].includes(id)||!axes||typeof axes!=='object')continue;
+      const values={};
+      for(const axis of ['x','y']){
+        const lines=axes[axis];
+        if(!lines||typeof lines!=='object')continue;
+        const entries=Object.entries(lines).filter(([i,v])=>/^[1-9][0-9]*$/.test(i)&&Number.isFinite(v)&&v!==0);
+        if(entries.length)values[axis]=Object.fromEntries(entries);
+      }
+      if(Object.keys(values).length)result[id]=values;
+    }
+    return result;
+  }
+  function gridSettings(raw={}){
+    const positive=value=>Number.isFinite(value)&&value>0?value:null;
+    return {material:Object.hasOwn(gridMaterials,raw.material)?raw.material:null,
+      spanX:positive(raw.spanX),spanY:positive(raw.spanY),angle:Number.isFinite(raw.angle)?yaw(raw.angle):null,
+      lineOffsets:copyOffsets(raw.lineOffsets),view:['combined','frame','program'].includes(raw.view)?raw.view:'combined'};
+  }
+  let grid=gridSettings();
   const byId = new Map(schedule.map(row => [row[0], row]));
   const identity = row => ({id:row[0],name:row[1],area:row[2],length:row[3],height:row[4],color:row[5],heightLocked:row[0]==='large'||row[0]==='small',x:0,y:0,z:0,rotation:0,parent:null});
   const clone = boxes => boxes.map(b => ({...b}));
@@ -18043,7 +18738,7 @@ window.AtlasModelFile=modelFile;
     for(const child of draft)if(child.id!==b.id&&family.has(child.id))child.z+=delta;
   }
   function setHeight(b,n){const delta=n-b.height;b.height=n;shiftChildren(b,delta);}
-  function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit};}
+  function snapshotOfDraft(){return {boxes:clone(draft),stories:stories.slice(),finished,gapLimit,grid:gridSettings(grid)};}
   function readDraft() {
     const fresh=seed();
     fresh.filter(b=>b.heightLocked).forEach(b=>b.height=eventHeight(b.id));
@@ -18051,6 +18746,7 @@ window.AtlasModelFile=modelFile;
       const raw=JSON.parse(localStorage.getItem(key));
       if(!Array.isArray(raw?.boxes))return fresh;
       finished=raw.finished===true;
+      if(raw.grid&&typeof raw.grid==='object')grid=gridSettings(raw.grid);
       if(Number.isFinite(raw.gapLimit)&&raw.gapLimit>=minimumGap)gapLimit=raw.gapLimit;
       if(Array.isArray(raw.stories)&&raw.stories.length===3&&raw.stories.every(n=>Number.isInteger(n)&&n>=133&&n<=189&&n%7===0)&&new Set(raw.stories).size>1)stories=raw.stories.slice();
       for(const b of fresh){
@@ -18073,25 +18769,47 @@ window.AtlasModelFile=modelFile;
   function withWidths(){return draft.map(b=>({...b,width:b.area/b.length}));}
   function deriveCirculation(){return finished?window.generateProgramCirculation(withWidths(),gapLimit):null;}
   let circulation=deriveCirculation();
+  function arrangedBoxes(){return withWidths().concat(circulation?.cells||[]);}
+  function deriveStructure(){return finished&&grid.material?window.generateProgramBays(arrangedBoxes(),grid):null;}
+  let structure=deriveStructure();
+  function rebuildLayout(){circulation=deriveCirculation();structure=deriveStructure();}
   function persist() {
-    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,boxes:draft.map(({id,x,y,z,length,height,rotation,parent})=>({id,x,y,z,length,height,rotation,parent}))}));return true;}
+    try {localStorage.setItem(key,JSON.stringify({stories,finished,gapLimit,grid,boxes:draft.map(({id,x,y,z,length,height,rotation,parent})=>({id,x,y,z,length,height,rotation,parent}))}));return true;}
     catch{return false;}
   }
+  const gridPanel='<section class="pw-structure" data-grid-stage aria-label="Repeated structural bays" hidden><h3>Repeated structural bays</h3>'+
+    '<p>Choose a material to fit a beam-and-column frame to your layout. Member sizes are schematic.</p>'+
+    '<label>Structural material<select data-grid-material><option value="" disabled>Choose a material</option>'+
+    Object.entries(gridMaterials).map(([id,m])=>'<option value="'+id+'">'+m.name+' · '+m.nominal+' ft reference span</option>').join('')+'</select></label>'+
+    '<div class="pw-grid-controls" data-grid-options hidden><label>Viewport layers<select data-grid-view>'+
+    '<option value="combined">Program + frame</option><option value="frame">Frame only</option><option value="program">Program only</option></select></label>'+
+    '<div class="pw-grid-readout" data-grid-readout aria-live="polite"></div>'+
+    '<div class="pw-grid-fields"><label>X spacing (ft)<input type="number" step="any" data-grid-span-x></label><label>Y spacing (ft)<input type="number" step="any" data-grid-span-y></label>'+
+    '<label>Grid angle (°)<input type="number" step="any" data-grid-angle></label></div>'+
+    '<p>Set X and Y along the grid axes. Clearing a field restores its automatic value.</p>'+
+    '<button type="button" data-grid-reset>Restore automatic grid</button><p data-grid-error role="status" hidden></p>'+
+    '<div data-grid-lines></div><ul class="pw-grid-notices" data-grid-notices hidden></ul></div></section>';
   function mount(host) {
     host.innerHTML='<header class="pw-head"><div><p class="pw-kicker">Program massing</p><h2>The Public Institute</h2><p>Move, rotate and stack the program boxes. Each footprint keeps its assigned area as you reshape it.</p></div><a class="abutton" href="'+brief+'" target="_blank" rel="noopener">Program brief ↗</a></header>'+
       '<div class="pw-layout"><div class="pw-drawing"><div class="pw-bar"><div role="group" aria-label="Manipulation mode"><button data-mode="move">Move &amp; reshape</button><button data-mode="rotate">Rotate</button><button data-mode="stack">Stack</button></div><select aria-label="Program viewport" data-view><option>Perspective</option><option>Top</option><option>Front</option></select><button type="button" data-snap aria-pressed="true" title="Toggle automatic face and elevation snapping">Snap</button><button data-fit>Fit</button></div>'+
       '<div class="pw-viewport" data-canvas></div><div class="pw-foot"><span data-help></span><span><button aria-label="Undo edit" title="Undo edit" data-undo>Undo</button><button aria-label="Redo edit" title="Redo edit" data-redo>Redo</button></span></div>'+
-      '<div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to fill gaps between facing program boxes at each level. Gaps must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div></div></div>'+
-      '<aside class="pw-panel"><label>Selected program<select data-select></select></label><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
+      '<div class="pw-finish"><div class="pw-finish-controls"><button type="button" class="abutton" data-finish>Finish layout</button><label>Max gap (ft)<input type="number" data-gap-limit min="4" step="any" value="24"></label></div><p>Finish to generate circulation and choose a structural material. Horizontal gaps between facing programs must be at least 4 ft clear and within your maximum.</p><div class="pw-circulation-result" data-circulation-result role="status" hidden></div></div></div>'+
+      '<aside class="pw-panel">'+gridPanel+'<details class="pw-program-properties" data-program-properties open><summary data-program-summary hidden>Program properties</summary><div class="pw-program-fields"><label>Selected program<select data-select></select></label><p class="pw-area"><span class="pw-swatch"></span><strong data-area></strong><span>Assigned footprint</span></p>'+
       '<div class="pw-dims"><label>Length (ft)<input data-size="length" type="number" min="0.01" step="any"></label><label>Width (ft)<input data-size="width" type="number" min="0.01" step="any"></label><label>Height (ft)<input data-size="height" type="number" min="0.01" step="any"></label></div><p class="pw-equation" data-equation></p><p class="pw-guidance" data-note></p>'+
       '<details class="pw-levels" data-levels><summary>Event story heights</summary><p>The large event zone spans three reference stories. The small event zone spans the upper two. Adjust the floor-to-floor intervals in 7-inch increments.</p><div>'+['Lower','Middle','Upper'].map((name,i)=>'<label>'+name+' (in)<select data-story="'+i+'">'+[133,140,147,154,161,168,175,182,189].map(h=>'<option>'+h+'</option>').join('')+'</select></label>').join('')+'</div></details><div class="pw-pos"><label>X (ft)<input type="number" step="any" data-pos="x"></label><label>Y (ft)<input type="number" step="any" data-pos="y"></label><label>Base Z (ft)<input type="number" step="any" data-pos="z"></label><label>Rotation (°)<input type="number" step="any" data-rotation></label></div>'+
-      '<label>Place on<select data-target aria-label="Choose supporting box"></select></label><button class="abutton" data-place>Place selected box</button><p class="pw-status" data-status role="status"></p></aside></div>'+
+      '<label>Place on<select data-target aria-label="Choose supporting box"></select></label><button class="abutton" data-place>Place selected box</button><p class="pw-status" data-status role="status"></p></div></details></aside></div>'+
       '<details class="pw-sched"><summary>Program areas and modeling assumptions</summary><p>The August 24 studio brief assigns 25,500 ft² to interior program, including approximately 4,000 ft² of circulation. Seven movable interior boxes account for 21,500 ft². The eighth box represents 16,200 ft² of roof-covered exterior. Finish the layout to measure the circulation your arrangement produces. Event footprints are counted once. Their tall envelopes show the principal event-space requirement across each undivided zone. Other blocks start at an editable 14 ft. All boxes start at grade for rearrangement.</p><div data-schedule></div><p>Architectural space and covered exterior use the nominal values of their approximate allowances. Circulation measures the horizontal infill on each level. Stairs, elevators and egress routes need a separate design study.</p></details>';
     const $=s=>host.querySelector(s);
     const options=(arr)=>arr.map(b=>'<option value="'+b.id+'">'+b.name+' · '+f(b.area)+' ft²</option>').join('');
     $('[data-select]').innerHTML=options(draft);
     $('[data-schedule]').innerHTML='<table><thead><tr><th>Program block</th><th>Area (ft²)</th></tr></thead><tbody>'+schedule.map(r=>'<tr><td>'+r[1]+'</td><td>'+f(r[2])+'</td></tr>').join('')+'<tr><td>Circulation · approximate allowance</td><td>'+f(circulationAllowance)+'</td></tr></tbody></table>';
-    let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true;
+    let view=null,snapshot=null,changed=false,status='',alive=true,desiredTarget=null,snapEnabled=true,gridError='',gridLineGuide=null,wasFrameStudy=false;
+    function updateView(){
+      view?.update({boxes:arrangedBoxes(),selected,mode,snap:snapEnabled,structure,structureView:structure?grid.view:'program',gridLineGuide});
+    }
+    const lineEditor=window.mountProgramGridLines?.($('[data-grid-lines]'),
+      offsets=>updateGrid({lineOffsets:copyOffsets(offsets)}),
+      guide=>{gridLineGuide=guide;updateView();});
     function current(){return draft.find(b=>b.id===selected);}
     function remember(old){past.push(old);if(past.length>45)past.shift();future=[];}
     function begin(){if(!snapshot){snapshot=snapshotOfDraft();changed=false;}}
@@ -18099,7 +18817,7 @@ window.AtlasModelFile=modelFile;
     function change(fn){
       const single=!snapshot;
       if(single)begin();
-      if(fn()){finished=false;circulation=null;changed=true;status='';}
+      if(fn()){finished=false;circulation=null;structure=null;if(Object.keys(grid.lineOffsets).length)grid={...grid,lineOffsets:{}};changed=true;status='';gridError='';}
       if(single)end();else sync();
     }
     function circulationSummary(){
@@ -18110,6 +18828,53 @@ window.AtlasModelFile=modelFile;
       const comparison=Math.abs(difference)<0.005?'Matches the approximate 4,000 ft² allowance.':f(Math.abs(difference))+' ft² '+(difference>0?'above':'below')+' the approximate 4,000 ft² allowance.';
       const detail=levels.length>1?' '+levels.map(level=>f(level.area)+' ft² at Z '+f(level.z)+' ft').join(' · ')+'.':'';
       return measured+comparison+detail+(narrow?' Clearances under 4 ft were left open.':'');
+    }
+    function range(values){
+      if(!values.length)return '—';
+      const first=f(Math.min(...values)),last=f(Math.max(...values));
+      return first===last?first:first+'–'+last;
+    }
+    function syncGrid(){
+      $('[data-grid-stage]').hidden=!finished;
+      $('[data-grid-material]').value=grid.material||'';
+      $('[data-grid-options]').hidden=!structure;
+      const frameStudy=!!structure&&grid.view!=='program';
+      $('[data-program-summary]').hidden=!frameStudy;
+      if(frameStudy!==wasFrameStudy){$('[data-program-properties]').open=!frameStudy;wasFrameStudy=frameStudy;}
+      lineEditor?.update(structure,grid.lineOffsets);
+      if(!structure)return;
+      $('[data-grid-view]').value=grid.view;
+      const controls=[['[data-grid-span-x]','spanX',structure.spanX],['[data-grid-span-y]','spanY',structure.spanY],['[data-grid-angle]','angle',structure.angle]];
+      for(const [selector,property,fitted] of controls){
+        const el=$(selector);
+        if(document.activeElement!==el)el.value=grid[property]===null?'':fieldValue(grid[property]);
+        el.placeholder='Auto '+fieldValue(fitted);
+      }
+      $('[data-grid-reset]').disabled=grid.spanX===null&&grid.spanY===null&&grid.angle===null&&!Object.keys(grid.lineOffsets).length;
+      $('[data-grid-error]').hidden=!gridError;
+      $('[data-grid-error]').textContent=gridError;
+      const rows=structure.components;
+      const readout=$('[data-grid-readout]');
+      const commonX=range(rows.map(c=>c.spacingX)),commonY=range(rows.map(c=>c.spacingY));
+      const spacings=rows.length?'Fitted spacing in X '+commonX+' ft and Y '+commonY+' ft. Grid angle '+f(structure.angle)+'°.':'';
+      function edgeIntervals(stations){
+        if(!stations||stations.length<2)return [];
+        return [stations[1]-stations[0],stations[stations.length-1]-stations[stations.length-2]];
+      }
+      const edgeX=rows.flatMap(c=>edgeIntervals(c.gridX)),edgeY=rows.flatMap(c=>edgeIntervals(c.gridY));
+      let boundary='';
+      if(Object.keys(grid.lineOffsets).length && rows.length){
+        const intervals=stations=>stations.slice(1).map((v,i)=>v-stations[i]);
+        const x=rows.flatMap(c=>intervals(c.gridX)),y=rows.flatMap(c=>intervals(c.gridY));
+        boundary='After line edits, bays in X span '+range(x)+' ft and in Y '+range(y)+' ft. ';
+      }else if(edgeX.length&&edgeY.length&&(range(edgeX)!==commonX||range(edgeY)!==commonY)){
+        boundary='End bays in X '+range(edgeX)+' ft and Y '+range(edgeY)+' ft. ';
+      }
+      const members=structure.columnCount+' '+(structure.columnCount===1?'column':'columns')+' · '+structure.beamCount+' '+(structure.beamCount===1?'beam':'beams');
+      readout.textContent=(spacings?spacings+' ':'')+boundary+members+'.';
+      const notices=$('[data-grid-notices]');
+      const items=structure.notices.map(note=>{const li=document.createElement('li');li.textContent=note;return li;});
+      notices.replaceChildren(...items);notices.hidden=!items.length;
     }
     function sync(){
       if(!alive)return;
@@ -18143,7 +18908,10 @@ window.AtlasModelFile=modelFile;
       target.value=desiredTarget!==null&&eligible.some(i=>i.id===desiredTarget)?desiredTarget:(desiredTarget===''?'':b.parent||'');
       $('[data-undo]').disabled=!past.length;$('[data-redo]').disabled=!future.length;
       $('[data-status]').textContent=status||(b.parent?'Stacked on '+draft.find(i=>i.id===b.parent).name+'.':'');
-      view?.update({boxes:withWidths().concat(circulation?.cells||[]),selected,mode,snap:snapEnabled});
+      syncGrid();
+      const frameOnly=structure&&grid.view==='frame';
+      if(frameOnly)$('[data-help]').textContent='Drag to orbit the frame. Scroll to zoom. Choose Top or Front to study alignment.';
+      updateView();
     }
     const api={
       begin,end,
@@ -18162,10 +18930,44 @@ window.AtlasModelFile=modelFile;
     $('[data-snap]').onclick=()=>{snapEnabled=!snapEnabled;sync();};
     $('[data-finish]').onclick=()=>{
       end();remember(snapshotOfDraft());
-      finished=!finished;circulation=deriveCirculation();
+      finished=!finished;gridError='';rebuildLayout();
       status=persist()?'':'Changes are available for this session.';
       sync();
+      if(finished&&!grid.material){
+        const select=$('[data-grid-material]'),rect=select.getBoundingClientRect();
+        if(window.matchMedia('(max-width: 800px)').matches&&(rect.top<0||rect.bottom>window.innerHeight))
+          select.scrollIntoView({block:'nearest'});
+        select.focus({preventScroll:true});
+      }
     };
+    function updateGrid(changes,regenerate=true){
+      if(!finished||Object.entries(changes).every(([k,value])=>value===grid[k]))return;
+      end();remember(snapshotOfDraft());grid={...grid,...changes};gridError='';
+      if(regenerate)structure=deriveStructure();
+      status=persist()?'':'Changes are available for this session.';
+      sync();
+    }
+    $('[data-grid-material]').onchange=ev=>{
+      const material=ev.target.value;
+      if(Object.hasOwn(gridMaterials,material)&&material!==grid.material)
+        updateGrid({material,spanX:null,spanY:null,angle:null,view:'combined',lineOffsets:{}});
+    };
+    $('[data-grid-view]').onchange=ev=>updateGrid({view:ev.target.value},false);
+    $('[data-grid-reset]').onclick=()=>updateGrid({spanX:null,spanY:null,angle:null,lineOffsets:{}});
+    for(const [selector,property] of [['[data-grid-span-x]','spanX'],['[data-grid-span-y]','spanY'],['[data-grid-angle]','angle']]){
+      const el=$(selector);
+      el.onchange=()=>{
+        const v=el.value.trim()===''?null:Number(el.value);
+        if(el.validity.badInput || (v!==null&&(!Number.isFinite(v)||(property!=='angle'&&v<=0)))){
+          gridError=property==='angle'?'Enter an angle in degrees.':'Enter a span greater than 0 ft.';
+          el.value=grid[property]===null?'':fieldValue(grid[property]);sync();return;
+        }
+        const value=property==='angle'&&v!==null?yaw(v):v;
+        gridError='';if(value!==grid[property])updateGrid({[property]:value,lineOffsets:{}});el.value=value===null?'':fieldValue(value);
+        sync();
+      };
+      el.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();el.blur();}};
+    }
     const threshold=$('[data-gap-limit]');
     threshold.onchange=()=>{
       if(!threshold.value.trim()||!Number.isFinite(Number(threshold.value))||Number(threshold.value)<minimumGap){
@@ -18206,7 +19008,7 @@ window.AtlasModelFile=modelFile;
     for(const el of host.querySelectorAll('[data-mode]'))el.onclick=()=>{mode=el.dataset.mode;status='';sync();};
     $('[data-fit]').onclick=()=>view.fit();
     $('[data-view]').onchange=ev=>view.setView(ev.target.value);
-    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;stories=restored.stories;finished=restored.finished;gapLimit=restored.gapLimit;circulation=deriveCirculation();desiredTarget=null;status='';persist();sync();}
+    function restore(from,to){if(!from.length)return;to.push(snapshotOfDraft());const restored=from.pop();draft=restored.boxes;stories=restored.stories;finished=restored.finished;gapLimit=restored.gapLimit;grid=gridSettings(restored.grid);gridError='';rebuildLayout();desiredTarget=null;status='';persist();sync();}
     $('[data-undo]').onclick=()=>restore(past,future);
     $('[data-redo]').onclick=()=>restore(future,past);
     sync();view.fit();

@@ -201,6 +201,33 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}bu
   .pw-bar button, .pw-bar select, .pw-foot button { min-height: 36px; }
 }
 
+.pw-structure { display:grid; align-content:start; min-width:0; gap:10px; border-top:4px solid var(--sun); padding-top:9px; }
+.pw-structure h3 { margin:0; font-size:clamp(1.25rem,2vw,1.65rem); font-weight:580; letter-spacing:-.04em; line-height:1.14; }
+.pw-structure p, .pw-grid-notices { font-size:.85rem; line-height:1.4; }
+.pw-structure select { min-height:32px; }
+.pw-grid-controls, .pw-program-fields, .pw-grid-line-body { display:flex; flex-direction:column; gap:9px; min-width:0; }
+.pw-grid-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.pw-structure button { border:1px solid var(--atlas-rule); background:var(--paper); color:var(--ink); border-radius:3px; padding:.4rem .6rem; font:inherit; font-size:.84rem; cursor:pointer; }
+.pw-structure button:enabled:hover { border-color:var(--ink); background:var(--hover); }
+.pw-structure button:disabled { opacity:.55; cursor:default; }
+.pw-grid-readout { border-left:3px solid var(--sun); background:var(--neutral); padding:.45rem .65rem; font-size:.85rem; line-height:1.45; font-variant-numeric:tabular-nums; }
+.pw-grid-line-editor, .pw-program-properties:has(>summary:not([hidden])) { border-top:1px solid var(--atlas-rule); padding-top:.45rem; }
+.pw-grid-line-editor summary, .pw-program-properties summary { font-size:.89rem; font-weight:600; cursor:pointer; }
+.pw-grid-line-editor[open]>summary, .pw-program-properties[open]>summary:not([hidden]) { margin-bottom:.55rem; }
+.pw-grid-line-pair, .pw-grid-line-shift { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:end; }
+.pw-grid-line-shift button { margin:0; min-height:33px; }
+.pw-grid-notices { margin:0; padding-inline-start:1.1rem; color:var(--slate); }
+.pw-grid-notices li+li { margin-top:.35rem; }
+.pw-grid-adjacent { color:var(--slate); }
+@media (min-width:801px) {
+  .pw-layout:has(.pw-structure:not([hidden])) { align-items:start; }
+  .pw-layout:has(.pw-structure:not([hidden])) .pw-drawing { position:sticky; top:.65rem; }
+  .pw-layout:has(.pw-structure:not([hidden])) .pw-viewport { flex:none; height:clamp(300px,min(42vw,62vh),620px); }
+}
+@media (max-width:800px) {
+  .pw-structure,.pw-program-properties { grid-column:1/-1; }
+}
+
 
 
 .lecture-heading p { max-width: 64ch; }

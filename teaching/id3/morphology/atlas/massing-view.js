@@ -241,6 +241,7 @@
     Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none', cursor: 'grab' });
     holder.replaceChildren(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
+    const frameLayer = window.createProgramFrameView?.();
     const raycaster = new T.Raycaster();
     const target = point(0, 0, 0);
     let state = { boxes: [], selected: null, mode: 'move' };
@@ -316,7 +317,10 @@
       return raycaster.ray;
     }
 
+    function frameOnly() { return !!state.structure && state.structureView==='frame'; }
+
     function pick(p, c, omit) {
+      if(frameOnly())return null;
       const ray = rayAt(p, c), hit = new T.Vector3();
       let nearest = Infinity, best = null;
       for (const solid of solids) {
@@ -528,7 +532,7 @@
         const p = project(groundPoint,c);
         if (p.z < -1 || p.z > 1 || p.x < 12 || p.x > width-12 || p.y < 26 || p.y > height-48) continue;
         const ray = rayAt(p,c), distanceToGrade = groundPoint.distanceTo(ray.origin);
-        if (solids.some(s => rayPrism(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
+        if (!frameOnly() && solids.some(s => rayPrism(ray,s.box,hit) && hit.distanceTo(ray.origin) <= distanceToGrade+1e-5)) {
           overModel = true;
           continue;
         }
@@ -566,7 +570,7 @@
 
     function drawHandles(c) {
       handles = [];
-      if (state.mode === 'stack') return;
+      if (state.mode === 'stack' || frameOnly()) return;
       const box = state.boxes.find(item => item.id === state.selected);
       if (!box || box.generated) return;
       const center = point(box.x, box.y, box.z + box.height);
@@ -705,9 +709,19 @@
       wash.addColorStop(0,'#eceee8'); wash.addColorStop(1,'#dce0d9');
       ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
       const c=camera(),grid=ground(c);
-      if (view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
-      orderedFaces(surfaceFaces(c),c.position,f=>face(f,c));
-      labels(c);drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
+      const studying=frameLayer && state.structure && state.structureView!=='program';
+      if (studying) {
+        const combined=!frameOnly();
+        frameLayer.draw(ctx,c,width,height,pixelRatio,combined);
+        if (state.gridLineGuide) window.drawProgramGridLineGuide?.(ctx,state.gridLineGuide,
+          xyz=>project(point(...xyz),c));
+        if (combined) labels(c);
+      } else {
+        if (view !== 'Front' && c.position.z > 0) shadows(c,worldAxes[2],0);
+        orderedFaces(surfaceFaces(c),c.position,f=>face(f,c));
+        labels(c);
+      }
+      drawHandles(c);ghostOutline(c);orientation(c,grid.step);gradeLabel(c,grid);drawSnapGuides(c);
     }
 
     function schedule() { if(!disposed&&!frame)frame=requestAnimationFrame(draw); }
@@ -981,6 +995,8 @@
     return {
       update(next) {
         state=next;
+        frameLayer?.update(state.structure,state.boxes,boxFootprint);
+        if(frameOnly())handles=[];
         solids=state.boxes.map(box=>({box,bounds:extents(box)}));
         shadowPlanes.clear();
         schedule();

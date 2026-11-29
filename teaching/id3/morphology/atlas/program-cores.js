@@ -280,7 +280,8 @@
         // a drag. A change in its orientation or fit can trigger fresh siting.
         for(const [i,id] of ids.entries())if(!seats[i]&&isPose(settings.preferred?.[id])){
           const preferred=checkAccess(fromPose(settings.preferred[id],shape),byFloor,floorRooms,placed,suppress);
-          if(!rooms.some(r=>overlap(preferred.face,r)>EPS)&&placed.every(q=>compatible(q,preferred)))seats[i]=preferred;
+          const fits=!rooms.some(r=>overlap(preferred.face,r)>EPS)||rooms.some(r=>uncovered(preferred.face,[r])<=EPS);
+          if(fits&&placed.every(q=>compatible(q,preferred)))seats[i]=preferred;
         }
         placed=seats.filter(Boolean);
       }

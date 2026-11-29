@@ -20323,7 +20323,7 @@ window.AtlasModelFile=modelFile;
         if(!(spans.get(id)||[]).some(s=>Math.abs(s.level-record.level)<eps))put(spans,id,record);
       }
     }
-    return {spans,nodes:[...nodes.values()]};
+    return spans;
   }
   function contains(poly,p){return !!insideInterval(p,p,poly);}
   function nearSegment(p,a,b) {
@@ -20341,6 +20341,7 @@ window.AtlasModelFile=modelFile;
       for(const s of ordered){
         if(s.level<=base+eps)continue;
         if(!panelOnFacade(s.a,s.b,base,s.level,rooms,zones))break;
+        if(rooms.some(r=>r.lo>base+eps&&r.lo<s.level-eps&&insideInterval(s.a,s.b,r.poly)))break;
         const length=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]);
         const intrudes=s.path.some(p=>{
           const t=Math.hypot(p[0]-s.a[0],p[1]-s.a[1])/length;
@@ -20358,7 +20359,20 @@ window.AtlasModelFile=modelFile;
     }
     return out;
   }
-  function coreLines(frame,group,rooms,boxes,cores,nodes,basis,top) {
+  function closedAtRoof(walls,top) {
+    const links=new Map();
+    for(const w of walls.filter(w=>w.a[2]<top-eps&&w.top>=top-eps)){
+      const a=xy(w.a),b=xy(w.b);
+      if(!links.has(a))links.set(a,new Set());
+      if(!links.has(b))links.set(b,new Set());
+      links.get(a).add(b);links.get(b).add(a);
+    }
+    if(links.size<4||[...links.values()].some(n=>n.size!==2))return false;
+    const queue=[links.keys().next().value],seen=new Set(queue);
+    for(const id of queue)for(const n of links.get(id))if(!seen.has(n)){seen.add(n);queue.push(n);}
+    return seen.size===links.size;
+  }
+  function coreLines(frame,rooms,boxes,cores,basis,top) {
     const lines=[[],[]],wallsByCore=new Map();
     for(const w of frame.coreWalls||[])put(wallsByCore,w.coreId,w);
     // A landing can couple an exterior core to the program through its connected infill.
@@ -20370,13 +20384,17 @@ window.AtlasModelFile=modelFile;
       const c=cores.find(v=>v.id===id);
       const cap=c?.top??Math.max(...walls.map(w=>w.top)),foot=c?.z??Math.min(...walls.map(w=>w.a[2]));
       if(foot>eps||cap<top-eps)continue;
-      const connected=nodes.some(p=>p[2]>=top-eps && plates.some(r=>p[2]<=r.hi+eps&&p[2]>=r.lo-eps&&contains(r.poly,p))&&
-        walls.some(w=>p[2]>=w.a[2]-eps&&p[2]<=w.top+eps&&nearSegment(p,w.a,w.b)));
+      if(rooms.some(r=>r.lo<foot-eps && walls.some(w=>contains(r.poly,mid(w.a,w.b)))))continue;
+      const connected=frame.members.some(m=>m.kind==='beam'&&m.role!=='core-edge'&&[m.a,m.b].some((p,i)=>{
+        const q=i?m.a:m.b;
+        return p[2]>=top-eps && plates.some(r=>p[2]<=r.hi+eps&&p[2]>=r.lo-eps&&contains(r.poly,p))&&
+          walls.some(w=>p[2]>=w.a[2]-eps&&p[2]<=w.top+eps&&nearSegment(p,w.a,w.b)&&!nearSegment(q,w.a,w.b));
+      }));
       if(!connected)continue;
       const byAxis=basis.map(n=>walls.filter(w=>w.a[2]<=foot+eps && w.top>=top-eps&&
         Math.hypot(w.a[0]-w.b[0],w.a[1]-w.b[1])>(w.thickness||0)+eps&&Math.abs(dot(direction(w.a,w.b),n))>.995));
       const offsets=byAxis.map((ws,i)=>unique(ws.map(w=>dot(mid(w.a,w.b),[-basis[i][1],basis[i][0]]))));
-      const closed=offsets.every(xs=>xs.length>=2&&xs.at(-1)-xs[0]>eps);
+      const closed=closedAtRoof(walls,top)&&offsets.every(xs=>xs.length>=2&&xs.at(-1)-xs[0]>eps);
       offsets.forEach((xs,i)=>{if(xs.length)lines[i].push({id,closed,offset:(xs[0]+xs.at(-1))/2});});
     }
     return lines;
@@ -20386,7 +20404,7 @@ window.AtlasModelFile=modelFile;
     const left=x=>x<=lo+width/3+eps,right=x=>x>=hi-width/3-eps;
     const central=core.find(c=>c.closed&&Math.abs(c.offset-center)<=width/6+eps);
     if(central||(core.some(c=>left(c.offset))&&core.some(c=>right(c.offset))))
-      return {selected:[],status:'core',reason:central?'A centered, frame-connected concrete core has continuous wall piers in both directions.':'Separated, frame-connected core walls already occupy both sides in this direction.'};
+      return {selected:[],status:'core',reason:central?'The connected core has continuous wall piers, a closed roof ring and a location in the middle third of the plan width for this direction.':'Separated, frame-connected core walls already occupy both sides in this direction.'};
     const selected=[],positions=core.map(c=>c.offset);
     const ready=towers.filter(t=>t.top>=top-eps);
     function select(side,target){
@@ -20408,7 +20426,7 @@ window.AtlasModelFile=modelFile;
     const result={items:[],groups:[],notices:[],summary:''};
     if(!frame||!(frame.members||[]).length){result.summary='Generate a supported frame to study lateral bays.';return result;}
     const cores=Array.isArray(coreStudy)?coreStudy:(coreStudy?.cores||[]);
-    const {spans,nodes}=frameEdges(frame),zones=accessVolumes(boxes,cores);
+    const spans=frameEdges(frame),zones=accessVolumes(boxes,cores);
     const kind=mode==='wall'||(mode!=='brace'&&frame.material==='precast')?'wall':'brace';
     for(const g of frame.components||[]){
       const ids=new Set(g.id.split('+')), programs=boxes.filter(b=>ids.has(b.id)&&!b.generated&&b.id!=='outside');
@@ -20416,7 +20434,7 @@ window.AtlasModelFile=modelFile;
       const rooms=programs.map(plate),points=rooms.flatMap(r=>r.poly);
       const top=Math.max(...programs.map(b=>b.z+b.height)),angle=(g.angle??frame.angle??0)*Math.PI/180;
       const basis=[[Math.cos(angle),Math.sin(angle)],[-Math.sin(angle),Math.cos(angle)]];
-      const existing=coreLines(frame,g,rooms,boxes,cores,nodes,basis,top);
+      const existing=coreLines(frame,rooms,boxes,cores,basis,top);
       const group={id:g.id,name:programs.map(b=>b.name||b.id).join(' / '),axes:[]};
       for(const [i,n] of basis.entries()){
         const axis=i?'Y':'X',perp=[-n[1],n[0]],extent=range(points.map(p=>dot(p,perp)));
@@ -20438,7 +20456,7 @@ window.AtlasModelFile=modelFile;
     result.summary=result.items.length?result.items.length+' proposed '+(kind==='wall'?'shear-wall':'cross-braced')+' bay'+(result.items.length===1?'':'s')+'.':
       counts.every(c=>c.status==='core')?'Connected concrete cores provide candidate lateral lines in both directions.':'No additional supported perimeter bays were identified.';
     if(missing)result.notices.push(missing+' group direction'+(missing===1?' needs':'s need')+' a continuous or better-distributed lateral line.');
-    result.notices.push('Confirm facade openings, diaphragm continuity, collectors, connections and foundations. The plan distribution is a geometric study; stiffness and strength require analysis.');
+    result.notices.push('Confirm facade openings, diaphragm continuity, collectors, connections and foundations. Check stiffness and strength through structural analysis.');
     return result;
   }
   window.ProgramBracing={analyze};

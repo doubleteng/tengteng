@@ -1,0 +1,57 @@
+[
+  {
+    "case": 5,
+    "index": 962,
+    "title": "Concourse beneath the perforated vaults",
+    "image": "atlas/media/05/published-962.avif",
+    "url": "https://www.mimram.com/uploads/files/gare-montpellier-sud-de-france/Gare-Montpellier-Sud-de-France.pdf",
+    "credit": "Erieta Attali",
+    "locator": "Station project sheet, arrival and concourse photographs.",
+    "kind": "Published photograph",
+    "id": "published-05-962"
+  },
+  {
+    "case": 5,
+    "index": 964,
+    "title": "Concourse edge above the railway",
+    "image": "atlas/media/05/published-964.avif",
+    "url": "https://www.mimram.com/uploads/files/gare-montpellier-sud-de-france/Gare-Montpellier-Sud-de-France.pdf",
+    "credit": "Hisao Suzuki",
+    "locator": "Station project sheet, arrival and concourse photographs.",
+    "kind": "Published photograph",
+    "id": "published-05-964"
+  },
+  {
+    "case": 5,
+    "index": 965,
+    "title": "Five vaults across the tracks",
+    "image": "atlas/media/05/published-965.avif",
+    "url": "https://www.mimram.com/uploads/files/gare-montpellier-sud-de-france/Gare-Montpellier-Sud-de-France.pdf",
+    "credit": "Hisao Suzuki",
+    "locator": "Station project sheet, arrival and concourse photographs.",
+    "kind": "Published photograph",
+    "id": "published-05-965"
+  },
+  {
+    "case": 5,
+    "index": 971,
+    "title": "Section across the five vaults",
+    "image": "atlas/media/05/published-971.avif",
+    "url": "https://www.mimram.com/uploads/files/gare-montpellier-sud-de-france/Gare-Montpellier-Sud-de-France.pdf",
+    "credit": "Marc Mimram Architecture Ingénierie",
+    "locator": "Station project sheet. Built project section, right-hand column.",
+    "kind": "Published drawing",
+    "id": "published-05-971"
+  },
+  {
+    "case": 5,
+    "index": 972,
+    "title": "Section along the approach ramp",
+    "image": "atlas/media/05/published-972.avif",
+    "url": "https://www.mimram.com/uploads/files/gare-montpellier-sud-de-france/Gare-Montpellier-Sud-de-France.pdf",
+    "credit": "Marc Mimram Architecture Ingénierie",
+    "locator": "Station project sheet. Built project section, right-hand column.",
+    "kind": "Published drawing",
+    "id": "published-05-972"
+  }
+]

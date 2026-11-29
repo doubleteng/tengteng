@@ -1,0 +1,283 @@
+[
+  {
+    "case": 14,
+    "index": 930,
+    "title": "Ground-floor plan",
+    "image": "atlas/media/14/published-930.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV0",
+    "kind": "Published drawing",
+    "id": "official-14-930",
+    "compare": {
+      "view": "Top",
+      "cut": 1.1,
+      "plate": 930
+    }
+  },
+  {
+    "case": 14,
+    "index": 931,
+    "title": "Level 2 plan",
+    "image": "atlas/media/14/published-931.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV2",
+    "kind": "Published drawing",
+    "id": "official-14-931",
+    "compare": {
+      "view": "Top",
+      "cut": 6.31,
+      "plate": 931
+    }
+  },
+  {
+    "case": 14,
+    "index": 932,
+    "title": "Level 2 mezzanine plan",
+    "image": "atlas/media/14/published-932.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV2-MEZZ",
+    "kind": "Published drawing",
+    "id": "official-14-932",
+    "compare": {
+      "view": "Top",
+      "cut": 9.46,
+      "plate": 932
+    }
+  },
+  {
+    "case": 14,
+    "index": 933,
+    "title": "Level 3 plan",
+    "image": "atlas/media/14/published-933.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV3",
+    "kind": "Published drawing",
+    "id": "official-14-933",
+    "compare": {
+      "view": "Top",
+      "cut": 13.87,
+      "plate": 933
+    }
+  },
+  {
+    "case": 14,
+    "index": 934,
+    "title": "Level 4 plan",
+    "image": "atlas/media/14/published-934.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV4",
+    "kind": "Published drawing",
+    "id": "official-14-934",
+    "compare": {
+      "view": "Top",
+      "cut": 16.48,
+      "plate": 934
+    }
+  },
+  {
+    "case": 14,
+    "index": 935,
+    "title": "Level 5 plan",
+    "image": "atlas/media/14/published-935.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV5",
+    "kind": "Published drawing",
+    "id": "official-14-935",
+    "compare": {
+      "view": "Top",
+      "cut": 19.2,
+      "plate": 935
+    }
+  },
+  {
+    "case": 14,
+    "index": 936,
+    "title": "Level 5 mezzanine plan",
+    "image": "atlas/media/14/published-936.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV5-MEZZ",
+    "kind": "Published drawing",
+    "id": "official-14-936",
+    "compare": {
+      "view": "Top",
+      "cut": 22.2,
+      "plate": 936
+    }
+  },
+  {
+    "case": 14,
+    "index": 937,
+    "title": "Level 6 plan",
+    "image": "atlas/media/14/published-937.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV6",
+    "kind": "Published drawing",
+    "id": "official-14-937",
+    "compare": {
+      "view": "Top",
+      "cut": 25.9,
+      "plate": 937
+    }
+  },
+  {
+    "case": 14,
+    "index": 938,
+    "title": "Level 7 plan",
+    "image": "atlas/media/14/published-938.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV7",
+    "kind": "Published drawing",
+    "id": "official-14-938",
+    "compare": {
+      "view": "Top",
+      "cut": 28.5,
+      "plate": 938
+    }
+  },
+  {
+    "case": 14,
+    "index": 939,
+    "title": "Level 7 mezzanine plan",
+    "image": "atlas/media/14/published-939.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV7-MEZZ",
+    "kind": "Published drawing",
+    "id": "official-14-939",
+    "compare": {
+      "view": "Top",
+      "cut": 34.65,
+      "plate": 939
+    }
+  },
+  {
+    "case": 14,
+    "index": 940,
+    "title": "East–west section · 621",
+    "image": "atlas/media/14/published-940.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_S1_EW-621",
+    "kind": "Published drawing",
+    "id": "official-14-940"
+  },
+  {
+    "case": 14,
+    "index": 941,
+    "title": "North–south section · 625",
+    "image": "atlas/media/14/published-941.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_S2_NS-625",
+    "kind": "Published drawing",
+    "id": "official-14-941"
+  },
+  {
+    "case": 14,
+    "index": 942,
+    "title": "Roof plan",
+    "image": "atlas/media/14/published-942.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100601_LV-ROOF_FLS",
+    "kind": "Published drawing",
+    "id": "official-14-942"
+  },
+  {
+    "case": 14,
+    "index": 943,
+    "title": "East–west section · 622",
+    "image": "atlas/media/14/published-943.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100526_S2_EW-622_FLS",
+    "kind": "Published drawing",
+    "id": "official-14-943"
+  },
+  {
+    "case": 14,
+    "index": 944,
+    "title": "East–west section · 623",
+    "image": "atlas/media/14/published-944.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100526_S3_EW-623_FLS",
+    "kind": "Published drawing",
+    "id": "official-14-944"
+  },
+  {
+    "case": 14,
+    "index": 945,
+    "title": "North–south section · 626",
+    "image": "atlas/media/14/published-945.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DR_100526_S5_NS-626_FLS",
+    "kind": "Published drawing",
+    "id": "official-14-945"
+  },
+  {
+    "case": 14,
+    "index": 946,
+    "title": "Enlarged section · slab edge and parapet",
+    "image": "atlas/media/14/published-946.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DT_100420_A-721",
+    "kind": "Published drawing",
+    "id": "official-14-946"
+  },
+  {
+    "case": 14,
+    "index": 947,
+    "title": "Central stair · plan and four sections",
+    "image": "atlas/media/14/published-947.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron / MBeach1, LLLP",
+    "locator": "279_DT_090901_501_CENTRALSTAIR",
+    "kind": "Published drawing",
+    "id": "official-14-947"
+  },
+  {
+    "case": 14,
+    "index": 948,
+    "title": "Casting an inclined wall blade",
+    "image": "atlas/media/14/published-948.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron project archive",
+    "locator": "279_CO_090101_025",
+    "kind": "Published photograph",
+    "id": "official-14-948"
+  },
+  {
+    "case": 14,
+    "index": 949,
+    "title": "Two blade profiles before the slab pour",
+    "image": "atlas/media/14/published-949.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron project archive",
+    "locator": "279_CO_090101_036",
+    "kind": "Published photograph",
+    "id": "official-14-949"
+  },
+  {
+    "case": 14,
+    "index": 950,
+    "title": "Alton Road elevation at dusk",
+    "image": "atlas/media/14/published-950.avif",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Hufton + Crow",
+    "locator": "279_CP_110203_710_HC",
+    "kind": "Published photograph",
+    "id": "official-14-950"
+  }
+]

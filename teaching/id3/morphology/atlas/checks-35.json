@@ -1,0 +1,273 @@
+[
+  {
+    "id": 35,
+    "basis": "Equilibrium’s structural sheet S102 distinguishes the one-way floor spanning direction, the irregular spacings across the north wing, the three skewed girder lines of the south wing and the stair and lift enclosures. The project team’s framework model and a construction photograph confirm enclosed CLT shafts with door openings.",
+    "revision": "Replaced the sampled academic frames with the girder layout read from S102. Four shaft groups now cut openings in the teaching floors. Their wall returns and door heads continue between levels beside the seven zipper fields.",
+    "limits": "The comparison registers the second-floor structural sheet against the garden endpoints. Column sizes, shaft door widths and the upper-level termination of individual girders are approximate. The sheet documents a design stage.",
+    "evidence": [
+      {
+        "title": "Timber column grid · second-floor framing",
+        "url": "https://www.woodworks.org/wp-content/uploads/presentation_slides-CHUNG-UMass-Design-Building-WDS-191016.pdf#page=29",
+        "locator": "Slide 29. Equilibrium S102. Four enclosed shaft groups are marked among the orthogonal and skewed girders."
+      },
+      {
+        "title": "Post and beam framework · whole building",
+        "url": "https://www.woodworks.org/wp-content/uploads/presentation_slides-CHUNG-UMass-Design-Building-WDS-191016.pdf#page=35",
+        "locator": "Slide 35. Structural cutaway. The four shaft enclosures and the braces at the academic-wing ends remain visible."
+      },
+      {
+        "title": "CLT shaft · erection and openings",
+        "url": "https://www.woodworks.org/wp-content/uploads/presentation_slides-CHUNG-UMass-Design-Building-WDS-191016.pdf#page=83",
+        "locator": "Slide 83. Construction photograph showing the cut-outs in the CLT shaft and the slab-to-wall connection."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 4.72,
+      "turn": -1
+    }
+  },
+  {
+    "id": 36,
+    "basis": "Basement and first-floor plans place the service core beside the commons and the cistern beneath the garden approach. The long section shows the auditorium floor below the entrance datum. Its roof joins the upper teaching floor at the garden path. The porch detail distinguishes the mast, gutter beam and independent roof support.",
+    "revision": "Joined the auditorium to the classroom bars through the foyer, modelled the two door openings in their shared wall, and lowered the auditorium floor. The roof garden now meets the upper-level path. The below-grade slabs follow the cistern and mechanical footprint. The two PV fields have carriers, roof upstands and longitudinal support rails.",
+    "limits": "Floor steps and roof levels are scaled from the section. Framing within the auditorium roof, steel sections and the foyer beam spacing remain diagrammatic. Use the cutaway for the transverse frame and the floor plans for the site’s staggered levels.",
+    "evidence": [
+      {
+        "title": "Basement plan · cistern, plant and bicycle storage",
+        "url": "https://images.adsttc.com/media/images/6119/b94d/f91c/81a7/0400/0102/large_jpg/4_Kendeda_Drawing.jpg",
+        "locator": "Architects’ drawing 4. Basement plan · cistern, plant and bicycle storage."
+      },
+      {
+        "title": "Ground floor · entrance foyer and auditorium",
+        "url": "https://images.adsttc.com/media/images/6119/b94c/f91c/813e/4a00/0128/large_jpg/5_Kendeda_Drawing.jpg",
+        "locator": "Architects’ drawing 5. Ground floor · entrance foyer and auditorium."
+      },
+      {
+        "title": "Section perspective · two wings and continuous route",
+        "url": "https://images.adsttc.com/media/images/6119/b8dc/f91c/813e/4a00/0124/large_jpg/10_Kendeda_Drawing.jpg",
+        "locator": "Architects’ drawing 10. Section perspective · two wings and continuous route."
+      },
+      {
+        "title": "Porch mast · enlarged wall section",
+        "url": "https://images.adsttc.com/media/images/6119/b914/f91c/81a7/0400/0100/large_jpg/1_Kendeda_Enlarged_Wall_Section.jpg",
+        "locator": "Architects’ drawing 1. Porch mast · enlarged wall section."
+      }
+    ],
+    "compare": {
+      "plate": 909,
+      "view": "Front",
+      "cut": 2.6,
+      "reverse": true
+    }
+  },
+  {
+    "id": 37,
+    "basis": "The upper plan cuts the office stair in the penultimate crossed field against the rear edge. The ground plan separates the two rear rooms by a passage. The upper plan marks a single rectangular roof across those rooms and passage.",
+    "revision": "Made an opening in the office slab, trimmed its edge and added the two stair flights with a common landing. A narrow canopy joins the two rear roofs over the passage. The floor now changes locally while the long façade continues to repeat.",
+    "limits": "The office bar is scaled from its published 30 × 8 m dimensions. Stair tread counts, trimmers and the passage canopy beams describe the arrangement at teaching scale. The industrial processing hall appears on the site plan.",
+    "evidence": [
+      {
+        "title": "Upper plan · return stair above showroom",
+        "url": "https://dx.cl/wp-content/uploads/2022/01/Planta-2-piso-1.jpg",
+        "locator": "Upper plan · return stair above showroom. Published project sheet."
+      },
+      {
+        "title": "Ground plan · two rear rooms and covered passage",
+        "url": "https://dx.cl/wp-content/uploads/2022/01/Planta-1-piso-1.jpg",
+        "locator": "Ground plan · two rear rooms and covered passage. Published project sheet."
+      },
+      {
+        "title": "Long sections A–A and B–B",
+        "url": "https://dx.cl/wp-content/uploads/2022/01/CORTE-AA-BB-4.jpg",
+        "locator": "Long sections A–A and B–B. Published project sheet."
+      },
+      {
+        "title": "Escantillón E2 · office-floor and roof assembly",
+        "url": "https://dx.cl/wp-content/uploads/2022/01/Escantillon-E2-scaled.jpg",
+        "locator": "Escantillón E2 · office-floor and roof assembly. Published project sheet."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 4.14,
+      "turn": -1
+    }
+  },
+  {
+    "id": 38,
+    "basis": "The engineer’s coordinated framing model shows a regular steel roof grid, wall bracing and five intervals beyond the last timber portal. The final hall photographs show the opaque CLT wall heads meeting the glazed perimeter, and the two ground plans register the stair well and the notch in the upper room wing.",
+    "revision": "Extended a common roof bearing through the timber-to-steel transition and installed six steel frame lines in the east wing with longitudinal rails and end bracing. Cut the ancillary upper slab around the stair, added returning flights, and registered the poolside bench and wall heads to the portal bays.",
+    "limits": "Portal crowns follow the diagonal of the built roof. Basin depths and stair sizes are scaled. The engineer’s separate roof-option sketch is an early study. Its central prismatic truss does not occur in the completed building.",
+    "evidence": [
+      {
+        "title": "Engineer’s coordinated framing model",
+        "url": "https://www.eocengineers.com/wp-content/uploads/2024/07/Timber-Brochure-2024.pdf#page=15",
+        "locator": "Figure 07 · BIM Revit model of the structure. Timber portals, concrete tank and red steel-framed room wing."
+      },
+      {
+        "title": "Diagonal ridge · completed pool hall",
+        "url": "https://www.eocengineers.com/wp-content/uploads/2024/07/Timber-Brochure-2024.pdf#page=15",
+        "locator": "Figure 01 · the completed portal series along the swimming hall."
+      },
+      {
+        "title": "Prefabricated portal frames during erection",
+        "url": "https://www.eocengineers.com/wp-content/uploads/2024/07/Timber-Brochure-2024.pdf#page=15",
+        "locator": "Figure 04 · the timber portal assembly installed above the concrete tank."
+      },
+      {
+        "title": "Fixed spectator seating and exposed timber wall",
+        "url": "https://www.eocengineers.com/wp-content/uploads/2022/09/3-freemens.jpg",
+        "locator": "Fixed spectator seating and exposed timber wall. Project gallery photograph."
+      }
+    ],
+    "compare": {
+      "plate": 24,
+      "view": "Top",
+      "cut": 3.44,
+      "turn": -1
+    }
+  },
+  {
+    "id": 39,
+    "basis": "The architects’ stable section sets timber legs on independent buried pads. The photographs show reciprocal roof bracing and apertures in the board-clad stable fronts. A separate detail identifies the drinking trough as a long, V-shaped concrete fixture carried on two supports.",
+    "revision": "Added the stall pads, frames and shutter openings at the repeated pens. Replaced the small fittings previously repeated at each stall with a two-support trough along the straight handling side. The longitudinal elevation exposes both the shift in the roof and the sequence of rooms.",
+    "limits": "Sections and photographs locate the elements. The opening dimensions, brace sizes and the exact station of the trough in the handling aisle are estimated. The compared elevation looks along the straight side of the two-wing building.",
+    "evidence": [
+      {
+        "title": "Elevations · east, west and two roof ends",
+        "url": "https://upload.jidipi.com/posts/6221dab69301470007697bb5-604-079-796/7n69y7-2969.jpg",
+        "locator": "Elevations · east, west and two roof ends. Published project sheet."
+      },
+      {
+        "title": "Escantillón 2 · horse stall and concrete footings",
+        "url": "https://upload.jidipi.com/posts/6221dab69301470007697bb5-604-079-796/9l8r0v-2968.jpg",
+        "locator": "Escantillón 2 · horse stall and concrete footings. Published project sheet."
+      },
+      {
+        "title": "Drinking trough · plan, section and two footings",
+        "url": "https://upload.jidipi.com/posts/6221dab69301470007697bb5-604-079-796/48jjl4-2967.jpg",
+        "locator": "Drinking trough · plan, section and two footings. Published project sheet."
+      },
+      {
+        "title": "Reciprocal braces above the stall partition",
+        "url": "https://upload.jidipi.com/posts/6221dab69301470007697bb5-604-079-796/9m9vtz-2941.jpg",
+        "locator": "Reciprocal braces above the stall partition. Project gallery photograph."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Front",
+      "cut": -6.02
+    }
+  },
+  {
+    "id": 40,
+    "basis": "The transverse section shows inner raking boards crossing through the storeys beside both long elevations. The architect’s plans locate the inward supports and semicircular stair. The laminated-timber supplier’s erection photographs show a repeated bolt group at the façade node.",
+    "revision": "Replaced the inner rows of nearly vertical members with paired transverse rakers at the observed support stations. A representative node now shows the bolt-head group on the face of the timber beside the floor beam.",
+    "limits": "Floor count, stair position, beam orientation and the stock width follow the published records. The run of each raker and the bolt spacing are proportional. The supplier photograph represents one joint condition.",
+    "evidence": [
+      {
+        "title": "First and second floor · stairs and inward rakers",
+        "url": "https://www.scielo.cl/pdf/arq/n71/art02.pdf#page=2",
+        "locator": "Printed p. 13. Floor plans reproduced in the architect’s portfolio show the semicircular stair and the column positions."
+      },
+      {
+        "title": "Close-up · paired boards and bolt groups",
+        "url": "https://new.arauco.com/hilam/wp-content/uploads/sites/29/2024/09/Bip-Computers-13.jpg",
+        "locator": "Close-up · paired boards and bolt groups. Project gallery photograph."
+      },
+      {
+        "title": "Interior bays before the floor was laid",
+        "url": "https://new.arauco.com/hilam/wp-content/uploads/sites/29/2024/09/Bip-Computers-7.jpg",
+        "locator": "Interior bays before the floor was laid. Project gallery photograph."
+      }
+    ],
+    "compare": {
+      "plate": 908,
+      "view": "Top",
+      "cut": 4.15,
+      "turn": 2
+    }
+  },
+  {
+    "id": 41,
+    "basis": "The execution plan shows that the street corner continues through the office floors. It records separate end service cores. Sections 1–1 and 2–2 show the river-side stair travelling through several successive bays. The street photographs document a hipped mansard enclosing the angled corner.",
+    "revision": "Traced the polygonal end and service floor plates at five office levels, including the perimeter framing, shaft walls and folded roof faces. The gallery stairs now run as a cascade from ground to fourth floor, with different platform positions at each level.",
+    "limits": "The regular axes, floor count and direction of the cascade come from the construction records. The corner roof inset is projected from the transverse section and the visible hips. Secondary corner framing, gallery railings and the neighboring building’s extension are outside this reconstruction.",
+    "evidence": [
+      {
+        "title": "Execution plan · polygonal corner and service cores",
+        "url": "https://www.vd.ch/fileadmin/user_upload/themes/territoire/construction/batiments_publics/conferences-dd/Conf_DD_presentation_kirschke_20160922.pdf#page=14",
+        "locator": "Plan, p. 14. Read the 5.45 m axes, angled street return and services behind the first regular frame."
+      },
+      {
+        "title": "Longitudinal gallery section · cascade stair",
+        "url": "https://www.vd.ch/fileadmin/user_upload/themes/territoire/construction/batiments_publics/conferences-dd/Conf_DD_presentation_kirschke_20160922.pdf#page=21",
+        "locator": "Sections 1–1 / 2–2. Open stair flights advance through alternating façade bays."
+      },
+      {
+        "title": "River façade · landings on three levels",
+        "url": "https://www.vd.ch/fileadmin/user_upload/themes/territoire/construction/batiments_publics/conferences-dd/Conf_DD_presentation_kirschke_20160922.pdf#page=20",
+        "locator": "Plan details of the river-side buffer zone at three levels."
+      },
+      {
+        "title": "Northeast street corner",
+        "url": "https://www.holzbaukultur.ch/de/bauten/tamedia-zuerich.php",
+        "locator": "Ansicht Nordost. Foto: Elia Schneider, 2022"
+      },
+      {
+        "title": "Entrance foyer · timber posts beneath upper floors",
+        "url": "https://www.holzbaukultur.ch/de/bauten/tamedia-zuerich.php",
+        "locator": "Foyer. Foto: Elia Schneider, 2022"
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 8.3,
+      "turn": -1
+    }
+  },
+  {
+    "id": 42,
+    "basis": "The construction supervisor’s frontal photographs distinguish four finer glazing divisions per main façade interval behind the V supports. Interior views show members restraining the bottom chords independently of the purlins at the roof surface. The architects’ plan ends the service strip two grid intervals before the north end.",
+    "revision": "Added lower-chord ties between adjacent trusses and the secondary west glazing grid. The fascia now folds continuously around the projecting roof edge. Shortened the east service zone and retaining wall and added its north return beside the entry.",
+    "limits": "The 44.8 m transverse span and 6.4 m spacing follow the earlier structural sections. Tie and mullion sections, glazing-head offsets and the depth of the fascia are scaled from photographs. Connection hardware is schematic.",
+    "evidence": [
+      {
+        "title": "Ground-floor plan · entrances and service strip",
+        "url": "https://www.archdaily.com/925353/congress-and-exhibition-center-studio-botter-plus-studio-bressan/5d8a17cf284dd107fc000126-congress-and-exhibition-center-studio-botter-plus-studio-bressan-ground-floor-plan",
+        "locator": "Ground-floor plan, 0–20 m scale. Compare the shorter service wing and the open north arrival."
+      },
+      {
+        "title": "West façade · roof rhythm and raking supports",
+        "url": "https://siis-pd.it/wp-content/uploads/2023/09/SIIS_Palalux_03.jpg",
+        "locator": "West façade · roof rhythm and raking supports. Project gallery photograph."
+      },
+      {
+        "title": "Lower chord ties and timber curtain-wall grid",
+        "url": "https://siis-pd.it/wp-content/uploads/2023/09/SIIS_Palalux_07.jpg",
+        "locator": "Lower chord ties and timber curtain-wall grid. Project gallery photograph."
+      },
+      {
+        "title": "Roof underside · ties between long-span trusses",
+        "url": "https://siis-pd.it/wp-content/uploads/2023/09/SIIS_Palalux_08.jpg",
+        "locator": "Roof underside · ties between long-span trusses. Project gallery photograph."
+      },
+      {
+        "title": "Erecting the inclined perimeter frames",
+        "url": "https://images.squarespace-cdn.com/content/v1/5babbd768dfc8c28ebb13f21/1587455555371-AWIU00T2NBZOO11DURG4/IMG_5534_mod.JPG",
+        "locator": "Erecting the inclined perimeter frames."
+      }
+    ],
+    "compare": {
+      "plate": 909,
+      "view": "Top",
+      "cut": 2.4,
+      "turn": 1
+    }
+  }
+]

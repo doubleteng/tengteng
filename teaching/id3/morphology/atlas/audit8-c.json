@@ -1,0 +1,220 @@
+[
+  {
+    "id": 15,
+    "basis": "The 1:25 section labels a 3,560 × 6,550 mm precast floor unit, 150–350 mm thick, beneath a 120 mm cast-in-place finish. It projects 1,300 mm past the north wall. The two bearing lines have separate strip footings.",
+    "revision": "Separated the room floors into relief-sided precast units and a continuous topping. The precast edge projects beyond the topping. Added the short north roof parapet and two foundation strips. The floor load-path selection now includes both concrete layers.",
+    "limits": "The detailed section omits intermediate height with break marks. Floor-unit dimensions and section depths come from the construction sheet. Longitudinal joints at room ends, local variations in the cast undersides and the central core slabs are interpreted.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": 4.12,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Archive-room section · precast unit, topping and footing",
+        "url": "https://hicarquitectura.com/wp-content/uploads/2021/05/35GC-A2-BC-Detailedsection-1-25.jpg",
+        "locator": "04-BC-01 Detailed Section, 1:25, revised 18 February 2020. Red identifies the floor elements, green the in-situ work."
+      },
+      {
+        "title": "Horizontal sand beds beside the site",
+        "url": "https://hicarquitectura.com/wp-content/uploads/2021/05/35GC-Construction-01-IMG_4068.jpg",
+        "locator": "Construction 01, IMG_4068. Timber forms divide the casting ground into distinct beds."
+      },
+      {
+        "title": "Lifting a cast clear of its bed",
+        "url": "https://hicarquitectura.com/wp-content/uploads/2021/05/35GC-Construction-08-IMG_5458.jpg",
+        "locator": "Construction 08, IMG_5458. The released underside retains the relief of the sand."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 16,
+    "basis": "Section 03 cuts across the bar and shows two returning flights between successive teaching levels. The outer landings sit inside the rounded shell. The inner landings meet the corridors at both occupied floors. Section 02 and the west photograph locate the stair beside the open gateway.",
+    "revision": "Turned the stair across the short axis of the building. Four flights with individual treads and paired stringers now connect grade, the middle corridor and the upper corridor through two outer half-landings.",
+    "limits": "The model registers the flight direction, number of turns and landing levels. Tread count, stringer section, handrail detailing and the shell profile lack shop dimensions.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": -10.52,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Section 03 · transverse stair through the orb",
+        "url": "https://images.adsttc.com/media/images/5810/a320/e58e/ce64/b800/0100/large_jpg/LTU_SE_03_b-01.jpg?1477485338",
+        "locator": "LTU_SE_03_b-01. Two stacked pairs of stairs cross between the outside landings and the teaching floors."
+      },
+      {
+        "title": "West edge of the built gateway",
+        "url": "https://www.usmodernist.org/AJ/A-2016-11.pdf#page=130",
+        "locator": "November 2016, photograph across the quad. The shell stands beside the inclined bridge supports."
+      },
+      {
+        "title": "Bridge cross section · stair shell beyond",
+        "url": "https://images.adsttc.com/media/images/5810/a316/e58e/cefd/6700/01a8/large_jpg/LTU_SE_02_b-01.jpg?1477485328",
+        "locator": "LTU_SE_02_b-01. Compare the open ground-level link with the occupied floor and the shell beyond."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 17,
+    "basis": "Arup’s gable elevation puts crosses between each column and its outer tie. A third set starts above the first truss at the centre of the span. The girder shop drawing shows seven 6.4 m panels, with the lower nodes staggered by half a panel.",
+    "revision": "Moved the gable braces out of the gallery-edge strips. Added the central crosses above the first girder and kept grade clear beneath them. Both ends now carry the same documented arrangement. Rebuilt all 84 long girders with seven full panels.",
+    "limits": "Brace positions follow the 1972 sheet. Brace diameter, end shoes and centre connections are schematic. The independent question of the separation of paired IPE floor beams remains open.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": 83.18
+    },
+    "evidence": [
+      {
+        "title": "Gable frame · bracing above and below the first truss",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou/drawing-678.pdf",
+        "locator": "Pignon, SZ20 05, 25 September 1972. Two outboard fields and one central field of braces."
+      },
+      {
+        "title": "Gable · outer and central brace connections",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou/drawing-696.pdf",
+        "locator": "SD 20 18, 29 September 1972. The outer brace lands at the cast arm. The inner brace meets the girder chord."
+      },
+      {
+        "title": "Main girder · seven panels and twin top chords",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou/drawing-694.pdf",
+        "locator": "SZ 23 11, 3 January 1973. Half elevation and full girder key at foot."
+      },
+      {
+        "title": "First end frame under erection",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou.pdf#page=17",
+        "locator": "Be1__255, October 1974. Erection photograph seen from Rue Saint-Merri. The arm and tie plane lies beyond the inner long-span girder."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 18,
+    "basis": "The North Street photograph shows a sloping glazed gable recessed behind the white street portal. The upper central door lifts clear of the balcony. On the creek side, a second photograph shows timber shade slats spanning the open terrace above the grange glazing.",
+    "revision": "Extended the upper glazing frame to the rake of the gable and added its transoms, raised central door rails and balcony guard. The creek terrace now has a separate set of sloping shade slats beneath the open strip in the metal roof.",
+    "limits": "The street comparison uses a centred photograph with perspective. The portals, balcony and glazing can be registered by their axes. Glass mullion, door track, guard and timber slat dimensions are proportioned from photographs.",
+    "compare": {
+      "plate": 32,
+      "view": "Right",
+      "cut": -12.02,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Glazed gable during construction · raised grange door",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "Shed Scout 45. View from the grange toward North Street shows the raised glazed door and side lights."
+      },
+      {
+        "title": "West-side shade slats above the creek terrace",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "Shed Scout 39. Timber slats cross the open terrace between the recessed glazing and the outer portal."
+      },
+      {
+        "title": "Front portal and recessed storefront during fit-out",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "Shed Scout 021. The white portal stands forward of the dark glazed gable and the balcony."
+      },
+      {
+        "title": "North Street façade, centred view",
+        "url": "https://jensen-architects.com/case_studies/wp-content/uploads/mg_7200f.jpg",
+        "locator": "MG_7200f. Street view through the outer portal toward the two-storey glazed front and the balcony."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 19,
+    "basis": "On the lower plan, follow the four circular columns along the splayed plaza frontage and compare them with the dashed perimeter of the gallery above. The erection photograph shows steelwork extending over the open space between the two lines.",
+    "revision": "Single bay shows one roof tooth above the wider floor framing that supports it. Follow an upper post to the floor-edge beam, trace that beam to the transverse transfer girders, then follow the girders back from the plaza edge to the recessed lower columns. Select Lateral to locate the concrete lift walls.",
+    "limits": "The lower plan locates the plaza-side columns. Inboard support positions, girder sizes and concealed connections are schematic. The engineer identifies deep wide-flange beams and a custom truss supporting the cantilever. The published drawings do not resolve their individual reactions or the locations of all steel braced bays.",
+    "compare": {
+      "plate": 903,
+      "view": "Top",
+      "cut": 1.55,
+      "turn": -1
+    },
+    "evidence": [
+      {
+        "title": "Splayed lobby glass and cantilever over the entry",
+        "url": "https://www.patkau.ca/projects/the-polygon-gallery",
+        "locator": "Drawing archive image 08, Exterior 4. The recessed glass line runs beneath the opaque gallery volume."
+      },
+      {
+        "title": "Aerial view · plaza, glazed lobby and roof teeth",
+        "url": "https://www.patkau.ca/projects/the-polygon-gallery",
+        "locator": "Drawing archive image 07. The plaza extends beneath the near corner of the gallery."
+      },
+      {
+        "title": "Lower-floor plan",
+        "url": "https://www.patkau.ca/projects/the-polygon-gallery",
+        "locator": "Drawing 13. Four perimeter support circles move progressively away from the long site boundary. Door swings interrupt the inset storefront."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 20,
+    "basis": "The lower-ground plan places the theatre beside the service spine, with mechanical and clean rooms behind it and storage toward the street. The engineer’s construction account specifies 24-inch-deep composite beams at the gallery spans.",
+    "revision": "The gallery strip extends from the perimeter truss to the core. The highlighted branch follows its floor beams into a core-edge girder seated on two core columns. Moved and narrowed the auditorium to the drawn footprint. Added its perimeter walls, access gaps and adjacent service partitions. Changed the depth of the three gallery beam fields to 609.6 mm.",
+    "limits": "The basement is registered on the perimeter and lift. Wall heights and door clearances are schematic. The study represents the original Bowery building. It does not locate every truss gusset or include the later extension.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": -2.22
+    },
+    "evidence": [
+      {
+        "title": "Lower-ground plan · theatre, mechanical room and storage",
+        "url": "https://www.usmodernist.org/ARUK/ARUK-2008-04.pdf#page=56",
+        "locator": "April 2008, lower-ground floor at bottom left. The theatre lies along one side of the service core."
+      },
+      {
+        "title": "Gallery steel · exposed beams spanning the floor",
+        "url": "https://siny.org/wp-content/uploads/2008/11/nmca.pdf#page=3",
+        "locator": "Fall 2007, pp. 24–25. The accompanying account specifies 24-inch-deep composite beams at the gallery spans."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 21,
+    "basis": "The roof panel map shows four parallel roof lights, each interrupted between a short and a long glazed run. The construction account describes 2.4 × 7.5 m end sheets of 15 mm glass hung from the second transverse frame and stiffened by glass fins. Erection photographs show the triangular tubular assemblies.",
+    "revision": "The eight roof-light strips and opaque panel sample register to the primary upper-chord lines. Installation photographs and the panel detail establish direct fixing through local plates and extrusions. Rebuilt each glazed end with twelve sheets, eleven inward fins, head hangers and a base channel. The large roof and column chords now have annular cross-sections.",
+    "limits": "Glazing sizes follow the published account. Roof-light ends follow the roof map to the nearest upper chord. Clip hardware is represented by its bearing line. The eight-sided chords use an assumed wall thickness of about 5/16 in. Connections, fin depths and the webs’ sections remain schematic.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 10.32,
+      "turn": 2
+    },
+    "evidence": [
+      {
+        "title": "Roof lights · four strips in two groups",
+        "url": "https://riunet.upv.es/bitstream/handle/10251/92550/SALIENTE%20-%20MES-F0021%20An%C3%A1lisis%20de%20la%20estructura%20del%20Sainsbury%20Centre%20for%20Visual%20Arts.pdf?sequence=1#page=28",
+        "locator": "Fig. 5.2. The roof panel map distinguishes the short and long glazed lengths among the opaque modules."
+      },
+      {
+        "title": "Original steelwork · triangular sections in fabrication",
+        "url": "https://www.mzystudio.com/wp-content/uploads/2018/09/SS_BookPages_CompleteFinal_090317.pdf#page=43",
+        "locator": "Under Construction, printed p. 84. View along the assembled tubular web before lifting."
+      },
+      {
+        "title": "Installing roof panels on the tubular frame",
+        "url": "https://www.mzystudio.com/wp-content/uploads/2018/09/SS_BookPages_CompleteFinal_090317.pdf#page=45",
+        "locator": "Under Construction, printed p. 89, upper right. The roof panels span the smaller module across the structural bays."
+      },
+      {
+        "title": "End-glass support and finished dimensions",
+        "url": "https://riunet.upv.es/bitstream/handle/10251/92550/SALIENTE%20-%20MES-F0021%20An%C3%A1lisis%20de%20la%20estructura%20del%20Sainsbury%20Centre%20for%20Visual%20Arts.pdf?sequence=1#page=25",
+        "locator": "Construction account, printed p. 47. Hanging 15 mm glass sheets measure 2.4 × 7.5 m, with glass fins and a base channel."
+      }
+    ],
+    "changed": true
+  }
+]

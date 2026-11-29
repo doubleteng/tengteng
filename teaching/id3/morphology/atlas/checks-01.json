@@ -1,0 +1,233 @@
+[
+  {
+    "id": 1,
+    "basis": "The south-gable photograph shows three folded glazing units to either side of the delivery opening. The 1:50 gable section locates the projecting crease halfway between head and sill. The published unit size is 3.5 m high by 2.4 m wide.",
+    "revision": "The south gable now has six folded units with an outward middle crease. The 3 m structural module remains legible beside the smaller glazing repeat. The hall wall has a 120 mm inner skin and a representative 350 mm insulation layer from the published 300–400 mm range.",
+    "limits": "The thermal section is schematic. The 0.49 m glazing projection, roof rise and bearing geometry are proportional. The insulation varies across the envelope.",
+    "evidence": [
+      {
+        "title": "DBZ / DJA · south facade profile, 1:50",
+        "url": "https://www.dbz.de/imgs/102478101_2eb2a92b2e.jpg",
+        "locator": "South glazing detail, middle fold."
+      },
+      {
+        "title": "Eibe Sönnecken · installed south gable",
+        "url": "https://www.dbz.de/imgs/102478069_e205b70754.jpg",
+        "locator": "South elevation photograph; count six lower glazed units."
+      },
+      {
+        "title": "Viessmann archiTEC · ETA-Fabrik",
+        "url": "https://www.viessmann.de/content/dam/public-brands/de/referenzen/eta-fabrik-tu-darmstadt/archiTEC24_Projektdokumentation_TU-Darmstadt_final_11.09.2018.pdf/_jcr_content/renditions/original.media_file.download_attachment.file/archiTEC24_Projektdokumentation_TU-Darmstadt_final_11.09.2018.pdf",
+        "locator": "Project documentation, pp. 6–7, south facade modules."
+      },
+      {
+        "title": "TU Darmstadt · ETA-Fabrik envelope construction",
+        "url": "https://www.ptw.tu-darmstadt.de/media/fachgebietptw/dokumente_3/wissenssammlung_ptw/buecher_und_broschueren_1/ETA_Broschuere_en.pdf",
+        "locator": "Printed pp. 38–39, wall and roof sandwich sections."
+      }
+    ],
+    "compare": {
+      "plate": 2,
+      "view": "Right",
+      "cut": 6.2,
+      "reverse": true
+    }
+  },
+  {
+    "id": 2,
+    "basis": "The canton specifies the 2.40 m partition grid in Wing E. The architect’s system section shows each classroom rib crossing the inner bearer and cantilevering into the service strip. The Wing F overlay shows one transverse auditorium wall carrying longitudinal members beneath the upper court.",
+    "revision": "Fifteen repeats in Wing E now cover 36.0 m between end axes. Rib flanges stop at the service-side projections. In Wing F one transfer wall replaces two parallel walls, and the upper court has crossing primary girders and secondary ribs.",
+    "limits": "The 1.52 m cantilever is scaled from the architect’s overlay. The model simplifies girder quantity, service-strip openings and campus spacing. The longitudinal cut isolates Wing E; the adjacent campus outline on the cantonal drawing lies outside the model.",
+    "evidence": [
+      {
+        "title": "Kanton Zürich · Kantonsschule Limmattal project dossier",
+        "url": "https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/planen-bauen/hochbau/bauprojekte/kantonsschulen/kantonsschule-limmattal/191218_pd_kv_ksl_urdorf_12701.pdf",
+        "locator": "Printed p. 4, classroom partition raster; pp. 14–17, Wing E; pp. 26–27, Wing F."
+      },
+      {
+        "title": "PENZISBETTINI · science wing structural system",
+        "url": "https://d2al36l11iwvrf.cloudfront.net/imager/assetsmedia/projects/erweiterungsneubauten-kantonsschule-limmattal/2119/102-52-0521-Trakt-E-Schnitt_2_2026-08-28-120922_wuhn_4f9a63375b43a37e7c066b0fea06e111.jpg",
+        "locator": "Transverse section through classroom bays and central services."
+      },
+      {
+        "title": "PENZISBETTINI · sports and music wing structural system",
+        "url": "https://d2al36l11iwvrf.cloudfront.net/imager/assetsmedia/projects/erweiterungsneubauten-kantonsschule-limmattal/2120/102-52-0522-Trakt-F-Schnitt_2_2026-08-28-120927_fxgm_4f9a63375b43a37e7c066b0fea06e111.jpg",
+        "locator": "Upper playing floor, auditorium wall and lower clear-span court."
+      },
+      {
+        "title": "Kong Signaletik · completed school",
+        "url": "https://www.kong.ch/projekte/89-kantonsschule-limmattal-zurich/",
+        "locator": "Completed interior and entrance photographs, 2025–26."
+      }
+    ],
+    "compare": {
+      "plate": 910,
+      "view": "Front",
+      "cut": 13.8,
+      "reverse": true
+    }
+  },
+  {
+    "id": 3,
+    "basis": "FAR’s first-floor plan and the original vector ground-floor plan in Betoni place the two facade column axes about 11.05 m apart. The vector drawing’s graphic bar also gives 2.20 m between adjacent facade columns. The north strip contains an exterior stair between two open loggias.",
+    "revision": "The model now uses the drawn 11.05 m axis spacing, correcting the depth of the ateliers and the north stair strip. The stair has opposed stepped flights and half landings, an L-shaped support wall, ribbed loggia decks and front and return parapets.",
+    "limits": "DBZ reports a 13.5 m TT span and Betoni’s text describes more than 13 m. Neither account gives end coordinates that reconcile that span with the two drawn plans. No setting-out or fabrication schedule was available to settle the discrepancy. Individual stair treads and railings are illustrative.",
+    "evidence": [
+      {
+        "title": "FAR / Schüco profile 28 · Wohnregal",
+        "url": "https://www.schueco.com/resource/blob/3817416/4611ad769ec867ece1b75b731d19a10b/profile_28.pdf?domain=na",
+        "locator": "Printed pp. 23–25. Exterior stair photograph, exploded assembly and completed corner."
+      },
+      {
+        "title": "Zement + Beton 4/2023 · Wohnregal",
+        "url": "https://zement.at/wp-content/uploads/Zement_und_Beton-Magazin_4_2023_WOHN_UND_STAEDTEBAU.pdf",
+        "locator": "Printed pp. 48–49. Longitudinal section and completed atelier interiors."
+      },
+      {
+        "title": "FAR frohn&rojas · Wohnregal",
+        "url": "https://www.f-a-r.net/projects/en_projects/119_wohnregal/",
+        "locator": "First-floor plan and two perpendicular sections."
+      },
+      {
+        "title": "FAR / Betoni 3/2021 · original vector ground floor and sections",
+        "url": "https://betoni.com/lehti/wp-content/uploads/sites/4/2021/09/BET2103_46-55.pdf#page=5",
+        "locator": "Printed p. 50, ground-floor figure 6. The 5 m bar spans 43.38 PDF points; opposing column centres are 96.0 points apart and adjacent column centres are 19.1 points apart. Compare the 84.23 and 74.95 m² first-floor units on course plate 26."
+      },
+      {
+        "title": "DBZ · Wohnregal, Berlin",
+        "url": "https://www.dbz.de/artikel/dbz_Wohnregal_Berlin-3491025.html",
+        "locator": "Article explicitly describes 13.5 m as the span of the prestressed TT floors."
+      }
+    ],
+    "compare": {
+      "plate": 26,
+      "view": "Top",
+      "cut": 4.7
+    }
+  },
+  {
+    "id": 4,
+    "basis": "LBBA’s longitudinal section marks the second floor at +16 ft, the typical floor interval at 10 ft, the roof at +126 ft and the penthouse at +136 ft. The roof plan distinguishes a setback mechanical enclosure and two end overruns. The contractor’s completion photograph shows the taller glazed street storey below the residential panels.",
+    "revision": "The ground-to-second-floor distance is now 4.8768 m and the upper pitch is 3.048 m. The roof and penthouse finish at 38.4048 and 41.4528 m. A three-storey residential casting starts above the street frontage. The second-floor comparison now cuts at 6.2 m.",
+    "limits": "Published heights are design datums. Individual hidden cores, end-overrun heights, hollow-core divisions and connections remain interpretive. The paired model section cuts the tower and looks across the shorter wing.",
+    "evidence": [
+      {
+        "title": "LBBA / Chicago Plan Commission · Westhaven drawings",
+        "url": "https://drive.google.com/file/d/1FTpPEWfzXpw_jGcGYhqEIDtceHWMuuQN/view",
+        "locator": "Sheets 26, 27, 29, 30 and 34. Roof plan, elevations, longitudinal section and wall sections."
+      },
+      {
+        "title": "McShane Construction · completion photograph",
+        "url": "https://mcshaneconstruction.com/wp-content/uploads/2025/07/2505-1_0107-scaled.jpg",
+        "locator": "West street frontage, completed in 2025."
+      },
+      {
+        "title": "Precast/Prestressed Concrete Institute · Westhaven Park Station",
+        "url": "https://www.pci.org/PCI/Project_Resources/Project_Profile/Project_Profile_Details.aspx?ID=274627",
+        "locator": "Project profile, three-storey bearing panels and hollow-core floors."
+      }
+    ],
+    "compare": {
+      "plate": 905,
+      "view": "Front",
+      "cut": 7.5,
+      "reverse": true
+    },
+    "previousCut": 6.2
+  },
+  {
+    "id": 5,
+    "basis": "The architect’s passenger-floor plan separates three platform-access groups from the five roof vaults. Four openings serve those platforms, including two separated openings in the middle group. Three further open courts run along the concourse edge. A second axonometric plate shows transverse raised joists at both ends of each palm.",
+    "revision": "Three railway platforms and six track axes now pass below the roof. The elevated deck opens around the access groups and courts, ends at the uncovered western approach and continues through the eastern service area. Flared concrete pier heads carry the deck. At each palm, raised transverse end joists replace the two sloping sticks over the four bearings.",
+    "limits": "Platform and track geometry stops near the building. The plan fixes opening arrangement and access direction. Individual escalator dimensions, precise bearing hardware, end-joist thickness and roof-hole distribution are illustrative.",
+    "evidence": [
+      {
+        "title": "Marc Mimram Architecture Ingénierie · passenger floor",
+        "url": "https://www.mimram.com/uploads/images/gare-montpellier-sud-de-france/_1626xAUTO_crop_center-center_none/PLAN_MONTPELLIER_Arbre_2024-07-03-135346_devi.jpg",
+        "locator": "PLAN MONTPELLIER Arbre. Trace the indoor access groups, outdoor courts and western approach."
+      },
+      {
+        "title": "Marc Mimram Architecture Ingénierie · palm axonometry",
+        "url": "https://www.mimram.com/uploads/images/gare-montpellier-sud-de-france/_2017xAUTO_crop_center-center_none/AXO_Montpellier_2024-07-03-135345_ulgh.jpg",
+        "locator": "Two oblique views showing the end joists and central diaphragm."
+      },
+      {
+        "title": "Marc Mimram Architecture Ingénierie · station section",
+        "url": "https://www.mimram.com/uploads/images/gare-montpellier-sud-de-france/_2380xAUTO_crop_center-center_none/Coupe_MONTPELLIER_2024-07-03-135346_kyvu.jpg",
+        "locator": "Rail level, passenger bridge, shell supports and eastern service edge."
+      },
+      {
+        "title": "Préfecture de l’Hérault · railway project information",
+        "url": "https://politique.pappers.fr/commune/document/8acac49a3aeb9a75afc79f209ce819f4",
+        "locator": "Rail configuration at opening: three platforms, four stopping tracks and two through tracks."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 6.8,
+      "turn": -1
+    }
+  },
+  {
+    "id": 6,
+    "basis": "Utzon Archives sheet 122_011 and the completed harbour photograph show ten narrow intervals across the waterfront, with broader supports at alternate stations. Section AF_002 places both gallery floors behind the outer colonnade. The roof lantern has diagonal glazing bars.",
+    "revision": "Eleven waterfront posts now define ten intervals. Six principal positions carry broad heads and five intermediate positions have smaller seats. Both gallery edges stop at the first recessed frame, leaving a two-storey open portico in front. The lantern now has diagonal glazing bars.",
+    "limits": "The elevation includes a separate adjoining pavilion beyond the rectangular showroom. Archive sheets document several design states. The model follows the showroom, and the exact capital and glazing profiles remain proportional.",
+    "evidence": [
+      {
+        "title": "Utzon Associates / Aalborg University · harbour elevation",
+        "url": "https://utzon-archives.aau.dk/cache/drawings/paustian-mobelhus/PAUSTIAN%20MOEBELHUS_122_011_2800.jpg",
+        "locator": "Archive sheet 122_011, showroom and adjoining pavilion."
+      },
+      {
+        "title": "Utzon Associates / Aalborg University · Paustian drawings",
+        "url": "https://utzon-archives.aau.dk/drawings/paustian-mobelhus/",
+        "locator": "Showroom sections AF_002, 122_007 and 122_008, waterfront elevations and floor plans."
+      },
+      {
+        "title": "Kirkegaard and Hvejsel / arcspace",
+        "url": "https://vbn.aau.dk/ws/portalfiles/portal/209273882/PAP281kirkegaard_hvejsel_1_.pdf",
+        "locator": "IASS 2014, fig. 6, photograph of the completed colonnade and lantern."
+      },
+      {
+        "title": "METU · early Paustian design account",
+        "url": "https://open.metu.edu.tr/bitstream/handle/11511/116040/10753497.pdf",
+        "locator": "Printed p. 142, figs. 3.26–3.27, column and courtyard studies."
+      }
+    ],
+    "compare": {
+      "plate": 911,
+      "view": "Front",
+      "cut": -6.35
+    }
+  },
+  {
+    "id": 7,
+    "basis": "DETAIL gives 160–380 mm for the folded roof and stanchion sections and 300 mm for the prestressed playing-floor slab. Its longitudinal section and upper plan show a raised central gallery between the two courts; the seating banks face one hall, and the training and equipment rooms face the other. ETH’s erection photographs show the stanchion and its prestressing holes.",
+    "revision": "The V-shaped roof has solid webs and thickened crests and troughs across 27 frames. The floor tie is inside the 300 mm slab under 40 mm impact insulation and 95 mm screed. Glazing members and a separate acoustic ceiling sit behind the frame. The middle strip now includes the raised gallery, three seating banks and upper rooms.",
+    "limits": "The fold uses the documented thickness range with an interpolated intermediate profile. Gallery heights, seating risers and support locations are scaled from the architectural section. Prestressing holes and hidden connections remain visible in the photographs only.",
+    "evidence": [
+      {
+        "title": "Studio Vacchini / Fürst Laffranchi / DETAIL · example 13",
+        "url": "https://worksaccounts.com/wp-content/uploads/2020/08/Modern-Concrete-Construction-Manual-Detail.pdf",
+        "locator": "Printed pp. 230–233: plan and section a–a, details A and B, component dimensions and assembled interior."
+      },
+      {
+        "title": "ETH Zürich, Block Research Group · bending frames",
+        "url": "https://block.arch.ethz.ch/eq/files/TU17_bending%20frames_ER-de_1467133292.pdf",
+        "locator": "Slides 114–117, built exterior, erection of a stanchion and precast bearing end."
+      },
+      {
+        "title": "Fürst & Laffranchi · fib Switzerland",
+        "url": "https://fib-ch.epfl.ch/Pubs/2014/3_buildings.pdf",
+        "locator": "Structural account, three roof segments, two upright lengths and frame count."
+      }
+    ],
+    "compare": {
+      "plate": 905,
+      "view": "Front",
+      "cut": 0
+    }
+  }
+]

@@ -1,0 +1,226 @@
+[
+  {
+    "id": 16,
+    "basis": "The longitudinal section cuts the enclosed stair, entrance-level hall and the stepped floor rising into the lab wing. The construction photograph shows the upper frame continuing across the gateway while the lower floor stops short.",
+    "revision": "Opened the front strip of the lower teaching deck between the gateway and the first full upper landing. Three short rising runs and two intermediate landings connect grade to the 3.1-unit datum. Their secondary edges now step with the floor.",
+    "limits": "The profile and landing sequence follow Section 01. The transverse width of the stepped strip, its individual treads, stringer sections and connections are proportional teaching geometry.",
+    "evidence": [
+      {
+        "title": "Section 01 · stepped floor and raised link",
+        "url": "https://www.archdaily.com/798177/taubman-complex-at-lawrence-tech-morphosis-architects",
+        "locator": "LTU_SE_01_b-01, longitudinal Section 01. The lower hall rises in three stair runs toward the teaching wing."
+      },
+      {
+        "title": "Steel frame before enclosure · June 2015",
+        "url": "https://ltu-capture-cms.s3.us-east-2.amazonaws.com/external_attach/MAGs%20and%20INNO/LTU%20Magazine%20PDF/Summer%202015.pdf#page=59",
+        "locator": "Summer 2015, inside back cover. Exposed framing across the teaching wing and gateway."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Front",
+      "cut": -5.3
+    }
+  },
+  {
+    "id": 17,
+    "basis": "The steel construction review specifies 60 mm diameter pretensioned diagonals across each of the thirteen facade fields, spanning two storeys vertically. The 1972 west elevation and 1973 installation detail distinguish these ties from the escalator carrier and floor landings. The elevation comparison clips the outer edge of the escalator tube and retains the frame behind it.",
+    "revision": "Changed each longitudinal X from two horizontal bays to one, retaining its two-storey rise. Replaced the block-shaped escalator with separate flight and landing decks, paired edge stringers, a sampled curved enclosure and links toward the occupied floors.",
+    "limits": "The 1972 drawing records a design stage. The photograph verifies the built rhythm of the circulation and facade. Hoop spacing, connections, link geometry and escalator clear width are diagrammatic. The previously documented secondary floor-beam disagreement is unresolved.",
+    "evidence": [
+      {
+        "title": "West elevation · piazza and circulation",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou/drawing-674.pdf",
+        "locator": "Façade Ouest, BE1_E_014, 15 December 1972, 1:200. Design-stage elevation."
+      },
+      {
+        "title": "West escalator · flight, landing and facade rods",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou/drawing-684.pdf",
+        "locator": "BE1_E_167, 7 November 1973, 1:20. Curved transitions and change of grade at the landing."
+      },
+      {
+        "title": "Installing the external escalator carrier",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou.pdf#page=30",
+        "locator": "Be1__596, June 1976. The escalator is carried beyond the facade plane."
+      },
+      {
+        "title": "Escalator support interface during erection",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou.pdf#page=31",
+        "locator": "Be1__598, June 1976. Connection between the external route and main frame."
+      },
+      {
+        "title": "Western facade from the piazza",
+        "url": "https://www.fondazionerenzopiano.org/en/project/centre-georges-pompidou.pdf#page=39",
+        "locator": "Be1__142, February 1991. Compare the horizontal landings with the uninterrupted diagonal rods."
+      },
+      {
+        "title": "SZS · Steeldoc 04/17",
+        "url": "https://szs.ch/wp-content/uploads/2020/02/2017-04_2_d_Centre-Pompidou-Paris.pdf",
+        "locator": "Printed p. 10, paragraph on Gebäudeaussteifung. Thirteen longitudinal fields, rods 60 mm in diameter, each spanning two storeys."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Front",
+      "cut": -32.66
+    }
+  },
+  {
+    "id": 18,
+    "basis": "Jensen’s street plan shows the long creek-side deck and separate projecting upstairs terrace. The erection photograph reveals continuous web taper in both columns and rafters. ZFA describes a 10-inch structural slab supported by grade beams and helical piers.",
+    "revision": "Replaced the four straight-sided portal stems and separate haunch patches with welded I-sections that deepen continuously toward the two knees. Added the ground slab, indicative grade-beam grid and creek deck on the street plan. The 3D floor and roof systems remain independently selectable.",
+    "limits": "The 254 mm slab is documented. The remaining foundation dimensions, pier positions, flange sizes, taper depths and knee stiffeners lack fabrication-setting-out data. The model stops at the grade beams.",
+    "evidence": [
+      {
+        "title": "Street-level plan · market and creek deck",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "Street Level Plan. Foss Creek is at the left and North Street at the bottom."
+      },
+      {
+        "title": "Steel erection · front portal and projecting floor",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "IMG_06541. The varying depth of the welded webs is exposed at the two knees and ridge."
+      },
+      {
+        "title": "Eight components of the prefabricated kit",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "Diagrams-systems3. Keyed exploded axonometric separates the rigid frame, roof purlins, second floor and skin."
+      },
+      {
+        "title": "Frame assembly · bolts delivered to the site",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "Preengineered-construction-2, bolt stock for the assembly system."
+      },
+      {
+        "title": "Creek edge · rain-garden section",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "Section at Rain Garden. Stormwater landscape at the building edge."
+      },
+      {
+        "title": "ZFA Structural Engineers · The SHED",
+        "url": "https://www.zfa.com/work/the-shed/",
+        "locator": "Project account, foundation system and exterior deck. Ten-inch structural slab, grade beams and helical piers."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "turn": 1,
+      "cut": 1.55
+    }
+  },
+  {
+    "id": 19,
+    "basis": "Patkau’s construction photograph shows a storey-deep trussed wall over the plaza. The upper plan distinguishes the public stair beside its lift from a second service lift. The floor edge remains above a recessed ground-level lobby.",
+    "revision": "Added the inclined webs, top chord and flat-end post to the exposed edge. Moved the core walls to the two shaft rectangles traced from the plan. Opened both shafts and the foyer stair through the gallery plate, trimmed the intersected floor beams and placed the gallery walls with their door gaps.",
+    "limits": "The elevation gives the visible web sequence. Sections, bearings and hidden connections of the cantilever are schematic. The programme partitions trace the published upper plan. The roof, deck and floor grids remain separate systems.",
+    "evidence": [
+      {
+        "title": "Upper floor · foyer stairs, shafts and gallery openings",
+        "url": "https://www.patkau.ca/projects/the-polygon-gallery",
+        "locator": "Drawing 14, Upper Floor Plan. Two vertical circulation groups interrupt the plate."
+      },
+      {
+        "title": "Plaza facade during steel erection",
+        "url": "https://www.patkau.ca/projects/the-polygon-gallery",
+        "locator": "Polygon_Gallery_Construction. Read the deep web along the cantilever edge against the lighter roof framing."
+      },
+      {
+        "title": "Ground floor · supports behind the overhang",
+        "url": "https://www.patkau.ca/projects/the-polygon-gallery",
+        "locator": "Drawing 13, Lower Floor Plan. Compare the set-back lobby and the upper gallery perimeter."
+      },
+      {
+        "title": "Fast + Epp · Polygon Gallery",
+        "url": "https://www.fastepp.com/portfolio/polygon-gallery/",
+        "locator": "Engineering project statement, cantilever beams and truss, concrete cores and braced bays."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "turn": -1,
+      "cut": 6.8
+    }
+  },
+  {
+    "id": 20,
+    "basis": "The structural engineer’s rotating model shows different long-wall layouts, including broad crossed bays, chevrons, intermediate transfers and open panels. The construction article gives 8 by 8 inch ground-floor diagonals, 20 by 8 inch second-floor diagonals and two fourth-to-fifth-floor plate exceptions. The published ground plan registers the Bowery entrance and off-centre lift.",
+    "revision": "Rebuilt both long truss elevations with distinct layouts for each storey and side. Enlarged the depth of the second-floor hollow sections, segmented chords at the web endpoints and added intermediate floor chords in the office and mechanical volumes. The steel models keep the street-facing ground-floor bay open. Registered the oblique Bowery frontage against the straight rear gallery. Traced the ground-level gallery screen, service wall, low shop boundary and off-centre public doorway from the published plan.",
+    "limits": "Node locations and upper member sizes are proportional readings of the engineer’s model. The two shear-plate exceptions have no confirmed bay coordinates in the accessible drawings. The plans cover the original SANAA building.",
+    "evidence": [
+      {
+        "title": "Original Bowery building · ground-floor plan",
+        "url": "https://www.usmodernist.org/ARUK/ARUK-2008-04.pdf#page=56",
+        "locator": "April 2008, printed p. 56, ground floor plan, lower centre. Bowery is at the bottom."
+      },
+      {
+        "title": "Four structural faces · engineer’s rotating frame study",
+        "url": "https://www.nordenson.com/archive/new-museum-of-contemporary-art",
+        "locator": "Original project framing animation, quarter-turn views. Locate broad crosses, incomplete fields and changing wall tiers."
+      },
+      {
+        "title": "Steel skeleton during erection",
+        "url": "https://siny.org/wp-content/uploads/2008/11/nmca.pdf#page=1",
+        "locator": "Fall 2007, opening photograph of the original building during erection."
+      },
+      {
+        "title": "Gallery, education and office floor plans",
+        "url": "https://www.usmodernist.org/ARUK/ARUK-2008-04.pdf#page=56",
+        "locator": "April 2008, printed p. 56. Five upper-floor plans register the core and shifting wall planes."
+      },
+      {
+        "title": "Fabricated floor and wall connections",
+        "url": "https://siny.org/wp-content/uploads/2008/11/nmca.pdf#page=2",
+        "locator": "Fall 2007, pp. 22–23, right-hand photographs of the braced wall joints."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 2.45
+    }
+  },
+  {
+    "id": 21,
+    "basis": "The original plan places the dining end opposite the elevated approach. Erection photographs show triangular shop-built frames and discrete longitudinal links. The structural study locates roof-plane and side bracing at the ends and on both sides of two movement joints.",
+    "revision": "Registered the handedness of the hall and entrance walk against the main-floor plan. Modelled three longitudinal stability blocks, added roof-plane diagonals at their end bays and identified the two movement joints. The full-height lattice frames repeat at about 11 ft 10 in on center. The original lattice and wind-bracing tubes now have circular cross-sections represented by eight faces.",
+    "limits": "Block division is read proportionally from figs. 6.27–6.29. The movement gaps, sliding skin fixings, individual bracing connections and tube dimensions are schematic. The later Crescent Wing is outside the original plan.",
+    "evidence": [
+      {
+        "title": "Original hall · main floor and elevated approach",
+        "url": "https://riunet.upv.es/bitstream/handle/10251/92550/SALIENTE%20-%20MES-F0021%20An%C3%A1lisis%20de%20la%20estructura%20del%20Sainsbury%20Centre%20for%20Visual%20Arts.pdf?sequence=1#page=17",
+        "locator": "Fig. 3.6, main floor, printed p. 30. Restaurant to left and external approach at upper right."
+      },
+      {
+        "title": "Lattice roof and columns during erection",
+        "url": "https://www.mzystudio.com/wp-content/uploads/2018/09/SS_BookPages_CompleteFinal_090317.pdf#page=42",
+        "locator": "Under Construction, printed p. 82. Prefabricated trusses on the ground surround the first erected frames."
+      },
+      {
+        "title": "Connecting the transverse roof assemblies",
+        "url": "https://www.mzystudio.com/wp-content/uploads/2018/09/SS_BookPages_CompleteFinal_090317.pdf#page=42",
+        "locator": "Under Construction, printed p. 83. Looking up between adjacent triangular roof members."
+      },
+      {
+        "title": "Stability blocks and expansion joints",
+        "url": "https://riunet.upv.es/bitstream/handle/10251/92550/SALIENTE%20-%20MES-F0021%20An%C3%A1lisis%20de%20la%20estructura%20del%20Sainsbury%20Centre%20for%20Visual%20Arts.pdf?sequence=1#page=41",
+        "locator": "Figs. 6.27–6.29, three independently braced structural blocks in the analytical model."
+      },
+      {
+        "title": "Paired bracing near a movement joint",
+        "url": "https://riunet.upv.es/bitstream/handle/10251/92550/SALIENTE%20-%20MES-F0021%20An%C3%A1lisis%20de%20la%20estructura%20del%20Sainsbury%20Centre%20for%20Visual%20Arts.pdf?sequence=1#page=24",
+        "locator": "Figs. 4.5–4.6, complementary bracing and expansion joint."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "turn": 2,
+      "cut": 4.65
+    },
+    "previousCompare": {
+      "reverse": true
+    }
+  }
+]

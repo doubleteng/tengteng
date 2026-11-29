@@ -1,0 +1,443 @@
+[
+  {
+    "id": 27,
+    "checked": "Checked the T plan, stacked academic diaphragms, column-free atrium, transverse roof beams and position of an end-wall group.",
+    "corrections": "Paired academic floor beams now follow the engineer’s 40 ft span. Six composite strips represent the third-floor atrium end floor and bear across 36 ft without intermediate beams. The central commons stays open beneath the MPP roof. The academic wing has a ground-floor footprint.",
+    "limits": "The end floor has a representative 60 × 36 ft footprint. The long-span dimension and total depth are published, while panel widths, the longitudinal position of its inner bearing, shortened end bays and the rocking-wall hardware are schematic. Existing Richardson Hall is outside the model.",
+    "plates": [
+      11,
+      1,
+      7
+    ],
+    "sources": [
+      {
+        "title": "Three-dimensional-view-of-the-Peavy-Hall-building.webp",
+        "url": "https://drive.google.com/file/d/1poVuMzMNMrUhL5yKyL9HfWwMofFZcB6F/view?usp=drivesdk",
+        "locator": "Structural axon, exposed transverse atrium beams and wall panels at the end face."
+      },
+      {
+        "title": "Monitoring Moisture Performance, Buildings 9(6), 144",
+        "url": "https://www.mdpi.com/2075-5309/9/6/144",
+        "locator": "Section 2, Figure 1. Wing dimensions, academic roof layers, and direct MPP bearing in the atrium."
+      },
+      {
+        "title": "StructureCraft · Peavy Hall",
+        "url": "https://structurecraft.com/projects/oregon-state-university-peavy-hall",
+        "locator": "Project structural model and rocking-wall panel installation photographs."
+      }
+    ],
+    "round2": {
+      "basis": "The monitoring paper gives the dimensions of both new wings. The studio plan fixes their junction, and the structural axon shows framing at the outer end of the atrium. Equilibrium records 40 ft double-beam spans and a 36 ft CLT–concrete floor span with a total depth of 14 in. The plan cut is through the first elevated floor; the original plan includes neighbouring construction.",
+      "revision": "Paired academic floor beams now follow the engineer’s 40 ft span. Six composite strips represent the third-floor atrium end floor and bear across 36 ft without intermediate beams. The central commons stays open beneath the MPP roof. The academic wing has a ground-floor footprint.",
+      "limits": "The end floor has a representative 60 × 36 ft footprint. The long-span dimension and total depth are published, while panel widths, the longitudinal position of its inner bearing, shortened end bays and the rocking-wall hardware are schematic. Existing Richardson Hall is outside the model.",
+      "evidence": [
+        {
+          "title": "Equilibrium · timber–concrete composite construction",
+          "url": "https://eqcanada.com/projects/oregon-state-university-forest-science-complex/",
+          "locator": "Wood–Concrete Composite section. The engineer distinguishes 40 ft double glulam–concrete beams from the third-floor atrium’s 36 ft, 14 in composite plate."
+        },
+        {
+          "title": "Moisture monitoring of Peavy Hall",
+          "url": "https://www.mdpi.com/2075-5309/9/6/144",
+          "locator": "Section 2 and Figure 1 locate the academic and atrium wings and distinguish their roof assemblies."
+        }
+      ],
+      "compare": {
+        "plate": 1,
+        "view": "Top",
+        "cut": 15.2
+      }
+    }
+  },
+  {
+    "id": 28,
+    "checked": "Compared the two floor plans, the timber erection model and the park elevation. The open-to-below slot lies behind the reading gallery.",
+    "corrections": "The former centred opening shifts approximately 3 m towards the left-hand wing and has four framed edges. The shorter park-facing upper gallery leaves two end returns. Each porch foot now has two separate legs. An additional end leg reaches the flat return.",
+    "limits": "DLT module maximums are published. The cutout sizes, inclined-leg offsets, gallery end setbacks and flat-return projections are scaled. The analytical trimmers identify the open slab boundary; their concealed connections are unresolved.",
+    "plates": [
+      20,
+      22,
+      17,
+      6
+    ],
+    "sources": [
+      {
+        "title": "dc-southwest-library-mass-timber-design-2.jpg",
+        "url": "https://drive.google.com/file/d/1H7_q21ut1pe7LV_ioGc1uYZwNT4PS95Z/view?usp=drivesdk",
+        "locator": "Structural axon, outward-leaning porch supports, folded field and flat edge."
+      },
+      {
+        "title": "level-2-floor-plan.jpg",
+        "url": "https://drive.google.com/file/d/11BjZoLlrOb-kf9qNe9l8bQT08BESmclj/view?usp=drivesdk",
+        "locator": "Level 02, central room marked 4 “Open to below” and reading area on its park side."
+      },
+      {
+        "title": "StructureCraft · DC Southwest Library",
+        "url": "https://structurecraft.com/projects/dc-southwest-library",
+        "locator": "Engineering Process, Fabrication and Erection, including joined DLT half modules."
+      }
+    ],
+    "round2": {
+      "basis": "The floor plan shows seven longitudinal grid stations around six gables. The opening lies to the left of centre and occupies two structural intervals. Its edge dimensions were scaled from the plan against the documented 20 ft module. The park-front perspective and erection axon establish the splay of the outer supports.",
+      "revision": "The former centred opening shifts approximately 3 m towards the left-hand wing and has four framed edges. The shorter park-facing upper gallery leaves two end returns. Each porch foot now has two separate legs. An additional end leg reaches the flat return.",
+      "limits": "DLT module maximums are published. The cutout sizes, inclined-leg offsets, gallery end setbacks and flat-return projections are scaled. The analytical trimmers identify the open slab boundary; their concealed connections are unresolved.",
+      "evidence": [
+        {
+          "title": "Perkins&Will · Southwest Library design elevations",
+          "url": "https://thinkwood-wordpress.s3.amazonaws.com/wp-content/uploads/2021/12/22155615/ThinkWood_StudioSpotlight_Perkins-Will.pdf",
+          "locator": "Page 5. The park elevation and perspective distinguish the paired raking support at the end of the porch and the six gable peaks."
+        },
+        {
+          "title": "StructureCraft · DC Southwest Library",
+          "url": "https://structurecraft.com/projects/dc-southwest-library",
+          "locator": "Structural erection views show forked porch supports, folded half-modules and lower end returns."
+        }
+      ],
+      "compare": {
+        "plate": 22,
+        "view": "Top",
+        "cut": 5.2
+      }
+    }
+  },
+  {
+    "id": 29,
+    "checked": "Compared both perpendicular sections and plans 00–02 with the 44-frame construction diagram. The sections put the courtyard diameter near one-half of the exterior diameter.",
+    "corrections": "The 44 radial frames now turn their rectangular uprights with each spoke. The model recalibrates the radius and eave heights, recesses upper floors, raises the stepped court and maps uses as annular sectors. A separate short facade cover cap indicates the documented 200 mm projection.",
+    "limits": "BIG calls the frames CLT. Timber supplier Profile describes 44 glulam frames alongside CLT and roof beams. The model labels these radial timber frames. Only the overall diameter, frame count and maximum cover cap depth are treated as dimensioned; the sectors, steps, section heights and concealed fasteners remain approximate.",
+    "plates": [
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "sources": [
+      {
+        "title": "crosssection-15.jpg",
+        "url": "https://drive.google.com/file/d/1oy-_o4uEIVALdWyki1f9JC8rDh1xAR-g/view?usp=drivesdk",
+        "locator": "Cross section, opposite slopes of the outer and inner edges and courtyard steps."
+      },
+      {
+        "title": "longitudinalsection-5.jpg",
+        "url": "https://drive.google.com/file/d/1aJbJoBqTfgwSCgSEgu0XnLQItFGysgHT/view?usp=drivesdk",
+        "locator": "Longitudinal section, courtyard-to-building width and side floor levels."
+      },
+      {
+        "title": "level02-12.jpg",
+        "url": "https://drive.google.com/file/d/1jlvgMaklXeNPk3Veu9IAC6cgL5jtMotP/view?usp=drivesdk",
+        "locator": "Level 02, curved junction between occupied floor and low solar roof."
+      },
+      {
+        "title": "BIG · Dymak HQ",
+        "url": "https://big.dk/projects/dymak-hq-16408",
+        "locator": "Formgiving and Constructive Cross-Laminated Timber Frames, 44 radial frames."
+      }
+    ],
+    "round2": {
+      "basis": "Facade installer Lindner gives a 48 m diameter. At that diameter the cross-section gives occupied levels near 3.35 and 7.65 m and a high eave near 17 m. The two floor plans show the upper floor narrowing at the southern roof. The opening view cuts the ring through the north–south diameter with the high eave on the right.",
+      "revision": "The 44 radial frames now turn their rectangular uprights with each spoke. The model recalibrates the radius and eave heights, recesses upper floors, raises the stepped court and maps uses as annular sectors. A separate short facade cover cap indicates the documented 200 mm projection.",
+      "limits": "BIG calls the frames CLT. Timber supplier Profile describes 44 glulam frames alongside CLT and roof beams. The model labels these radial timber frames. Only the overall diameter, frame count and maximum cover cap depth are treated as dimensioned; the sectors, steps, section heights and concealed fasteners remain approximate.",
+      "evidence": [
+        {
+          "title": "Lindner Scandinavia · Dymak façade",
+          "url": "https://linscan.se/en/References/Dymak/",
+          "locator": "Project figures specify a 48 m building diameter and a 200 mm deepest cover cap. Completed facade photographs show the radial bays."
+        },
+        {
+          "title": "Profile · completed Dymak timber works",
+          "url": "https://profile.dk/limtrae-referencer/dymakhq-faerdig",
+          "locator": "“Træ og vision forenes” identifies 44 radial glulam frames and separately describes delivery of glulam and CLT."
+        },
+        {
+          "title": "BIG · Dymak HQ",
+          "url": "https://big.dk/projects/dymak-hq-16408",
+          "locator": "Radial structure diagram and floor plans. The north and south roof edges frame different sections."
+        }
+      ],
+      "compare": {
+        "plate": 10,
+        "view": "Right",
+        "cut": 0
+      }
+    }
+  },
+  {
+    "id": 30,
+    "checked": "Traced both edges of the new hall against the ground-floor plan and compared its changing rib sections with the fabrication layout and physical model.",
+    "corrections": "The roof skin has moved above the primary ribs. A 300 mm secondary rafter zone now runs between them. Five shelves and 50 mm plywood pieces replace the three generic ledges. Ten short slab strips form the theatre-side mezzanine, and the café moves to the rectilinear end shown in the ground plan.",
+    "limits": "Rib positions are sampled from the ground plan. The mezzanine level and slab thickness are approximate. Existing theatre and cultural-school structures, buried technical rooms, all services and individual bespoke shelving profiles remain outside the reconstructed rib hall.",
+    "plates": [
+      23,
+      39,
+      41,
+      15
+    ],
+    "sources": [
+      {
+        "title": "ground.floor.plan.jpg",
+        "url": "https://drive.google.com/file/d/1KYJS6-lqHot-0BUibkccCbzLKZ1p5_cj/view?usp=drivesdk",
+        "locator": "Ground-floor plan, straight upper passage and oblique end of the new hall, with 10 m graphic scale."
+      },
+      {
+        "title": "vennesla-glulams.jpg",
+        "url": "https://drive.google.com/file/d/1j06yp08aNQpHAFOgNdkvuSLKSQPkZ4wM/view?usp=drivesdk",
+        "locator": "Rib fabrication studies, offset shoulders and section variants."
+      },
+      {
+        "title": "venneslafullmodel.jpg",
+        "url": "https://drive.google.com/file/d/1zmQUS3r58Jtwecjs7GUBQdv8O9_a7NHD/view?usp=drivesdk",
+        "locator": "Physical frame model, fan at the bend and changes of rib span."
+      },
+      {
+        "title": "Helen & Hard · Vennesla Library",
+        "url": "https://helenhard.no/work/vennesla-library/",
+        "locator": "Project text on the 27 ribs, roof, infrastructure and peripheral study spaces."
+      }
+    ],
+    "round2": {
+      "basis": "The 0–10 m bar in the studio ground plan calibrates the traced fan to about 26 m in its long direction. Helen & Hard’s mezzanine plan identifies the narrow gallery alongside the theatre. The 1:20 rib detail separately dimensions a 300 mm rafter zone, 50 mm plywood add-ons and five shelf levels.",
+      "revision": "The roof skin has moved above the primary ribs. A 300 mm secondary rafter zone now runs between them. Five shelves and 50 mm plywood pieces replace the three generic ledges. Ten short slab strips form the theatre-side mezzanine, and the café moves to the rectilinear end shown in the ground plan.",
+      "limits": "Rib positions are sampled from the ground plan. The mezzanine level and slab thickness are approximate. Existing theatre and cultural-school structures, buried technical rooms, all services and individual bespoke shelving profiles remain outside the reconstructed rib hall.",
+      "evidence": [
+        {
+          "title": "Helen & Hard · drawing set",
+          "url": "https://cdn.archilovers.com/projects/523e2654-1088-4628-816c-60866798ec92.pdf",
+          "locator": "Pages 3–4 show the ground floor and the theatre-side mezzanine. Pages 9–11 distinguish the ribs, secondary roof zone and furniture. Page 11 dimensions the rafter and add-on."
+        },
+        {
+          "title": "Chalmers University · Vennesla library study",
+          "url": "https://odr.chalmers.se/items/bc2db290-e690-4cc9-99f4-586f8ce96706",
+          "locator": "Architectural study and physical-model reference. The issued dimensioned detail above governs material depths."
+        }
+      ],
+      "compare": {
+        "plate": 23,
+        "view": "Top",
+        "cut": 1.4,
+        "turn": -1
+      }
+    }
+  },
+  {
+    "id": 31,
+    "checked": "Compared the structural perspective with level 2 and the diagrid deformation and joint diagrams. Three sides of the open atrium meet the U-shaped upper floor.",
+    "corrections": "The interior diagrid now has ten half-bays and five chevrons along its 20 m side. The U floor wraps a smaller opening and crosses 8 m to the rear wall. Paired stair flights lead to two workplace floors. Transverse LVL workplace beams meet the collectors on the room side of the diagrids. CLT panels span across the beams. The roof trusses and four shaft walls remain visible.",
+    "limits": "The 8 m beam span and five-chevron count are documented. Outer dimensions and stair positions are scaled from the architect’s plan. Truss web subdivisions, treads, lift enclosure and seismic connection geometry are representative. The engineer’s rejected steel-block node in figure 4 is excluded.",
+    "plates": [
+      23,
+      25,
+      24,
+      20,
+      22
+    ],
+    "sources": [
+      {
+        "title": "14149-diagrams1.jpg",
+        "url": "https://drive.google.com/file/d/1Ks6z-Vwa-lTGXZa8UdKiBeQxFGgMFaWy/view?usp=drivesdk",
+        "locator": "Structural perspective, red entrance-face steelwork, timber atrium frame, shaft and end returns."
+      },
+      {
+        "title": "14149-plans-and-elevations3.jpg",
+        "url": "https://drive.google.com/file/d/1--S6LkaBJCZhXCGd99wEapuHHuA-YOSQ/view?usp=drivesdk",
+        "locator": "Level 2 plan, atrium marked 1 and open offices marked 10."
+      },
+      {
+        "title": "14149-plans-and-elevations4.jpg",
+        "url": "https://drive.google.com/file/d/170jIzI0J2DtIyEVhMjsFRo7zQ6SqZNMV/view?usp=drivesdk",
+        "locator": "Sections A, B and C. Shallow rise from the eaves to the ridge above the three occupied levels."
+      },
+      {
+        "title": "14149-diagrams4.jpg",
+        "url": "https://drive.google.com/file/d/18mW_1xhsxyVhBoBOSWhv7EsAxvBqMs3t/view?usp=drivesdk",
+        "locator": "Figure 2, repeating triangular and diamond units."
+      },
+      {
+        "title": "Scion · Te Whare Nui o Tuteata",
+        "url": "https://www.scionresearch.com/about-us/about-scion/who-we-are/te-whare-nui-o-tuteata",
+        "locator": "Building owner’s project description and material account."
+      }
+    ],
+    "round2": {
+      "basis": "RTA’s level-two floor plan places two stairs in the shoulders of the atrium and shows a U-shaped workplace. The engineer’s figure 3 gives five complete chevrons across the interior long side. The published building review identifies double-T timber beams where the floor meets the concrete foundation system. The upper workplace floor combines CLT panels and LVL beams, with corbels on the inner faces of the diagrids.",
+      "revision": "The interior diagrid now has ten half-bays and five chevrons along its 20 m side. The U floor wraps a smaller opening and crosses 8 m to the rear wall. Paired stair flights lead to two workplace floors. Transverse LVL workplace beams meet the collectors on the room side of the diagrids. CLT panels span across the beams. The roof trusses and four shaft walls remain visible.",
+      "limits": "The 8 m beam span and five-chevron count are documented. Outer dimensions and stair positions are scaled from the architect’s plan. Truss web subdivisions, treads, lift enclosure and seismic connection geometry are representative. The engineer’s rejected steel-block node in figure 4 is excluded.",
+      "evidence": [
+        {
+          "title": "Cattanach & Clarke · Scion Hub",
+          "url": "https://repo.nzsee.org.nz/bitstream/handle/nzsee/1744/Cattanach0150.pdf",
+          "locator": "Page 4, figure 3. Count five atrium bracing bays and trace their changing direction on three levels. Figures 5–6 distinguish the developed interface."
+        },
+        {
+          "title": "Architecture New Zealand · The technology of the trees",
+          "url": "https://rtastudio.co.nz/media/uploads/2021_03/AR0221_WORK_SCION.pdf",
+          "locator": "Print pp. 56–59 and 62–65. The 8 m double-T floor system, roof truss axon, three sections and floor plans can be compared with the model."
+        }
+      ],
+      "compare": {
+        "plate": 25,
+        "view": "Top",
+        "cut": 8.45
+      }
+    }
+  },
+  {
+    "id": 32,
+    "checked": "Compared four roof strips and stacked framing with the courtyard plan and a construction photograph showing two legs rising from compact shared feet.",
+    "corrections": "Four separately traced terminal edges replace the common vertical cut. The roof over part of the story court continues beyond the enclosed floor. The west eaves project over the entry. Splayed heads now follow the staggered roof ends, and the story court appears as its own bounded use in the massing stage.",
+    "limits": "Horizontal scale is derived from the published gross area, rather than individual bay dimensions. The analytical plan area is approximately 1,342 m². Eave heights, pavilion partitions, each support location and the three timber framing depths are approximate.",
+    "plates": [
+      7,
+      10,
+      12,
+      14
+    ],
+    "sources": [
+      {
+        "title": "Floor-Plan.jpg",
+        "url": "https://drive.google.com/file/d/1udU4C8k9011locl--08-aogugHN4Awd8/view?usp=drivesdk",
+        "locator": "Floor plan, Story Courtyard 9, Children’s Zone 10, Teen Zone 11 and curved northern wing."
+      },
+      {
+        "title": "Construction.1.jpg",
+        "url": "https://drive.google.com/file/d/1eM-BV-KqPVbVO7ZEreCSrXFA-foh0sEG/view?usp=drivesdk",
+        "locator": "Construction photograph, splayed column feet, distinct bearing heights and stacked overhangs."
+      },
+      {
+        "title": "Blackwell · Scarborough Civic Centre Library",
+        "url": "https://blackwell.ca/portfolio/project/scarborough-civic-centre-library",
+        "locator": "Engineer’s description of three stacked framing layers, double cantilevers and clerestory offsets."
+      }
+    ],
+    "round2": {
+      "basis": "The architects’ roof site plan and ground plan show different boundaries. The southern strip projects furthest, the adjoining strip stops short beside the story court and the northern roof ends obliquely. LGA gives 14,500 ft² for the one-storey branch, used to calibrate the horizontal dimensions of the enclosed floor study.",
+      "revision": "Four separately traced terminal edges replace the common vertical cut. The roof over part of the story court continues beyond the enclosed floor. The west eaves project over the entry. Splayed heads now follow the staggered roof ends, and the story court appears as its own bounded use in the massing stage.",
+      "limits": "Horizontal scale is derived from the published gross area, rather than individual bay dimensions. The analytical plan area is approximately 1,342 m². Eave heights, pavilion partitions, each support location and the three timber framing depths are approximate.",
+      "evidence": [
+        {
+          "title": "LGA / Phillip H. Carter · library design dossier",
+          "url": "https://www.open-shelf.ca/wp-content/uploads/2016/08/TorontoPL-ScarboroughCivicCentreBranch.pdf",
+          "locator": "Pages 18–19. Directly compare the four planted roof outlines with the enclosed floor and story court. Page 21 gives the area; pp. 13–17 show built eaves and columns."
+        },
+        {
+          "title": "Blackwell · Scarborough Civic Centre Library",
+          "url": "https://blackwell.ca/portfolio/project/scarborough-civic-centre-library",
+          "locator": "Engineer’s account of the three-tier roof and shared splayed columns."
+        }
+      ],
+      "compare": {
+        "plate": 7,
+        "view": "Top",
+        "cut": 1.35
+      }
+    }
+  },
+  {
+    "id": 33,
+    "checked": "Checked hall proportions in the dimensioned course model’s embedded section and compared the recess at the two-storey wing with the architect’s larger detail.",
+    "corrections": "Court columns now measure 140 × 800 mm. The hall roof beams are 140 × 1,440 mm and the two-span composite-floor beams are 140 × 500 mm reinforced ash. The 39 intervals use 1.65 m centrally and four 1.84 m intervals at each end. The extreme axes are 65.87 m apart; the three side-wing segments follow the dimension chain.",
+    "limits": "The two pitch values, the section sizes and all transverse dimensions are printed. Assignment of four wider strips at each end comes from a scaled 40-axis scan. Absolute roof levels and joint envelopes are approximate. The small roof camber, reinforcement bars, foundations and hardware are omitted.",
+    "plates": [
+      28,
+      26,
+      23,
+      24
+    ],
+    "sources": [
+      {
+        "title": "4-Section.jpg",
+        "url": "https://drive.google.com/file/d/1lnrUD9hVkpsYwfC3n6cGOPKc-J_i1UbH/view?usp=drivesdk",
+        "locator": "4-Section, 10 m graphic scale. Compare outer edges above and below the intermediate floor."
+      },
+      {
+        "title": "6-Detail.jpg",
+        "url": "https://drive.google.com/file/d/1CsrJWlktdxOo1JqiWTfxyz2HVDqAAU3m/view?usp=drivesdk",
+        "locator": "Wall/roof section detail, cantilever and upper facade above the recessed ground floor."
+      },
+      {
+        "title": "SARGANS_Plan.Section_dimensions.skp",
+        "url": "https://drive.google.com/file/d/1rTKGJ5gtSSrccYu24_70u6LUJTnnZEun/view?usp=drivesdk",
+        "locator": "SketchUp course file, embedded section and ground-plan drawings."
+      },
+      {
+        "title": "Blumer Lehmann · Quadruple timber gym",
+        "url": "https://www.blumer-lehmann.com/en/references/referencetimber-timber-gym-for-sports-centre-sargans.html",
+        "locator": "New timber gym building, 40 frames, 1.60 m spacing and approximate hall dimensions."
+      }
+    ],
+    "round2": {
+      "basis": "Strahm’s dimensioned cross-section gives 29.60 m between court axes, 28.80 m clear and a 140 × 1,440 mm roof beam. Figure 2 dimensions the annex at 7.805 m and the side wing at 10.650 + 4.925 + 2.336 m. The published 1:750 plan shows 40 lines and wider intervals at both ends. The comparison faces the same direction as the fabrication section.",
+      "revision": "Court columns now measure 140 × 800 mm. The hall roof beams are 140 × 1,440 mm and the two-span composite-floor beams are 140 × 500 mm reinforced ash. The 39 intervals use 1.65 m centrally and four 1.84 m intervals at each end. The extreme axes are 65.87 m apart; the three side-wing segments follow the dimension chain.",
+      "limits": "The two pitch values, the section sizes and all transverse dimensions are printed. Assignment of four wider strips at each end comes from a scaled 40-axis scan. Absolute roof levels and joint envelopes are approximate. The small roof camber, reinforcement bars, foundations and hardware are omitted.",
+      "evidence": [
+        {
+          "title": "Thomas Strahm · fabricated glulam frames and composite beams",
+          "url": "https://www.forum-holzbau.ch/pdf/ihf11_strahm.pdf",
+          "locator": "Pages 3–5. Figure 2 dimensions the cross-section. Sections 2.1–2.2 give two frame pitches, main frame sizes and the reinforced 140 × 500 mm floor beam."
+        },
+        {
+          "title": "Deutsche Bauzeitung · Vierfachsporthalle Sargans",
+          "url": "https://www.texte-nach-mass.de/pdf/4-fach%20Sporthalle%20Sargans-db%205-2013.pdf",
+          "locator": "PDF p. 3, print pp. 34–35. Ground-floor plan at 1:750 shows all 40 axes and both widened ends. Photographs 5–6 show the court and upper gallery."
+        }
+      ],
+      "compare": {
+        "plate": 801,
+        "view": "Right",
+        "cut": -0.825,
+        "reverse": true
+      }
+    }
+  },
+  {
+    "id": 34,
+    "checked": "Checked the four occupied levels, grade change and forum stair against the longitudinal and transverse cuts and the built forum photographs.",
+    "corrections": "The long grid has 18 intervals in place of 15; the opposite bar and corridor have 16. The stepped lower floor is separated from the buried end, the forum stair rises through its floor opening, and the upper cutouts and stepped roof perimeter follow their distinct outlines.",
+    "limits": "The 10 × 32 ft bay and 10 ft corridor are published. The 18-interval count and one-bay offsets are read from SRG’s plan. The setback depth, precise seating profile, shear-wall segments and the vertical storey spacing are approximate. Panel strip boundaries show the structural module.",
+    "plates": [
+      20,
+      21,
+      24,
+      14
+    ],
+    "sources": [
+      {
+        "title": "SECTION.Longitudinal_Edward-J-Ray-Hall.jpg",
+        "url": "https://drive.google.com/file/d/1H9zJit2ADx4r7tzVqdQUiDrYSyCGaXaR/view?usp=drivesdk",
+        "locator": "Longitudinal cut, upper terrace, stair descending into the lowest occupied level and forum below the upper floors."
+      },
+      {
+        "title": "section.transverse.Edward-J-Ray-Hall-by-SRG-Partnership-09.jpg",
+        "url": "https://drive.google.com/file/d/1mVNEKlmHDAG3CMVvhctqNKDIgKDIAORV/view?usp=drivesdk",
+        "locator": "Transverse cut, stacked teaching spaces, corridor and projecting roof."
+      },
+      {
+        "title": "WoodWorks · OSU–Cascades Edward J. Ray Hall",
+        "url": "https://www.woodworks.org/resources/osu-cascades-new-campus-building-makes-meaningful-use-of-mass-timber/",
+        "locator": "Case study, Requirements for Flexibility and Adaptability, pp. 3–4, selected three-ply system."
+      }
+    ],
+    "round2": {
+      "basis": "SRG’s four-level plan shows 19 transverse axes. The long classroom bar projects one interval at each end relative to the opposite wing. On Levels 2 and 3, the recessed middle of this bar is three intervals wide. The longitudinal section shows the lowest forum and seating stair at the change in ground level. The cut runs along the forum; the studio image is a perspective section.",
+      "revision": "The long grid has 18 intervals in place of 15; the opposite bar and corridor have 16. The stepped lower floor is separated from the buried end, the forum stair rises through its floor opening, and the upper cutouts and stepped roof perimeter follow their distinct outlines.",
+      "limits": "The 10 × 32 ft bay and 10 ft corridor are published. The 18-interval count and one-bay offsets are read from SRG’s plan. The setback depth, precise seating profile, shear-wall segments and the vertical storey spacing are approximate. Panel strip boundaries show the structural module.",
+      "evidence": [
+        {
+          "title": "SRG Partnership · plans of Levels 0–3",
+          "url": "https://arqa.com/wp-content/uploads/2021/02/edwardjrayhall_srg_n27.jpg",
+          "locator": "Four floor plans show the 19 grid lines, terminal offsets, forum stair and upper openings in the classroom bar."
+        },
+        {
+          "title": "SRG Partnership · Ray Hall project photographs and sections",
+          "url": "https://arqa.com/en/architecture/edward-j-ray-hall.html",
+          "locator": "Sectional perspectives and the public forum photograph locate the change in campus grade. The overall facade photo shows the continuous roof over the recesses."
+        }
+      ],
+      "compare": {
+        "plate": 20,
+        "view": "Front",
+        "cut": 2.5
+      }
+    }
+  }
+]

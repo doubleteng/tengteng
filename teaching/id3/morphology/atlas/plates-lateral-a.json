@@ -1,0 +1,46 @@
+[
+  {
+    "case": 1,
+    "index": 1201,
+    "title": "Hall section with fixed wall bases and movable roof bearings",
+    "image": "atlas/media/01/published-1201.avif",
+    "url": "https://edocs.tib.eu/files/e01fb19/1667471384.pdf#page=477",
+    "credit": "ETA-Fabrik project consortium",
+    "locator": "Figure II.8-63. The restraint symbols at the wall feet and eaves explain how the two walls and the moving roof respond. The dotted outline exaggerates calculated thermal deformation.",
+    "kind": "Published drawing",
+    "id": "published-01-1201"
+  },
+  {
+    "case": 1,
+    "index": 1202,
+    "title": "South gable steelwork and truss over the production door",
+    "image": "atlas/media/01/published-1202.avif",
+    "url": "https://edocs.tib.eu/files/e01fb19/1667471384.pdf#page=434",
+    "credit": "ETA-Fabrik project consortium",
+    "locator": "Figure II.8-13. Locate the paired uprights and the truss over the central opening. The red shape magnifies the analytical deformation.",
+    "kind": "Published drawing",
+    "id": "published-01-1202"
+  },
+  {
+    "case": 8,
+    "index": 1201,
+    "title": "Cut through the concrete core and perimeter frame",
+    "image": "atlas/media/08/published-1201.avif",
+    "url": "https://sf4a243128b9378ce.jimcontent.com/download/version/1518443406/module/13001967425/name/User%20Contest%202013.pdf#page=13",
+    "credit": "SICA / SCIA Engineer",
+    "locator": "The engineers’ cutaway opens the exhibition cube to show floor framing, interior concrete and the branching perimeter. The completed design transfers most seismic action to the core.",
+    "kind": "Published drawing",
+    "id": "published-08-1201"
+  },
+  {
+    "case": 8,
+    "index": 1202,
+    "title": "Columns rising outside the glazed gallery",
+    "image": "atlas/media/08/published-1202.avif",
+    "url": "https://www.afgc.asso.fr/app/uploads/2014/06/02-Grands-projets-Marseille.pdf#page=5",
+    "credit": "AFGC, Marseille project report",
+    "locator": "The exposed inclined and forked columns stand forward of the glass. Follow the ring beam behind the outer column line.",
+    "kind": "Built photograph",
+    "id": "published-08-1202"
+  }
+]

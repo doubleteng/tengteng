@@ -1,0 +1,232 @@
+[
+  {
+    "id": 29,
+    "basis": "BIG’s ground and first-floor plans bend the courtyard seating around the entrance landing. The tighter walking route runs obliquely across the right side of these bands. Completed courtyard photographs show smaller brick treads between seating levels.",
+    "revision": "Seven curved seating fronts meet the inner frame polygon. Two intermediate walking treads subdivide each rise along the narrower aisle. The Level 01 cut keeps the upper courtyard landing and its connection to the first workplace floor.",
+    "limits": "The overall court and landing are registered to the annular plan. Terrace elevations interpolate between the two occupied levels. Individual curves, tread sizes and planting borders are approximate.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 3.52
+    },
+    "evidence": [
+      {
+        "title": "Level 01 · curved courtyard seating and walking aisle",
+        "url": "https://www.archdaily.com/1042958/dymak-hq-big",
+        "locator": "Level 01. The narrow walking route crosses the right side of the curved seating tiers."
+      },
+      {
+        "title": "Brick walking steps between seating levels",
+        "url": "https://www.archdaily.com/1042958/dymak-hq-big",
+        "locator": "Exterior photograph 22. Intermediate brick treads divide the rise between two seating tiers."
+      },
+      {
+        "title": "Courtyard tiers and planting",
+        "url": "https://drive.google.com/file/d/1Cz6NYO2KucARNuw_269XUUvH229kUuO9/view?usp=drivesdk",
+        "locator": "Completed courtyard looking from the brick steps toward the rim of the upper terrace."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 30,
+    "basis": "Helen & Hard’s furniture axon locates reading caves between ribs 15–16 and 16–17. Sheet 10 dimensions the inner seat at 500 mm above the floor, the footwell at 150 mm and the outer bench at 635 mm. The section marks 100 and 200 mm bend radii and a 9 mm plywood top cover.",
+    "revision": "Each rafter now meets both glulam ribs bounding its roof strip. The fitted plywood shelves and benches remain distinct from this roof load path. Each cavity now has a continuous lining from the back wall over the reader and down to the inner seats. Two sloping returns connect the seats to a footwell 350 mm below them. A separate plywood cover follows the outside of the cave, forms the projecting bench and descends to the floor at 57.2°. An open storage recess remains beneath the bench.",
+    "limits": "The furniture levels and top-cover thickness come from sheet 10. The horizontal runs are scaled from the section. The model assumes 12 mm for the inner and storage-recess linings. Cushion build-ups, oak edge trims and concealed fixings are omitted. The cut crosses the first cave obliquely as the ribs turn in plan.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": 2.03,
+      "reverse": true,
+      "window": [
+        1.1,
+        0.8,
+        -0.26,
+        3.1,
+        6.75,
+        3.13
+      ],
+      "inkOnly": true
+    },
+    "evidence": [
+      {
+        "title": "Reading cave · section through seat and footwell",
+        "url": "https://cdn.archilovers.com/projects/523e2654-1088-4628-816c-60866798ec92.pdf",
+        "locator": "Lower detail. The inner bench, recessed footwell and sloping soffit form an inhabitable cavity under the fitted edge."
+      },
+      {
+        "title": "Ribs 15–19 · reading caves and collection shelving",
+        "url": "https://cdn.archilovers.com/projects/523e2654-1088-4628-816c-60866798ec92.pdf",
+        "locator": "Numbered axonometric. Reading caves lie between 15–16 and 16–17. Shelves occupy the adjoining intervals."
+      },
+      {
+        "title": "Finished reading caves beside the library shelves",
+        "url": "https://biblioteket.husbanken.no/arkiv/dok/HB/SBP_2012.pdf",
+        "locator": "Printed pp. 6–7. The blue recesses underneath the furniture can be read against the fitted shelves beyond."
+      },
+      {
+        "title": "Built furniture edge below the ribs",
+        "url": "https://drive.google.com/file/d/1UmYBydEKzVFk6Bkf7NmXp6royM-MMBzM/view?usp=drivesdk",
+        "locator": "Hall interior. The open blue reading recesses occupy a different interval from the accessible shelves alongside."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 31,
+    "basis": "The Level 1 and 2 plans place the lift in the rear service row, on the centerline of the breakout. XLam identifies its shaft as CLT. A photograph taken up the stair shows the lift door opening toward the atrium.",
+    "revision": "The transverse LVL beams span between the interior and exterior frame lines. The floor-edge beam sits on corbels on the workplace side of the atrium diagrid. The rear shaft has two side walls, a back, a pair of jambs and a door head on each occupied level. Both workplace decks stop at the shaft walls and leave a continuous opening. Two deck strips follow the link to the adjoining research building on Levels 0 and 1. The massing stage now includes the core and both links.",
+    "limits": "The opening and shaft position are scaled from the plans. Door height, wall thickness and overhead clearance are estimates. The link decks end at the neighbouring building. Their support structure, envelope and connections are unresolved.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 5.14
+    },
+    "evidence": [
+      {
+        "title": "First workplace level · lift, breakout and external link",
+        "url": "https://rtastudio.co.nz/media/uploads/2021_03/AR0221_WORK_SCION.pdf",
+        "locator": "Level 1 floor plan. The square shaft sits centrally in the rear row and opens toward the breakout. The link at the right end distinguishes this floor from Level 2."
+      },
+      {
+        "title": "Arrival at the timber lift enclosure",
+        "url": "https://assets.architectureanddesign.com.au/XLAM-Case-Study-Scion-Innovation-Hub.pdf",
+        "locator": "Lower right photograph. From the atrium stair, the lift doors and their timber surround are visible across the workplace level."
+      },
+      {
+        "title": "Ground-floor plan and shared link",
+        "url": "https://drive.google.com/file/d/1UHryW4KGvaCHh2vho8rzweVW4PljLZA9/view?usp=drivesdk",
+        "locator": "RTA Studio · Level 0 plan. The route labelled 3 reaches the same adjoining building shown on Level 1."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 32,
+    "basis": "Toronto’s 2012 elevation detail dimensions 900 mm between the library floor and the depressed concrete slab. The completed-project dossier identifies removable floor panels for services and locates a community room and media lab beside the open commons.",
+    "revision": "The splayed column heads meet the underside of the pitched girders. The two bay scales show the three framing layers above those bearings. A sample bay separates the concrete base, service void, pedestals and removable panels. One tile is omitted to expose the void from above. The community room and media lab have separate footprints along the northern perimeter. The longitudinal cut crosses the access floor.",
+    "limits": "The 900 mm dimension belongs to the design submission. The completed-project dossier confirms the floor system. The actual tile module, pedestal spacing, partition heights and extent of the depressed slab remain unverified. The inset shows a local floor section at a different scale.",
+    "compare": {
+      "plate": 1101,
+      "view": "Front",
+      "cut": -7.26
+    },
+    "evidence": [
+      {
+        "title": "Public floor above the depressed concrete slab",
+        "url": "https://www.toronto.ca/legdocs/mmis/2012/pb/bgrd/backgroundfile-48197.pdf",
+        "locator": "PDF p. 15, north elevation inset. The 2012 drawing dimensions 900 mm from the depressed slab to the finished library floor."
+      },
+      {
+        "title": "South elevation · roof pitches and public floor",
+        "url": "https://www.toronto.ca/legdocs/mmis/2012/pb/bgrd/backgroundfile-48197.pdf",
+        "locator": "PDF p. 15. The proposed south elevation places the public floor beneath crossing roof profiles."
+      },
+      {
+        "title": "Teen zone looking into the story courtyard",
+        "url": "https://www.open-shelf.ca/wp-content/uploads/2016/08/TorontoPL-ScarboroughCivicCentreBranch.pdf",
+        "locator": "The public floor meets the glazed court enclosure beside the splayed leg at the teen area."
+      },
+      {
+        "title": "Built-project library plan",
+        "url": "https://drive.google.com/file/d/1udU4C8k9011locl--08-aogugHN4Awd8/view?usp=drivesdk",
+        "locator": "Floor plan. The community room and media lab follow the curved edge beyond the open library commons."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 33,
+    "basis": "The upper plan places four straight stairs between the gym and the outer corridor. Pairs of flights at each end have different setbacks from the court wall. The built stair photograph shows a narrow route between adjacent timber frame planes.",
+    "revision": "Four upper-floor openings now interrupt separate frame intervals. Each contains a straight flight from the ground to the service-wing level. The inner and outer runs start at different distances from the courts. The massing stage includes the stair openings and composite floor. The main hall resists transverse loads through the timber frame. The roof diaphragm transfers longitudinal loading to OSB-sheathed timber wall fields at the changing wing.",
+    "limits": "The stair bay and run locations follow the published plan. The floor height, tread count, stair material and connection details are schematic. Photographs document the finish, while the model isolates the occupied surface.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 4.19,
+      "turn": 2
+    },
+    "evidence": [
+      {
+        "title": "Upper-floor plan · four straight stairs in the service wing",
+        "url": "https://www.archdaily.com/923990/sports-center-sargans-ruprecht-architekten-plus-hildebrand",
+        "locator": "Four narrow flights pierce the upper floor in the strip between the court wall and the continuous outer corridor."
+      },
+      {
+        "title": "Lower wing against the high sports hall",
+        "url": "https://hildebrand.ch/en/architecture/sportzentrum-sargans",
+        "locator": "Project gallery, broadside view from the playing field. The high court volume projects above the lower frontage."
+      },
+      {
+        "title": "Stair at the outer corridor",
+        "url": "https://drive.google.com/file/d/1BwTmgAdi0APg3bGdS1pgN5uWhb8anX_H/view?usp=drivesdk",
+        "locator": "Roman Keller · project photograph 309. The narrow straight stair runs between the timber frame and a vertical wall."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 34,
+    "basis": "SRG’s four plans show the same pair of narrow return stairs on all four occupied levels. Both sit in the shorter classroom bar and meet the central corridor. The larger social stair in the opposite wing links the forum to the upper campus grade.",
+    "revision": "Two stair bays now connect all four floors. Each has opposing flights, a half-level landing and a corridor landing. The CLT strips at the three intermediate levels stop at each stair opening. Both enclosed circulation routes appear beside the public stair in the massing stage. The plan locates two three-sided stair cores. The side walls receive stair-landing reactions and participate in lateral resistance.",
+    "limits": "The 10 ft structural interval sets the stair bay width. Flight length, landing depth and riser count are scaled approximations. Fire enclosures and concealed stair supports are not reconstructed.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 4.3
+    },
+    "evidence": [
+      {
+        "title": "Level 1 · two return stairs along the classroom bar",
+        "url": "https://arqa.com/en/architecture/edward-j-ray-hall.html",
+        "locator": "Upper-left plan. Two narrow return stairs in the shorter bar are separate from the public forum and seating stair across the corridor."
+      },
+      {
+        "title": "Public forum stair at the glazed edge",
+        "url": "https://www.woodworks.org/wp-content/uploads/case_studies_osu-cascades.pdf",
+        "locator": "The broad public stair at the glazing contrasts in width and location with the two enclosed stairs on the floor plan."
+      },
+      {
+        "title": "Lower forum beneath the public stair",
+        "url": "https://drive.google.com/file/d/10DxIJbmrcBO-gA2ceMMxxWPPI8Lnx2ID/view?usp=drivesdk",
+        "locator": "The finished interior at the forum shows the wide social stair and the open circulation floor."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 35,
+    "basis": "The coordinated Revit model shows a three-storey braced end to the oblique academic wing. The construction sequence confirms an upward pair, a downward pair and another upward pair, with pinned steel fittings at the beam interfaces.",
+    "revision": "The garden deck bears on the zipper-truss top chords and leaves openings for the skylights. The longitudinal steel edge truss continues to both end columns, including the end outside the roof strip. Six glulam braces now connect the three storeys at the west end of the oblique wing. Shared connection zones sit at the meeting points. Each round zipper strut, socket and low node is now a single closed component, so a section cuts its material and selection follows one member. Seven CLT shaft cells form four groups. Three groups have a shared wall between adjacent cells. Only the wall portions with a modeled gravity bearing are also identified as primary vertical supports.",
+    "limits": "The terminal bay is registered to the second-floor structural grid. The end is oblique to the orthographic model cut. The source is a perspective structural drawing. Brace sections, pin dimensions and the other lateral frames are unresolved.",
+    "compare": {
+      "plate": 1101,
+      "view": "Front",
+      "cut": -17.4,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Braced end of the three-storey academic wing",
+        "url": "https://www.woodworks.org/wp-content/uploads/presentation_slides-CHUNG-UMass-Design-Building-WDS-191016.pdf",
+        "locator": "Slide 36, detail at the shorter three-storey wing. The inclined timber pairs alternate direction up the end frame. The published view is oblique."
+      },
+      {
+        "title": "Glulam brace pair lowered to the common pinned seat",
+        "url": "https://www.woodworks.org/wp-content/uploads/presentation_slides-CHUNG-UMass-Design-Building-WDS-191016.pdf",
+        "locator": "Slide 90. Steel plates project from the brace ends toward the paired fittings on the beam."
+      },
+      {
+        "title": "Knife plates and pin at the brace end",
+        "url": "https://www.woodworks.org/wp-content/uploads/presentation_slides-CHUNG-UMass-Design-Building-WDS-191016.pdf",
+        "locator": "Slide 91. The paired construction views distinguish timber legs from their steel connectors."
+      },
+      {
+        "title": "Built zipper struts and low node",
+        "url": "https://drive.google.com/file/d/1vwDdiID4VODV3RQHYOyhnyuBWMXFKLBd/view?usp=drivesdk",
+        "locator": "Completed commons. The round timber struts converge with tension rods at one central steel fitting."
+      }
+    ],
+    "changed": true
+  }
+]

@@ -1,0 +1,263 @@
+[
+  {
+    "id": 27,
+    "basis": "The monitoring team’s plan identifies the stem of the T as Zone 3 and the monitored east wall on grid P2 in Zone 1. The ground plan shows a north entrance recess between Zones 1 and 2 and setbacks at the opposite ends of the academic block. Their wall-head drawing shows four closely grouped tendons. The owner’s construction close-up shows a bent steel coupling strip between panel edges. The plan pairs with a cut just above ground level.",
+    "revision": "The atrium centre moved 19 ft toward the west end of the academic bar, using the relative positions of the three zones. The ground slab follows the north entrance recess, its angled return, and setbacks at the west and east ends. The monitored east wall group follows the east–west line at the end of the academic corridor. Four internal tendons and a top anchor plate now appear in each representative panel, and curved steel strips connect the neighbouring panels.",
+    "limits": "The monitoring symbols establish location within the wing. Panel boundaries, wall lengths, the positions of other wall groups, coupling-strip stations and steel sizes remain schematic. The previously documented 36 ft atrium panel span and 40 ft upper-floor beam spans are retained. The upper-floor perimeter and timber grid retain representative edges where level-specific setting-out is unavailable.",
+    "evidence": [
+      {
+        "title": "Three construction zones and the monitored east wall",
+        "url": "https://doi.org/10.3389/fbuil.2019.00098",
+        "locator": "The grid plan is enlarged from Figure 1 on PDF p. 3. The red rectangle marks the monitored wall group. North is up."
+      },
+      {
+        "title": "Rocking walls and exposed steel coupling strip",
+        "url": "https://www.oregon.gov/odf/board/bofarchives/20190904/2.5_BOFMIN_20190904_ATTCH06_OSU%20College%20of%20Forestry%20Dean%27s%20Initiative%20Program.pdf",
+        "locator": "September 2019 briefing, attachment 6, slide 22. The two construction photographs show the standing panels and bending strip."
+      },
+      {
+        "title": "Tendon grouping at the monitored CLT wall",
+        "url": "https://doi.org/10.3389/fbuil.2019.00098",
+        "locator": "Enlarged upper and lower zones of the measured east wall, PDF p. 3. Four tendons are visible at its head."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 1.35
+    }
+  },
+  {
+    "id": 28,
+    "basis": "The typical framing axon identifies nominal 2 × 6 DLT roof material and nominal 2 × 8 floor material. The column-base close-up shows independent metal seats on a shared plinth. On the design elevation the floor levels are 16 ft 10 in and 30 ft 10 in, with the highest roof at 55 ft. The adjacent model view looks along the ends of the roof folds from the east.",
+    "revision": "Roof and floor plates now have visible edge depth, approximately 140 and 184 mm from dressed nominal lumber. Each park-side fork has two separately seated feet on a shared plinth. Level 2 is 4.267 m above Level 1 and the highest roof edge is 11.63 m above it in the design elevation.",
+    "limits": "The elevation supplies design datums. The as-built photos fix the fork and seat arrangement. Seat spacing, acoustic profile, individual fasteners and concealed connections remain approximate. The roof photograph also shows smaller equipment and glazing zones outside the structural module study.",
+    "evidence": [
+      {
+        "title": "Folded roof and upper floor · typical exploded bay",
+        "url": "https://modelofarchitecture.org/sites/default/files/multiple-file/2026-04/2604_BBMC_Primer_Final.pdf",
+        "locator": "Figure 2. Nominal 2 × 6 DLT roof stock and 2 × 8 DLT floor stock bear on the glulam frame."
+      },
+      {
+        "title": "Two porch feet and the canopy head connection",
+        "url": "https://modelofarchitecture.org/sites/default/files/multiple-file/2026-04/2604_BBMC_Primer_Final.pdf",
+        "locator": "Figure 3. The close-ups show two independent metal seats on the shared plinth and the roof bearing."
+      },
+      {
+        "title": "Folded half-module · shop trial",
+        "url": "https://structurecraft.com/projects/dc-southwest-library",
+        "locator": "Full-size shop assembly. The carrier sits in a milled recess below the fold."
+      },
+      {
+        "title": "Completed gables and flat perimeter roofs",
+        "url": "https://structurecraft.com/projects/dc-southwest-library",
+        "locator": "Aerial view of the finished roof. The folded field sits inside the low flat edge strips."
+      }
+    ],
+    "compare": {
+      "plate": 3,
+      "view": "Right",
+      "cut": 18.02
+    }
+  },
+  {
+    "id": 29,
+    "basis": "The three floor plans and the supplier’s indoor photographs show posts on an intermediate ring between the courtyard and facade. The plans put the radial frame axes half an angular interval off the cardinal diameters. The curved rim photograph shows a continuous floor edge crossing the radial beam ends. The opening view uses the upper plan.",
+    "revision": "The 44 structural axes rotate by 4.09°. Twenty-one middle-row posts mark identifiable locations at a radius of roughly 17.9 m. Floor faces now share their endpoints at each frame plane as the inside and outside edges change radius. A continuous segmented timber edge follows the opening. The terraced courtyard meets the same 44-sided rim as the ring floor.",
+    "limits": "The overall diameter and frame count are published. The middle-row radius and individual positions are scaled from the plans. The model shows a sample of the legible support locations. Member sections, concealed connections and the structure within opaque partitions remain unresolved.",
+    "evidence": [
+      {
+        "title": "Radial roof beams and the interior post line",
+        "url": "https://profile.dk/limtrae-referencer/dymakhq-faerdig",
+        "locator": "Photograph 04. Posts occur inside the ring beneath the roof beams."
+      },
+      {
+        "title": "Beam and column head · visible timber interfaces",
+        "url": "https://profile.dk/limtrae-referencer/dymakhq-faerdig",
+        "locator": "Photograph 06. Timber end joints and plugs are visible at the head of the post."
+      },
+      {
+        "title": "Curved floor rim and projecting radial beam ends",
+        "url": "https://profile.dk/limtrae-referencer/dymakhq-faerdig",
+        "locator": "Photograph 07. The continuous curved floor edge meets a row of radial members at the atrium."
+      }
+    ],
+    "compare": {
+      "plate": 11,
+      "view": "Top",
+      "cut": 7.78
+    }
+  },
+  {
+    "id": 30,
+    "basis": "The rib elevation locates a low upright, a pronounced rising knee and a crown roughly two-thirds of the way across the span. Its companion drawings identify two concealed plate groups at the foot and a reinforced joint at the knee. A cross-cut through the twelfth rib faces in the direction of the elevation.",
+    "revision": "The normal rib profile now places the low upright at about 40% of crown height, the high bearing at 81%, and the crown at 65% of the span. Two adjacent ribs include cutaway plate regions at the feet and knees. The 27-rib fan, 300 mm roof zone and integrated shelving remain legible.",
+    "limits": "The proportions are scaled from one issued rib elevation. End ribs vary with the changing footprint. Steel regions are shown at the face so students can locate the concealed nodes. Their complete fastener layout, individual plate dimensions and the other 25 joint schedules are unresolved.",
+    "evidence": [
+      {
+        "title": "Full rib elevation and joint locations",
+        "url": "https://architecturenorway.no/projects/culture/vennesla-cultural-centre-2011/",
+        "locator": "Structural elevation showing unequal eaves, an offset crown and the positions of the detailed nodes."
+      },
+      {
+        "title": "Glulam rib foot · concealed steel plates",
+        "url": "https://architecturenorway.no/projects/culture/vennesla-cultural-centre-2011/",
+        "locator": "Foot detail. Two steel plate groups receive the forces at the base of the rib."
+      },
+      {
+        "title": "Rib knee · concealed plate and timber grain",
+        "url": "https://architecturenorway.no/projects/culture/vennesla-cultural-centre-2011/",
+        "locator": "Knee reinforcement detail. Read the two directions of the entering timber members and their connection."
+      },
+      {
+        "title": "Built library hall and the changing rib sections",
+        "url": "https://architecturenorway.no/projects/culture/vennesla-cultural-centre-2011/",
+        "locator": "Main library interior. Compare the low bearing, upper knee and high bearing with the structural elevation."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Right",
+      "cut": -1.7442
+    }
+  },
+  {
+    "id": 31,
+    "basis": "The engineer’s stair section identifies an independent gravity post and ties at each workplace floor. The built atrium photograph shows the cantilevered landings. The diaphragm drawing identifies an external walkway within the double facade and distinguishes end hold-downs from intermediate shear keys. The section looks from the side of the western stair.",
+    "revision": "Each stair now has an independent post, flight carriers and floor ties. Two walkway strips connect the external steel frame with the entrance diagrid at the occupied floor levels. At the interior diagrid, end hold-downs are separated from the four intermediate shear-key locations.",
+    "limits": "The stair section establishes the support and tie arrangement. The photographed flights are a CLT, LVL and steel hybrid. Member depths, tread count, concealed steel and the setting-out of nodes are schematic. The individual stair support is outside the building diagrid gravity path.",
+    "evidence": [
+      {
+        "title": "Cantilevered scissor stair · section",
+        "url": "https://repo.nzsee.org.nz/bitstream/handle/nzsee/1744/Cattanach0150.pdf",
+        "locator": "Page 7. The two flights engage the independently supported stair rather than the moving diagrid."
+      },
+      {
+        "title": "The two flights and cantilevered landings",
+        "url": "https://www.dunningthornton.co.nz/our-projects/scion-hub/",
+        "locator": "Completed atrium. The separate stair structure can be followed past the diagrid and the timber floor edge."
+      },
+      {
+        "title": "Diagrid interface and end hold-down",
+        "url": "https://repo.nzsee.org.nz/bitstream/handle/nzsee/1744/Cattanach0150.pdf",
+        "locator": "Page 6. The developed UFP detail and line-end restraint show different functions at intermediate and terminal nodes."
+      },
+      {
+        "title": "CLT diaphragm and external walkway",
+        "url": "https://repo.nzsee.org.nz/bitstream/handle/nzsee/1744/Cattanach0150.pdf",
+        "locator": "Page 6. The external walkway in the double facade braces the front diagrid as a horizontal beam."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Right",
+      "cut": -7.7,
+      "reverse": true
+    }
+  },
+  {
+    "id": 32,
+    "basis": "The exploded construction drawing separates roof layers, column clusters, program pavilions and the raised site. The close-up shows legs crossing in elevation and landing on their own metal shoes. The upper cut follows the four planted strips shown in the published roof plan. It clips only the highest tips.",
+    "revision": "Forty timber legs now lean across their neighbouring legs and land on forty separate shoes. The feet and heads have opposite longitudinal offsets, so the crossing is visible at intermediate height. The same roof can now be traced through its lower girder to an individual foot.",
+    "limits": "The roof outlines and relative height changes come from published drawings. The gross area calibrates the plan. The number and location of all installed clusters, shoe sizes, head connections and washer patterns cannot be read across the whole building; the repeated groups represent their structural arrangement.",
+    "evidence": [
+      {
+        "title": "Planted roof, reciprocal frame and program pavilions",
+        "url": "https://cwc.ca/wp-content/uploads/2025/02/WoodAwardsBk_15-16-ebook.pdf",
+        "locator": "Printed p. 76, building components axon. The support clusters sit below the stacked framing and independent roof strips."
+      },
+      {
+        "title": "Crossing timber legs and separate steel shoes",
+        "url": "https://cwc.ca/wp-content/uploads/2025/02/WoodAwardsBk_15-16-ebook.pdf",
+        "locator": "Detail at the public floor. The two splayed legs cross in elevation and land on separate bases."
+      },
+      {
+        "title": "Layered roof members above the public floor",
+        "url": "https://cwc.ca/wp-content/uploads/2025/02/WoodAwardsBk_15-16-ebook.pdf",
+        "locator": "Interior perspective, paired with the exploded framing drawing and cluster detail."
+      }
+    ],
+    "compare": {
+      "plate": 801,
+      "view": "Top",
+      "cut": 6.3
+    }
+  },
+  {
+    "id": 33,
+    "basis": "HILDEBRAND’s plans show four courts, the equipment annex and the continuous service wing. The structural axon and assembly photograph show the complete transverse frame. The team describes bonded rods at the preloaded corners and a wet-area floor made with 50 mm precast lattice plates plus 70 mm in-situ concrete. The opening view compares the ground plan.",
+    "revision": "The 140 × 1,440 mm roof member now meets each 140 × 800 mm upright along a mitered contact plane. The overlapping end blocks disappeared. A three-interval sample shows the two concrete layers above the long-span ash beam. Four court outlines and four separate program volumes link the repeated frame to sports use.",
+    "limits": "The span, two frame pitches, main sections, and 50 + 70 mm concrete build-up are published. The wet-floor sample shows one part of the assembly and does not map every wet room. Court striping is scaled. Bonded rods and preloading forces are described in the accompanying material; they are unmodelled.",
+    "evidence": [
+      {
+        "title": "Ground floor · four courts and service wing",
+        "url": "https://www.holzbaukultur.ch/de/bauten/sportzentrum-riet-7320_01.php",
+        "locator": "Ground-floor half of the published pair of plans, with the equipment annex and the continuous line of support rooms."
+      },
+      {
+        "title": "Frame array and the three longitudinal strips",
+        "url": "https://www.holzbaukultur.ch/de/bauten/sportzentrum-riet-7320_01.php",
+        "locator": "Structural visualization shows the high court, lower annex and two-storey wing."
+      },
+      {
+        "title": "Full transverse frame assembled upright",
+        "url": "https://www.forum-holzbau.ch/pdf/ihf11_strahm.pdf",
+        "locator": "Page 4. Yard assembly of a slender frame on a temporary support. The timber knee continues through the corner."
+      },
+      {
+        "title": "Built court edge and closely spaced timber knees",
+        "url": "https://www.holzbaukultur.ch/de/bauten/sportzentrum-riet-7320_01.php",
+        "locator": "Court interior. The glulam posts and deep transverse roof beams form repeated frame planes."
+      },
+      {
+        "title": "Composite side-wing floor · reinforcement and unequal bays",
+        "url": "https://www.forum-holzbau.ch/pdf/ihf11_strahm.pdf",
+        "locator": "Page 6. Trace the continuous floor beam through both unequal spans and the projecting edge."
+      },
+      {
+        "title": "Swiss Arc · engineer’s construction description",
+        "url": "https://cdn.swiss-arc.ch/assets/doc/aaa8a30b-f3c1-486f-ad96-ef40bf9cadf9/description.pdf",
+        "locator": "Page 1, Tragwerkskonzept. Describes prestressed frame knees, three-layer timber roof panels, 50 mm precast floor lattice plates and 70 mm in-situ concrete."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 1.4,
+      "turn": 2
+    }
+  },
+  {
+    "id": 34,
+    "basis": "Timberlab’s completed stair photographs distinguish a narrow circulation run from the wider social seating alongside it. The construction photo shows deck panels crossing the transverse beams. WoodWorks records that the 10 ft grid was coordinated with 60 ft panels. The Level 2 drawing opens alongside the upper floor.",
+    "revision": "The former solid stair mass becomes 22 circulation treads beside eleven deeper seats, with an open raking support zone below. A separate 60 ft CLT specimen crosses six structural intervals and marks both panel ends. The individual 10 × 32 ft bay remains selectable in the progression.",
+    "limits": "The 60 ft panel length and structural module are documented. The specimen’s width and thickness, its precise placement, stair dimensions, tread count and hidden support members are teaching estimates. The plan locates the three-bay opening and the one-bay offsets at each end.",
+    "evidence": [
+      {
+        "title": "Mass-timber forum stair · aisle beside seating",
+        "url": "https://timberlab.com/projects/osu",
+        "locator": "Completed interior. The circulation treads have a different pitch from the adjoining seating tiers."
+      },
+      {
+        "title": "Exposed CLT on transverse glulam beams",
+        "url": "https://www.woodworks.org/wp-content/uploads/case_studies_osu-cascades.pdf",
+        "locator": "Page 4, erection photograph. The exposed floor deck continues across successive close-set transverse beams."
+      },
+      {
+        "title": "Typical classroom perimeter and exposed beam direction",
+        "url": "https://timberlab.com/projects/osu",
+        "locator": "Completed classroom. The outside glazing rises to the floor underside without a separate perimeter girder."
+      },
+      {
+        "title": "Level 2 · offset ends and central recess",
+        "url": "https://arqa.com/wp-content/uploads/2021/02/edwardjrayhall_srg_n27.jpg",
+        "locator": "Level 2 extracted from the four-plan architectural plate. Compare the two wings at the atrium and their different terminal grid lines."
+      }
+    ],
+    "compare": {
+      "plate": 904,
+      "view": "Top",
+      "cut": 8.04
+    }
+  }
+]

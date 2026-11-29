@@ -1,0 +1,46 @@
+[
+  {
+    "case": 26,
+    "index": 1201,
+    "title": "Longitudinal section B · end-wall and monitor bracing",
+    "image": "atlas/media/26/published-1201.avif",
+    "url": "https://drive.google.com/file/d/1_sGJg-7LKZPy3T5HgpwTFLtqZiA9sb9x/view?usp=drivesdk",
+    "credit": "Naval Public Works Department · section B, enlarged detail",
+    "locator": "Compare the two crossed panels near each end wall with the shallow crossed roof monitors.",
+    "kind": "Published drawing",
+    "id": "published-26-1201"
+  },
+  {
+    "case": 28,
+    "index": 1201,
+    "title": "Corner bracing at two levels",
+    "image": "atlas/media/28/published-1201.avif",
+    "url": "https://structurecraft.com/projects/dc-southwest-library",
+    "credit": "StructureCraft · superstructure axonometric, end detail",
+    "locator": "Steel diagonals turn the end corner. Follow the change of direction at the upper-floor connections.",
+    "kind": "Published drawing",
+    "id": "published-28-1201"
+  },
+  {
+    "case": 31,
+    "index": 1201,
+    "title": "Longitudinal atrium diagrid · structural elevation",
+    "image": "atlas/media/31/published-1201.avif",
+    "url": "https://repo.nzsee.org.nz/bitstream/handle/nzsee/1744/Cattanach0150.pdf?sequence=1",
+    "credit": "Cattanach & Clarke · NZSEE 2020",
+    "locator": "Figure 3. Compare end half-diamonds, intermediate floor nodes, and vertical end chords.",
+    "kind": "Published drawing",
+    "id": "published-31-1201"
+  },
+  {
+    "case": 31,
+    "index": 1202,
+    "title": "Cross-banded LVL at the gravity node",
+    "image": "atlas/media/31/published-1202.avif",
+    "url": "https://repo.nzsee.org.nz/bitstream/handle/nzsee/1744/Cattanach0150.pdf?sequence=1",
+    "credit": "Cattanach & Clarke · NZSEE 2020",
+    "locator": "Figure 5. The structural engineer distinguishes grain direction, shear transfer and the forces at the joint.",
+    "kind": "Published drawing",
+    "id": "published-31-1202"
+  }
+]

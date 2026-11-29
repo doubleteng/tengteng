@@ -1,0 +1,163 @@
+[
+  {
+    "id": 22,
+    "basis": "The compass and 60-foot scale bar on the second-floor plan put the skewed wing west of the collection. Keys 2 and 12 locate the projecting study and two separate openings to the internal street. The contractor’s site photograph shows individual foundation pads within the perimeter.",
+    "revision": "Corrected the model’s plan handedness about its longitudinal section datum. Opened two distinct light wells in the upper floor, traced the bridge edges and added the projecting Treehouse Study. Added foundation pads beneath the collection posts. Added the computer lab floor beneath the teen mezzanine and traced major room partitions in the west wing.",
+    "limits": "The study’s internal steel, bridge connections and individual footing sizes remain schematic. The construction photograph confirms isolated pads but does not dimension them. The published plan supplies the architectural floor edges.",
+    "evidence": [
+      {
+        "title": "Foundations before the ground slab",
+        "url": "https://eastharding.com/pine-bluff-main-library-ariel-view/",
+        "locator": "Oblique site photograph. Look for the square interior pads, the formed perimeter and two street edges."
+      },
+      {
+        "title": "Teen loft overlooking the light well",
+        "url": "https://www.architectmagazine.com/project-gallery/pine-bluff-main-library/",
+        "locator": "Interior photograph from the loft. One crossing sits level with the children’s floor and the internal street passes underneath."
+      }
+    ],
+    "compare": {
+      "plate": 20,
+      "view": "Top",
+      "cut": 16,
+      "turn": 1
+    }
+  },
+  {
+    "id": 23,
+    "basis": "The published longitudinal section places a two-storey void west of the projecting conference room, with the basement ending beneath the reading floor. The lobby photograph and the 1:20 south section show glazing between the façade head and higher inner roof. The canopy plan gives a toothed boundary to the louvers and isolated shaded diamonds.",
+    "revision": "Shortened the upper-floor girders at the stepped floor edge. Opened the south roof strip and modeled its glazing bars and transoms. Reshaped the louver field around the larger south apron, diamond-shaped recesses and shaded islands. Traced the upper conference room and its west-facing overlook. The floor depth now includes the soffit below the occupied surface.",
+    "limits": "The comparison cuts through the north reading floor just beyond the west floor edge. Glazing is shown by its framing. Individual canopy supports and steel floor members are diagrammatic, and only selected enclosure partitions are modeled.",
+    "evidence": [
+      {
+        "title": "Glazed roof over the lobby",
+        "url": "https://www.architecturalrecord.com/articles/7426-francis-gregory-library-by-adjaye-associates",
+        "locator": "Lobby looking along the daylight strip between the curtain wall and the raised roof."
+      },
+      {
+        "title": "Section through the reading rooms",
+        "url": "https://www.architecturalrecord.com/articles/7426-francis-gregory-library-by-adjaye-associates",
+        "locator": "Section A–A. Teen services below the western void, conference and children’s rooms above adult reading, partial basement below."
+      },
+      {
+        "title": "Double-height teen reading room",
+        "url": "https://www.architecturalrecord.com/articles/7426-francis-gregory-library-by-adjaye-associates",
+        "locator": "View from the upper conference room through its glazed opening to the teen room."
+      },
+      {
+        "title": "Ground floor · reading and service rooms",
+        "url": "https://www.architecturalrecord.com/articles/7426-francis-gregory-library-by-adjaye-associates",
+        "locator": "Printed plan keyed to the room list, showing the circulation slot and service rooms."
+      },
+      {
+        "title": "Second floor · conference and children’s reading",
+        "url": "https://www.architecturalrecord.com/articles/7426-francis-gregory-library-by-adjaye-associates",
+        "locator": "Printed plan keyed to the room list. The western side steps back and the south stair adjoins the large reading floor."
+      }
+    ],
+    "compare": {
+      "plate": 902,
+      "view": "Front",
+      "cut": 23
+    }
+  },
+  {
+    "id": 24,
+    "basis": "The color fourth-floor drawing places offices to the west and the canteen and kitchen to the east of the court. Two stair stacks outside the north wall appear on the fourth-floor plan, the north elevation and the architects’ physical model. The ground plan separates enclosed rooms from the broad production floor.",
+    "revision": "Added the two north escape stairs with opposed flights and intermediate landings. Traced the larger room divisions on the ground and fourth floors. The upper cut now distinguishes office, canteen, service pockets, court and gallery within the perimeter. Added the roof-court sill and glazing posts at the boundary of the occupied ring.",
+    "limits": "The external stair treads and landing carriers show a representative assembly. The published architectural drawings establish the route and wall positions. Interior frame sections, connections and partition build-ups remain schematic.",
+    "evidence": [
+      {
+        "title": "Fourth-floor program and roof court",
+        "url": "https://www.gooood.cn/stance-china-smart-factory-by-azl-architects.htm",
+        "locator": "Color 4F plan. The open office and canteen flank the roof court. Observe the central gallery and the two northern escape stairs."
+      },
+      {
+        "title": "Stair landing behind the V frames",
+        "url": "https://www.gooood.cn/stance-china-smart-factory-by-azl-architects.htm",
+        "locator": "South façade detail of the stair underside, landing and red guard."
+      },
+      {
+        "title": "Returns in the three-storey gallery",
+        "url": "https://www.gooood.cn/stance-china-smart-factory-by-azl-architects.htm",
+        "locator": "Interior view across the central gallery showing separate raised walkways."
+      },
+      {
+        "title": "Night use of the roof court",
+        "url": "https://www.gooood.cn/stance-china-smart-factory-by-azl-architects.htm",
+        "locator": "Roof-level activity in the court between enclosed rooms."
+      },
+      {
+        "title": "Factory in the industrial district",
+        "url": "https://www.gooood.cn/stance-china-smart-factory-by-azl-architects.htm",
+        "locator": "Context plan locating the factory in its surrounding industrial site."
+      },
+      {
+        "title": "Visitor circulation across three levels",
+        "url": "https://www.gooood.cn/stance-china-smart-factory-by-azl-architects.htm",
+        "locator": "Published exploded route diagrams, showing the upward path between production and gallery."
+      },
+      {
+        "title": "Scale of the gallery wall",
+        "url": "https://www.gooood.cn/stance-china-smart-factory-by-azl-architects.htm",
+        "locator": "Interior photograph of the gallery wall and its continuous floor."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 64
+    }
+  },
+  {
+    "id": 25,
+    "basis": "The frontal photograph establishes that the six opaque teeth rise toward the wide end. In the section through the rear office stair, the office roof descends toward the first monitor and the warehouse teeth rise in the opposite direction. Interior photographs show much wider starting steps and slim hangers under the mezzanine.",
+    "revision": "Reversed the warehouse pitches, rails and end-cut edges, and moved the high-edge load path to its corresponding truss and posts. Rebuilt the turn as an end roof that slopes into the first monitor and has a low point on the side-street elevation. Added the opaque warehouse fields, open office screens and the hanging stair above its broad plinth.",
+    "limits": "The rear section passes through the office stair and exposes only the roof intersections at that station. The office transition is interpolated between the photographed end and the section. Steel screen spacing, concealed joints and stair hanger sizes remain approximate.",
+    "evidence": [
+      {
+        "title": "Street elevation · warehouse to office",
+        "url": "https://www.architecturalrecord.com/articles/11366-atelier-ars-guadalajara-mexico",
+        "locator": "The six opaque street bays rise toward the warehouse end. The office frontage is screened and the two loading openings interrupt the plinth."
+      },
+      {
+        "title": "Work hall and office mezzanine",
+        "url": "https://www.architecturalrecord.com/articles/11366-atelier-ars-guadalajara-mexico",
+        "locator": "Interior looking up from the lower level across the mezzanine fascia to the steel roof framing."
+      },
+      {
+        "title": "Office stair under the steel floor",
+        "url": "https://www.architecturalrecord.com/articles/11366-atelier-ars-guadalajara-mexico",
+        "locator": "Interior detail of broad plinth steps, narrower steel treads and suspended rods at the mezzanine edge."
+      }
+    ],
+    "compare": {
+      "plate": 801,
+      "view": "Right",
+      "cut": -26.4
+    }
+  },
+  {
+    "id": 26,
+    "basis": "The enlarged interior photograph shows a stepped column section and a short rectangular shoulder carrying the orange crane runway below the roof truss. The published ground plan locates separate depot, storage, locker and meeting-room enclosures and preserves the open melting floor.",
+    "revision": "Replaced the diagonal runway brackets with stepped lower piers and projecting rectangular seats. Added the working floor around both open pits, the ground-floor partitions, the straight plinth below the stacked folds, and the front gable cladding above the entrance.",
+    "limits": "The photograph identifies the shape and position of the lower piers and runway seats. Their concealed material, reinforcement and connections remain unverified. The two drawn pit outlines remain open; other equipment footprints are omitted. Fold lines shown overhead on the architectural plan lie above the comparison cut.",
+    "evidence": [
+      {
+        "title": "Ground floor · external folds and internal rooms",
+        "url": "https://assets.nsbluescope.com/f/247285/739dd23c65/2024_04_19_steel-in-style_.pdf#page=20",
+        "locator": "Floor plan with entrance and rear identified, printed p. 37. The two narrow side zones contain storage, meeting and service rooms."
+      },
+      {
+        "title": "Column shoulder at the crane runway",
+        "url": "https://assets.nsbluescope.com/f/247285/739dd23c65/2024_04_19_steel-in-style_.pdf#page=19",
+        "locator": "Interior photograph, printed p. 35. The orange runway sits on a rectangular shoulder in front of a double bank of louvers."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 5.5
+    }
+  }
+]

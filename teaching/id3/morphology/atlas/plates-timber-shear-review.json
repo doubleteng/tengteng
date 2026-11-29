@@ -1,0 +1,35 @@
+[
+  {
+    "case": 33,
+    "index": 1851,
+    "id": "published-33-1851",
+    "title": "Changing-wing plan · two longitudinal wall fields",
+    "image": "atlas/media/33/published-1851.webp",
+    "url": "https://neueholzbau.ch/wp-content/uploads/2018/06/Holzbau-Schweiz_Sporthalle_Balance.pdf",
+    "credit": "Ruprecht Architekten / HILDEBRAND, upper-floor plan. Timber wall system documented in Schweizer Holzbau.",
+    "locator": "Two schematic sampled longitudinal fields are indicated on the changing-wing wall line. The precise panel joints and mechanical fasteners remain unkeyed.",
+    "kind": "Published drawing"
+  },
+  {
+    "case": 34,
+    "index": 1851,
+    "id": "published-34-1851",
+    "title": "Classroom wing · two concrete stair cores",
+    "image": "atlas/media/34/published-1851.webp",
+    "url": "https://scholarsbank.uoregon.edu/server/api/core/bitstreams/0e61e8f4-5159-4bba-9f17-b3a02e649b94/content",
+    "credit": "SRG Partnership, Level 1 plan and construction photograph reproduced in Figure 101.",
+    "locator": "Two circulation enclosures relatively close to the ends of the classroom bar. Stair landings are connected to their side walls.",
+    "kind": "Published drawing"
+  },
+  {
+    "case": 35,
+    "index": 1851,
+    "id": "published-35-1851",
+    "title": "Framing plan S102 · seven CLT shaft cells",
+    "image": "atlas/media/35/published-1851.webp",
+    "url": "https://www.umass.edu/bct/about-us/the-design-building-at-umass-amherst/design-building-technical-tour/a-wooden-stairwell/",
+    "credit": "Equilibrium, sheet S102. Identification of stairs, elevator and service shafts from UMass Amherst.",
+    "locator": "Four shaft groups in the north and east parts of the building. Three pairs share an internal wall.",
+    "kind": "Published drawing"
+  }
+]

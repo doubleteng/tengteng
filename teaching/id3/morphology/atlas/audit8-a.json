@@ -1,0 +1,198 @@
+[
+  {
+    "id": 1,
+    "basis": "DJA’s ground plan places the stair beside the side entrance and a separate lift between the foyer and seminar room. The north elevation photograph shows opaque panels changing position on each office floor.",
+    "revision": "Both elevated office decks now open around the stair and lift. A door through the sidewall leads to the stair. The foyer and seminar room face the production hall across a divided ground-floor partition. The three northern facade bands carry different opaque infill patterns.",
+    "limits": "The plan fixes the position of the core and seminar room. Stair rises, shaft wall thickness and the northern panel divisions were scaled from the plan and photograph. The upper office fit-out and door leaves are omitted.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 1.45
+    },
+    "evidence": [
+      {
+        "title": "DJA / DBZ, ground-floor plan",
+        "url": "https://www.dbz.de/imgs/102478130_97aa973aaa.jpg",
+        "locator": "1:500. North entrance, lift symbol and two-flight stair at the side door."
+      },
+      {
+        "title": "DJA / DBZ, office facade",
+        "url": "https://www.dbz.de/imgs/102478115_6bb106830f.jpg",
+        "locator": "North elevation, photograph by Eibe Sönnecken."
+      },
+      {
+        "title": "TU Darmstadt, built research building",
+        "url": "https://www.ptw.tu-darmstadt.de/media/fachgebietptw/dokumente_3/wissenssammlung_ptw/buecher_und_broschueren_1/ETA_Broschuere_en.pdf",
+        "locator": "Building organisation and north entrance, pp. 24–27."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 2,
+    "basis": "The architect’s 1:200 science-floor plan shows eight inner supports on each side against sixteen outer stations. Each inner post is offset about half a perimeter interval from the nearest pair of ribs. The two ends of the central band contain a stair and a service block with a lift.",
+    "revision": "Two ribs now feed each interior bearer span between its offset posts. End-wall widths follow the four drawn segments. The central slab opens around the paired stair and smaller lift. Both openings close at the main roof.",
+    "limits": "The offset is rounded to half the 2.40 m module. The 2019 dossier shows a partial science-wing basement, while the architect’s later transverse section shows a floor across the full width at its cut. The model follows that later section and simplifies the basement beyond it. The plan enlarges the science wing beside a campus inset. The model shows both wings and simplifies their separation.",
+    "compare": {
+      "plate": 1104,
+      "view": "Top",
+      "cut": 4.66,
+      "turn": -1
+    },
+    "evidence": [
+      {
+        "title": "PENZISBETTINI, science wing first floor",
+        "url": "https://d2al36l11iwvrf.cloudfront.net/imager/assetsmedia/projects/erweiterungsneubauten-kantonsschule-limmattal/2092/102-52-0512-Trakt-F-1.OG_e14b4a391c438edd25a2f75b506f8b88.jpg",
+        "locator": "Post-completion 1:200 plan. Outer posts flank eight inner posts per line."
+      },
+      {
+        "title": "PENZISBETTINI, transverse structural section",
+        "url": "https://d2al36l11iwvrf.cloudfront.net/imager/assetsmedia/projects/erweiterungsneubauten-kantonsschule-limmattal/2119/102-52-0521-Trakt-E-Schnitt_2_2026-08-28-120922_wuhn_4f9a63375b43a37e7c066b0fea06e111.jpg",
+        "locator": "Ribs, inner bearer and basement across the section."
+      },
+      {
+        "title": "Kanton Zürich, Limmattal project dossier",
+        "url": "https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/planen-bauen/hochbau/bauprojekte/kantonsschulen/kantonsschule-limmattal/191218_pd_kv_ksl_urdorf_12701.pdf#page=16",
+        "locator": "Printed p. 14, three plans and the 2019 basement extent."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 3,
+    "basis": "FAR’s plans show two nearly straight atelier divisions on the first two upper floors, an L-shaped boundary on floors three and four, and two changes of direction around the 37.60 m² fifth-floor atelier. Berlin’s six-storey cadastral record gives a 182.01 m² footprint and a 16.72 × 11.94 m outer envelope.",
+    "revision": "The occupied room volumes and nonbearing dividing wall now turn at the drawn grid positions on each level. The open entrance aprons at ground level register separately from the enclosed atelier and its stair and lift. The south end study includes the supporting party wall, its stepped return and the TT flange-to-stem transfer. The whole building also includes the supporting walls of the open stair at the north end.",
+    "limits": "Areas in the plan include finishes and service spaces. Model partitions trace the division between tenants and omit internal fit-out. FAR’s approximately 11.05 m opposing support-axis distance fits the surveyed envelope. Published prose gives a 13–13.5 m TT span; the cadastre cannot establish individual bearing lengths.",
+    "compare": {
+      "plate": 25,
+      "view": "Top",
+      "cut": 17.45
+    },
+    "evidence": [
+      {
+        "title": "FAR frohn&rojas, architect’s floor plans",
+        "url": "https://www.f-a-r.net/wp-content/uploads/2020/03/FAR_Wohnregal_Floorplans_300_1.gif",
+        "locator": "Six plans, frames 1–5. The studio’s large fifth-floor plate 25 gives the 37.60 m² label."
+      },
+      {
+        "title": "FAR / Betoni, Wohnregal",
+        "url": "https://betoni.com/lehti/wp-content/uploads/sites/4/2021/09/BET2103_46-55.pdf#page=5",
+        "locator": "Printed p. 50, ground floor, upper plans and crossing sections."
+      },
+      {
+        "title": "Berlin ALKIS, cadastral building record",
+        "url": "https://daten.berlin.de/datensaetze/alkis-berlin-gebaude-wfs-728b368a",
+        "locator": "Waldenserstraße 25, building DEBE01AL41P00008; area 182.01 m², six storeys."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 4,
+    "basis": "LBBA sheets 23–25 show three separate stairs below the low roof, two stair positions in the tower and paired lift shafts at the corridor turn. The fifth and upper residential floors step inward beside the west stair.",
+    "revision": "The apartment bay includes the hollow-core planks, a complete interior beam on two columns, and the precast wall supporting the opposite plank ends. The tower planks and outer wall follow the upper corner recess. Floor plates have distinct stair and lift openings. Two-flight stairs occupy the openings, and the northern stair and lifts reach the roof.",
+    "limits": "Planning drawings establish the footprints and access pattern. Wall thickness, flight subdivision, number of risers and the final plank joints beside the openings are proportional. The drawing crops the high tower floor. The cut also shows the roof of the low wing and the entrance canopy below it.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 21.2
+    },
+    "evidence": [
+      {
+        "title": "LBBA / Chicago Plan Commission, typical floor plans",
+        "url": "https://drive.google.com/file/d/1FTpPEWfzXpw_jGcGYhqEIDtceHWMuuQN/view",
+        "locator": "Sheets 23–26. Third and fourth, fifth, upper floors and roof."
+      },
+      {
+        "title": "Wells, Westhaven Park Station",
+        "url": "https://wells.build/projects/westhaven-park-station/",
+        "locator": "Fabricator’s completed project account and building photographs."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 5,
+    "basis": "Mimram’s passenger plan shows four exterior access groups beyond the terrace slab. The broad stair at one end reaches the approach. Three narrower stair-and-escalator pairs align with the platforms. The platform descents appear in elevation beneath the completed terrace.",
+    "revision": "The terrace now has four projecting descents in addition to the four interior slab openings. The outer stairs and escalators run away from the deck edge, with three pairs landing at platform elevation.",
+    "limits": "The plan fixes the order and direction of the descents. Widths, landing levels and tread counts are proportional. The comparison plate enlarges the terrace edge. The model stops near the railway platforms and excludes longer-distance approach ramps.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 6.15,
+      "turn": -1
+    },
+    "evidence": [
+      {
+        "title": "Marc Mimram Architecture Ingénierie, station plan",
+        "url": "https://www.mimram.com/uploads/images/gare-montpellier-sud-de-france/_1626xAUTO_crop_center-center_none/PLAN_MONTPELLIER_Arbre_2024-07-03-135346_devi.jpg",
+        "locator": "PLAN MONTPELLIER Arbre, terrace side opposite the enclosed service frontage."
+      },
+      {
+        "title": "SNCF Gares & Connexions, entrance gates",
+        "url": "https://www.garesetconnexions.sncf/fr/gares-services/montpellier-sud-france/services-commerces/portes-accueil-embarquement",
+        "locator": "Operator distinguishes internal platform access and the east outdoor terrace gates."
+      },
+      {
+        "title": "GMSdF public-inquiry dossier",
+        "url": "https://mdlecologie.fr/technologies/autorouteA9/documents/GARE-MPT-SUD-GMSdF_EP_Presentation_du_Projet.pdf#page=11",
+        "locator": "Printed pp. 3, 10 and 33, passenger circulation and the station bridge."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 6,
+    "basis": "Gallery plan AF_004 places stairs at opposite return wings. One opening lies between grid lines D and F, the other between E and G. Section AF_002 shows successive flights climbing in the same direction between the stacked gallery levels.",
+    "revision": "Two pairs of flights now pass through real openings in the gallery decks. Floor ribs and beams stop at the wells. Each end has its own stair and landing, offset by one transverse grid interval.",
+    "limits": "The plans and sections depict several project states. The model follows the stair axes on AF_004 and rise direction on AF_002. Local floor-edge brackets, guardrails, exact tread sizes and the adjoining pavilion are simplified.",
+    "compare": {
+      "plate": 914,
+      "view": "Top",
+      "cut": 4.33,
+      "turn": -1
+    },
+    "evidence": [
+      {
+        "title": "Utzon Associates, gallery floor AF_004",
+        "url": "https://utzon-archives.aau.dk/cache/drawings/paustian-mobelhus/PAUSTIAN%20MOEBELHUS_PAUSTIAN%20AF_004_2800.jpg",
+        "locator": "First gallery plan, two stair wells at the side returns."
+      },
+      {
+        "title": "Utzon Associates / Aalborg University, showroom drawings",
+        "url": "https://utzon-archives.aau.dk/drawings/paustian-mobelhus/",
+        "locator": "Section AF_002 through the parallel flights, related plans and elevations."
+      },
+      {
+        "title": "Utzon Associates / Aalborg University, showroom elevation",
+        "url": "https://utzon-archives.aau.dk/cache/drawings/paustian-mobelhus/PAUSTIAN%20MOEBELHUS_122_012_2800.jpg",
+        "locator": "Early design sheet 122_012, adjoining roof in projection."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 7,
+    "basis": "The front-on west photograph records fifteen glazed intervals and six horizontal courses below the exposed end fold. Doors interrupt the lower rows. A second photograph shows the east platform masking the lower floor.",
+    "revision": "Both short ends now carry a recessed mullion and transom frame beneath the folded concrete roof. West-end door bays break the lower transoms. The long sides retain their separate glazing line behind the stanchions.",
+    "limits": "Bay counts come from the completed west elevation. Mullion sections, west door subdivisions and the east-end spacing are proportional. The cut looks through the outer fold toward the inside face of the west glazing.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": -38.97
+    },
+    "evidence": [
+      {
+        "title": "Bauwelt / René Rötheli and Alexandre Kapellos, completed centre",
+        "url": "https://www.bauwelt.de/dl/791232/bw_2011_10_0026-0029.pdf#page=2",
+        "locator": "Printed pp. 28–29. West gable, east platform, cross-sections and long-side stanchions."
+      },
+      {
+        "title": "Fürst & Laffranchi / fib Switzerland, Mülimatt",
+        "url": "https://fib-ch.epfl.ch/Pubs/2014/3_buildings.pdf",
+        "locator": "Engineer’s account, fig. 1 and description of the roof girders stabilising the glazed ends."
+      }
+    ],
+    "changed": true
+  }
+]

@@ -1,0 +1,336 @@
+[
+  {
+    "id": 16,
+    "checked": "Read the teaching-wing section against the bridge elevation, the two voids in the exploded axon and the steel erection photograph.",
+    "corrections": "The intermediate lab floor stops at the double-height hall. The raised passage has splayed supports, a through-opening and a separate open recess for the stair shell.",
+    "limits": "The two openings and support feet are positioned proportionally. Steel sizes, the ring framing and shell seams remain schematic.",
+    "plates": [
+      37,
+      14,
+      30,
+      49,
+      36
+    ],
+    "sources": [
+      {
+        "title": "Morphosis · Taubman Complex at Lawrence Tech",
+        "url": "https://www.archdaily.com/798177/taubman-complex-at-lawrence-tech-morphosis-architects",
+        "locator": "Architect’s account beginning “The spine of the bar” and the exploded diagram credited to Morphosis."
+      },
+      {
+        "title": "Morphosis · Transverse section",
+        "url": "https://drive.google.com/file/d/1lfn8RJnMiujYkLMinsh2uqJIH_1m8gpL/view?usp=drivesdk",
+        "locator": "Course plate 37. The middle floor stops before the tall flex space."
+      },
+      {
+        "title": "Morphosis · Exploded axonometric",
+        "url": "https://drive.google.com/file/d/1VHWvuxXhxd-J3Pgd8AkPtC9gDjzEyIiQ/view?usp=drivesdk",
+        "locator": "Course plate 14. Compare the two labelled voids with the stair shroud above and the steel frame below."
+      },
+      {
+        "title": "Gateway under construction",
+        "url": "https://drive.google.com/file/d/117tjRQBblOxMuT-1Zsrz100bX7_IZ3tq/view?usp=drivesdk",
+        "locator": "Course plate 49. Compare the inclined steel legs below the passage with the curved framing at its edge."
+      }
+    ],
+    "round2": {
+      "basis": "The transverse section shows the intermediate deck beginning about 43% of the building width from the hall-side edge. Both ground-storey edges step inside the projecting floor. The three plans and A–A1 confirm that the upper bridge crosses above the breezeway.",
+      "revision": "Moved the intermediate floor edge and its longitudinal support from 27% to 43% across the section. Stepped the two outer lines inward at grade, extended the lower floor to the upper frame and added the slight roof fall to an internal valley in the teaching wing.",
+      "limits": "The intermediate floor edge is measured proportionally in the section. Lower columns and transfer members explain the offset visible in the architectural drawing. Their steel sections and connections are interpretations.",
+      "evidence": [
+        {
+          "title": "Morphosis and Albert Kahn Associates · three floor plans and section A–A1",
+          "url": "https://www.usmodernist.org/AJ/A-2016-11.pdf#page=133",
+          "locator": "ARCHITECT, November 2016, printed p. 131. Compare the second- and third-floor plans and the longitudinal section. Exterior photographs on pp. 128–130 show the projecting upper bar."
+        }
+      ],
+      "compare": {
+        "plate": 37,
+        "view": "Right",
+        "cut": 8
+      }
+    }
+  },
+  {
+    "id": 17,
+    "checked": "Checked the 12.8 m repeat, the 48 m between column axes and the 44.8 m between truss bearings. Fourteen frame lines carry 84 trusses on 168 cast arms.",
+    "corrections": "The truss now narrows to its upper bearing at each end. Each level has a continuous floor-strip diagram, and transverse bracing distinguishes the two gables from the long façades.",
+    "limits": "The floor-unit field omits local terraces and openings. Pair separation, individual web nodes, stabilizing diagonals and escalator runs are schematic.",
+    "plates": [
+      4,
+      15,
+      16,
+      20
+    ],
+    "sources": [
+      {
+        "title": "Ove Arup & Partners · Centre Beaubourg, the steelwork",
+        "url": "https://www.arup.com/globalassets/downloads/arup-journal/the-arup-journal-1973-issue-2.pdf",
+        "locator": "Section “Centre Beaubourg: The steelwork”, typical cross-section and discussion of gable and longitudinal stability."
+      },
+      {
+        "title": "Nathan Silver · The Making of Beaubourg",
+        "url": "https://architecture-history.org/books/The%20Making%20of%20Beaubourg.pdf",
+        "locator": "Chapter 6, “Technical notes on the steel structure”, pp. 132–134. The notes give 44.8 m trusses, a first level of 10.5 m and 7 m floor intervals."
+      },
+      {
+        "title": "Gerberette and truss-end section",
+        "url": "https://drive.google.com/file/d/1gKZUREM2AiAFJRFDR5Bt3-oYOP2_CHpY/view?usp=drivesdk",
+        "locator": "Course plate 15. The first diagonal returns from the top chord near the cast arm."
+      },
+      {
+        "title": "Floor assembly axonometric",
+        "url": "https://drive.google.com/file/d/1GB1YPl_JrYzBoj1teimCdyZl9Mn3ySe_/view?usp=drivesdk",
+        "locator": "Course plate 16. The floor sits above the long truss and between adjacent transverse frames."
+      }
+    ],
+    "round2": {
+      "basis": "The recorded 44.8 m girder uses two 419 mm top tubes and two smaller solid bottom bars. Both technical publications specify 500 mm deep IPEs and an approximately 110 mm concrete floor. The Steel Construction Manual gives 3.2 × 6.4 m panels and pairs of secondary sections on 6.4 m axes.",
+      "revision": "Separated the upper and lower chords, modelled their circular sections and linked the web to each chord pair at its nodes. Changed the square main columns and ties to round sections. The first complete floor bay now reads as 28 panel modules with rolled I-section floor beams.",
+      "limits": "The inner and outer bearings and floor module are documented. Exact chord separation, the clearance between paired beams, web-panel spacing and the tapered lower-bar diameters are schematic. The Swiss retrospective describes individual IPEs at roughly 3 m spacing. The floor study follows the grouping in the Steel Construction Manual. It repeats an uninterrupted typical floor and omits local terrace and atrium openings.",
+      "evidence": [
+        {
+          "title": "Swiss Institute of Steel Construction · Pompidou structural details",
+          "url": "https://szs.ch/wp-content/uploads/2020/02/2017-04_2_d_Centre-Pompidou-Paris.pdf",
+          "locator": "steeldoc 04/17, printed pp. 8–11. The truss description distinguishes two 419 mm upper tubes from the paired solid lower chord. The p. 11 detail separates the girder, gerberette and tension rod."
+        },
+        {
+          "title": "Schulitz, Sobek and Habermann · Steel Construction Manual",
+          "url": "https://ndl.ethernet.edu.et/bitstream/123456789/40185/1/170.pdf",
+          "locator": "Example 29, “Georges Pompidou” arts centre, Paris. Floor unit dimensions, IPE 500 pairs and 6.4 m girder setting-out. Also see the façade elevation/section drawing."
+        },
+        {
+          "title": "Piano & Rogers · escalator façade detail",
+          "url": "https://www.fondazionerenzopiano.org/it/project/centre-georges-pompidou/drawing-684.pdf",
+          "locator": "Fondazione Renzo Piano, BE1_E_167. Drawing 71 BCP 2521 S120.1, 1:20, November 1973. Glazed landing, inclined enclosure, suspension points and structural elevation."
+        }
+      ],
+      "compare": {
+        "plate": 15,
+        "view": "Right",
+        "cut": -6.4
+      }
+    }
+  },
+  {
+    "id": 18,
+    "checked": "Compared the exploded steel kit with the upper plan and the front elevation. The front terrace occupies the central part of the gable. A second deck runs beside the upstairs event room.",
+    "corrections": "The centred balcony sits beneath the gable in front of the recessed glazing. The side deck opens through the roof and the front floor retains the stair and open-to-below edges.",
+    "limits": "Portal and joist spacing, haunch depth and concealed balcony connections remain proportional. The roof panel group traces a load path across one representative strip.",
+    "plates": [
+      16,
+      22,
+      32,
+      1
+    ],
+    "sources": [
+      {
+        "title": "Jensen Architects · SHED",
+        "url": "https://jensen-architects.com/case_studies/case-study/shed/",
+        "locator": "“Structure” shows the building kit. “Sustainability” identifies the garden terrace and the large southern overhang."
+      },
+      {
+        "title": "Upper plan · hand-drawn program layout",
+        "url": "https://drive.google.com/file/d/16Nq1cx9Gtd_NoVayH97Imcl1NRR-ff6f/view?usp=drivesdk",
+        "locator": "Course plate 16. Front terrace, open-to-below corner, flexible event space and outdoor side deck."
+      },
+      {
+        "title": "Jensen Architects · Exploded building axon",
+        "url": "https://drive.google.com/file/d/1YH04a8NP1iSDt5qwUglSERUHPBzZ7PTC/view?usp=drivesdk",
+        "locator": "Course plate 22. Items 1, 2, 3 and 8 distinguish the roof skin, purlins, upper-floor framing and rigid frame."
+      },
+      {
+        "title": "Front elevation photograph",
+        "url": "https://drive.google.com/file/d/1PeNEVeC-2uCz1VW40kIsZQb8Mjk9fquX/view?usp=drivesdk",
+        "locator": "Course plate 32. Read the narrow centred balcony against the wider projecting gable."
+      }
+    ],
+    "round2": {
+      "basis": "The upper plan puts the stair at the creek-side front corner, an open-to-below pocket across the grange entrance and a sheltered terrace between them. The published ground plan and front and creek-side photographs distinguish the street balcony from the side terraces.",
+      "revision": "Removed the upper slab from the stair well, bounded the two openings with edge framing and added a returning stair with a landing. The entrance terrace now joins the grange on the narrow middle strip between the two openings. The street terrace is at the bottom of the upper plan. The creek terrace and returning stair are on its left.",
+      "limits": "The plan controls the stair location, direction and adjacent open area. Its rise, individual treads, stringers and header sections are schematic. The building remains a proportional teaching model.",
+      "evidence": [
+        {
+          "title": "Jensen Architects · ground-level plan and three built views",
+          "url": "https://www.usmodernist.org/AR/AR-2013-07.pdf#page=100",
+          "locator": "Architectural Record, July 2013, printed pp. 98–101. Ground plan with a 20 ft scale bar, front gable, creek-side terraces and event-room interior."
+        },
+        {
+          "title": "ZFA Structural Engineers · The SHED",
+          "url": "https://www.zfa.com/work/the-shed/",
+          "locator": "Engineering project record and built photographs. The project credits distinguish ZFA’s work from the pre-engineered metal-building package."
+        }
+      ],
+      "compare": {
+        "plate": 16,
+        "view": "Top",
+        "cut": 4.55,
+        "turn": 1
+      }
+    }
+  },
+  {
+    "id": 19,
+    "checked": "Counted six north-light teeth and a flat end roof. The section detail and interior photograph show pitched roof steel above horizontal paired channels for lighting and power.",
+    "corrections": "Restored all six slopes and the flat end. The clerestories have vertical glazing bars, with level exhibit rails below. Removed a speculative full-length plaza-edge truss.",
+    "limits": "Fast + Epp confirms a custom truss working with the cantilever beams. The available drawings establish neither its exact position nor its web layout. The floor model follows the deep-beam path.",
+    "plates": [
+      3,
+      4,
+      5,
+      10,
+      13
+    ],
+    "sources": [
+      {
+        "title": "Fast + Epp · Polygon Gallery",
+        "url": "https://www.fastepp.com/portfolio/polygon-gallery/",
+        "locator": "Structural account following the project essentials, especially the paragraph on deep wide-flange beams, the custom truss and lateral walls."
+      },
+      {
+        "title": "Patkau Architects · Building section",
+        "url": "https://www.archdaily.com/965676/polygon-gallery-patkau-architects/60fe7077ddb4d801641d45cc-polygon-gallery-patkau-architects-section",
+        "locator": "Section through the primary exhibition room and the low roof at the waterfront end."
+      },
+      {
+        "title": "Patkau Architects · Roof and floor details",
+        "url": "https://drive.google.com/file/d/1doUPK6WWiSgU-p5gtRZDngMlo5BX8skB/view?usp=drivesdk",
+        "locator": "Course plate 3. Upper section, label “lighting tracks & wire management between paired c-channels”. Lower section, steel floor deck and steel beam."
+      },
+      {
+        "title": "Gallery roof photograph",
+        "url": "https://drive.google.com/file/d/1uYm9DZWTK0lFDptJS5r8JYiw-XnZTjAF/view?usp=drivesdk",
+        "locator": "Course plate 13. Track the paired horizontal channels below the valley beam and the separate vertical glazing bars."
+      }
+    ],
+    "round2": {
+      "basis": "Matched the six roof pitches and flat end in Patkau’s section. The flat zone is nearly two tooth intervals long. The two floor plans place the tall exhibition gallery along the east side, the events room beside the exterior deck and the lower entry inside an oblique edge.",
+      "revision": "Reshaped the upper outline to follow the skewed north edge and straight waterfront termination. Deepened the raised floor band, increased roof rise and widened the flat end in section. Traced separate 3D program volumes for the exhibition gallery, event gallery, foyer, lobby and exterior deck.",
+      "limits": "Roof and floor proportions are read from the section and scaled plan outlines. The deep beams, lower column lines and core show a structural interpretation. The exact position and web pattern of the separate transfer truss remain unconfirmed.",
+      "evidence": [
+        {
+          "title": "Patkau Architects · ground and second floors, building section and assembly details",
+          "url": "https://www.gooood.cn/polygon-gallery-by-patkau-architects.htm",
+          "locator": "Four drawings at the end of the architect’s project submission. Second-floor plan keyed 11–15 locates foyer, event gallery, exhibition room, publications and exterior deck. Section shows the floor depth and flat end beyond the sixth roof tooth."
+        },
+        {
+          "title": "Patkau Architects · second-floor drawing",
+          "url": "https://oss.gooood.cn/uploads/2021/07/018-Polygon-Gallery-by-Patkau-Architects-960x530.jpg",
+          "locator": "Upper plan keyed 11–15. Trace the oblique north boundary and the sloping line between the event room and exterior deck."
+        }
+      ],
+      "compare": {
+        "plate": 4,
+        "view": "Front",
+        "cut": 9.7
+      }
+    }
+  },
+  {
+    "id": 20,
+    "checked": "Compared the engineer’s gravity and lateral diagrams with the construction photographs and SANAA’s floor plans. The third-floor gallery steps away on two sides of the floor below.",
+    "corrections": "One bay now spans between the side-wall trusses. Composite floor beams cross the room, local returns turn forces around corners, and glazing stays clear at the Bowery entrance.",
+    "limits": "The seven exterior boxes group occupied levels. Individual diagonals and offsets are diagrammatic. The reading locates two narrow steel shear panels between floors four and five without giving their complete setting-out.",
+    "plates": [
+      1,
+      2,
+      11,
+      17,
+      18
+    ],
+    "sources": [
+      {
+        "title": "Guy Nordenson and Associates · New Museum",
+        "url": "https://www.nordenson.com/archive/new-museum-of-contemporary-art",
+        "locator": "Project description and Process diagrams. Trace the continuous elevator core through the shifted exterior walls."
+      },
+      {
+        "title": "Metals in Construction · New Museum of Contemporary Art",
+        "url": "https://siny.org/wp-content/uploads/2008/11/nmca.pdf",
+        "locator": "Fall 2007, pp. 22–25. See the storefront, the floor beams, the two plate-panel exceptions and the corner transfer."
+      },
+      {
+        "title": "Architectural Record · Behind SANAA’s Illusion of Weightlessness",
+        "url": "https://drive.google.com/file/d/1x-m64nnl004VoXFqve0gY5XW4VMHKZkl/view?usp=drivesdk",
+        "locator": "Course plate 1. Text below the force diagrams describes the two third-floor skylights and the cantilevered street wall."
+      },
+      {
+        "title": "Gallery floor erection photograph",
+        "url": "https://drive.google.com/file/d/1zTS6Km7lp2JDa-i95SeysWKDpv5UP8bt/view?usp=drivesdk",
+        "locator": "Course plate 11. Trace a composite beam across the gallery between the trussed wall planes."
+      }
+    ],
+    "round2": {
+      "basis": "Read the west–east execution section from the basement hall through three gallery floors, education, office, multipurpose room, mechanical floor and screened roof. Registered the as-built plans on their continuous service band. Its position is near the north side, away from the centre of the gallery. The key plan locates the cut approximately halfway across the building. The section looks north, with the Bowery to the west on the left and the rear to the east on the right.",
+      "revision": "Rebuilt the Bowery-to-rear setbacks and typical floor heights from the section. Introduced a narrow continuous core opening in the occupied decks, the basement hall, and both previously missing upper floor plates. The roof screen encloses open plant. The gallery beams now stop around the core opening. The model registers the lift core toward the north side of the gallery.",
+      "limits": "Widths, setbacks and vertical ratios were traced proportionally. The core is a simplified circulation zone. Screen and diagonal layouts, connections, basement perimeter walls and individual truss transfers are schematic. The 2007 building is shown before its later neighbour.",
+      "evidence": [
+        {
+          "title": "SANAA · west–east execution section",
+          "url": "https://laboworks.org/wp-content/uploads/2011/04/141201_wt_01.pdf#page=5",
+          "locator": "Mario Abruzzese, Politecnico di Milano, Rappresentare in due dimensioni, PDF p. 5. Section from the lower hall to the roof screen. Compare the separate office, education and mechanical floors."
+        },
+        {
+          "title": "SANAA · built plans, section and gallery-edge detail",
+          "url": "https://www.usmodernist.org/ARUK/ARUK-2008-04.pdf#page=56",
+          "locator": "The Architectural Review, April 2008, printed pp. 58 and 60. Eight plans on p. 58 locate the stair/lift band in the same position relative to each shifted footprint. The gallery-edge drawing shows the detailed wall/roof interface."
+        }
+      ],
+      "compare": {
+        "plate": 801,
+        "view": "Right",
+        "cut": 3.65
+      }
+    }
+  },
+  {
+    "id": 21,
+    "checked": "Compared the transverse section with photographs of the prismatic steelwork. Two roof chords and one shared lower chord form the triangular section. Both glazed ends stand one bay inside the outer frames.",
+    "corrections": "Rebuilt the two web faces and the outer face of each roof and wall truss, connected the knees at actual chord lines and added the links between the paired end frames.",
+    "limits": "The original hall has 36 bays at 3.6 m centres. The 1.8 m width and 2.4 m depth of the trusses are documented. Tube profiles, webs, panel fixings, internal fittings and the limits of the sampled skin are schematic.",
+    "plates": [
+      3,
+      4,
+      5
+    ],
+    "sources": [
+      {
+        "title": "Historic England · Official listing 1409810",
+        "url": "https://historicengland.org.uk/listing/the-list/list-entry/1409810?section=official-list-entry",
+        "locator": "Details, “Materials” and “Exterior”, give 36 bays, 7.3 m end glazing and a one-bay setback at both ends."
+      },
+      {
+        "title": "Canadian Institute of Steel Construction · Sainsbury Centre details",
+        "url": "https://wvww.tboake.com/SSEF1/sainsbury2.shtml",
+        "locator": "Read the end elevation, the truss-seat photograph and the close-up of bolted braces joining the prefabricated triangular assemblies."
+      },
+      {
+        "title": "Foster Associates · Section through the elevated walkway",
+        "url": "https://drive.google.com/file/d/1UFJaG4gYEg9KghTojvsDG1nVQhI3TxRy/view?usp=drivesdk",
+        "locator": "Course plate 3. The hollow wall and roof surround an uninterrupted hall. The lower roof chord meets the inside line of the trussed column."
+      }
+    ],
+    "round2": {
+      "basis": "The detailed structural study gives 37 frame lines at 3.6 m centres. Each prismatic space frame is 1.8 m wide and 2.4 m deep. The transverse section places the narrow basement to one side and shows the high-level walk entering the hall beside a spiral stair.",
+      "revision": "Corrected frame spacing from 3.75 m to 3.6 m. The 129.6 m between end axes plus the 1.8 m chord spread gives 131.4 m across the outer chord axes. Rebuilt the bridge approach parallel to the hall, its turn and internal landing, the spiral stair, the main floor and the offset below-grade concrete section. The two mezzanines now flank the study area at the intervals and widths read from the original plan.",
+      "limits": "The frame module is documented. Tube sections, web subdivisions, spiral tread count, bridge length and the longitudinal extents of the basement and mezzanines are approximations. The original 1978 hall is the scope of this reconstruction.",
+      "evidence": [
+        {
+          "title": "A. Saliente · Structural analysis of the Sainsbury Centre",
+          "url": "https://riunet.upv.es/bitstream/handle/10251/92550/SALIENTE%20-%20MES-F0021%20An%C3%A1lisis%20de%20la%20estructura%20del%20Sainsbury%20Centre%20for%20Visual%20Arts.pdf?sequence=1",
+          "locator": "Universitat Politècnica de València, pp. 30–31 and 42–43. Figs. 3.6–3.9 give plan, basement and section. Fig. 4.4 and the accompanying text identify the 1.8 × 2.4 m triangular assemblies and their 3.6 m centres."
+        },
+        {
+          "title": "Sainsbury Centre · The making of the Sainsbury Centre",
+          "url": "https://www.mzystudio.com/wp-content/uploads/2018/09/SS_BookPages_CompleteFinal_090317.pdf#page=9",
+          "locator": "Superstructures exhibition book, printed pp. 16–17. Foster Associates and Anthony Hunt Associates’ cross-section through the bridge and basement, and photograph within the lattice."
+        }
+      ],
+      "compare": {
+        "plate": 3,
+        "view": "Right",
+        "cut": -39.6
+      }
+    }
+  }
+]

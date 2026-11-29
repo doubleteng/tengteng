@@ -1,0 +1,225 @@
+[
+  {
+    "case": 8,
+    "index": 1101,
+    "title": "Ramp bracket section and soffit plan",
+    "url": "https://www.afgc.asso.fr/app/uploads/2014/01/pp-3-16-Mazzacane.pdf#page=10",
+    "credit": "Lamoureux & Ricciotti Ingénierie · figure 3 in Mazzacane et al.",
+    "locator": "Figure 3, printed page 12. The rear tie meets the collector on the left. The paired hanger sockets sit outside the hinge to the right.",
+    "kind": "Published drawing",
+    "id": "published-8-1101",
+    "image": "atlas/media/08/published-1101.avif",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": 7.44,
+      "reverse": true,
+      "window": [
+        6.8,
+        -6.9,
+        12.6,
+        8,
+        8.7,
+        19.35
+      ]
+    }
+  },
+  {
+    "case": 8,
+    "index": 1102,
+    "title": "Installed cantilever brackets before the roof screen",
+    "url": "https://lamoureux-ricciotti.com/wp-content/uploads/2015/02/mucem-web-LIGHT.pdf#page=4",
+    "credit": "Lamoureux & Ricciotti Ingénierie",
+    "locator": "Engineer’s construction record, sheet 4, upper right. The bracket thickens sharply above the hinge.",
+    "kind": "Construction photograph",
+    "id": "published-8-1102",
+    "image": "atlas/media/08/published-1102.avif"
+  },
+  {
+    "case": 8,
+    "index": 1103,
+    "title": "Section A across the low gallery and suspended promenade",
+    "url": "https://drive.google.com/file/d/1Crgbw3Qx6ZfENYAiDAVAKPHqU2GBDhjt/view?usp=drivesdk",
+    "credit": "Rudy Ricciotti / Roland Carta · project sections",
+    "locator": "Lower drawing of the A/C sheet. The roof brackets sit above the perimeter circulation gap and the auditorium tiers fall below the gallery.",
+    "kind": "Published drawing",
+    "id": "published-8-1103",
+    "image": "atlas/media/08/published-1103.avif"
+  },
+  {
+    "case": 9,
+    "index": 1101,
+    "title": "Section A–A through alternating flights",
+    "url": "https://images.adsttc.com/media/images/5c3d/0c72/08a5/e5ee/d700/00aa/large_jpg/corte_aa.jpg?1547504742",
+    "credit": "Enrico Tedeschi project drawings · published by ArchDaily",
+    "locator": "Left half of the dimensioned transverse sections. Ground, +3.20 m, +6.40 m and +9.60 m establish successive landings.",
+    "kind": "Published drawing",
+    "id": "published-9-1101",
+    "image": "atlas/media/09/published-1101.avif"
+  },
+  {
+    "case": 9,
+    "index": 1102,
+    "title": "Open stair beside the gallery landing",
+    "url": "https://images.adsttc.com/media/images/5c3d/0b58/08a5/e5ee/d700/00a6/large_jpg/IMG_3681.jpg?1547504448",
+    "credit": "Project photograph · ArchDaily en Español",
+    "locator": "Interior looking down the flight. Its exposed stringer and open treads pass beside the next flight.",
+    "kind": "Architectural photograph",
+    "id": "published-9-1102",
+    "image": "atlas/media/09/published-1102.avif"
+  },
+  {
+    "case": 9,
+    "index": 1103,
+    "title": "Original stair landing and branching balustrade",
+    "url": "https://images.adsttc.com/media/images/5c3d/09f9/08a5/e5a9/f200/016f/large_jpg/ArchivoDescotte05.jpg?1547504112",
+    "credit": "Archivo Descotte · reproduced by ArchDaily en Español",
+    "locator": "Period view down to the gallery landing, with the concrete façade lattice beyond.",
+    "kind": "Archive photograph",
+    "id": "published-9-1103",
+    "image": "atlas/media/09/published-1103.avif"
+  },
+  {
+    "case": 10,
+    "index": 1101,
+    "title": "Maisonette upper floor with paired private stair openings",
+    "url": "https://images.adsttc.com/media/images/68b7/19b4/2a98/7f01/7e70/4c1e/large_jpg/far-lfs-floor-plan-2nd-level-24.jpg?1756830143",
+    "credit": "FAR frohn&rojas",
+    "locator": "Final second-level plan. Five paired private stair positions repeat between the two end access cores of each bar.",
+    "kind": "Published drawing",
+    "id": "published-10-1101",
+    "image": "atlas/media/10/published-1101.avif"
+  },
+  {
+    "case": 10,
+    "index": 1102,
+    "title": "Interior of a two-storey maisonette",
+    "url": "https://images.adsttc.com/media/images/68b5/bb5c/f0a1/3200/01f3/53f7/large_jpg/FAR_LFS_031_A4.jpg?1756740467",
+    "credit": "David Hiepler · FAR frohn&rojas",
+    "locator": "A narrow straight stair rises under the double-tee ceiling alongside the dwelling partition.",
+    "kind": "Architectural photograph",
+    "id": "published-10-1102",
+    "image": "atlas/media/10/published-1102.avif"
+  },
+  {
+    "case": 10,
+    "index": 1103,
+    "title": "Street elevation with alternating opaque panels",
+    "url": "https://images.adsttc.com/media/images/68b7/19b5/b315/3301/87da/7009/large_jpg/far-lfs-elevation-north-22.jpg?1756830162",
+    "credit": "FAR frohn&rojas",
+    "locator": "Published north elevation. Seventeen equal facade fields alternate by storey above the mobility floor.",
+    "kind": "Published drawing",
+    "id": "published-10-1103",
+    "image": "atlas/media/10/published-1103.avif"
+  },
+  {
+    "case": 10,
+    "index": 1104,
+    "title": "Built street elevation at the end of the bar",
+    "url": "https://images.adsttc.com/media/images/68b5/bb60/f0a1/3200/01f3/5401/large_jpg/FAR_LFS_025_A4.jpg?1756740542",
+    "credit": "David Hiepler · FAR frohn&rojas",
+    "locator": "Street-side photograph showing solid enclosure pieces beside full-height windows.",
+    "kind": "Architectural photograph",
+    "id": "published-10-1104",
+    "image": "atlas/media/10/published-1104.avif"
+  },
+  {
+    "case": 11,
+    "index": 1101,
+    "title": "Office floor with four stair and lift groups",
+    "url": "https://images.adsttc.com/media/images/5f55/58d9/b357/6574/5200/0442/large_jpg/03_La-Tete_4-Floor-Plan_500.pdf.jpg?1599428815",
+    "credit": "caspar. · fourth-floor plan",
+    "locator": "On drawing 03, each long wing ends in a stair beside two lifts. The separate external stair stands in the courtyard.",
+    "kind": "Published drawing",
+    "id": "published-11-1101",
+    "image": "atlas/media/11/published-1101.avif"
+  },
+  {
+    "case": 11,
+    "index": 1102,
+    "title": "Courtyard between the two office wings",
+    "url": "https://images.adsttc.com/media/images/5f55/596a/b357/65fa/5600/05b9/large_jpg/08_La-Tete.jpg?1599428947",
+    "credit": "HG Esch · caspar.",
+    "locator": "Architect’s courtyard photograph showing the projecting rooms and the two office elevations around the central void.",
+    "kind": "Architectural photograph",
+    "id": "published-11-1102",
+    "image": "atlas/media/11/published-1102.avif"
+  },
+  {
+    "case": 12,
+    "index": 1101,
+    "title": "West elevation through the end of the teaching return",
+    "url": "https://www.stevenholl.com/wp-content/uploads/2020/01/west-east-elevations.jpg",
+    "credit": "Steven Holl Architects",
+    "locator": "Upper drawing on the west/east elevation sheet. The return projects in front of the inclined teaching bar and has three courses of apertures.",
+    "kind": "Published drawing",
+    "id": "published-12-1101",
+    "image": "atlas/media/12/published-1101.avif"
+  },
+  {
+    "case": 12,
+    "index": 1102,
+    "title": "Roof garden, pergola and forum in the architect’s sketch",
+    "url": "https://www.stevenholl.com/wp-content/uploads/2020/01/structured-light-verticals-scaled.jpg",
+    "credit": "Steven Holl Architects",
+    "locator": "Design sketch dated 21 April 2015, with the roof pergola labelled above the teaching floors.",
+    "kind": "Architect’s sketch",
+    "id": "published-12-1102",
+    "image": "atlas/media/12/published-1102.avif"
+  },
+  {
+    "case": 12,
+    "index": 1103,
+    "title": "Plaza and the lower end of the sloping teaching wing",
+    "url": "https://www.stevenholl.com/wp-content/uploads/2020/01/Richard-Barnes_Glassell_2C6A4248.jpg",
+    "credit": "Steven Holl Architects · Richard Barnes",
+    "locator": "The ground-level plaza opens beside the lower end of the teaching roof. The elevation shows how the inclined wing meets grade.",
+    "kind": "Architectural photograph",
+    "id": "published-12-1103",
+    "image": "atlas/media/12/published-1103.avif"
+  },
+  {
+    "case": 13,
+    "index": 1101,
+    "title": "Fourth-floor plan of the office pavilion and roof terrace",
+    "url": "https://upload.jidipi.com/posts/j00106657/28-Ymc.jpg",
+    "credit": "Baumschlager Eberle Architekten · published project drawings",
+    "locator": "Plan drawing 28, with the lift in the central strip, rooms on either side and paired washrooms to its west.",
+    "kind": "Published drawing",
+    "id": "published-13-1101",
+    "image": "atlas/media/13/published-1101.avif"
+  },
+  {
+    "case": 13,
+    "index": 1102,
+    "title": "Operating building and garden terrace from above",
+    "url": "https://upload.jidipi.com/posts/j00106657/6-uBx.jpg",
+    "credit": "Baumschlager Eberle Architekten project gallery · Jidipi",
+    "locator": "Vertical photograph of the office roof and planted terrace beside the factory sheds.",
+    "kind": "Architectural photograph",
+    "id": "published-13-1102",
+    "image": "atlas/media/13/published-1102.avif"
+  },
+  {
+    "case": 13,
+    "index": 1103,
+    "title": "Pavilion cross-section and dimensioned projecting shade",
+    "url": "https://upload.jidipi.com/posts/j00106657/32-FM7.jpg",
+    "credit": "Baumschlager Eberle Architekten · published project drawings",
+    "locator": "Operating-building cross-section. Read the 3,100 mm roof overhang above the glazed pavilion and the +10.92 m terrace datum.",
+    "kind": "Published drawing",
+    "id": "published-13-1103",
+    "image": "atlas/media/13/published-1103.avif"
+  },
+  {
+    "case": 14,
+    "index": 1101,
+    "title": "Event level and private mezzanine at the same scale",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron · 279_DR_100601_LV7 / LV7-MEZZ",
+    "locator": "Matched original plan details, Level 7 on the left and its mezzanine on the right. Three lift cars reduce to one beside the private stair.",
+    "kind": "Published drawing",
+    "id": "published-14-1101",
+    "image": "atlas/media/14/published-1101.avif"
+  }
+]

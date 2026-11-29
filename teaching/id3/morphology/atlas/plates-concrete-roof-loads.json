@@ -1,0 +1,24 @@
+[
+  {
+    "case": 5,
+    "index": 1801,
+    "title": "One palm with rooflight openings and its integral concrete ribs",
+    "image": "atlas/media/05/published-1801.webp",
+    "url": "https://www.afgc.asso.fr/app/uploads/2017/10/pp837-856_Mimram_Bonera_Symposium_BFUP_2017_Montpellier_Railway_Station.pdf#page=5",
+    "credit": "Marc Mimram, Michele Bonera, Grégory Barrau and Patrick Mazzacane",
+    "locator": "Figure 6, p. 841. The small glazed openings measure approximately 15¾ by 6¼ inches. The concrete shell, longitudinal rib and end joists belong to one precast unit.",
+    "kind": "Published drawing",
+    "id": "published-05-1801"
+  },
+  {
+    "case": 7,
+    "index": 1801,
+    "title": "Longitudinal tie exposed in a concrete frame corner",
+    "image": "atlas/media/07/published-1801.webp",
+    "url": "https://fib-ch.epfl.ch/Pubs/2014/3_buildings.pdf#page=7",
+    "credit": "Massimo Laffranchi and Armand Fürst",
+    "locator": "Figure 9, p. 47. The opening exposes the tension tie in the diagonal knee plate before the concrete closure. In the repeated bays, follow the same tie through successive frames.",
+    "kind": "Construction photograph",
+    "id": "published-07-1801"
+  }
+]

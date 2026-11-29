@@ -1,0 +1,282 @@
+[
+  {
+    "id": 22,
+    "checked": "The long section sets the relative heights of the ground collection, second floor, teen loft and roof. The upper plans show the story steps beside the loft and a gap between two wings.",
+    "corrections": "Lowered the second floor relative to the roof. Narrowed the stepped seating, continued the raking soffit over the entrance, added the separate teen loft and opened the strip between the collection and learning wings.",
+    "limits": "The opaque service shell models its architectural position. Its wall construction, structural action, roof projection and the children's loft framing are approximate. Single-bay dimensions represent the visible framing, without a steel setting-out plan.",
+    "plates": [
+      1,
+      18,
+      20,
+      21,
+      25
+    ],
+    "sources": [
+      {
+        "title": "Polk Stanley Wilcox Architects",
+        "url": "https://www.polkstanleywilcox.com/project/pine-bluff-main-library/",
+        "locator": "Project description of the story steps, entrance and teen loft."
+      },
+      {
+        "title": "Architects’ drawings and construction photograph",
+        "url": "https://drive.google.com/drive/folders/1qp_Kzikd_aXO8RhQRVvFJhpmJYWFcHo6",
+        "locator": "Construction 1; first-floor-plan-6; second-floor-9; mezz-plan-7; building-section-5, labels 1–7."
+      }
+    ],
+    "round2": {
+      "basis": "The plan's printed 60 ft bar sets the width and location of the oval at the west-wing bend. First-floor key 12 calls it a restroom. Upper-floor keys 10–11 locate restrooms and mechanical space. The long section separately labels the children's loft and teen loft. The architect's auditorium and teen-area photographs establish the occupied edge under each elevated floor.",
+      "revision": "Traced the western wing bend and reinstated the oval service enclosure across occupied floors. The two wings meet beside it at the public circulation crossing. A short children's loft now appears opposite the cantilevered teen end in the longitudinal study.",
+      "limits": "The opaque service shell models its architectural position. Its wall construction, structural action, roof projection and the children's loft framing are approximate. Single-bay dimensions represent the visible framing, without a steel setting-out plan.",
+      "evidence": [
+        {
+          "title": "AIA Arkansas · Pine Bluff Main Library",
+          "url": "https://www.aiaar.org/awards/design-award-winners/detail/pine-bluff-main-library-2/",
+          "locator": "Architect's project statement, last two paragraphs: the oval at the west-wing hinge and the internal street."
+        },
+        {
+          "title": "Polk Stanley Wilcox · photographed section through the story steps",
+          "url": "https://www.polkstanleywilcox.com/wp-content/uploads/2018/06/7.png",
+          "locator": "View from the top of the story steps past the teen-loft edge toward the opposite end of the children's collection."
+        },
+        {
+          "title": "Course plans and section",
+          "url": "https://drive.google.com/drive/folders/1qp_Kzikd_aXO8RhQRVvFJhpmJYWFcHo6",
+          "locator": "First-floor plan, item 12; second floor, keys 10–11; building section, keys 4–5."
+        }
+      ],
+      "compare": {
+        "plate": 25,
+        "view": "Front",
+        "cut": 6
+      }
+    }
+  },
+  {
+    "id": 23,
+    "checked": "The south and east elevations give the pavilion aspect ratio and diamond rows. The canopy plan locates its offset opening. The upper plan and sections AA–CC locate the stair, double-height hall and partial basement.",
+    "corrections": "Lengthened the pavilion, fitted the upper floor around the hall and added the diagonal stair and basement. Rebuilt the perimeter diamonds and the canopy’s diagonals, opening, edge members and field of louvers.",
+    "limits": "Interior post and beam centers, canopy attachment positions, sheet thicknesses and each individual glazing panel remain approximate. The guided load path follows the south lobby skylight and its perimeter bearing.",
+    "plates": [
+      8,
+      10,
+      11,
+      12,
+      13,
+      14,
+      16
+    ],
+    "sources": [
+      {
+        "title": "Adjaye Associates",
+        "url": "https://www.adjaye.com/work/francis-a-gregory-library/",
+        "locator": "Project description, final paragraph on perimeter framing and windows."
+      },
+      {
+        "title": "Architectural Record",
+        "url": "https://www.architecturalrecord.com/articles/7426-francis-gregory-library-by-adjaye-associates",
+        "locator": "Opening description of the 24-ft pavilion, 35-ft canopy and 20-ft south overhang."
+      },
+      {
+        "title": "Studio drawing set",
+        "url": "https://drive.google.com/drive/folders/1sQlaM-5hlLU66z9ACpo9Hymp6T7GJmL5",
+        "locator": "South and east elevations; Canopy Plan; Second Floor; Sections AA, BB and CC."
+      }
+    ],
+    "round2": {
+      "basis": "Read three section heights: the perimeter diamond head, a higher inner roof set back from the south wall and a separate sunshade above. AA shows the rectangular rooftop enclosure rising through the canopy. BB shows the partial basement and upper reading-room edge. The 1:20 south wall section separates the glazing over the south hall from the deeper building roof.",
+      "revision": "Cut the continuous low roof out of the centre. Added the higher inner roof, its perimeter upstand and the tall enclosure fitted inside the offset canopy aperture. Short supports now distinguish the upper roof from the independent shade frame. Traced the west meeting storage, central service partitions and east service enclosure on the upper plan.",
+      "limits": "The envelope and room-edge locations come from architectural drawings. The rooftop enclosure's use, interior steel grid, connectors and roof supports remain schematic. The cut above the upper reading floor shows the south stair and stepped floor edge.",
+      "evidence": [
+        {
+          "title": "Adjaye Associates · south wall section",
+          "url": "https://images.adsttc.com/media/images/5719/f241/e58e/ce8b/4800/0119/large_jpg/AA_FGL_Wall_Section.jpg?1461318201",
+          "locator": "South Façade, Wall Section, 1:20: heads of exterior wall and inset roof; keys 17–18 shade frame and louvers."
+        },
+        {
+          "title": "ArchitectureDC · Arsenals of Knowledge",
+          "url": "https://www.usmodernist.org/AIADC/AIADC-2013-spring.pdf",
+          "locator": "Illustrated ground and second floor plans credited to Adjaye Associates, printed pp. 15–16; photos of south frontage and inside the reading hall."
+        },
+        {
+          "title": "Adjaye Associates · Section AA",
+          "url": "https://images.adsttc.com/media/images/5719/f33d/e58e/ce8b/4800/0122/large_jpg/FGL_Section_AA.jpg?1461318457",
+          "locator": "AA at the diagonal stair. The rectangular rooftop enclosure projects through the thin shade plane above the raised roof."
+        }
+      ],
+      "compare": {
+        "plate": 16,
+        "view": "Top",
+        "cut": 17
+      }
+    }
+  },
+  {
+    "id": 24,
+    "checked": "The plan bars establish the production block’s proportions. Plans 1F to 4F and the perspective section locate the narrow transverse gallery, local mezzanine, roof court and perimeter rooms.",
+    "corrections": "Replaced the broad through-void with a gallery beginning at mezzanine level. Added the recessed rooftop court, raised perimeter and gallery lantern. Both exterior stair runs now follow the photographed south and east circulation bands.",
+    "limits": "Workshop framing is a grid study. The structural material of the interior posts, individual exterior landings, canopy and stair joints, and exact load sharing at each landing are unverified.",
+    "plates": [
+      2,
+      3,
+      4,
+      6,
+      8,
+      9,
+      10,
+      11,
+      12,
+      15
+    ],
+    "sources": [
+      {
+        "title": "AZL Architects’ project account",
+        "url": "https://www.archdaily.com/915654/future-stitch-smart-factory-azl-architects",
+        "locator": "Design Concepts and Strategies; outdoor stairs, central triple-height gallery and rooftop court."
+      },
+      {
+        "title": "AZL drawings and physical-model views",
+        "url": "https://drive.google.com/drive/folders/1d_QRnwA7ftZmm0gM74CKNhSAMCuFHetZ",
+        "locator": "01_1F_plan; 02_1F_mezzanine_plan; 04_3F_plan; 05_4F_plan; 08_section (sections 1–1 and 2–2); 09_perspective_section; 13_physical_model__south."
+      }
+    ],
+    "round2": {
+      "basis": "Scaled the south elevation's 20 m bar against the outer frame. It has fifteen intervals, extending to the southeast corner. In Section 1–1 the west production bay omits the intermediate third-floor deck carried on the east side. AZL's published second-floor route plan marks opposing returns inside the gallery. Section 2–2 gives the straight gallery roof and paired flight landings.",
+      "revision": "Removed the false third-floor deck and girders in the western double-height production hall. Extended the V frame to the east return, rebuilt the upper web rhythm and raised the outer header relative to the roof. Added the perimeter parapet, flat gallery roof, indoor visiting platforms and lower gallery steps.",
+      "limits": "Height and pitch are scaled from the architectural elevations. Stair tread sizes and remaining gallery circulation are schematic. The model locates platforms, an open well and rooms. The enclosure and its roof garden details are simplified.",
+      "evidence": [
+        {
+          "title": "AZL Architects / gooood · second-floor plan",
+          "url": "https://oss.gooood.cn/uploads/2019/01/022-stance-china-smart-factory-by-azl-architects-960x684.jpg",
+          "locator": "2F plan with colored visiting route inside the long gallery. This floor plan supplements the course set."
+        },
+        {
+          "title": "AZL Architects / gooood · project drawing set",
+          "url": "https://www.gooood.cn/stance-china-smart-factory-by-azl-architects.htm",
+          "locator": "Drawings after the exploded visiting circulation: perspective section, 2F and 3F plans, elevations and sections 1–1 / 2–2."
+        },
+        {
+          "title": "AZL Architects / gooood · perspective section",
+          "url": "https://oss.gooood.cn/uploads/2019/01/040-stance-china-smart-factory-by-azl-architects-960x251.jpg",
+          "locator": "East–west cut: double-height production zone on the left and two occupied floors on the right of the red gallery."
+        }
+      ],
+      "compare": {
+        "plate": 6,
+        "view": "Front",
+        "cut": 0
+      }
+    }
+  },
+  {
+    "id": 25,
+    "checked": "The ground and upper plans show the widening plot and the office at its narrow end. The long-street photograph shows six opaque warehouse teeth. The warehouse interior records triangulated steel at the far wall.",
+    "corrections": "The revised roof follows the oblique projected lines in plan. The eight aligned street fields join a turned entry roof. The warehouse photograph establishes diagonals in its monitor trusses.",
+    "limits": "The plotted shape and roof orientation are proportional. No legible dimension accompanies the scale bar on the supplied ground plan. Web subdivisions and member profiles are sampled. The architects' reference to a Vierendeel vocabulary does not locate a rigid joint in the pictured trusses.",
+    "plates": [
+      5,
+      7,
+      11,
+      12,
+      13,
+      15,
+      18
+    ],
+    "sources": [
+      {
+        "title": "ATELIER ARS, published project",
+        "url": "https://www.archdaily.com/771468/levering-trade-atelier-ars-degrees",
+        "locator": "Ground Floor Plan, First Floor Plan and sections; Onnis Luque’s warehouse-interior and long-front photographs."
+      },
+      {
+        "title": "ATELIER ARS in Domus",
+        "url": "https://www.domusweb.it/en/architecture/2015/09/02/atelier_ars_levering_trade.html",
+        "locator": "Architects’ explanation of the Vierendeel bays and change of roof direction at the side-street entrance."
+      }
+    ],
+    "round2": {
+      "basis": "The projected lines on the ground plan are perpendicular to the oblique street. The long elevation photograph and the longitudinal sections show six opaque warehouse teeth preceded by two glazed teeth in the same field. The warehouse photograph shows diagonals in successive daylight trusses as well as the terminal frame. A supplementary section through the office stair locates the upper deck a little over one third of the ridge height.",
+      "revision": "Rotated the repeating roof trusses to match the projected lines. Clipped each one against the straight rear wall or end wall, extended the main field across the two glazed bays, and rebuilt the turned entrance roof obliquely against it. The load-path exercise now follows the photographed diagonal-web truss to its two actual perimeter lines. Matched the plan orientation, traced the ground floor and office dividing wall, and opened the loading frontage at its two warehouse doors. Scaled the upper office floor height to this section and placed its stair in the rear recess on the plan.",
+      "limits": "The plotted shape and roof orientation are proportional. No legible dimension accompanies the scale bar on the supplied ground plan. Web subdivisions and member profiles are sampled. The architects' reference to a Vierendeel vocabulary does not locate a rigid joint in the pictured trusses.",
+      "evidence": [
+        {
+          "title": "Atelier ARS · Levering Trade",
+          "url": "https://www.atelierars.com/levering-trade/",
+          "locator": "Project explanation of the rotated corner system, translucent sheets at the monitors and distinction between warehouse and office."
+        },
+        {
+          "title": "Atelier ARS drawings and photographs by Onnis Luque",
+          "url": "https://notesar.ch/levering-trade/",
+          "locator": "Project gallery: warehouse view looking up the daylight trusses, orthogonal street frontage and architectural plans/sections at the end of the gallery."
+        },
+        {
+          "title": "Atelier ARS published drawings · floor plans and sections",
+          "url": "https://architectures.jidipi.com/j00064302/en/levering-trade",
+          "locator": "Ground Floor Plan with faint overhead frame lines and the four architectural sections below the plan pair."
+        },
+        {
+          "title": "Atelier ARS · section through the office stair and warehouse",
+          "url": "https://s3.ap-northeast-1.amazonaws.com/media.notesbook.vn/2026/11/levering-trade-16-drawing-1024x264.webp",
+          "locator": "Supplementary section, published by notes.ar.ch. The office stair reaches the lower deck on the left. The cut meets four warehouse roof monitors to its right."
+        }
+      ],
+      "compare": {
+        "plate": 7,
+        "view": "Top",
+        "cut": 5.5
+      }
+    }
+  },
+  {
+    "id": 26,
+    "checked": "The scale on Floor Plan 2 gives ten intervals of about 5 m and a transverse span near 30 m. Sections A and B distinguish pitched upper and lower chords, the lower crane runway and four raised roof strips.",
+    "corrections": "Rescaled the hall, pitched both truss chords, raised the secondary members under the four light strips and stacked two folded ventilation bands. Added both perimeter mezzanines at opposite corners.",
+    "limits": "The two shown pit outlines follow the plan and their depth follows the longitudinal section. Other equipment and recesses, pit linings, crane connections and individual wall-louver blades remain schematic or omitted. The selected cut corresponds most closely to section B in the lower half of the sheet.",
+    "plates": [
+      1,
+      3,
+      4,
+      5,
+      7,
+      18
+    ],
+    "sources": [
+      {
+        "title": "Steel in Style Thailand",
+        "url": "https://assets.nsbluescope.com/f/247285/739dd23c65/2024_04_19_steel-in-style_.pdf#page=20",
+        "locator": "Foundry, Royal Thai Naval Dockyard, printed pp. 34–37, especially the drawings on pp. 36–37."
+      },
+      {
+        "title": "Floor plans, sections and envelope diagram",
+        "url": "https://drive.google.com/drive/folders/1_09v9tpGw3qbdgfCg0xwhl39lVGZIIxR",
+        "locator": "Floor Plan 2 and Floor Plan 1; Sections 1, A and B; diagram 1, fold and louver sequence."
+      }
+    ],
+    "round2": {
+      "basis": "The 10 m scale bars on floors 1 and 2 show the projections at the beginning of each approximately 5 m interval, on both long sides. Fold tip to column line measures about 2.3 m in this plan. Section B sets the heights of the two vent bands and four raised light strips. The plan and longitudinal section locate the first pair of below-grade melting pits; an interior photograph confirms the recesses.",
+      "revision": "Reversed the fold direction to match the floor plans and enlarged the triangular returns to their drawn projection. Added two melting pits, the two distinct mezzanine stair arrangements, separate upper meeting and pre-function areas, and crossed end framing at the raised roof strips.",
+      "limits": "The two shown pit outlines follow the plan and their depth follows the longitudinal section. Other equipment and recesses, pit linings, crane connections and individual wall-louver blades remain schematic or omitted. The selected cut corresponds most closely to section B in the lower half of the sheet.",
+      "evidence": [
+        {
+          "title": "Naval Public Works Department · concept and construction photographs",
+          "url": "https://www.archdaily.com/1182129/industrialized-steel-construction-lessons-from-a-naval-foundry-in-thailand",
+          "locator": "Gallery, views 9 and 12 along the folds, view 13 toward the melting-floor pits, and drawings 15–19."
+        },
+        {
+          "title": "Naval Public Works Department · transverse and longitudinal sections",
+          "url": "https://images.adsttc.com/media/images/6a70/e9cd/4460/0501/896c/fd3f/medium_jpg/zero-tolerance-how-steel-systems-are-ending-the-era-of-close-enough_5.jpg?1785784797",
+          "locator": "Gallery 19: Sections A and B, pit outline under grade and cross bracing at the four roof monitors."
+        },
+        {
+          "title": "BlueScope Steel Architectural Awards 2024",
+          "url": "https://a.storyblok.com/f/247285/x/be9a371412/bsaa-my-2024.pdf",
+          "locator": "Printed pages 138–141: folded side wall seen behind and in front of the maintenance gallery; project text on the direction of the triangular openings."
+        }
+      ],
+      "compare": {
+        "plate": 1,
+        "view": "Front",
+        "cut": -3
+      }
+    }
+  }
+]

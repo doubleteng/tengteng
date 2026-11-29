@@ -1,0 +1,256 @@
+[
+  {
+    "id": 36,
+    "basis": "Georgia Tech’s axonometric shows two rooflights in a short, raised roof over the commons. The long section drops to the lower roofs at both ends and cuts two successive flights with a level landing. The completed stair photograph shows the lower ramp alongside it. The room photograph places glazing on both sides of the auditorium teaching wall.",
+    "revision": "Shortened the raised roof to six central frame intervals and returned its end bays to the adjoining roof height. Two curb-framed openings interrupt its deck. The commons now has two stair flights, an intermediate landing and a separate ramp across the stepped ground floor. A second return stair occupies the projecting enclosure beside the north laboratory. Window bays interrupt the auditorium enclosure at the corners. Erection photographs locate the upper and lower X-braced fields at the commons. These hybrid frames resist lateral loads. The ties under the queen-post trusses carry gravity.",
+    "limits": "The section faces the garden end and cuts the commons stair. The frame intervals and plan constrain the roof footprint. The precise rooflight sizes, clerestory subdivisions, auditorium window widths, ramp runs and stair tread counts are scaled.",
+    "compare": {
+      "plate": 28,
+      "view": "Right",
+      "cut": 0.86,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Long-Section-1.jpg",
+        "url": "https://drive.google.com/file/d/1sLSAI7ans0KahFDgMBkA12tlDYtuTeue/view?usp=drivesdk",
+        "locator": "Long-Section-1. The roof steps at the ends of the top-lit commons. The two flights meet above the lower sloping route."
+      },
+      {
+        "title": "Roof axonometric with the solar arrays removed",
+        "url": "https://livingbuilding.gatech.edu/sites/default/files/2026-10/Sustaining%20the%20Sustainable%20Building%20-%20Advisory%20Document%2010.12.26.pdf#page=10",
+        "locator": "Page 10. West blind-system drawing. The raised rectangular roof stops short of the wings and contains two individual rooflights."
+      },
+      {
+        "title": "Commons flights, landing and the lower ramp",
+        "url": "https://livingbuilding.gatech.edu/sites/default/files/styles/hotspot__864x576__horiz_/public/13-friends-family-event-to-celebrate-the-kendeda-building_48953303501_o_square_0.jpg?itok=av8qhGYc",
+        "locator": "Commons flights, landing and the lower ramp."
+      },
+      {
+        "title": "Second-floor plan · central commons and roof access",
+        "url": "https://www.archdaily.com/966808/the-kendeda-building-for-innovative-sustainable-design-miller-hull-partnership/6119b931f91c813e4a000127-the-kendeda-building-for-innovative-sustainable-design-miller-hull-partnership-floor-plan",
+        "locator": "Upper-floor plan. The small projecting north stair enclosure and the main stair occupy opposite ends of the central route."
+      },
+      {
+        "title": "Auditorium 152 · front wall and corner glazing",
+        "url": "https://avservices.gatech.edu/building/210/152/",
+        "locator": "Room photograph. Tall glazed bays flank the opaque teaching wall."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 37,
+    "basis": "Section C–C cuts the stair on the eight-metre axis, rising from a rear half landing toward the office. The transverse end elevations show paired chevrons flanking a central doorway at grade. The rear rooms have continuous glazed bands below their low roofs.",
+    "revision": "Turned the two office flights across the narrow bar, moved the landing to the rear edge and added the end-frame diagonals below the office and on its occupied side behind the opaque end panels. Opened the long walls of the attached rear rooms for glazing and corridor access.",
+    "limits": "The C–C crop registers the office and rear wing at the stair. The landing width, opening heads, short-end bearings and secondary window spacing are proportional to the drawings.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": 10.63,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Corte C–C · stair from showroom to raised office",
+        "url": "https://dx.cl/wp-content/uploads/2022/01/CORTE-CC-DD-2.jpg",
+        "locator": "Upper drawing of the paired sections. Two transverse flights meet at the rear landing beside the low service wing."
+      },
+      {
+        "title": "South and west elevations",
+        "url": "https://dx.cl/wp-content/uploads/2022/01/elevacion-SP.jpg",
+        "locator": "Short-end chevrons below the opaque upper wall and ribbon glazing along the rear accommodation."
+      },
+      {
+        "title": "Upper plan · return stair above showroom",
+        "url": "https://dx.cl/wp-content/uploads/2022/01/Planta-2-piso-1.jpg",
+        "locator": "Planta piso 2. The stair occupies the penultimate field beside the two rear rooms."
+      },
+      {
+        "title": "Office end opposite the production yard",
+        "url": "https://dx.cl/wp-content/uploads/2022/01/MG_2338.jpg",
+        "locator": "Completed oblique photograph of the upper office and eaves. Compare the short ends with the paired published elevations."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 38,
+    "basis": "Hawkins/Brown’s lower plan divides the changing accommodation on either side of a central wall and sets the stair beside the entrance passage. The upper plan interrupts the wall to the pool, where the architect’s photograph shows a broad viewing window.",
+    "revision": "Roof panels bear directly on the glulam portal rafters. Each rafter meets its side leg at the eave, and the leg lands at the concrete edge beyond the pool. Added the changing-room ground slab, separating walls and compartment rows. Clipped the upper steel floor beams at the stair opening and external notch. The pool-facing wall now follows the rafters above a viewing window that looks down the lanes. The model distinguishes CLT roof diaphragm action, vertical CLT bracing panels, glulam portals and the separate steel-braced annex.",
+    "limits": "The published 25 m pool and 2.5 m portal spacing control the scale. Plan positions locate wall openings. Wall thicknesses and window sill, head and mullion dimensions are estimated. The upper viewing room is visible above the registered lower-ground cut.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 1.15,
+      "turn": -1
+    },
+    "evidence": [
+      {
+        "title": "Lower ground plan · pool, changing rooms and stair",
+        "url": "https://images.adsttc.com/media/images/5a33/32e4/b22e/3866/6000/0049/large_jpg/FreemansSwimmingPool_LowerGroundFloorPlan2.jpg?1513304785",
+        "locator": "Lower ground floor. The circulation strip passes the stair and connects the two banks of changing rooms to the pool."
+      },
+      {
+        "title": "FreemansSwimmingPool_UpperGroundFloorPlan.jpg",
+        "url": "https://drive.google.com/file/d/1xbUtG11_2a_BuJ35a6soZj_U33VaiSBW/view?usp=drivesdk",
+        "locator": "Upper plan. Locate the open stair, the indent in the floor and the window in the pool-end partition."
+      },
+      {
+        "title": "Upper viewing window looking down the lanes",
+        "url": "https://i0.wp.com/www.hawkinsbrown.com/wp-content/uploads/2022/09/FreemenPool-19-scaled.jpg?fit=600%2C400&ssl=1",
+        "locator": "Upper viewing window looking down the lanes."
+      },
+      {
+        "title": "Pool edge, glulam portal and concrete service plenum",
+        "url": "https://www.eocengineers.com/wp-content/uploads/2024/07/Timber-Brochure-2024.pdf#page=15",
+        "locator": "Page 29, figure 02. Transverse section from the pool tank to the outer wall."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 39,
+    "basis": "The ground plan separates five stable fields on either side of a two-field room. Paired doors open into that room, and interior photographs identify saddle racks and square outer windows. The stall section distinguishes the low dividing boards from the outer enclosure.",
+    "revision": "Inserted the two-bay tack room and its paired entrance in the middle of the bent wing. Ten stall fields flank it, with aisle-side doorways, outer shutter openings and low partitions. Added the through-door openings in the central warehouse where the plan shows access from both sides.",
+    "limits": "The registered section details one stable. The model cuts across the angled wing near its outer end, so its projected width differs slightly from a cut perpendicular to that wing. The location and number of saddle racks in each bay, door sizes and hardware are approximate.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": 47.65,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Escantillón 2 · transverse cut through the stable wing",
+        "url": "https://upload.jidipi.com/posts/6221dab69301470007697bb5-604-079-796/9l8r0v-2968.jpg",
+        "locator": "Stable section. Read the shutter wall, sloping frame, stall-side braces and separate concrete pads. The handling roof lies beyond the detail."
+      },
+      {
+        "title": "Ground plan and longitudinal section",
+        "url": "https://upload.jidipi.com/posts/6221dab69301470007697bb5-604-079-796/0gbbj0-2970.jpg",
+        "locator": "General plan. Five grid intervals flank each end of the central tack room in the angled wing. The central warehouse has doors on both long sides."
+      },
+      {
+        "title": "Two-bay tack room with shutter windows and saddle racks",
+        "url": "https://upload.jidipi.com/posts/6221dab69301470007697bb5-604-079-796/2gkx0u-2947.jpg",
+        "locator": "Two-bay tack room with shutter windows and saddle racks."
+      },
+      {
+        "title": "Tack-room end wall, racks and diagonal",
+        "url": "https://upload.jidipi.com/posts/6221dab69301470007697bb5-604-079-796/5b0e3j-2952.jpg",
+        "locator": "Tack-room end wall, racks and diagonal."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 40,
+    "basis": "Mozó’s basement plan shows an exterior access court beside the service end, a stair inside the footprint and a dividing wall between services and storage. The ground plan shows the stair opening separately from the fan stair serving the upper floors.",
+    "revision": "Each occupied-floor cut reaches both outside lattices. The precast floor tiles bear on transverse timber joists, and the longitudinal facade beams receive the joist ends. Extended the basement floor and retaining walls around the exterior access court, opened its connection through the retaining wall and modeled the separate exterior and internal stair runs. Cut the ground slab at the internal stair and added the storage division, supports and service enclosure. The short-end OSB is identified as sheathing. The inboard raking struts are shown in the transverse lateral reading.",
+    "limits": "The cut passes below the shop at the storage and service level. The building length anchors the trace. Stair pitch, court depths, wall thickness and concrete pier sizes are scaled. Small plumbing fixtures and shelving are omitted.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": -1.36,
+      "turn": 2
+    },
+    "evidence": [
+      {
+        "title": "Basement plan · service stair, store and access court",
+        "url": "https://www.scielo.cl/pdf/arq/n71/art02.pdf#page=2",
+        "locator": "Printed page 13. Planta subterráneo. The exterior stair court extends outside one end of the floor outline."
+      },
+      {
+        "title": "First and second floor · stairs and inward rakers",
+        "url": "https://www.scielo.cl/pdf/arq/n71/art02.pdf#page=2",
+        "locator": "Ground and second floors, ARQ page 13. The service access at the end remains distinct from the upper fan stair."
+      },
+      {
+        "title": "Erected timber façades before floors",
+        "url": "https://new.arauco.com/hilam/wp-content/uploads/sites/29/2024/09/Bip-Computers-11.jpg",
+        "locator": "Erected timber façades before floors."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 41,
+    "basis": "Section 2–2 places each successive upper stair between two lounge platforms. The execution details show a divided ground flight with a flat rest, and the upper-level plans show the stair lane shifting across the short side span.",
+    "revision": "Moved the five levels of river-side platforms onto the bays in section 2–2. The second- and third-floor landings now connect the arrival and departure flights. Split the ground flight around a half landing and offset the return flight across the platform. In the regular office bays the model separates the three-layer board (T) and the joists within the prefabricated floor cassette (S). Joist sections and spacing are schematic. The confirmed concrete core in the new building is included in the lateral reading.",
+    "limits": "The section cuts the ground stair and projects the return flights and gallery behind it. The axes and floor levels set the stair endpoints. Flight width, the half landing and guard details are estimated. The adjoining historic building is outside the timber reconstruction.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": 7.78
+    },
+    "evidence": [
+      {
+        "title": "Gallery section 2–2 · flights and alternating lounges",
+        "url": "https://www.vd.ch/fileadmin/user_upload/themes/territoire/construction/batiments_publics/conferences-dd/Conf_DD_presentation_kirschke_20160922.pdf#page=21",
+        "locator": "Slide 21, right-hand longitudinal cut. Follow the ground half landing and the three upper flights connected by lounge platforms."
+      },
+      {
+        "title": "Gallery floor edges and lounge at the outer glazing",
+        "url": "https://www.vd.ch/fileadmin/user_upload/themes/territoire/construction/batiments_publics/conferences-dd/Conf_DD_presentation_kirschke_20160922.pdf#page=22",
+        "locator": "Slide 22. Detail sections through the lounge platform, stair and sloping roof edge."
+      },
+      {
+        "title": "River façade · landings on three levels",
+        "url": "https://www.vd.ch/fileadmin/user_upload/themes/territoire/construction/batiments_publics/conferences-dd/Conf_DD_presentation_kirschke_20160922.pdf#page=20",
+        "locator": "Three successive floor plans of the river-side buffer. The lounge islands and stair openings occupy different bay positions."
+      },
+      {
+        "title": "Open gallery and balustrade at the stair",
+        "url": "https://www.vd.ch/fileadmin/user_upload/themes/territoire/construction/batiments_publics/conferences-dd/Conf_DD_presentation_kirschke_20160922.pdf#page=24",
+        "locator": "Slide 24. Open gallery and balustrade at the stair."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 42,
+    "basis": "Section B–B′ shows a low ceiling over the slope-side services and a second bearing line extending upward from the retaining wall to the roof. The plan places paired doors at alternating frame lines, and the built hall photograph shows those openings between the inclined timbers. A frontal photograph confirms paired diagonals at the glazed north end. B–B′ and the interior photograph facing south locate another pair at the opaque loading end.",
+    "revision": "The two ends of each primary truss are supported. At alternate grid lines, the bay extends far enough to include both inclined bearings and their plinths. Completed the low service ceiling, outer roof posts and upper service-side ties. Added the hall-side partition with eight double-door openings aligned to the alternate grid stations, including the doorway onto the open north approach. Two corner diagonals now rise inward in each short end plane. The three north entrance groups face the south loading opening and its two side doors. The uphill steel links and the concrete retaining wall that receives their reactions are highlighted together.",
+    "limits": "The cut looks across the 44.8 m hall with the service strip on the left. The 6.4 m pitch locates the openings. End-brace sizes, door heights, wall thickness, upper rail connections and the outer post sections are proportional to the published section.",
+    "compare": {
+      "plate": 1101,
+      "view": "Front",
+      "cut": 1.38,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Section B–B′ · service strip and clear hall span",
+        "url": "https://images.adsttc.com/media/images/5d8a/1e22/284d/d107/fc00/014b/large_jpg/Studio_Botter___Studio_Bressan_-_Congress_and_Exhibition_Center_-_Plans3.jpg?1569332750",
+        "locator": "Section B–B′. The back wall retains the site beside a low service ceiling. A second post line carries the outer roof edge."
+      },
+      {
+        "title": "Ground-floor plan · entrances and service strip",
+        "url": "https://www.archdaily.com/925353/congress-and-exhibition-center-studio-botter-plus-studio-bressan/5d8a17cf284dd107fc000126-congress-and-exhibition-center-studio-botter-plus-studio-bressan-ground-floor-plan",
+        "locator": "Ground floor. Follow the openings between the raking supports and the service strip, including the access at its north end."
+      },
+      {
+        "title": "12-interno4_full.jpg",
+        "url": "https://drive.google.com/file/d/1gMjOtm1iWhCzUSXXaV2W6WV6WrmrQwp4/view?usp=drivesdk",
+        "locator": "Completed interior looking along the service wall. Door heads lie below the lower wall rail, between adjacent bearings."
+      },
+      {
+        "title": "Canopy corner with inclined timber support and steel feet",
+        "url": "https://siis-pd.it/wp-content/uploads/2023/09/SIIS_Palalux_06.jpg",
+        "locator": "Canopy corner with inclined timber support and steel feet."
+      },
+      {
+        "title": "North entrance glazing and corner diagonals",
+        "url": "https://siis-pd.it/wp-content/uploads/2023/09/SIIS_Palalux_10.jpg",
+        "locator": "SIIS photograph 10 looks toward the glazed entrance. Two transverse diagonals rise inward from the corners beneath the roof ties."
+      },
+      {
+        "title": "Opaque south end and corner brace",
+        "url": "https://drive.google.com/file/d/1_3mozAfjB328V_Ru05fbtEZ3xtlj83Mw/view?usp=drivesdk",
+        "locator": "Interior photograph facing the loading end. The diagonal rises from the floor beside the west glass wall."
+      }
+    ],
+    "changed": true
+  }
+]

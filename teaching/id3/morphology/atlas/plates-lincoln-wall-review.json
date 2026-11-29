@@ -1,0 +1,35 @@
+[
+  {
+    "case": 14,
+    "index": 1901,
+    "id": "published-14-1901",
+    "title": "Exposed reinforcement in two branches before the concrete pour",
+    "image": "atlas/media/14/published-1901.webp",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron project archive",
+    "locator": "279_CO_090101_024. Close view of steel cages, ties, shuttering, and starter bars at the blade heads.",
+    "kind": "Published photograph"
+  },
+  {
+    "case": 14,
+    "index": 1902,
+    "id": "published-14-1902",
+    "title": "Parking slab and wall intersection · detail 5 on sheet A-731",
+    "image": "atlas/media/14/published-1902.webp",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron project archive",
+    "locator": "279_DT_100420_A-731, detail 5. Architectural section identifies structural slab, concrete wall, and reveal with caulk. This detail does not identify a shear wall or its reinforcement.",
+    "kind": "Published drawing"
+  },
+  {
+    "case": 14,
+    "index": 1903,
+    "id": "published-14-1903",
+    "title": "Lift bank at Levels 4 and 5 · registered plan crops",
+    "image": "atlas/media/14/published-1903.webp",
+    "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+    "credit": "Herzog & de Meuron project archive",
+    "locator": "279_DR_100601_LV4 and LV5. The same crop, scale and annotation are applied to the two architect drawings. The outlines identify the parking lift bank, not a reinforcement or coupling-beam schedule.",
+    "kind": "Published drawing"
+  }
+]

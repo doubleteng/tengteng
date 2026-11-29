@@ -1,0 +1,212 @@
+[
+  {
+    "id": 8,
+    "basis": "The execution section locates the hinge below a haunched concrete casting, the rear tie behind it and two hanger sockets at different projections over the walkway. A construction photograph records the solid underside before the roof screen was placed.",
+    "revision": "Traced the solid bracket section from the rear tip through the haunch to the cantilever. Split the rear tie into a pair and moved the deck and its hanger pair out to the sectioned sockets. The new section crosses the low gallery and the ramp on its sea side.",
+    "limits": "The section controls the profile and transverse distances for the documented bracket. The station pattern represents the bracket family. Cable hardware, the longitudinal collector and differences among façades remain schematic.",
+    "compare": {
+      "plate": 1103,
+      "view": "Right",
+      "cut": 7.44,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Ramp bracket section and soffit plan",
+        "url": "https://www.afgc.asso.fr/app/uploads/2014/01/pp-3-16-Mazzacane.pdf#page=10",
+        "locator": "Figure 3, printed page 12. The rear tie meets the collector on the left. The paired hanger sockets sit outside the hinge to the right."
+      },
+      {
+        "title": "Installed cantilever brackets before the roof screen",
+        "url": "https://lamoureux-ricciotti.com/wp-content/uploads/2015/02/mucem-web-LIGHT.pdf#page=4",
+        "locator": "Engineer’s construction record, sheet 4, upper right. The bracket thickens sharply above the hinge."
+      },
+      {
+        "title": "Section A across the low gallery and suspended promenade",
+        "url": "https://drive.google.com/file/d/1Crgbw3Qx6ZfENYAiDAVAKPHqU2GBDhjt/view?usp=drivesdk",
+        "locator": "Lower drawing of the A/C sheet. The roof brackets sit above the perimeter circulation gap and the auditorium tiers fall below the gallery."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 9,
+    "basis": "Section A–A cuts a continuous 3.20 m flight and shows the return flight in projection on the next storey. The first-floor plan dimensions a 4.60 m run behind the gallery. The landing photographs show separate open treads.",
+    "revision": "The complete V-shaped supports now connect the transverse floor beams to a common stem and footing on each long facade. Moved the stair turns to the full-floor landings. The three flights alternate between parallel lanes. The slab and transverse beam geometry now leave the 4.60 m stair opening clear.",
+    "limits": "The floor heights and horizontal run are dimensioned. Tread thickness, riser count and the connection of the stringers to the landings are approximate.",
+    "compare": {
+      "plate": 1101,
+      "view": "Right",
+      "cut": 17.18,
+      "reverse": true
+    },
+    "evidence": [
+      {
+        "title": "Section A–A through alternating flights",
+        "url": "https://images.adsttc.com/media/images/5c3d/0c72/08a5/e5ee/d700/00aa/large_jpg/corte_aa.jpg?1547504742",
+        "locator": "Left half of the dimensioned transverse sections. Ground, +3.20 m, +6.40 m and +9.60 m establish successive landings."
+      },
+      {
+        "title": "Open stair beside the gallery landing",
+        "url": "https://images.adsttc.com/media/images/5c3d/0b58/08a5/e5ee/d700/00a6/large_jpg/IMG_3681.jpg?1547504448",
+        "locator": "Interior looking down the flight. Its exposed stringer and open treads pass beside the next flight."
+      },
+      {
+        "title": "Original stair landing and branching balustrade",
+        "url": "https://images.adsttc.com/media/images/5c3d/09f9/08a5/e5a9/f200/016f/large_jpg/ArchivoDescotte05.jpg?1547504112",
+        "locator": "Period view down to the gallery landing, with the concrete façade lattice beyond."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 10,
+    "basis": "The lower and upper maisonette plans show five pairs of internal stairs in each building. An interior photograph shows a straight flight beside the party wall. The architect’s street elevation divides each residential floor into seventeen alternating window and panel fields.",
+    "revision": "Added the paired private flights and trimmed the intermediate floor around each stair. Modelled the opaque street panels in alternating 3.75 m fields on the two outer faces. In the residential bars, the flange spans transversely to the two integral stems. The separate curved gallery slab sits on their projections. The stems span to the longitudinal carriers and their supporting posts.",
+    "limits": "Stair positions and façade intervals follow the published sheets. The local tee trimming detail, tread sections, panel fixings and glazing remain schematic.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 3.55
+    },
+    "evidence": [
+      {
+        "title": "Maisonette upper floor with paired private stair openings",
+        "url": "https://images.adsttc.com/media/images/68b7/19b4/2a98/7f01/7e70/4c1e/large_jpg/far-lfs-floor-plan-2nd-level-24.jpg?1756830143",
+        "locator": "Final second-level plan. Five paired private stair positions repeat between the two end access cores of each bar."
+      },
+      {
+        "title": "Interior of a two-storey maisonette",
+        "url": "https://images.adsttc.com/media/images/68b5/bb5c/f0a1/3200/01f3/53f7/large_jpg/FAR_LFS_031_A4.jpg?1756740467",
+        "locator": "A narrow straight stair rises under the double-tee ceiling alongside the dwelling partition."
+      },
+      {
+        "title": "Street elevation with alternating opaque panels",
+        "url": "https://images.adsttc.com/media/images/68b7/19b5/b315/3301/87da/7009/large_jpg/far-lfs-elevation-north-22.jpg?1756830162",
+        "locator": "Published north elevation. Seventeen equal facade fields alternate by storey above the mobility floor."
+      },
+      {
+        "title": "Built street elevation at the end of the bar",
+        "url": "https://images.adsttc.com/media/images/68b5/bb60/f0a1/3200/01f3/5401/large_jpg/FAR_LFS_025_A4.jpg?1756740542",
+        "locator": "Street-side photograph showing solid enclosure pieces beside full-height windows."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 11,
+    "basis": "The fourth-floor plan places a stair enclosure and two adjoining lifts at each end of each long wing. These four groups sit inside the office slabs, while the external escape stair stands in the courtyard.",
+    "revision": "Opened the office floors over each stair and lift bank. Added the internal returning flights and landings, stair enclosures and lift divisions. Set the west end’s top facing strips back to the upper facade line.",
+    "limits": "The plan controls the fourth-floor openings. The same groups are carried through the occupied floors. Basement routes, individual lift-door widths and stair construction details are unresolved.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 16.15
+    },
+    "evidence": [
+      {
+        "title": "Office floor with four stair and lift groups",
+        "url": "https://images.adsttc.com/media/images/5f55/58d9/b357/6574/5200/0442/large_jpg/03_La-Tete_4-Floor-Plan_500.pdf.jpg?1599428815",
+        "locator": "On drawing 03, each long wing ends in a stair beside two lifts. The separate external stair stands in the courtyard."
+      },
+      {
+        "title": "Courtyard between the two office wings",
+        "url": "https://images.adsttc.com/media/images/5f55/596a/b357/65fa/5600/05b9/large_jpg/08_La-Tete.jpg?1599428947",
+        "locator": "Architect’s courtyard photograph showing the projecting rooms and the two office elevations around the central void."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 12,
+    "basis": "The west elevation shows a three-storey end wall projecting ahead of the sloping teaching wing. The tall windows change width and inclination by storey, and small square openings join several windows. The roof plan marks two rows of pergola columns above the return.",
+    "revision": "Closed the end of the return with the elevation’s individual solid panel intervals and adjoining square recesses. Added the three end beams and the roof-garden pergola at the plan’s support locations.",
+    "limits": "The end-wall trace follows the principal openings. Joint widths, glazing, pergola members and the composition of its shade surface are approximate. Other long-wall panel repetitions remain representative.",
+    "compare": {
+      "plate": 1101,
+      "view": "Front",
+      "cut": -37.72
+    },
+    "evidence": [
+      {
+        "title": "West elevation through the end of the teaching return",
+        "url": "https://www.stevenholl.com/wp-content/uploads/2020/01/west-east-elevations.jpg",
+        "locator": "Upper drawing on the west/east elevation sheet. The return projects in front of the inclined teaching bar and has three courses of apertures."
+      },
+      {
+        "title": "Roof garden, pergola and forum in the architect’s sketch",
+        "url": "https://www.stevenholl.com/wp-content/uploads/2020/01/structured-light-verticals-scaled.jpg",
+        "locator": "Design sketch dated 21 April 2015, with the roof pergola labelled above the teaching floors."
+      },
+      {
+        "title": "Plaza and the lower end of the sloping teaching wing",
+        "url": "https://www.stevenholl.com/wp-content/uploads/2020/01/Richard-Barnes_Glassell_2C6A4248.jpg",
+        "locator": "The ground-level plaza opens beside the lower end of the teaching roof. The elevation shows how the inclined wing meets grade."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 13,
+    "basis": "The fourth-floor plan separates the meeting room and office with a middle strip for the lift, washrooms and circulation. In section B–B the lift shaft continues across the occupied pavilion storey to the +15.40 m overrun. Two perpendicular sections dimension the surrounding roof shade at 3.10 m.",
+    "revision": "Completed the lift enclosure between the upper landing and the overrun. Added the upper office and meeting-room partitions, openings and paired washrooms around the core. Extended the shade 3.10 m around the pavilion roof and marked the glazed enclosure beneath.",
+    "limits": "Section B–B dimensions the overall heights. Local partitions, their door widths and the upper glazed enclosure are schematic. The case covers the operating building.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 12.05
+    },
+    "evidence": [
+      {
+        "title": "Fourth-floor plan of the office pavilion and roof terrace",
+        "url": "https://upload.jidipi.com/posts/j00106657/28-Ymc.jpg",
+        "locator": "Plan drawing 28, with the lift in the central strip, rooms on either side and paired washrooms to its west."
+      },
+      {
+        "title": "Operating building and garden terrace from above",
+        "url": "https://upload.jidipi.com/posts/j00106657/6-uBx.jpg",
+        "locator": "Vertical photograph of the office roof and planted terrace beside the factory sheds."
+      },
+      {
+        "title": "Pavilion cross-section and dimensioned projecting shade",
+        "url": "https://upload.jidipi.com/posts/j00106657/32-FM7.jpg",
+        "locator": "Operating-building cross-section. Read the 3,100 mm roof overhang above the glazed pavilion and the +10.92 m terrace datum."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 14,
+    "basis": "Architect’s registered parking plans and sections show changing floor edges, forked blade profiles, elevator wells and parallel upper ramp runs. The retail-edge construction detail gives a local 10 in slab thickness.",
+    "revision": "Each parking level has a separately registered deck outline and through-openings. The inclined blades change profile between decks. The upper vehicle ramps use parallel runs and the turnarounds meet their distinct arrival and departure heights. The forked support and cantilever are taken from the southern parking field.",
+    "limits": "The 10 in retail edge is the reference thickness used elsewhere. Some interior blade profiles, turnaround crossfalls, concealed reinforcement and coupling beams are schematic. The typical slab transfers directly to concrete blades.",
+    "compare": {
+      "plate": 939,
+      "view": "Top",
+      "cut": 34.9
+    },
+    "evidence": [
+      {
+        "title": "Event level and private mezzanine at the same scale",
+        "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+        "locator": "Matched original plan details, Level 7 on the left and its mezzanine on the right. Three lift cars reduce to one beside the private stair."
+      },
+      {
+        "title": "Street retail, entrance and separate garage exit",
+        "url": "https://www.usmodernist.org/AR/AR-2010-06.pdf#page=138",
+        "locator": "Architectural Record, June 2010, printed page 138. The ground-floor plan labels the entrance and garage exit separately."
+      },
+      {
+        "title": "Level 2, ground floor and east–west entrance section",
+        "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+        "locator": "Original LV0, LV2 and 279_DR_100601_S3_EW-623_FLS, sheet A-623.0."
+      },
+      {
+        "title": "Level 7 mezzanine and central stair sections",
+        "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+        "locator": "279_DR_100601_LV7-MEZZ and 279_DT_090901_501_CENTRALSTAIR. Compare the private stair opening with the lower triangular public route."
+      }
+    ],
+    "changed": true
+  }
+]

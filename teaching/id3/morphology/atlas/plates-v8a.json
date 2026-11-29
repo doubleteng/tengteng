@@ -1,0 +1,211 @@
+[
+  {
+    "case": 1,
+    "index": 1101,
+    "title": "Office stair, lift and seminar room at the north end",
+    "image": "atlas/media/01/published-1101.avif",
+    "url": "https://www.dbz.de/imgs/102478130_97aa973aaa.jpg",
+    "credit": "DJA / DBZ",
+    "locator": "Ground floor at 1:500. The side door opens beside the stair. The small lift sits at the turn into the foyer.",
+    "kind": "Published drawing",
+    "id": "published-01-1101"
+  },
+  {
+    "case": 1,
+    "index": 1102,
+    "title": "North gable, three storeys of glass and opaque panels",
+    "image": "atlas/media/01/published-1102.avif",
+    "url": "https://www.dbz.de/imgs/102478115_6bb106830f.jpg",
+    "credit": "Eibe Sönnecken / DBZ",
+    "locator": "North office elevation. Compare the opaque fields on successive storeys.",
+    "kind": "Published photograph",
+    "id": "published-01-1102"
+  },
+  {
+    "case": 1,
+    "index": 1103,
+    "title": "Thermal envelope, roof fields and high-level side openings",
+    "image": "atlas/media/01/published-1103.avif",
+    "url": "https://www.equa.se/images/building/pdf/Praes4.3_Blatt.pdf#page=7",
+    "credit": "University of Stuttgart, IWB / Christian Blatt",
+    "locator": "Thermal study, slide 7. The envelope diagram records the distinct roof fields and sidewall openings.",
+    "kind": "Published drawing",
+    "id": "published-01-1103"
+  },
+  {
+    "case": 2,
+    "index": 1101,
+    "title": "Science floor, eight inner columns and two circulation ends",
+    "image": "atlas/media/02/published-1101.avif",
+    "url": "https://d2al36l11iwvrf.cloudfront.net/imager/assetsmedia/projects/erweiterungsneubauten-kantonsschule-limmattal/2092/102-52-0512-Trakt-F-1.OG_e14b4a391c438edd25a2f75b506f8b88.jpg",
+    "credit": "PENZISBETTINI",
+    "locator": "Post-completion first-floor plan. Count eight inner posts along each side of the central strip. Its north and south ends contain different vertical circulation.",
+    "kind": "Published drawing",
+    "id": "published-02-1101"
+  },
+  {
+    "case": 2,
+    "index": 1102,
+    "title": "Auditorium floor and independent service rooms",
+    "image": "atlas/media/02/published-1102.avif",
+    "url": "https://d2al36l11iwvrf.cloudfront.net/imager/assetsmedia/projects/erweiterungsneubauten-kantonsschule-limmattal/2089/102-52-0511-Trakt-E-1.OG_2026-08-28-115326_qrui_e14b4a391c438edd25a2f75b506f8b88.jpg",
+    "credit": "PENZISBETTINI",
+    "locator": "Architect’s plan of the other wing. The auditorium occupies one side of the entrance and service strip.",
+    "kind": "Published drawing",
+    "id": "published-02-1102"
+  },
+  {
+    "case": 2,
+    "index": 1103,
+    "title": "Science-wing basement, entry and biology floors",
+    "image": "atlas/media/02/published-1103.avif",
+    "url": "https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/planen-bauen/hochbau/bauprojekte/kantonsschulen/kantonsschule-limmattal/191218_pd_kv_ksl_urdorf_12701.pdf#page=16",
+    "credit": "Kanton Zürich / PENZISBETTINI",
+    "locator": "Design dossier, printed p. 14. The early basement outline and service rooms differ from the later structural section.",
+    "kind": "Published drawing",
+    "id": "published-02-1103"
+  },
+  {
+    "case": 2,
+    "index": 1104,
+    "title": "Science-wing support plan and campus location",
+    "image": "atlas/media/02/published-1104.avif",
+    "url": "https://d2al36l11iwvrf.cloudfront.net/imager/assetsmedia/projects/erweiterungsneubauten-kantonsschule-limmattal/2092/102-52-0512-Trakt-F-1.OG_e14b4a391c438edd25a2f75b506f8b88.jpg",
+    "credit": "PENZISBETTINI · two published drawings, annotated for the studio",
+    "locator": "Left, science wing first upper floor. Right, architect’s campus typology with the two separate wings marked, rotated to match the model cut. Scales differ.",
+    "kind": "Published drawing",
+    "id": "published-02-1104"
+  },
+  {
+    "case": 3,
+    "index": 1101,
+    "title": "Atelier plans from ground to fifth floor",
+    "image": "atlas/media/03/published-1101.avif",
+    "url": "https://www.f-a-r.net/wp-content/uploads/2020/03/FAR_Wohnregal_Floorplans_300_1.gif",
+    "credit": "FAR frohn&rojas",
+    "locator": "Six frames from the architect’s published plan sequence, read from upper left to lower right. The dividing wall steps on the three highest occupied floors.",
+    "kind": "Published drawing",
+    "id": "published-03-1101"
+  },
+  {
+    "case": 4,
+    "index": 1101,
+    "title": "Floors six to twelve, recessed corner, two stairs and paired lifts",
+    "image": "atlas/media/04/published-1101.avif",
+    "url": "https://drive.google.com/file/d/1FTpPEWfzXpw_jGcGYhqEIDtceHWMuuQN/view",
+    "credit": "LBBA / Chicago Plan Commission",
+    "locator": "Sheet 25. The notch below the west stair leaves the two lift shafts inside the return. The north stair lies at the opposite end.",
+    "kind": "Published drawing",
+    "id": "published-04-1101"
+  },
+  {
+    "case": 4,
+    "index": 1102,
+    "title": "Fifth floor at the low roof",
+    "image": "atlas/media/04/published-1102.avif",
+    "url": "https://drive.google.com/file/d/1FTpPEWfzXpw_jGcGYhqEIDtceHWMuuQN/view",
+    "credit": "LBBA / Chicago Plan Commission",
+    "locator": "Sheet 24. Locate the tower footprint relative to the lower residential roof.",
+    "kind": "Published drawing",
+    "id": "published-04-1102"
+  },
+  {
+    "case": 4,
+    "index": 1103,
+    "title": "Third and fourth floor junction between the two wings",
+    "image": "atlas/media/04/published-1103.avif",
+    "url": "https://drive.google.com/file/d/1FTpPEWfzXpw_jGcGYhqEIDtceHWMuuQN/view",
+    "credit": "LBBA / Chicago Plan Commission",
+    "locator": "Sheet 23. A third stair serves the low block; the corridor turns between the buildings.",
+    "kind": "Published drawing",
+    "id": "published-04-1103"
+  },
+  {
+    "case": 5,
+    "index": 1101,
+    "title": "Outer concourse edge, four groups of exterior stairs and escalators",
+    "image": "atlas/media/05/published-1101.avif",
+    "url": "https://www.mimram.com/uploads/images/gare-montpellier-sud-de-france/_1626xAUTO_crop_center-center_none/PLAN_MONTPELLIER_Arbre_2024-07-03-135346_devi.jpg",
+    "credit": "Marc Mimram Architecture Ingénierie",
+    "locator": "Passenger floor plan detail. The broad approach stair is at left. Three narrower groups drop to the platforms alongside their escalators.",
+    "kind": "Published drawing",
+    "id": "published-05-1101"
+  },
+  {
+    "case": 5,
+    "index": 1102,
+    "title": "Passenger flows and the station bridge in exploded view",
+    "image": "atlas/media/05/published-1102.avif",
+    "url": "https://mdlecologie.fr/technologies/autorouteA9/documents/GARE-MPT-SUD-GMSdF_EP_Presentation_du_Projet.pdf#page=11",
+    "credit": "Gare Montpellier Sud de France / GMSdF project dossier",
+    "locator": "Public-inquiry project presentation, printed p. 10. Design-stage circulation and landscape diagram.",
+    "kind": "Published drawing",
+    "id": "published-05-1102"
+  },
+  {
+    "case": 6,
+    "index": 1101,
+    "title": "Early roof plan in its harbour setting",
+    "image": "atlas/media/06/published-1101.avif",
+    "url": "https://utzon-archives.aau.dk/cache/drawings/paustian-mobelhus/PAUSTIAN%20MOEBELHUS_122_006_2800.jpg",
+    "credit": "Utzon Associates / Aalborg University, The Utzon Archives",
+    "locator": "122_006. The showroom roof is distinct from the adjoining volume.",
+    "kind": "Published drawing",
+    "id": "published-06-1101"
+  },
+  {
+    "case": 6,
+    "index": 1102,
+    "title": "Side elevation and lower adjoining roof",
+    "image": "atlas/media/06/published-1102.avif",
+    "url": "https://utzon-archives.aau.dk/cache/drawings/paustian-mobelhus/PAUSTIAN%20MOEBELHUS_122_012_2800.jpg",
+    "credit": "Utzon Associates / Aalborg University, The Utzon Archives",
+    "locator": "122_012. Early side elevation. The adjacent roof crosses the showroom elevation in projection.",
+    "kind": "Published drawing",
+    "id": "published-06-1102"
+  },
+  {
+    "case": 7,
+    "index": 1101,
+    "title": "Fifteen glazed bays at the west end",
+    "image": "atlas/media/07/published-1101.avif",
+    "url": "https://www.bauwelt.de/dl/791232/bw_2011_10_0026-0029.pdf#page=2",
+    "credit": "René Rötheli / Bauwelt 10.2011",
+    "locator": "Printed p. 29, west gable above the cycle shelter. Count fifteen mullion intervals, six courses and door interruptions.",
+    "kind": "Published photograph",
+    "id": "published-07-1101"
+  },
+  {
+    "case": 7,
+    "index": 1102,
+    "title": "East gable, raised platform and lower river-side ground",
+    "image": "atlas/media/07/published-1102.avif",
+    "url": "https://www.bauwelt.de/dl/791232/bw_2011_10_0026-0029.pdf#page=2",
+    "credit": "René Rötheli / Bauwelt 10.2011",
+    "locator": "Printed p. 28. The raised east platform masks the basement at the short end.",
+    "kind": "Published photograph",
+    "id": "published-07-1102"
+  },
+  {
+    "case": 7,
+    "index": 1103,
+    "title": "Recessed glass behind the folded concrete supports",
+    "image": "atlas/media/07/published-1103.avif",
+    "url": "https://www.bauwelt.de/dl/791232/bw_2011_10_0026-0029.pdf#page=2",
+    "credit": "Alexandre Kapellos / Bauwelt 10.2011",
+    "locator": "Printed p. 29. At the long side the glazed enclosure stands behind the concrete feet.",
+    "kind": "Published photograph",
+    "id": "published-07-1103"
+  },
+  {
+    "case": 7,
+    "index": 1104,
+    "title": "Sections through the courts and the raised gallery",
+    "image": "atlas/media/07/published-1104.avif",
+    "url": "https://www.bauwelt.de/dl/791232/bw_2011_10_0026-0029.pdf#page=2",
+    "credit": "Studio Vacchini Architetti / Bauwelt 10.2011",
+    "locator": "Printed p. 28, sections at 1:750. The opaque end fold spans beyond the recessed gable.",
+    "kind": "Published drawing",
+    "id": "published-07-1104"
+  }
+]

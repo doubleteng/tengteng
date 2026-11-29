@@ -1,0 +1,456 @@
+[
+  {
+    "id": 8,
+    "system": "Precast UHPC perimeter columns and screens, prestressed floor beams, cast-in-place walls and ring beams",
+    "checked": "Compared the exhibition and administration blocks in plan, the perimeter bearings in section and the suspended promenade in the assembly axonometric.",
+    "corrections": "Added the occupied landward L, traced two ascending public walks to the roof, connected their hangers to roof brackets, and restricted the vertical screen to the sea-facing sides.",
+    "limits": "The gallery depth and the roof-bracket count are published. Service walls and regional beam orientations are reduced to representative fields. The 320 floor beams and all individual ramp hangers are not set out. The buried auditorium and Fort Saint-Jean bridge are outside this study.",
+    "plates": [
+      13,
+      14,
+      17,
+      24,
+      27
+    ],
+    "sources": [
+      {
+        "title": "MuCEM · architectural teaching dossier",
+        "url": "https://mucem.org/uploads/2025/07/dossier_pedagogique_architecture_mucem.pdf",
+        "locator": "J4, “L’organisation spatiale”, exhibition square and landward auxiliary spaces."
+      },
+      {
+        "title": "Mazzacane et al. · MuCEM, The Builder’s Perspective",
+        "url": "https://www.afgc.asso.fr/app/uploads/2014/01/pp-3-16-Mazzacane.pdf",
+        "locator": "§1 plan and floor support, §2.3 propping sequence, §4.1 ramp brackets and cables."
+      },
+      {
+        "title": "MuCEM · Projet scientifique et culturel",
+        "url": "https://mucem.org/uploads/2025/06/psc_mucem_2013.pdf",
+        "locator": "J4 exhibition square, two perimeter ramps of approximately 400 m each."
+      },
+      {
+        "title": "Structure_Axon.jpg",
+        "url": "https://drive.google.com/file/d/1QaUR_9ryac0h2raROUaCQYl0WYK5GTe3/view?usp=drivesdk",
+        "locator": "Exploded façade section with column, ramp deck, suspension and screen."
+      }
+    ],
+    "round2": {
+      "basis": "Sections C and A show two occupied exhibition levels above grade. The higher gallery roof, lower terrace, outer screen and narrower administrative floors have distinct elevations. The lower half of the plate is a second cut. The comparison looks back toward the landward wing so that it reads at the left as in Section C.",
+      "revision": "Removed a full-height gallery floor that previously crossed the entire section. Two 23 m floor fields now terminate at the sides of the central service band. The two gallery roofs step independently. Modelled 36 deep, back-tied roof brackets with the lower hinge and suspended-walk bearings.",
+      "limits": "The gallery depth and the roof-bracket count are published. Service walls and regional beam orientations are reduced to representative fields. The 320 floor beams and all individual ramp hangers are not set out. The buried auditorium and Fort Saint-Jean bridge are outside this study.",
+      "evidence": [
+        {
+          "title": "Lamoureux & Ricciotti Ingénierie · MuCEM execution dossier",
+          "url": "https://lamoureux-ricciotti.com/wp-content/uploads/2015/02/mucem-web-LIGHT.pdf",
+          "locator": "Sheets 4–6. Bracket erection photographs, 36 UHPC roof brackets, walkway section, prestressed beam plan and photographs with the stated 23 m span."
+        },
+        {
+          "title": "Mazzacane et al. · contractor’s structural diagrams",
+          "url": "https://www.afgc.asso.fr/app/uploads/2014/01/pp-3-16-Mazzacane.pdf",
+          "locator": "Printed pp. 11–12, Figure 3. Profile of 14 m × 4.5 m roof bracket, bearing, back tie and ramp suspension."
+        }
+      ],
+      "compare": {
+        "plate": 14,
+        "view": "Front",
+        "cut": 24,
+        "reverse": true
+      }
+    }
+  },
+  {
+    "id": 9,
+    "system": "Prestressed concrete floors and precast tapered concrete façade lattice",
+    "checked": "Checked the twelve 2.44 m elevation intervals, the 3.20 m storeys, the two clear-span teaching façades and the central stair in sections A–A and C–C.",
+    "corrections": "Replaced rectangular sticks with tapered, round-section pole segments. The stair opening now occupies only the hall, with two returning flights and a landing. Floor units continue beside it.",
+    "limits": "Dimensions of the three principal floors and roof crest are controlled. Fold flank transitions, footing widths, hollow pole details, and the development below the cross-section remain simplified.",
+    "plates": [
+      3,
+      4,
+      5,
+      6,
+      13
+    ],
+    "sources": [
+      {
+        "title": "Silvia Alvite · Cualidad material en la arquitectura orgánica",
+        "url": "https://doi.org/10.15581/014.22.160-169",
+        "locator": "pp. 164–167, façade lattice, centrifugally cast poles, cross-beam and node; fig. 1."
+      },
+      {
+        "title": "PAG._25_-FACHADAS-.jpg",
+        "url": "https://drive.google.com/file/d/1N30daUkMuz78N7bIIYcHl-GCtl0yepTV/view?usp=drivesdk",
+        "locator": "Final design long elevation, paired ground feet and staggered lattice nodes."
+      },
+      {
+        "title": "planta_primer_piso.jpg",
+        "url": "https://drive.google.com/file/d/1ClVuk5ML1zQvfAyqWBq8fFXL8RyQkK0j/view?usp=drivesdk",
+        "locator": "First-floor plan at +3.20 m, gallery and stair within central hall."
+      }
+    ],
+    "round2": {
+      "basis": "Section C–C gives 1.22 m half-modules, intermediate floor tops at +3.20, +6.40 and +9.60 m, and the crest marked +13.25 m. The first-floor plan and hall photograph locate the stair and partition relative to the teaching spaces.",
+      "revision": "Replaced triangular ridges on a +12.80 m base with 12 folded sections reaching +13.25 m over the lower valleys. Aligned floor surfaces and transverse beam soffits with the structural section. Added the stair-side section wall and the three foundation strips cut by C–C.",
+      "limits": "Dimensions of the three principal floors and roof crest are controlled. Fold flank transitions, footing widths, hollow pole details, and the development below the cross-section remain simplified.",
+      "evidence": [
+        {
+          "title": "Feijó · Universidade Federal do Paraná, Enrico Tedeschi study",
+          "url": "https://grupothac.weebly.com/uploads/6/8/3/8/6838251/ufpr2022_ic_guilherme_relfinal.pdf",
+          "locator": "Printed p. 21, figures 5 and 6. First-floor plan with hall and stair, and interior photograph against the exterior lattice."
+        },
+        {
+          "title": "Silvia Alvite · elevation and joint drawings",
+          "url": "https://doi.org/10.15581/014.22.160-169",
+          "locator": "Figures 5, 8 and 9. Scaled elevation and component-to-beam connections; compare C–C in course plate 4."
+        }
+      ],
+      "compare": {
+        "plate": 4,
+        "view": "Front",
+        "cut": 5.7
+      }
+    }
+  },
+  {
+    "id": 10,
+    "system": "Precast concrete columns, girders and double tees",
+    "checked": "Compared the component axonometric, transverse and longitudinal sections and the garden/mobility-level plans with the published structural dimensions.",
+    "corrections": "Extended both 30 m teaching fragments to approximately 60 m, reinstated the 18 m court, synchronized adjacent gallery edges, and differentiated the courtyard maisonettes, upper access galleries and four corner access points.",
+    "limits": "The 2.50 m double tees and 3.75 m column rhythm are published. The measured strip depth, gallery wave geometry, terminal core dimensions and landscaped opening sizes remain proportional readings. The model groups apartments by use.",
+    "plates": [
+      17,
+      23,
+      24,
+      27,
+      29
+    ],
+    "sources": [
+      {
+        "title": "Deutsche BauZeitschrift · Lion-Feuchtwanger-Straße",
+        "url": "https://www.dbz.de/artikel/lion-feuchtwanger-strasse-berlin-4321907.html",
+        "locator": "“Zwischen Innen und Außen” gives bar/court sizes and maisonettes; “Von der Umgebung lernen” gives component dimensions."
+      },
+      {
+        "title": "far-lfs-axonometry-precast-elements-19.jpg",
+        "url": "https://drive.google.com/file/d/1kDQhNFruQcbymalPhuU1ZxD6kT0lyhgL/view?usp=drivesdk",
+        "locator": "Precast component axonometric showing the outer wall and courtyard-side TT projection."
+      },
+      {
+        "title": "far-lfs-axonometry-mobility-level-half-18.jpg",
+        "url": "https://drive.google.com/file/d/1DPQWVr9LVYSYO4S_-I5yWSiTDM-nUsdO/view?usp=drivesdk",
+        "locator": "Exploded mobility-level axonometric showing the raised landscape and its openings."
+      }
+    ],
+    "round2": {
+      "basis": "The architect’s floor plans show six undulations along the courtyard edge, three roughly circular garden cutouts, and stair/lift enclosures at the outside ends of both strips. The cross section distinguishes the double-height maisonettes from upper apartments. The 3.75 m column interval provides a scale check on the inner row.",
+      "revision": "Deepened each apartment strip from 8.3 to approximately 11.6 m between its modeled street and court-side rows. Replaced the eight-wave gallery approximation with six waves and the oval podium lightwells with circular openings. The four access stairs and lift walls now sit beyond the terminal housing bays.",
+      "limits": "The 2.50 m double tees and 3.75 m column rhythm are published. The measured strip depth, gallery wave geometry, terminal core dimensions and landscaped opening sizes remain proportional readings. The model groups apartments by use.",
+      "evidence": [
+        {
+          "title": "FAR frohn&rojas · plans, cross section and assembly axonometric",
+          "url": "https://www.f-a-r.net/projects/155_lfs61/",
+          "locator": "Floor-plans animation, cross section and ‘Isometric view of one standard prefab segment’. Compare the four terminal circulation bands and six gallery lobes in course plate 27."
+        },
+        {
+          "title": "FAR frohn&rojas · published longitudinal section",
+          "url": "https://www.archdaily.com/1033651/lion-feuchtwanger-strasse-housing-residential-blocks-far-frohn-and-rojas/68b719b52a987f017e704c21-lion-feuchtwanger-strasse-housing-residential-blocks-far-frohn-and-rojas-longitudinal-section",
+          "locator": "Drawing 20/31, longitudinal section across six residential levels and the base. The coordinated upper section does not locate the exact TT reinforcement."
+        }
+      ],
+      "compare": {
+        "plate": 23,
+        "view": "Right",
+        "cut": 28.15
+      }
+    }
+  },
+  {
+    "id": 11,
+    "system": "Concrete office floor/support system and non-load-bearing aluminum façade",
+    "checked": "Read the cut through the open courtyard and its escape stair alongside the ground, fourth and eighth floors. Checked the façade material with the architect.",
+    "corrections": "Replaced the symmetrical top-floor cutoff with unequal setbacks, opened the street passage, connected projecting rooms and the courtyard stair, and split the aluminum screen rhythm from the office supports.",
+    "limits": "The 30 m height is published. Plan dimensions and interior support locations are scaled interpretations. The individual screen widths, stair fabrication and floor construction have no verified shop schedule.",
+    "plates": [
+      2,
+      6,
+      7,
+      8,
+      11
+    ],
+    "sources": [
+      {
+        "title": "Studio Caspar · La Tête, Düsseldorf",
+        "url": "https://www.studiocaspar.com/en/project/la-tete-duesseldorf/",
+        "locator": "Architect’s project description, aluminum façade and courtyard projections."
+      },
+      {
+        "title": "PORR · La Tête",
+        "url": "https://www.porr.de/en/projects/detail/la-tete",
+        "locator": "Contractor’s project record, two basement levels, upper floors and central court."
+      },
+      {
+        "title": "06_La-Tete_Section_1000.pdf.jpg",
+        "url": "https://drive.google.com/file/d/1I9-ym6moaKSChVYBzu7Jq7ZBAifPDJhu/view?usp=drivesdk",
+        "locator": "Courtyard section, stair in front of inner façade and stacked projecting rooms."
+      },
+      {
+        "title": "05_La-Tete_8-Floor-Plan_500.pdf.jpg",
+        "url": "https://drive.google.com/file/d/1ZeeQ10Y-Kutzq1at9ShXPMwJWqvRdgTD/view?usp=drivesdk",
+        "locator": "Eighth-floor plan: unequal upper terraces and rooftop footprints."
+      }
+    ],
+    "round2": {
+      "basis": "The architect states an overall 30 m height. Calibrating the long courtyard section to this height gives roughly 96 m along the office ring. The fourth-floor plan has an approximately 2:1 footprint and an inset perimeter at its short eastern end. Courtyard photographs show six distinct projecting rooms beside the escape stair.",
+      "revision": "Recalibrated the 48 × 24 m diagram to approximately 96 × 48 m. Widened the typical end wing, recessed the east perimeter, returned the powder-coated screen around that end, and repositioned the stacked projecting rooms and stair using the courtyard section. The six rooms on the stair-side wall follow the long section, and the fourth-floor plan locates a seventh opposite. Two offset flights meet at a half-landing in every stair storey.",
+      "limits": "The 30 m height is published. Plan dimensions and interior support locations are scaled interpretations. The individual screen widths, stair fabrication and floor construction have no verified shop schedule.",
+      "evidence": [
+        {
+          "title": "caspar. · La Tête Media House, office plans and section",
+          "url": "https://www.archdaily.com/947193/la-tete-media-house-caspar",
+          "locator": "Images 18–22 of 22. Ground, fourth, sixth, and eighth-floor plans and section through courtyard. Exterior courtyard photograph shows escape stair between projecting rooms."
+        },
+        {
+          "title": "caspar. · transverse office section through courtyard",
+          "url": "https://images.adsttc.com/media/images/5f55/5934/b357/6574/5200/0446/large_jpg/06_La-Tete_Section_1000.pdf.jpg",
+          "locator": "Published drawing 06, 1:1000. Seven office level lines and the recessed upper building contour calibrate the long elevation."
+        }
+      ],
+      "compare": {
+        "plate": 6,
+        "view": "Front",
+        "cut": 23.5
+      }
+    }
+  },
+  {
+    "id": 12,
+    "system": "Load-bearing precast wall panels, hollow-core planks and cast-in-place perimeter beams",
+    "checked": "Compared the north–south and enlarged forum sections, roof plan and construction/elevation photographs with the PCI description of how the planks bear.",
+    "corrections": "Rebuilt storey-height panels around full-height windows, thickened the one-way planks, opened the forum through two floors and added the public roof stair and lower amphitheater.",
+    "limits": "The building outline is scaled from the architect’s graphic scale. Typical bearing panels and the plank subdivisions explain the structural system. Individual window tilts, every unique panel, parking areas and all hidden connections remain unresolved.",
+    "plates": [
+      8,
+      10,
+      11,
+      12,
+      14,
+      19
+    ],
+    "sources": [
+      {
+        "title": "Steven Holl Architects · Glassell School of Art",
+        "url": "https://www.stevenholl.com/project/glassell-school-of-art/",
+        "locator": "Project drawings and architect’s description of the L-shaped school, forum and public roof."
+      },
+      {
+        "title": "Precast/Prestressed Concrete Institute · Glassell School",
+        "url": "https://www.pci.org/PCI/PCI/Project_Resources/Project_Profile/Project_Profile_Details.aspx?ID=220293",
+        "locator": "“Flexibility and control”, bearing walls, perimeter beams, hollow-core spans and glazing."
+      },
+      {
+        "title": "SHA_West_Elevation.jpg",
+        "url": "https://drive.google.com/file/d/1_6JvZu5KbQs2yA73y142EQcevSKnKbOR/view?usp=drivesdk",
+        "locator": "West elevation shows storey-height openings beneath one continuous roof incline."
+      }
+    ],
+    "round2": {
+      "basis": "The roof plan’s 0–80 ft bar gives approximately 112 m along the long arm, 58 m across the return, and 20 m depth in the long wing. The north–south sections and aerial photograph show the public route along the inner plaza edge. A quadrilateral opening overlooks the forum at the high end.",
+      "revision": "Replaced the undersized footprint and revised the incline and return-wing proportions. Cut the irregular forum opening through the roof plane, modelled its edges, and moved the roof walk toward the plaza side where it joins the broad amphitheater. The section study can follow the floor terminations below the incline.",
+      "limits": "The building outline is scaled from the architect’s graphic scale. Typical bearing panels and the plank subdivisions explain the structural system. Individual window tilts, every unique panel, parking areas and all hidden connections remain unresolved.",
+      "evidence": [
+        {
+          "title": "Texas Architect · aerial, exterior and studio photographs",
+          "url": "https://magazine.texasarchitects.org/2019/09/10/2019-design-awards-glassell-school-of-art/",
+          "locator": "Aerial at night shows the return wing, three-story high end and long public route; studio photograph shows the bearing-panel window opening."
+        },
+        {
+          "title": "Guy Nordenson and Associates · Glassell School of Art",
+          "url": "https://xzwc551593592.nordenson.com/archive/glassell-school-of-art-museum-of-fine-arts-houston",
+          "locator": "Structural engineer’s description of concrete bearing panels, hollow-core floor spans and folded steel stairs crossing the forum."
+        },
+        {
+          "title": "Steven Holl Architects · published roof and level plans",
+          "url": "https://www.stevenholl.com/project/glassell-school-of-art/",
+          "locator": "Roof plan, course plate 12 with graphic scale and the four labels Roof Garden, Open to Forum Below, Ramp and Amphitheater. Cross-check plate 11, North–South Sections."
+        }
+      ],
+      "compare": {
+        "plate": 11,
+        "view": "Front",
+        "cut": 9.3
+      }
+    }
+  },
+  {
+    "id": 13,
+    "system": "Concrete floor/column frame with external concrete solar fins",
+    "checked": "Read axes A–G / 1–6 and the 9.36 × 5.92 m intervals from the dimensioned operating-building plan. Checked the partial +3.60 m floor, +7.20 m office floor and roof setbacks in B–B.",
+    "corrections": "Replaced the invented 6 × 5 m frame with six by five documented intervals. Rebuilt the partial mezzanine, low terrace and recessed pavilion, and separated perimeter fins from floor supports.",
+    "limits": "The axes and occupied floor levels are dimensioned. Roof-access enclosure heights, lift-opening details and stair geometry are interpreted. The surrounding factory sheds and exact fin anchorage are outside the operating-building model.",
+    "plates": [
+      1,
+      3,
+      13,
+      14,
+      17,
+      19
+    ],
+    "sources": [
+      {
+        "title": "Baumschlager Eberle Architekten · project description and drawings",
+        "url": "https://www.archdaily.com/1025799/huy-hoang-lock-factory-baumschlager-eberle-architekten",
+        "locator": "Architect-supplied floor plans and façade explanation; concrete shading fins vary by exposure."
+      },
+      {
+        "title": "huy-hoang-factory-floor-plan-1st-floor-1.jpg",
+        "url": "https://drive.google.com/file/d/1b-uilnovvCZO3ZcMza4YEokQQpormkE7/view?usp=drivesdk",
+        "locator": "Ground structural axes A–G / 1–6 and overall dimensions 56.16 × 29.60 m."
+      },
+      {
+        "title": "huy-hoang-factory-section-3-jpg-6.jpg",
+        "url": "https://drive.google.com/file/d/15FCfV0vrbWjOrxtB2rFmKnW105h71JoY/view?usp=drivesdk",
+        "locator": "Section B–B locates +3.60, +7.20, +10.80 and +14.50 m and the double-height gaps."
+      }
+    ],
+    "round2": {
+      "basis": "The dimensioned plan defines 6 × 5 bays of 9.36 × 5.92 m. The meeting-floor plan shows a full rear strip, a transverse meeting bar and short circulation arm. The fourth floor contracts to a two-bay pavilion, with two separate stair headhouses at the rear edge.",
+      "revision": "Cut the occupied slabs around the west-opening lift and traced the stair flights and quarter-turn landings around three faces. The ground-floor program extends through double-height bays wherever the mezzanine is absent. Corrected the front projection of the upper pavilion and added both separate roof-access headhouses.",
+      "limits": "The axes and occupied floor levels are dimensioned. Roof-access enclosure heights, lift-opening details and stair geometry are interpreted. The surrounding factory sheds and exact fin anchorage are outside the operating-building model.",
+      "evidence": [
+        {
+          "title": "Baumschlager Eberle drawings · Huy Hoang Lock Factory",
+          "url": "https://architectures.jidipi.com/j00106657/en/huy-hoang-lock-factory-",
+          "locator": "Final drawing sequence, sections B–B and A–A and plans of the operating building. Cross-check the pavilion and two staircase heads against the fourth-floor plan."
+        },
+        {
+          "title": "Architects’ published ground-floor drawing",
+          "url": "https://www.archdaily.com/1025799/huy-hoang-lock-factory-baumschlager-eberle-architekten/678f7cb9bfba080188b6c077-huy-hoang-lock-factory-baumschlager-eberle-architekten-ground-floor-plan",
+          "locator": "Image 37/42. Column axes, two rear exit stair locations, mid-building lift and entrance configuration."
+        }
+      ],
+      "compare": {
+        "plate": 3,
+        "view": "Top",
+        "cut": 4.1
+      }
+    }
+  },
+  {
+    "id": 14,
+    "system": "Cast-in-place post-tensioned concrete",
+    "checked": "Compared the built parking plan, section perspective and support photographs with the structural engineer’s description of flat post-tensioned slabs, inclined columns and coupled shear walls.",
+    "corrections": "Removed the detached double-tee classroom proposal from the building and its callouts. Rebuilt tapered blade profiles, the coupled wall zone, continuous sloping deck areas, stair opening and differing storey heights.",
+    "limits": "The footprint, levels and exposed blade inclinations are scaled from architectural drawings. Interior blades show confirmed plan locations with simplified elevations. The vehicle route is represented only where the central ramp can be carried between identified landings. Other ramps, the rooftop residence and the former bank are outside the reconstruction.",
+    "plates": [
+      31,
+      34,
+      46,
+      48,
+      49,
+      50
+    ],
+    "sources": [
+      {
+        "title": "UBS Engineering · 1111 Lincoln Road",
+        "url": "https://www.ubseng.com/projects/1111-lincoln-road",
+        "locator": "Structural project record, post-tensioned slabs, inclined columns, coupled shear walls."
+      },
+      {
+        "title": "Architectural Record · 1111 Lincoln Road",
+        "url": "https://www.architecturalrecord.com/articles/8232-lincoln-road",
+        "locator": "June 2010 project account, cast-in-place slabs and changing parking/public levels."
+      },
+      {
+        "title": "section.persp.png",
+        "url": "https://drive.google.com/file/d/1_esoZT5CpB8yrdagnBV2S1NN6ohg1ZVx/view?usp=drivesdk",
+        "locator": "Section perspective through floor ramps, open stair and forked blades."
+      },
+      {
+        "title": "plan.upper.png",
+        "url": "https://drive.google.com/file/d/1v4Zp1mp_aDoHInmSWb09MSI7FxfX5wpS/view?usp=drivesdk",
+        "locator": "Upper garage plan, stair void and relationship to the adjoining structure."
+      }
+    ],
+    "round2": {
+      "basis": "The 1:200 upper-plan reconstruction, corroborated by the course upper plan, locates the stair opening, elevator, differently spaced support rows and the rounded corner adjoining the existing building. The two sections show opposite ramp profiles in adjacent spaces and the tall open upper level.",
+      "revision": "Replaced the narrow 40 × 23.5 m prism with a roughly 56 × 47 m parking-deck footprint and a roof close to +37.6 m. Traced the individual support rows and blade orientations, folded stair opening, paired lift walls and north-east corner. Two continuous central runs now end flush with the adjoining landing one level above. Removed the repeated V formula and the unsupported 0.95 m rise applied to every deck.",
+      "limits": "The footprint, levels and exposed blade inclinations are scaled from architectural drawings. Interior blades show confirmed plan locations with simplified elevations. The vehicle route is represented only where the central ramp can be carried between identified landings. Other ramps, the rooftop residence and the former bank are outside the reconstruction.",
+      "evidence": [
+        {
+          "title": "Architectural References · measured drawing reconstruction, 1111 Lincoln Road",
+          "url": "https://architecturalreferences.online/wp-content/uploads/2023/01/Planset_1111_Lincoln_Road_RE.pdf",
+          "locator": "1:200 upper plan and sections South/West, sheets 3–5. Floor edges, mid-building vehicle lanes, core, tapered supports and varying level heights."
+        },
+        {
+          "title": "Architectural Record · architects’ plans and section A–A",
+          "url": "https://www.usmodernist.org/AR/AR-2010-06.pdf",
+          "locator": "June 2010, printed p. 138. Fifth-floor plan and section A–A distinguish the garage from the former bank and the upper residence."
+        },
+        {
+          "title": "Filippo Prevedello · The Hidden Virtues of Car Parks",
+          "url": "https://www.passages.polimi.it/wp-content/uploads/The-hidden-virtues-of-car-parks.pdf",
+          "locator": "1111 Lincoln Road redraw: upper parking plan and matching elevation. Visible corner round, lift, irregular stair and blade setting-out."
+        }
+      ],
+      "compare": {
+        "plate": 31,
+        "view": "Top",
+        "cut": 18.6
+      }
+    }
+  },
+  {
+    "id": 15,
+    "system": "Site-precast sand-cast structural concrete walls and floor slabs, cast aluminum shutters",
+    "checked": "Read the north and end elevations storey by storey, matched them to the section and checked the shallow archive–core–archive plan and the casting photographs.",
+    "corrections": "Traced each of the four north-façade opening patterns from the elevation, repaired reversed top-floor geometry, modelled the differing east/west end openings, and opened the slabs over the stair.",
+    "limits": "The axes, floor interval and four aperture patterns are taken from the issued sheets. Slab joints and hidden reinforcement are unverified. The relief is a representative sectional profile; the exact sand imprint and open angle of each shutter vary.",
+    "plates": [
+      13,
+      21,
+      29,
+      31,
+      32,
+      37
+    ],
+    "sources": [
+      {
+        "title": "Studio Anne Holtrop · Green Corner Building",
+        "url": "https://divisare.com/projects/443109-studio-anne-holtrop-green-corner-building",
+        "locator": "Architect’s project statement, paired rooms, variable wall depth, casting of floors and aluminum shutters."
+      },
+      {
+        "title": "Elevations.jpg",
+        "url": "https://drive.google.com/file/d/1W9Kwer6wzaCh3XWBsrboh_XUxWztGn_c/view?usp=drivesdk",
+        "locator": "Issued north, east and west elevations, all four rows of panel joints, openings and axis dimensions."
+      },
+      {
+        "title": "Detail.Section.jpg",
+        "url": "https://drive.google.com/file/d/1pisyZWbiF00CS1s3TX318vVk4mKcLvkf/view?usp=drivesdk",
+        "locator": "Wall/floor/stair section, sand relief, shallow depth and projecting floor edges."
+      }
+    ],
+    "round2": {
+      "basis": "The issued north and end elevations give four levels on a 3.45 m vertical module. The short section shows a taller rear wall, a projecting slab edge, and irregular concrete relief at the front. The architect’s enlarged ground plan distinguishes a pivoting leaf and its deep reveal from a solid concrete bearing surface.",
+      "revision": "Replaced the repeated pyramidal surface envelope with a representative variable-depth vertical profile. The roof now has the rear upstand visible in section. Slabs use the dimensioned 6.70 m depth, including the approximately 1.30 m front projection. The entrance has a hinged aluminum leaf, and W-1 a sliding panel at the outer face.",
+      "limits": "The axes, floor interval and four aperture patterns are taken from the issued sheets. Slab joints and hidden reinforcement are unverified. The relief is a representative sectional profile; the exact sand imprint and open angle of each shutter vary.",
+      "evidence": [
+        {
+          "title": "Architectural Review · Green Corner Building, construction fragment",
+          "url": "https://cdn.ca.emap.com/wp-content/uploads/sites/12/2020/02/cs02anneholtropgreencornerbuildingdrawingsarchitecturalreview_670286155.pdf",
+          "locator": "Studio Anne Holtrop, 2019–20. Section AA and fragment of ground-floor plan with 0–1 m graphic scale, projecting slabs, variable wall section and swinging leaf."
+        },
+        {
+          "title": "Studio Anne Holtrop · built photographs and project account",
+          "url": "https://hicarquitectura.com/2021/05/studio-anne-holtrop-green-corner-building/",
+          "locator": "Architect's photographs of the large cast-aluminum shutters, sectioned relief at jambs and the shallow plan between north and rear walls."
+        }
+      ],
+      "compare": {
+        "plate": 32,
+        "view": "Right",
+        "cut": 5.95
+      }
+    }
+  }
+]

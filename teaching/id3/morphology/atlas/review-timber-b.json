@@ -1,0 +1,372 @@
+[
+  {
+    "id": 35,
+    "checked": "Seven 12 ft garden strips cross the tapered commons. Each has four round timber struts and four steel ties converging at a low node.",
+    "corrections": "The garden beams now land on the bottom chord of the deep north-side steel truss. Its seven panels include a crossed middle panel. Posts at the ends receive its reactions. The opposite support line follows the taper. Three traced academic wings enclose the commons, leaving the opening between their western ends.",
+    "limits": "The truss depth profile follows the engineer’s axonometric. The wing footprints follow the second-floor plan. Their typical framing, roof rise and steel connection details are simplified.",
+    "plates": [
+      5,
+      7,
+      10,
+      22,
+      24
+    ],
+    "sources": [
+      {
+        "title": "Equilibrium Consulting · structural analysis model",
+        "url": "https://www.dlubal.com/en/downloads-and-information/references/customer-projects/001104",
+        "locator": "Figure titled “3D Models in RFEM” · upper image, zipper trusses and adjacent steel truss"
+      },
+      {
+        "title": "UMass · second-floor construction panoramas",
+        "url": "https://www.umass.edu/bct/about-us/the-design-building-at-umass-amherst/design-building-virtual-construction-site-visit/second-floor/",
+        "locator": "Inside balcony and northeast corner of the interior atrium · steel-truss end bearing"
+      },
+      {
+        "title": "WoodWorks · Olver Design Building",
+        "url": "https://www.umass.edu/bct/wp-content/uploads/2018/01/UMass-Amherst-Olver-Design-Building-WoodWorks-Case-Study-2017.pdf",
+        "locator": "pp. 4 and 8 · exploded structural axonometric and zipper-truss dimensions"
+      }
+    ],
+    "round2": {
+      "basis": "The first-floor plan locates a wide seating stair on the sloping ground of the commons. The second-floor plan places a separate narrow flight along its straight edge. The north section and perspective distinguish that route from the zipper rods overhead.",
+      "revision": "Added the stepped ground crossing and the separate stair and landing along the straight courtyard edge. These now appear below the seven zipper fields when examining the section.",
+      "limits": "The stair footprints are transferred from the plans. Risers, seating heights, steel fittings and underside finishes remain indicative.",
+      "evidence": [
+        {
+          "title": "UMass Planning, Design & Construction · architect’s drawings",
+          "url": "https://www.umass.edu/planning-design-construction/book/olver-john-w-design-building-2017",
+          "locator": "Photo Gallery · North Building Section and Exploded Axonometric Diagram, Leers Weinzapfel Associates. Compare with studio plates 5, 7, 8 and 19."
+        },
+        {
+          "title": "Leers Weinzapfel Associates / UMass · design through occupancy",
+          "url": "https://composites.umaine.edu/wp-content/uploads/sites/600/2021/08/ReducedFile-UMass-Olver-Design-Building_From-Conception-to-Occupancy.pdf",
+          "locator": "Project Background & Design Concept · “Section Through Commons and Learning Courtyard”, followed by “Cutaway Model” and “Central Commons”."
+        }
+      ],
+      "compare": {
+        "plate": 5,
+        "view": "Front",
+        "cut": 0
+      }
+    }
+  },
+  {
+    "id": 36,
+    "checked": "The framing section and construction photos show hybrid queen-post beams below the upper occupied floors and at the higher commons roof. The photovoltaic arrays stand above the two side roofs.",
+    "corrections": "A hybrid truss now crosses the raised commons. Narrow upper galleries flank the central void. Two separated solar fields occupy the two roof wings, with one projecting over the west porch. The single-bay view isolates the teaching frame and its NLT board directions.",
+    "limits": "Plan scale is checked against the two published classroom sizes and auditorium dimensions. Slab depths, auditorium perimeter structure, panel joints, basement limits and steel profiles remain schematic.",
+    "plates": [
+      3,
+      6,
+      18,
+      20
+    ],
+    "sources": [
+      {
+        "title": "WoodWorks · Kendeda Building",
+        "url": "https://www.woodworks.org/award-gallery/the-kendeda-building-for-innovative-sustainable-design/",
+        "locator": "Building framing and nail-laminated timber floor assembly"
+      },
+      {
+        "title": "Kendeda Fund · on-site timber construction",
+        "url": "https://livingbuilding.kendedafund.org/2018/11/20/job-site-structural-timber-construction-aesthetic-practical-advantages/index.html",
+        "locator": "Photographs of queen-post trusses and salvaged-lumber decking"
+      },
+      {
+        "title": "Course precedent · Kendeda Building",
+        "url": "https://drive.google.com/drive/folders/1lcJ22zRrCgT5gBKFFbWiAE43GwnTbq4g",
+        "locator": "Transverse cutaway, atrium framing section and queen-post truss photograph"
+      }
+    ],
+    "round2": {
+      "basis": "The published upper plan shows two classrooms west of the atrium, three labs in the longer east wing, eight porch masts on the outer line and a roof garden over the single-story auditorium. Georgia Tech lists the auditorium as 71 ft 3⅝ in × 52 ft 9¼ in. The floor plan and cross-section show different occupied footprints and foundation levels.",
+      "revision": "Replaced the four-bay sample with traced teaching wings, a central stair and opening, garden over a clear auditorium, and the partial east-side basement. Eleven closely spaced frame lines divide the west classroom bar. Paired ties and spreaders now describe the separate porch masts.",
+      "limits": "Plan scale is checked against the two published classroom sizes and auditorium dimensions. Slab depths, auditorium perimeter structure, panel joints, basement limits and steel profiles remain schematic.",
+      "evidence": [
+        {
+          "title": "Miller Hull + Lord Aeck Sargent · upper plan",
+          "url": "https://www.archdaily.com/966808/the-kendeda-building-for-innovative-sustainable-design-miller-hull-partnership/6119b931f91c813e4a000127-the-kendeda-building-for-innovative-sustainable-design-miller-hull-partnership-floor-plan",
+          "locator": "Architects’ drawing 6: center void, teaching labs, two classrooms and garden. Companion drawings 1, 4, 5 and 10 show the canopy mast, basement, first floor and cutaway."
+        },
+        {
+          "title": "Georgia Tech · room specifications",
+          "url": "https://livingbuilding.gatech.edu/building-manual/room-specifications",
+          "locator": "152 Auditorium and 210 / 230 Classroom · clear room dimensions. The classroom depths are both 31 ft 5⅜ in."
+        }
+      ],
+      "compare": {
+        "plate": 801,
+        "view": "Top",
+        "cut": 4.7,
+        "turn": -1
+      }
+    }
+  },
+  {
+    "id": 37,
+    "checked": "The 30 × 8 m office bar has nine X fields in the north elevation. The ground-floor plan and transverse section place two narrow, single-story wings against its rear side.",
+    "corrections": "The crossed pine feet now occupy separate shoes on their shared support. The roof slope and unequal eaves follow the section. Two attached rear wings replace the detached warehouse boxes and appear in the massing study.",
+    "limits": "The two 1,000 m² production warehouses lie beyond the office study. The rear wings record their envelope only. Bolt arrangements and member sections are schematic.",
+    "plates": [
+      10,
+      2,
+      4,
+      8,
+      12
+    ],
+    "sources": [
+      {
+        "title": "DX Arquitectos + Del Sante Arquitectos · Honey Exporter",
+        "url": "https://www.archdaily.com/792940/honey-exporter-dx-arquitectos-plus-del-sante-arquitectos",
+        "locator": "Ground and upper plans, north elevation and transverse sections · raised office and rear wings"
+      }
+    ],
+    "round2": {
+      "basis": "Escantillón E1 shows an open-web assembly above the upper room between the two façades. E2 shows how a roof member sits over the glazed office and the raised floor meets the showroom. The first-floor plan encloses four of the nine longitudinal fields over the rear-wing entrances.",
+      "revision": "Added the lower chords and shallow roof webs between the two X façades. Moved the showroom onto the four fields aligned with the service wings and positioned its two transverse end enclosures. The open ground-floor fields are visible beside it.",
+      "limits": "The 30 × 8 m office bar is documented. Roof web subdivisions, member sections, profiled deck and hidden connections remain approximate. Only the attached rear bars are shown beyond the office.",
+      "evidence": [
+        {
+          "title": "DX Arquitectos + Del Sante · roof and raised office details",
+          "url": "https://www.archdaily.com/792940/honey-exporter-dx-arquitectos-plus-del-sante-arquitectos/57a1548de58ece15510000b5-honey-exporter-dx-arquitectos-plus-del-sante-arquitectos-details",
+          "locator": "Escantillón E2 · longitudinal detail, upper glazing and showroom. Compare transverse Escantillón E1, drawing 35 in the same gallery, and the first-floor plan."
+        },
+        {
+          "title": "Madera21 · Exportadora de Miel",
+          "url": "https://www.madera21.cl/project-view/foto-172/",
+          "locator": "Project description, office bar orientation and dimensions, two laminated-pine X façades, raised office versus ground-floor public space."
+        }
+      ],
+      "compare": {
+        "plate": 10,
+        "view": "Right",
+        "cut": 0.12
+      }
+    }
+  },
+  {
+    "id": 38,
+    "checked": "The pool-hall portals use 220 × 1,020 mm glulam at 2.5 m centers. A second column row closes the deep end. The east accommodation has a steel frame above the changing level.",
+    "corrections": "Timber portals now stop at the pool hall. A separate steel frame supports the ancillary floor and roof. The two deck edges have different widths and a line of glulam columns stands across the deep end. Portal and roof-panel spacing now match.",
+    "limits": "Pool length, glulam section and portal pitch are documented. Approximate invert depths of 2.1 and 1.0 m below poolside grade are scaled from the longitudinal section. Duct widths and structural thicknesses are representative.",
+    "plates": [
+      23,
+      7,
+      9,
+      24,
+      25
+    ],
+    "sources": [
+      {
+        "title": "TRADA · technical case study and engineer’s account",
+        "url": "https://trada.co.uk/case-studies/city-of-london-freemens-school-swimming-pool-ashtead-surrey/",
+        "locator": "“The use of timber” and “The timber structure” · 2.5 m centers, 1,020 × 220 mm sections, end columns and steel-framed accommodation"
+      },
+      {
+        "title": "Eckersley O’Callaghan · structural engineer",
+        "url": "https://www.eocengineers.com/projects/city-of-london-freemens-school-swimming-pool-299/",
+        "locator": "25 m pool, glulam–CLT envelope and folded roof"
+      }
+    ],
+    "round2": {
+      "basis": "A longitudinal cut through the 25 m pool shows the floor falling to a low point near the west end then rising to a short shallow flat. The horizontal base and peripheral service passages in the detail are separate from the basin. The engineer’s BIM shows the change from timber to steel at the east end.",
+      "revision": "Replaced the level tank with a four-station longitudinal profile and modeled the concrete basin over its level base. Added the perimeter service passage bases and outer walls. The water plane stays level along all six lanes.",
+      "limits": "Pool length, glulam section and portal pitch are documented. Approximate invert depths of 2.1 and 1.0 m below poolside grade are scaled from the longitudinal section. Duct widths and structural thicknesses are representative.",
+      "evidence": [
+        {
+          "title": "Eckersley O’Callaghan · Timber Engineering",
+          "url": "https://www.eocengineers.com/wp-content/uploads/2024/07/Timber-Brochure-2024.pdf#page=15",
+          "locator": "Printed pp. 28–29: figures 01–03 show pool, edge service space and eaves; 04 shows CLT erection and 07 distinguishes the timber hall and steel support wing."
+        },
+        {
+          "title": "Architectural Record · Freemen’s swimming pool",
+          "url": "https://www.architecturalrecord.com/articles/13582-city-of-london-freemens-school-swimming-pool-by-hawkinsbrown",
+          "locator": "Hawkins\\Brown diagrams and Jack Hobhouse photos in the project gallery: central diagonal ridge, portal knees and opposing wood wall / glazed areas."
+        }
+      ],
+      "compare": {
+        "plate": 23,
+        "view": "Right",
+        "cut": 0
+      }
+    }
+  },
+  {
+    "id": 39,
+    "checked": "The ground plan turns the western stable wing through 15°. The opposite roof stays on the path axis. Photos of the open edge show two inclined timbers sharing one raised concrete pedestal.",
+    "corrections": "The western roof, stall divisions, structural grid and stall volumes now rotate together. On the straight open side, a pair of inclined timbers reaches the roof bearings on either side of its pedestal. The bay views include both roof halves.",
+    "limits": "The published plan establishes the length and angle. Individual stall and frame counts, pedestal dimensions and roof-member sections are representative.",
+    "plates": [
+      2,
+      4,
+      18,
+      20
+    ],
+    "sources": [
+      {
+        "title": "Peñafiel + Valdivieso · El Galeno",
+        "url": "https://www.archdaily.com/895990/el-galeno-horse-stables-and-warehouse-penafiel-and-valdivieso-arquitectos",
+        "locator": "Site plan, long and end elevations, construction section and photos along the row of forked supports"
+      }
+    ],
+    "round2": {
+      "basis": "The site plan shows two offset roof runs with different widths and end stations. The service rooms occupy just one side at the southern end. Two roofed cross-passages separate the staff, equipment and stall blocks. The exterior and passage photographs show the solid plywood end panels against open timber supports.",
+      "revision": "Corrected the handedness of the stable fork to match the site plan. Shortened the straight handling-side roof at both ends relative to the angled stable roof. Re-proportioned both transverse sections and located the enclosed plywood service bars between the two passages. The stable grid still turns 15°.",
+      "limits": "End setbacks and unequal widths are scaled from the site plan against the architects’ “almost 100 m” description. Precise frame stations, stall fittings, wall construction and connections are interpretive.",
+      "evidence": [
+        {
+          "title": "Madera21 · Llaverías y caballerizas Fundo El Galeno",
+          "url": "https://www.madera21.cl/project-view/llaverias-y-caballerizas-fundo-el-galeno/",
+          "locator": "Project description and construction photographs 1–6: roofed passage, open forked supports, and staggered enclosed end. Compare the published ground plan and south/north end elevations in the course packet."
+        }
+      ],
+      "compare": {
+        "plate": 2,
+        "view": "Top",
+        "cut": 1.65
+      }
+    }
+  },
+  {
+    "id": 40,
+    "checked": "The long elevation, longitudinal section and close-up show two layers of inclined pine boards running past the horizontal floor rails. A curved stair interrupts the narrow floor plates.",
+    "corrections": "Continuous boards now pass through several floor-level bolt groups. Members end at the leaning perimeter. Each floor strip links opposite façades with transverse joists, while a wider opening accommodates the stair.",
+    "limits": "The 90 × 342 mm stock size is documented. The pitch of the lattice, exact board lengths, number of fasteners, joist spacing and stair treads are schematic.",
+    "plates": [
+      4,
+      1,
+      5,
+      6,
+      9
+    ],
+    "sources": [
+      {
+        "title": "MCHAP · Alberto Mozó’s BIP Computers project account",
+        "url": "https://www.mchap.co/mchap-2014-projects/bip-computers-building",
+        "locator": "Construction statement and photographs · standardized pine pieces, horizontal prefabrication and tandem crane lift"
+      },
+      {
+        "title": "Course precedent · BIP Computers",
+        "url": "https://drive.google.com/drive/folders/1eH-1O2PFWJoEMDza2OZ0uvgqCu6GRvH9",
+        "locator": "Corte-Longitudinal, Elevacion-Oriente and Planta-Piso-2 · inclined boards, floor rails and stair opening"
+      }
+    ],
+    "round2": {
+      "basis": "The architect’s ARQ portfolio shows 17 intervals on the long east elevation, a semicircular fan stair on successive plans and a basement below the narrow timber structure. The large treads wrap one side of their spine. The office floor joists stop at the opening.",
+      "revision": "Corrected the long lattice count to 17 intervals. Replaced the full spiral with two returning semicircular flights, enlarged and repositioned the well, clipped joists to its actual edge and added the basement slab and perimeter walls.",
+      "limits": "The published 90 × 342 mm stock and 500 mm square concrete floor tiles are documented. The stair radius (about 2.4 m) and opening are scaled from the plan. Floor strips represent groups of tiles. Fastener count, basement extent at the ends and tread joinery are schematic.",
+      "evidence": [
+        {
+          "title": "Alberto Mozó · ARQ portfolio, BIP Computers",
+          "url": "https://www.scielo.cl/pdf/arq/n71/art02.pdf#page=2",
+          "locator": "Printed pp. 12–15: first-/second-floor and basement plans, 1:200 east elevation, and stair / bearing photographs. Compare studio Corte Transversal through the staircase."
+        }
+      ],
+      "compare": {
+        "plate": 4,
+        "view": "Right",
+        "cut": 5.03
+      }
+    }
+  },
+  {
+    "id": 41,
+    "checked": "The eight transverse frames have a 10.98 m central span and two 3.2 m side spans. Paired beam cheeks flank each column. An oval longitudinal girder keys the joint. Section B–B′ shows two narrow pitched shoulders and a recessed flat center.",
+    "corrections": "The 3D joint exposes the oval end, projecting timber key and shaped beam shoulders. The river-side edge has a connected stair opening and landings. The model traces the angled lobby on the ground plane and adds the recessed roof between the upper upstands.",
+    "limits": "Typical frame spacing and principal spans are published. Basement depths and the attic plate elevation are scaled from B–B′. The basement and retained buildings beyond the regular field, roof-edge joinery and irregular lobby framing remain schematic or outside the study.",
+    "plates": [
+      10,
+      13,
+      17,
+      23
+    ],
+    "sources": [
+      {
+        "title": "Shigeru Ban Architects · Tamedia New Office Building",
+        "url": "https://shigerubanarchitects.com/works/cultural/tamedia-new-office-building/",
+        "locator": "Architect’s structural description · transverse span dimensions, oval-girder joint, street-side lounges and open stair"
+      },
+      {
+        "title": "Course precedent · Tamedia",
+        "url": "https://drive.google.com/drive/folders/1gHtFBZ2z1JMBz0wi2Ro361T0m-zlRdlg",
+        "locator": "Ground Floor Plan, Section B–B′, exploded joint and fabricated girder-end photograph"
+      }
+    ],
+    "round2": {
+      "basis": "The transverse B–B′ cut shows two below-grade floors under the timber field. It also shows a walking surface spanning between attic posts below the recessed roof. The construction photographs identify the cantilevered pairs of transverse beam cheeks and the keyed timber detail.",
+      "revision": "Added the two concrete basement levels, perimeter retaining walls and the attic floor across the central span. Corrected the repeated-bay note so it locates the stair consistently along the river-side gallery.",
+      "limits": "Typical frame spacing and principal spans are published. Basement depths and the attic plate elevation are scaled from B–B′. The basement and retained buildings beyond the regular field, roof-edge joinery and irregular lobby framing remain schematic or outside the study.",
+      "evidence": [
+        {
+          "title": "Hermann Blumer · Modern Timber Connections",
+          "url": "https://www.svenskttra.se/siteassets/6-om-oss/ibit-alla-filmer-ppt/trakonstruktionsdag-2016/presentationer/4_modern-timber-connections_blumer.pdf#page=9",
+          "locator": "Slides 9–12, Tamedia: exposed transverse frame field, detailed joint photograph and force diagram, prefabrication/erection photographs. Compare course section B–B′, plate 17."
+        },
+        {
+          "title": "Shigeru Ban Architects · Tamedia",
+          "url": "https://shigerubanarchitects.com/works/cultural/tamedia-new-office-building/",
+          "locator": "Project account and section of the new structure along the Sihl; eight transverse frame lines are distinguished from the angled end."
+        }
+      ],
+      "compare": {
+        "plate": 17,
+        "view": "Front",
+        "cut": -2.9,
+        "reverse": true
+      }
+    }
+  },
+  {
+    "id": 42,
+    "checked": "The trusses clear 44.8 m at 6.4 m centers. The long elevation has sixteen intervals. Alternate trusses bear on uprights or inclined glulam members. Across the hall, the upper chord rises toward the middle.",
+    "corrections": "The model now uses the documented frame spacing and alternating bearings. The trusses have vertical web posts and diagonals that reverse direction across midspan. A transverse crown, longitudinal folds, north entry overhang and east service strip follow the drawings.",
+    "limits": "The footprint and two main structural dimensions are documented. Chord and web sizes, roof-panel build-up, connections and east restraint sections are diagrammatic.",
+    "plates": [
+      16,
+      20,
+      21,
+      22
+    ],
+    "sources": [
+      {
+        "title": "Arketipo · architects’ structural account",
+        "url": "https://www.arketipomagazine.it/congress-and-exhibition-center-studio-bressan-studio-botter-agordo-bl/",
+        "locator": "Construction description · 6.4 m grid, 44.8 m span, alternating supports and timber-framed roof panels"
+      },
+      {
+        "title": "Studio Botter + Studio Bressan · project drawings",
+        "url": "https://www.archdaily.com/925353/congress-and-exhibition-center-studio-botter-plus-studio-bressan",
+        "locator": "Ground floor, west elevation and sections A–A′ and C–C′ · sixteen intervals, alternating bearings and crown"
+      },
+      {
+        "title": "Arquitectura Viva · project dimensions",
+        "url": "https://arquitecturaviva.com/works/centro-de-exposiciones-y-congresos-agordo-",
+        "locator": "Technical information and overhang dimensions · north 8.5 m and west 5 m"
+      }
+    ],
+    "round2": {
+      "basis": "Section A–A′ shows four pairs of short diagonals at the four high points within the depth of the roof. The entrance canopy projects north below the adjacent hall roof. The long-elevation rhythm, inside roof photographs and the architect’s structural concept distinguish the short diagonals from the full-height bearing struts.",
+      "revision": "Added eight roof-depth diagonals along the central longitudinal line. Lowered the north entrance canopy, its projecting members and supporting raked struts together to match the step in section A–A′.",
+      "limits": "The published 44.8 m transverse clearance and 6.4 m frame pitch govern the model. The roughly 1.7 m drop of the entrance canopy is scaled from A–A′. Bracing in other longitudinal planes and the hidden joint details remain unlocated.",
+      "evidence": [
+        {
+          "title": "Studio Botter · architectural and structural concept",
+          "url": "https://www.studiobotter.it/palaluxotticaapprofondimento",
+          "locator": "“Schema strutturale”, roof environmental section diagrams, and interior photograph Foto15d (Emanuele Bressan). Compare penultimate course plate 21, Section A–A′."
+        },
+        {
+          "title": "Studio Botter · PalaLuxottica project gallery",
+          "url": "https://www.studiobotter.it/palaluxottica",
+          "locator": "Interior and exterior views, particularly the west elevation and open north approach below the lower canopy."
+        }
+      ],
+      "compare": {
+        "plate": 21,
+        "view": "Right",
+        "cut": 0.12,
+        "reverse": true
+      }
+    }
+  }
+]

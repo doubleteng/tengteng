@@ -1,0 +1,24 @@
+[
+  {
+    "case": 19,
+    "index": 1801,
+    "id": "published-19-1801",
+    "title": "Lower plan detail · plaza-side column symbols and upper gallery outline",
+    "image": "atlas/media/19/published-1801.webp",
+    "url": "https://www.patkau.ca/projects/the-polygon-gallery",
+    "credit": "Patkau Architects · teaching annotation",
+    "locator": "Drawing 13, Lower Floor Plan, original 9353 × 5861. Crop at the splayed lobby edge and adjacent open plaza. Added rings identify four circular column symbols on the architectural plan.",
+    "kind": "Published drawing"
+  },
+  {
+    "case": 19,
+    "index": 1802,
+    "id": "published-19-1802",
+    "title": "Longitudinal section · roof teeth, elevated floor and recessed lower storey",
+    "image": "atlas/media/19/published-1802.webp",
+    "url": "https://www.patkau.ca/projects/the-polygon-gallery",
+    "credit": "Patkau Architects",
+    "locator": "Drawing 15, Building Section, original 9353 × 3872. Building crop retains both ends of the elevated gallery and all six roof teeth.",
+    "kind": "Published drawing"
+  }
+]

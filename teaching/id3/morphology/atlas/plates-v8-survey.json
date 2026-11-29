@@ -1,0 +1,40 @@
+[
+  {
+    "case": 3,
+    "index": 1180,
+    "image": "atlas/media/03/published-1180.avif",
+    "id": "published-3-1180",
+    "title": "Ground-floor entrance, stair and lift · scaled plan",
+    "kind": "Published drawing",
+    "url": "https://betoni.com/lehti/wp-content/uploads/sites/4/2021/09/BET2103_46-55.pdf#page=5",
+    "credit": "FAR frohn&rojas · Betoni 3/2021, p. 50",
+    "locator": "Ground-floor drawing enlarged directly from the vector sheet."
+  },
+  {
+    "case": 3,
+    "index": 1181,
+    "image": "atlas/media/03/published-1181.avif",
+    "id": "published-3-1181",
+    "title": "Surveyed outer walls and drawn support axes",
+    "kind": "Measured drawing comparison",
+    "url": "https://daten.berlin.de/datensaetze/alkis-berlin-gebaude-wfs-728b368a",
+    "credit": "Berlin ALKIS · FAR frohn&rojas · ID3 registration",
+    "locator": "EPSG:25833 feature DEBE01AL41P00008. North end wall midpoint registered to the FAR ground plan, preserving both scales.",
+    "compare": {
+      "plate": 1181,
+      "view": "Top",
+      "cut": 0.82
+    }
+  },
+  {
+    "case": 3,
+    "index": 1182,
+    "image": "atlas/media/03/published-1182.avif",
+    "id": "published-3-1182",
+    "title": "Waldenserstraße 25 · official cadastral map",
+    "kind": "Survey map",
+    "url": "https://daten.berlin.de/datensaetze/alkis-berlin-gebaude-wms-986ea575",
+    "credit": "Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin",
+    "locator": "Original ALKIS building map, north up, surrounding buildings at the street corner."
+  }
+]

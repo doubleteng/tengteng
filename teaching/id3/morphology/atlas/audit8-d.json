@@ -1,0 +1,216 @@
+[
+  {
+    "id": 22,
+    "basis": "The 60-foot bar on the first-floor drawing locates the café behind the Sixth Avenue corner and the start of the adult collection farther down Main Street. The photograph shows the glazed café below the projecting upper floor. The two street-level frontages meet across a diagonal entrance.",
+    "revision": "The deck in the children’s collection bears on solid-web secondary steel beams that meet the transverse girders at each end. The two interior roof beams and the girder lines match the organization visible in interior photographs 12 and 13. A column and foundation sit below each girder end. Traced the ground-floor edge, the café glazing, the set-back collection frontage and the entrance between them. Added the first-floor kitchen and recording rooms at one end of the west wing and the multipurpose rooms, periodicals and boardroom at the other.",
+    "limits": "The 5-foot plan cut passes through the glazing jambs and partitions. The site plan includes paving outside the enclosed footprint. Mullion intervals, wall thicknesses and the concealed entrance supports are approximate.",
+    "compare": {
+      "plate": 18,
+      "view": "Top",
+      "cut": 5,
+      "turn": 1
+    },
+    "evidence": [
+      {
+        "title": "Main Street corner below the cantilever",
+        "url": "https://commons.wikimedia.org/wiki/File:Pine_Bluff_Main_Library.jpg",
+        "locator": "View across the intersection at Sixth Avenue. The glazed lower pavilion projects beneath the auditorium and the long reading-room frontage stops short of the corner."
+      },
+      {
+        "title": "first-floor-plan-6.jpg",
+        "url": "https://drive.google.com/file/d/15zdYOK2x0n6w_R1lbI4oaM68gU82Q9Tf/view?usp=drivesdk",
+        "locator": "Ground plan, keys 1–4 and 6–12. The graphic scale is 60 feet. The paved plaza continues outside the enclosing line."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 23,
+    "basis": "Section AA crosses the south circulation strip and looks past the diagonal stair into the occupied floors. The ground plan locates the staff and service cores, east study rooms and curved adult-learning area. The façade drawings and photographs distinguish mirrored panels from open views through the steel grid.",
+    "revision": "The south-wall bay includes both bearings of the glazed lobby roof. At the perimeter, the sloping glazing bars land on the head member over the diamond frame. Traced the two ground-floor cores, conference and study rooms, curved learning enclosure and projecting book drop. Rephased the south-wall diagrid and added mirrored diamond fields and the documented 15-inch plywood reveals behind its steel members. Rebuilt the main stair as two flights with an intermediate landing and solid balustrades.",
+    "limits": "Architectural Record reports a 24-foot glass pavilion and a 35-foot canopy. Aligning Section AA to the pavilion height places the canopy near 31 feet. The model retains the reported 35 feet. The use of the upper enclosure, steel sections and height of the curved learning enclosure remain approximate. The cutaway also exposes the partial basement behind the section line.",
+    "compare": {
+      "plate": 14,
+      "view": "Front",
+      "cut": -33.9
+    },
+    "evidence": [
+      {
+        "title": "Canopy and mirrored panels at the end wall",
+        "url": "https://www.usmodernist.org/AN/AN-2013-08.pdf#page=28",
+        "locator": "Facades, printed p. 26. The entrance interrupts the lower diamonds. Alternating clear and mirrored panels distinguish the openings from the structural grid."
+      },
+      {
+        "title": "Clear and mirrored units at the curtain wall",
+        "url": "https://www.usmodernist.org/AN/AN-2013-08.pdf#page=28",
+        "locator": "Facades, printed p. 26. Close view of the two panel types and their deep interior reveals."
+      },
+      {
+        "title": "FGL_Ground_Floor.jpg",
+        "url": "https://drive.google.com/file/d/1j-xtmy_5WoqgIZTsmcBMi-oZheyU9_j-/view?usp=drivesdk",
+        "locator": "Ground-floor keys 1–10. Compare the projecting entry, service rooms and curved learning area."
+      },
+      {
+        "title": "FGL_South_Elevation.jpg",
+        "url": "https://drive.google.com/file/d/1wDbgF-mdGkTwoJeT-xW4QmY3njeftyjv/view?usp=drivesdk",
+        "locator": "South elevation. Count the mirrored rhombi between the outer jamb and the entrance."
+      },
+      {
+        "title": "Adjaye Associates · Section AA",
+        "url": "https://drive.google.com/file/d/1e9sXpqpvB0d1_It51Up862lDjOp0A16i/view?usp=drivesdk",
+        "locator": "Section through the south hall, main stair, roof shade and enclosure above it. Its line is marked AA on the ground plan."
+      },
+      {
+        "title": "Suzanne Stephens · Architectural Record",
+        "url": "https://www.architecturalrecord.com/articles/7426-francis-gregory-library-by-adjaye-associates",
+        "locator": "October 2012 report. The glass volume is 24 feet tall, the canopy reaches 35 feet and the plywood modules behind the glass are 1 foot 3 inches deep."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 24,
+    "basis": "AZL’s color mezzanine plan distinguishes the inhabited strip from the production floor visible below. The narrow visitor bridge meets two platforms at the east side. The western workshop and most of the eastern production hall stay open through this level.",
+    "revision": "The stair cut includes the paired stringers and the carrier under the upper landing. The repeated view retains the stair supports at the workshop edge. Retraced the east mezzanine around its stair opening and separate northern service pocket. Shortened the visitor bridge to its drawn width, extended the south work floor to the gallery core and added the office and service partitions at its ends.",
+    "limits": "The 18-foot cut looks across the mezzanine. The colored route identifies occupation and movement. Deck thickness, bridge girders and partitions use approximate sections. The working machinery on the source plan is omitted.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 18
+    },
+    "evidence": [
+      {
+        "title": "Mezzanine visitor bridge and production-room edges",
+        "url": "https://oss.gooood.cn/uploads/2019/01/009-stance-china-smart-factory-by-azl-architects.jpg",
+        "locator": "Color first-floor mezzanine plan. The narrow visitor bridge connects the gallery to the east stair. White areas beside the stair open to production below."
+      },
+      {
+        "title": "Production floor below the visitor route",
+        "url": "https://oss.gooood.cn/uploads/2019/01/044-stance-china-smart-factory-by-azl-architects-960x616.jpg",
+        "locator": "Workshop photograph in the architects’ project article. Repeated columns support the occupied floor over the working room."
+      },
+      {
+        "title": "02_1F_mezzanine_plan.jpg",
+        "url": "https://drive.google.com/file/d/1bd5GrxJVFhVuIDln0tI71EAgDbnGZ8a_/view?usp=drivesdk",
+        "locator": "Mezzanine floor plan. The north arrow is slightly angled. The comparison registers the outer workshop faces."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 25,
+    "basis": "The first-floor plan shows two bands of smaller rooms on either side of the upper workspace. Their northern band meets the oblique street. The stair opening lies against the straight rear boundary. The interior photograph shows a panelled room wall and mullioned glazing behind the street screen.",
+    "revision": "Set out the upper office and meeting-room partitions around the work floor, including its angled street-side room. Added the glazing rails and jambs along the open workroom and guards at the two exposed floor edges.",
+    "limits": "The cut crosses the upper rooms above the partial floor. The submitted drawings establish their relative positions. The site has no verified unit scale, and guard construction, door widths and partition heights remain proportional.",
+    "compare": {
+      "plate": 5,
+      "view": "Top",
+      "cut": 11.0
+    },
+    "evidence": [
+      {
+        "title": "Office partition against the screened street",
+        "url": "https://images.adsttc.com/media/images/572f/8948/e58e/ced5/a800/0031/large_jpg/Levering_Trade20_-_meeting_rooms1.jpg?1462733118",
+        "locator": "Architects’ gallery, photograph 16. The enclosed room meets the angled outer glazing and steel screen."
+      },
+      {
+        "title": "First-floor-5.1507105000.1425.jpg",
+        "url": "https://drive.google.com/file/d/19Db__ESjQHVIQdjIq7qw27hHovppGcSL/view?usp=drivesdk",
+        "locator": "First-floor plan. Align the straight rear wall, angled loading street and the two bands of enclosed rooms."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 26,
+    "basis": "Floor Plan 2 distinguishes enclosed offices and washrooms on one mezzanine from a meeting room opening to a larger pre-function space on the opposite side. The front elevation and evening photograph show two projecting hoods and a pair of circular vents above them.",
+    "revision": "Cut the long stair slot into the meeting-room mezzanine and set out the walls of the meeting room, offices and washroom. Replaced the flat entrance front with two inclined hoods, side returns, vent rims, door frames and shutter rails.",
+    "limits": "The 17-foot cut is above the mezzanine floors and below the crane runway. Circular rims mark vent locations. Hood projection, blade and shutter spacing, partitions and steel sections are approximate.",
+    "compare": {
+      "plate": 3,
+      "view": "Top",
+      "cut": 17
+    },
+    "evidence": [
+      {
+        "title": "Two projecting front hoods above the loading doors",
+        "url": "https://a.storyblok.com/f/247285/x/be9a371412/bsaa-my-2024.pdf#page=141",
+        "locator": "Continuous photograph across printed pp. 140–141. Both hoods project beyond the entrance frame. Circular vents sit above the upper hood."
+      },
+      {
+        "title": "Inclined cheeks and blades in the vent openings",
+        "url": "https://a.storyblok.com/f/247285/x/be9a371412/bsaa-my-2024.pdf#page=140",
+        "locator": "Printed p. 139. The opening between each inclined cheek and the next sheet contains horizontal blades."
+      },
+      {
+        "title": "Floor Plan 2.jpg",
+        "url": "https://drive.google.com/file/d/1mNlMyLLxKzNLfTLjUyAYZ7CiEMXTjTzg/view?usp=drivesdk",
+        "locator": "Floor Plan 2, areas 1–7. The broad blank fields crossed with diagonal lines are open to the floor below."
+      },
+      {
+        "title": "Elevations 1.jpg",
+        "url": "https://drive.google.com/file/d/12aptkL2tTto5y_RkKBIblllorQ03dmM8/view?usp=drivesdk",
+        "locator": "Front elevation at the top of the sheet. Note two horizontal hoods and the door openings below."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 27,
+    "basis": "OSU’s event map places the public stair on the east side of the atrium. The built view shows wide seating tiers beside narrower steps, with open space beside the stair. The same map locates the narrow offices along the south edge of the academic wing and classrooms on the opposite side of the corridor.",
+    "revision": "Added the lower commons stair, seating tiers and landing, then traced the ground-floor academic corridor, office divisions and major classroom edges. The plan cut now shows the route from the academic hall into the atrium and up beside the glazing. The load-cell plan locates seven monitored rocking-wall positions and the moisture monitoring plan locates the additional exterior wall of the west stair. The teaching bay shows the orthogonal atrium end walls and their anchorages.",
+    "limits": "The owner’s map serves event navigation. It does not dimension the stair or certify a structural bay. Riser counts, landing depth, carriers and individual office widths are approximate. The upper stair beyond the landing and existing Richardson Hall remain outside the study.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 4
+    },
+    "evidence": [
+      {
+        "title": "Peavy atrium, stair and academic wing",
+        "url": "https://fwcs.oregonstate.edu/sites/agscid7/files/media/2023_rafwe_wfgrs_program.pdf#page=9",
+        "locator": "Event program, p. 9. Rotated to put Jefferson Way above the academic wing. Blue arrows locate the public stair. Richardson Hall is outside the modeled footprint."
+      },
+      {
+        "title": "or-state-forest-science-g-01.jpg",
+        "url": "https://drive.google.com/file/d/1cVRXhuYt_xL0ePLavBqW4YbVlRY5xkB_/view?usp=drivesdk",
+        "locator": "Built interior. The broad wood seating runs alongside the narrower stair against the glazed wall."
+      }
+    ],
+    "changed": true
+  },
+  {
+    "id": 28,
+    "basis": "The architects’ plans register both floors to the same post lines. The north wall steps back at the public entrance on the west and at the children’s outdoor space on the east. The large interlevel stair occupies the south side of the opening above the lobby.",
+    "revision": "Traced the recessed entrance, children’s terrace, multipurpose room and service spaces. Rebuilt the public stair through the upper-floor opening and shortened the south return of the upper floor and flat roof to the perimeter shown on both plans.",
+    "limits": "The model uses 6 metres per repeated grid interval. The stair run and ground-floor footprint are scaled from the architectural drawings. Stair details, roof overhangs and hidden bearings remain approximate. The graphic plan shows furniture and landscape beyond the model.",
+    "compare": {
+      "plate": 1101,
+      "view": "Top",
+      "cut": 1.45
+    },
+    "evidence": [
+      {
+        "title": "First floor with recessed entry and children’s terrace",
+        "url": "https://www.woodworks.org/wp-content/uploads/presentation_slides_ODonald_Future_Mass_Timber_DC_10.2025.pdf#page=35",
+        "locator": "PDF p. 35. The west entrance and the children’s outdoor room face the park. The multipurpose room occupies the west end and the main stair borders the staff core."
+      },
+      {
+        "title": "Second floor with park seating and open stairwell",
+        "url": "https://www.woodworks.org/wp-content/uploads/presentation_slides_ODonald_Future_Mass_Timber_DC_10.2025.pdf#page=36",
+        "locator": "PDF p. 36. The upper plan shows the void over the lobby and stair. Small enclosed rooms lie along the ends and the south wall."
+      },
+      {
+        "title": "level-1-floor-plan.jpg",
+        "url": "https://drive.google.com/file/d/1Wyy6rep1toth7jN0sEtO7hzNbJCuc6M1/view?usp=drivesdk",
+        "locator": "Level 01, keys 1–7. The north arrow points toward the park."
+      },
+      {
+        "title": "washington-dc-southwest-public-library-5.jpg",
+        "url": "https://drive.google.com/file/d/1jm9zQE_9gK8GZliGki1W0DhcLzRwH7zF/view?usp=drivesdk",
+        "locator": "Built interior looking along the park frontage. The public stair rises against the solid wall opposite the north glazing."
+      }
+    ],
+    "changed": true
+  }
+]

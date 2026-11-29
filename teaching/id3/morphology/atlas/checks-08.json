@@ -1,0 +1,228 @@
+[
+  {
+    "id": 8,
+    "basis": "Two engineer-drawn elevations and the roof layout show 3 × 6 m perforated pieces. A separate structural sheet locates 21 base stations and three stacked rows of changing column shapes. The basement drawing and museum level guide identify the auditorium below the lower gallery.",
+    "revision": "Traced the interconnected openings of one published screen panel and tiled it vertically across the two sea faces and roof. Opened the terrace/bridge slot. The perimeter now uses round tapering posts and forked trunks at the drawn stations. Added the below-grade auditorium tiers.",
+    "limits": "One documented perforation pattern represents the wider panel family. Each panel is a perforated analytical surface. Other sides reproduce the documented column family. Auditorium risers and lateral-restraint geometry are approximate. The bridge beyond the museum edge is outside this model.",
+    "evidence": [
+      {
+        "title": "Roof screen · panel setting-out and terrace opening",
+        "url": "https://lamoureux-ricciotti.com/wp-content/uploads/2015/02/mucem-web-LIGHT.pdf#page=3",
+        "locator": "Engineer’s roof layout, sheet 3, lower right. The opening in the screen has a narrow mouth at the bridge landing."
+      },
+      {
+        "title": "UHPC screen · elevations, calculated panel and site photographs",
+        "url": "https://lamoureux-ricciotti.com/wp-content/uploads/2015/02/mucem-web-LIGHT.pdf#page=3",
+        "locator": "Sheet 3. Two separate sea-facing screens, computed pattern of a single 3 × 6 m panel and the roof layout."
+      },
+      {
+        "title": "Twenty-one base stations · branching gallery columns",
+        "url": "https://lamoureux-ricciotti.com/wp-content/uploads/2015/02/mucem-web-LIGHT.pdf#page=2",
+        "locator": "Sheet 2, lower half. Compare the forked and straight posts in the photograph with the engineer’s three-storey elevation."
+      },
+      {
+        "title": "Museum level diagram · auditorium below the galleries",
+        "url": "https://mucem.org/uploads/2026/06/Mucem_plan_26_FR-EN_BAT_WEB.pdf#page=2",
+        "locator": "J4 visitor axonometric, page 2. The auditorium and public forum occupy level −1."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 18.3,
+      "turn": 1
+    }
+  },
+  {
+    "id": 9,
+    "basis": "Section A–A dimensions the roof at 13.20 m across two bearing lines 12.50 m apart, with a 0.35 m projection at each edge. Sections A–A and B–B give the footing top and bottom at −1.35 and −2.10 m. The upper plan separates the lecture room, studio and central stair.",
+    "revision": "Extended the folded roof by 0.35 m past both long façades. At each pair of ground-level splayed legs a short post now descends to the sloped head of the concrete footing. On the first upper floor, partitions and doors now trace the room-to-gallery route on the published plan.",
+    "limits": "Footing levels and eaves are dimensioned. Footing widths, the below-grade return and beam sections are scaled readings. The model covers the teaching block shown on the plan.",
+    "evidence": [
+      {
+        "title": "Plan at +3.20 m · workshop, stepped lecture room and gallery",
+        "url": "https://grupothac.weebly.com/uploads/6/8/3/8/6838251/ufpr2022_ic_guilherme_relfinal.pdf#page=21",
+        "locator": "Figure 5, page 21. First upper floor, stair hall and parallel column rows."
+      },
+      {
+        "title": "Faculty of Architecture · period exterior",
+        "url": "https://um.edu.ar/subsitios/libros-digitales/arquitectos-en-mendoza-web.pdf#page=232",
+        "locator": "Printed page 232, figure 1. Tedeschi, Franciosi and Azzoni, 1962–64. Original façade and campus context."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 3.96
+    }
+  },
+  {
+    "id": 10,
+    "basis": "The May 2025 ARCH+ site visit and David Hiepler’s completed-building photographs confirm two six-storey bars above the shared mobility floor. The published cross-section shows galleries beginning above the two-storey maisonettes. The typical upper plan shows twelve projections, and the mobility plan locates the central curved stair and the columns around it.",
+    "revision": "Extended the frame to the parking floor and traced the four oblique partition groups. Removed the projecting deck from the maisonette mezzanine, doubled the upper gallery-edge rhythm to twelve and rounded the slab noses. Added the curved flight in the middle garden opening, six podium supports and the exposed ribs at the two end lightwells.",
+    "limits": "The gallery period and the position of the stair follow the published plans. Individual tread dimensions, concrete rib sizes, guardrails, buried walls and the exact profiles at the lightwell rims remain schematic.",
+    "evidence": [
+      {
+        "title": "Mobility-floor plan · garage, end cores and oblique storage groups",
+        "url": "https://www.f-a-r.net/wp-content/uploads/2021/03/LFS_floor_plans.gif",
+        "locator": "Architect’s Floor Plans animation, mobility level, frame 1. Shared base of two six-storey residential bars."
+      },
+      {
+        "title": "Exploded precast system · shared mobility floor",
+        "url": "https://www.f-a-r.net/wp-content/uploads/2021/03/LF_04e-2000x1219.png",
+        "locator": "Exploded axonometric labelled Prefab Elements of Parking Level / Basement."
+      },
+      {
+        "title": "Courtyard-gallery design visualisation",
+        "url": "https://swp.berlin/projekte/lfs/",
+        "locator": "Project visualisation of the precast frame and undulating garden-facing galleries."
+      },
+      {
+        "title": "Completed courtyard and gallery floors",
+        "url": "https://www.archdaily.com/1033651/lion-feuchtwanger-strasse-housing-residential-blocks-far-frohn-and-rojas",
+        "locator": "2025 project record, final architectural plans and David Hiepler’s photographs of the garden, gallery soffits and stair."
+      },
+      {
+        "title": "Visit to the completed housing with Marc Frohn",
+        "url": "https://www.archplus.net/de/archplus-features-127-wohnungsbau-lion-feuchtwanger-strasse/",
+        "locator": "29 May 2025, public visit led by the architects before occupancy. The project photographs show the finished, planted plateau."
+      }
+    ],
+    "compare": {
+      "plate": 905,
+      "view": "Top",
+      "cut": -0.75
+    }
+  },
+  {
+    "id": 11,
+    "basis": "The sixth-floor plan has setbacks on three sides of the west part. The eighth-floor plan and roof photographs show an open terrace at the eastern corner inside an upright screen, with a separate low pavilion.",
+    "revision": "Set back the upper western office edges. Rebuilt the eastern roof terrace as an open corner with tall perimeter fins and a smaller occupied service pavilion rising inside them.",
+    "limits": "Glass, roof planting, mechanical fit-out and non-bearing partitions are omitted. The 30 m published height calibrates the plan/section envelope; individual upper-level heights and sizes of fins are scaled.",
+    "evidence": [
+      {
+        "title": "Sixth-floor plan · setback against the lower street line",
+        "url": "https://images.adsttc.com/media/images/5f55/58e8/b357/6574/5200/0443/large_jpg/04_La-Tete_6-Floor-Plan_500.pdf.jpg?1599428831",
+        "locator": "04_La-Tete_6-Floor-Plan_500. West end set back; eastern street corner continues to the perimeter."
+      },
+      {
+        "title": "Skygarden · open fins and occupied terrace",
+        "url": "https://cdn.cloud.grohe.com/Literature/Brochures/brochures_de/GROHE_Architekturloesungen_Buero/original/GROHE_Architekturloesungen_Buero.pdf#page=11",
+        "locator": "Left-hand roof photograph on PDF page 11. Open perimeter, chairs, planting and walking surface."
+      },
+      {
+        "title": "Eighth-floor roof plan · terrace pavilion and open corner",
+        "url": "https://images.adsttc.com/media/images/5f55/5929/b357/65fa/5600/05b8/large_jpg/05_La-Tete_8-Floor-Plan_500.pdf.jpg?1599428894",
+        "locator": "05_La-Tete_8-Floor-Plan_500. Solid stair/service pavilion within the perimeter of the roof terrace."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 23.3
+    }
+  },
+  {
+    "id": 12,
+    "basis": "On the architect’s level-one drawing, the kiln rooms, service entry and an open sculpture yard extend approximately 42 m west of the main school elbow. The yard and the 112 m long teaching roof have different extents.",
+    "revision": "Added a separate low workshop roof, service enclosure and open sculpture yard. Registered the teaching L to the orientation of the published plans so the return lies below the long bar on the ground-floor comparison.",
+    "limits": "The west service footprint is scaled from the 80 ft bar. Its roof height is schematic. The main roof and bearing structure continue to use the architect’s sections and engineer’s description. The below-grade parking facility is omitted.",
+    "evidence": [
+      {
+        "title": "Ground floor · sculpture yard, kiln wing and school",
+        "url": "https://www.stevenholl.com/wp-content/uploads/2020/01/level-1-floor-plan.jpg",
+        "locator": "Ground-floor plan, keyed 1–4 at the west service yard, 5–19 in the school and 20 at the education court. Scale bar 0–80 ft."
+      },
+      {
+        "title": "Plaza-side elevation and entrance beneath the sloping roof",
+        "url": "https://www.stevenholl.com/wp-content/uploads/2020/01/2C6A4096-e1742584778523.jpg",
+        "locator": "Architect’s Glassell project gallery. The exterior approach meets the return wing and the lower end of the accessible roof."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 1.55
+    }
+  },
+  {
+    "id": 13,
+    "basis": "Section B–B records the pavilion roof at +14.50 m and lift overrun at +15.40 m. Stepped terrace guards rise above both the +7.20 m and +10.80 m slabs. Grade lies below the frame datum on the published section.",
+    "revision": "Added the 0.90 m lift overrun and guards to the two exposed terrace levels, and extended the regular support axes below the ground-floor datum.",
+    "limits": "The overrun is based on printed elevations. Guard height and footing stubs are schematic. The operating building is modelled independently of the three adjoining factory sheds.",
+    "evidence": [
+      {
+        "title": "Section B–B · stepped terraces and three-run core stair",
+        "url": "https://upload.jidipi.com/posts/j00106657/31-hLf.jpg",
+        "locator": "Operating building, longitudinal cut B–B. Read axes G–A from left to right and the lift overrun at +15.40 m."
+      },
+      {
+        "title": "End elevation · screen heights and fin detail",
+        "url": "https://upload.jidipi.com/posts/j00106657/30-amp.jpg",
+        "locator": "End elevation and separate enlarged end-wall/fin detail at right; distinct heights at the office terraces."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Front",
+      "cut": 14.8,
+      "reverse": true
+    }
+  },
+  {
+    "id": 14,
+    "basis": "Ten registered Herzog & de Meuron level plans and five original sections establish different deck edges, floor openings and blade cuts. Levels 2M and 5M show turning decks at opposite ends. The roof drawing contains a large oblique-ended aperture above the private garden.",
+    "revision": "Rebuilt the deeper stepped Level 2 and rectangular upper decks in the original drawing frame. Seven graded runs connect published parking levels by the two turning decks, while the angled stair footprint changes by storey. Added the fifth-floor shop, inclined penthouse terrace, roof opening and residential outline. Blade stations are reconstructed from separate floor-plan cuts.",
+    "limits": "The roughly 50 × 48 m typical upper outline and ramp elevations are scaled. The paths and mezzanine geometry follow the plans; local crossfalls, exact traffic grade breaks and the ground-to-Level-2 approach are unresolved. Neighboring office and bank appear in the drawings as context. Blade shapes between drawing cuts are interpolated.",
+    "evidence": [
+      {
+        "title": "Original parking levels, mezzanines and sections in the project gallery",
+        "url": "https://www.herzogdemeuron.com/projects/279-1111-lincoln-road/",
+        "locator": "279_DR_100601_LV0, LV2 through LV7-MEZZ, roof A-208.1 and EW section 621; architect’s archive, 2010."
+      },
+      {
+        "title": "Section A–A · retail island, upper garden and office neighbour",
+        "url": "https://www.usmodernist.org/AR/AR-2010-06.pdf#page=138",
+        "locator": "Printed page 138, lower left. The upper garden slab slopes below the thin roof; the adjoining existing office is shaded."
+      },
+      {
+        "title": "Fifth-floor plan · retail island beside the central ramp",
+        "url": "https://www.usmodernist.org/AR/AR-2010-06.pdf#page=138",
+        "locator": "Printed page 138. Compare the skew-sided shop on the west, two-way ramp, stair opening and grouped lift."
+      }
+    ],
+    "compare": {
+      "plate": 940,
+      "view": "Front",
+      "cut": 9.25
+    }
+  },
+  {
+    "id": 15,
+    "basis": "The architect’s 1:75 and 1:25 plans dimension a 9.15 m central block. Its 2.75, 3.65 and 2.75 m intervals contain a wet room, stair and elevator. A passage on the facade side connects the two archive rooms.",
+    "revision": "Replaced two wall stubs and parallel stair sticks with three dimensioned service subdivisions, an enclosed lift, three returning flights, quarter landings and open slab cutouts. The passage in front of the core stays continuous. Three ground-floor pieces now use the two distinct profiled edges of their labelled WA24.A and WA24.C casts, including their reversed installation.",
+    "limits": "Core and room intervals are based on printed dimensions. Stair geometry is simplified, with no individual nosings or rail profiles. The two edge profiles of three identified pieces were traced from the catalogue. Other casts retain representative relief rather than scanned surface textures.",
+    "evidence": [
+      {
+        "title": "First-floor plan · two rooms and a compact service block",
+        "url": "https://hicarquitectura.com/wp-content/uploads/2021/05/35GC-A2-BC-Firstfloor-1-75-1.jpg",
+        "locator": "35-BC-02b, 1:75 first-floor plan. Display turned clockwise; the textured north façade reads at the bottom."
+      },
+      {
+        "title": "Core detail · lift, three stair flights and wet room",
+        "url": "https://hicarquitectura.com/wp-content/uploads/2021/05/35GC-A2-BC-DetailedplanB-1-25.jpg",
+        "locator": "BC-02b detailed plan, 1:25, June 2019 revision December 2019 / June 2020. Core subdivisions are dimensioned individually."
+      },
+      {
+        "title": "Cast wall catalogue · panel-specific section profiles",
+        "url": "https://hicarquitectura.com/wp-content/uploads/2021/05/35GC-A2-BC-Wallelements2-1-50.jpg",
+        "locator": "Wall-elements sheet 2, 1:50. Each cast has different depths and a separate corner profile."
+      }
+    ],
+    "compare": {
+      "plate": 901,
+      "view": "Top",
+      "cut": 4.4
+    }
+  }
+]

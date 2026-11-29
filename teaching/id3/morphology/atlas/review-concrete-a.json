@@ -1,0 +1,397 @@
+[
+  {
+    "id": 1,
+    "plates": [
+      2,
+      4,
+      6,
+      7,
+      8,
+      11,
+      13
+    ],
+    "checked": "The long section separates the production hall from the northern floors. The end view and thermal section show a shallow pitched roof. TU describes the 3 m wide precast wall and roof units.",
+    "corrections": "Rebuilt the south-end glazing frame around the loading opening, including the four projecting folded fields, upper mullions and shallow gable. Added the separate north office transoms and corrected the outer concrete sample to 50 mm. The north basement now extends beyond the ends of both office decks. End walls and slab edge enclose it at the longitudinal cut. Two separate machine pits open through the workshop slab.",
+    "limits": "TU documents the 3 m casting and the approximately 40 × 20 m footprint. Individual glazing widths, fold projection, frames and canopy bearings are proportional readings. The long section at y = 0 m cuts the office floors and machine hall. Pit widths perpendicular to the section are schematic.",
+    "sources": [
+      {
+        "title": "TU Darmstadt · ETA Factory project brochure",
+        "url": "https://www.ptw.tu-darmstadt.de/media/fachgebietptw/dokumente_3/wissenssammlung_ptw/buecher_und_broschueren_1/ETA_Broschuere_en.pdf",
+        "locator": "Printed pp. 38–39, fig. 1, and pp. 45–46, figs. 16–18."
+      },
+      {
+        "title": "thermal 1.jpg",
+        "url": "https://drive.google.com/file/d/1W1aWo5EgpDE50ix0LbQM9jM-teq1ezZC/view?usp=drivesdk",
+        "locator": "Transverse thermal section. Compare the ridge and the two eaves."
+      },
+      {
+        "title": "section.jpg",
+        "url": "https://drive.google.com/file/d/1JzzJ38UIwTvipyIaKCYfqIPe3iXGzjfY/view?usp=drivesdk",
+        "locator": "Longitudinal section through the north offices and machine hall."
+      }
+    ],
+    "round2": {
+      "basis": "DJA’s longitudinal section in Bauwelt shows the two office decks stopping inside a continuous roof. The axial photograph from the structural engineer shows a central delivery door, four folded lower display-glazing bays and an upper glazing band. The published outer concrete skin is 50 mm thick.",
+      "revision": "Rebuilt the south-end glazing frame around the loading opening, including the four projecting folded fields, upper mullions and shallow gable. Added the separate north office transoms and corrected the outer concrete sample to 50 mm. The north basement now extends beyond the ends of both office decks. End walls and slab edge enclose it at the longitudinal cut. Two separate machine pits open through the workshop slab.",
+      "limits": "TU documents the 3 m casting and the approximately 40 × 20 m footprint. Individual glazing widths, fold projection, frames and canopy bearings are proportional readings. The long section at y = 0 m cuts the office floors and machine hall. Pit widths perpendicular to the section are schematic.",
+      "evidence": [
+        {
+          "title": "Bauwelt 17.2017 · ETA Factory",
+          "url": "https://www.bauwelt.de/dl/1186845/Bauwelt_Praxis_August2017_Energie_und_Ressourcen.pdf",
+          "locator": "Printed pp. 60–63. DJA longitudinal section and plan, south glazing, north entrance and outer panel specification."
+        },
+        {
+          "title": "Brückner + Dietz · project structural engineer",
+          "url": "https://brueckner-dietz.de/projekt/eta-fabrik",
+          "locator": "Four project photographs. Compare the axial exterior of the south gable with the opposing interior view."
+        }
+      ],
+      "compare": {
+        "plate": 4,
+        "view": "Front",
+        "cut": 0
+      }
+    }
+  },
+  {
+    "id": 2,
+    "plates": [
+      3,
+      12,
+      13,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "checked": "The architects’ plan shows closely spaced facade columns, alternating interior supports and openings in the science-wing centre. Two exploded axonometrics distinguish the classroom structure from the stacked halls.",
+    "corrections": "Put the two grid systems in their relative site positions, rebuilt E at the scaled footprint with 3.55 m storeys, and added its basement and raised central plant roof. Restored F’s below-ground double hall at −9.71 m, upper court at +8.64 m and intermediate decks beside the clear playing fields.",
+    "limits": "Levels come from the cantonal project sections. Footprints, separation and relative rotation were scaled from drawings. Transfer bearings, stage walls and plant footprints remain proportional. The section at x = −15 m passes through E’s central roof enclosure.",
+    "sources": [
+      {
+        "title": "260715_Grundriss_Trakt_E__PENZISBETTINI.jpg",
+        "url": "https://drive.google.com/file/d/1PNSeDT1boabqS9Qv_t8jCWIC-qDf_Rgq/view?usp=drivesdk",
+        "locator": "Trakt E 1.OG, drawing 102-52-0511. Compare the outer and inner column spacing."
+      },
+      {
+        "title": "250311_Axo_E__PENZISBETTINI.jpg",
+        "url": "https://drive.google.com/file/d/15CiSSOHYzyLdqMqTo9C7SS67AcT5Au2F/view?usp=drivesdk",
+        "locator": "Axonometrie Trakt E, drawing 102-52-0532. Numbered parts 1–5."
+      },
+      {
+        "title": "250311_Axo_F__PENZISBETTINI.jpg",
+        "url": "https://drive.google.com/file/d/1ak123jhPdLqsUl7RBYmUDE7TATy-oCuP/view?usp=drivesdk",
+        "locator": "Axonometrie Trakt F, drawing 102-52-0531. The 90° turn and transfer-wall detail."
+      },
+      {
+        "title": "Lüchinger + Meyer · Limmattal Cantonal School",
+        "url": "https://lmp-ing.ch/en/project/erweiterungsbauten-kantonsschule-limmattal-urdorf/",
+        "locator": "Project description of the two extensions and their envelopes."
+      }
+    ],
+    "round2": {
+      "basis": "The canton’s 1:400 plans give a 20 m graphic scale. Wing E measures approximately 38 × 30.6 m with 15 perimeter intervals, two inner support lines and a roof plant enclosure above the central strip. PENZISBETTINI’s site plan shows an oblique separation between E and F.",
+      "revision": "Put the two grid systems in their relative site positions, rebuilt E at the scaled footprint with 3.55 m storeys, and added its basement and raised central plant roof. Restored F’s below-ground double hall at −9.71 m, upper court at +8.64 m and intermediate decks beside the clear playing fields.",
+      "limits": "Levels come from the cantonal project sections. Footprints, separation and relative rotation were scaled from drawings. Transfer bearings, stage walls and plant footprints remain proportional. The section at x = −15 m passes through E’s central roof enclosure.",
+      "evidence": [
+        {
+          "title": "Kanton Zürich, Hochbauamt · project documentation",
+          "url": "https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/planen-bauen/hochbau/bauprojekte/kantonsschulen/kantonsschule-limmattal/191218_pd_kv_ksl_urdorf_12701.pdf",
+          "locator": "Printed pp. 10–11 site plan, 14–17 E plans and section, 22–27 F plans and section with level datums."
+        },
+        {
+          "title": "PENZISBETTINI · completed campus additions",
+          "url": "https://www.penzisbettini.ch/projects/erweiterungsneubauten-kantonsschule-limmattal",
+          "locator": "Situationsplan, Trakt E section and first floor, Trakt F section and auditorium plan, and both exploded structures."
+        }
+      ],
+      "compare": {
+        "plate": 18,
+        "view": "Right",
+        "cut": -15
+      }
+    }
+  },
+  {
+    "id": 3,
+    "plates": [
+      5,
+      11,
+      14,
+      21,
+      24,
+      25,
+      26,
+      30,
+      48
+    ],
+    "checked": "The annotated TT cross-section gives 2.20 m overall width and 1.20 m between stems. FAR’s exploded detail shows the two facade bearing lines. Floor plans locate the stepped party wall, stair, lift and north loggias.",
+    "corrections": "Corrected the published TT, girder and column sections and 13.5 m span datum. Separated the topping, trimmed the girder ends onto the corbels and seated the TT ends at the facade. The arched rooftop enclosure now appears in the transverse cut and occupies only the short run shown in the longitudinal section.",
+    "limits": "The course sheet dimensions the typical 2.20 m casting and 1.20 m stem centres. DBZ reports nonuniform adjacent rib spacing at the shortened edges. End relief, elastomer thickness, pavilion members and apartment partitions remain interpreted. The x = 1.1 m cut crosses the pavilion and transverse atelier span.",
+    "sources": [
+      {
+        "title": "FAR frohn&rojas · Wohnregal",
+        "url": "https://www.f-a-r.net/projects/en_projects/119_wohnregal/",
+        "locator": "Exploded precast axonometric, ground plan, upper-floor plans and cross-section."
+      },
+      {
+        "title": "FAR_wohnregal_TT-Decke.jpg",
+        "url": "https://drive.google.com/file/d/15347gzcmA9-eRxwA--02oF2fKEcxcqV2/view?usp=drivesdk",
+        "locator": "Annotated precast floor section. Read width B, stem spacing and edge offsets."
+      },
+      {
+        "title": "FAR_Wohnregal_Grundriss_5OG.jpg",
+        "url": "https://drive.google.com/file/d/1YsiEXN0zNszvlcukAV2T6_0XzwSbW1GV/view?usp=drivesdk",
+        "locator": "Fifth-floor plan showing the loggias, lift, stair and southern return."
+      }
+    ],
+    "round2": {
+      "basis": "The 1:20 enclosure section distinguishes the 60 mm precast flange and 300 mm ribs from the 100 mm site-cast topping. Labels 5 and 6 give a 300 × 400 mm beam and 300 × 300 mm column. DBZ’s 1:25 node and the course assembly photo identify seat, elastomer and stepped bearing geometry.",
+      "revision": "Corrected the published TT, girder and column sections and 13.5 m span datum. Separated the topping, trimmed the girder ends onto the corbels and seated the TT ends at the facade. The arched rooftop enclosure now appears in the transverse cut and occupies only the short run shown in the longitudinal section.",
+      "limits": "The course sheet dimensions the typical 2.20 m casting and 1.20 m stem centres. DBZ reports nonuniform adjacent rib spacing at the shortened edges. End relief, elastomer thickness, pavilion members and apartment partitions remain interpreted. The x = 1.1 m cut crosses the pavilion and transverse atelier span.",
+      "evidence": [
+        {
+          "title": "DETAIL · Wohnregal, reproduced in UPC construction archive",
+          "url": "https://upcommons.upc.edu/server/api/core/bitstreams/99dfdd9c-7f1f-46a0-97e5-bdabdde63609/content",
+          "locator": "Wohnregal spread, Vertical section / Horizontal section 1:20, floor construction 4, beam 5, column 6."
+        },
+        {
+          "title": "Deutsche BauZeitschrift · Wohnregal, Berlin",
+          "url": "https://www.dbz.de/artikel/dbz_Wohnregal_Berlin-3491025.html",
+          "locator": "1:25 node, sections through facade joint, 1:333.33 section A–A, photographs of exposed concrete and variations in TT spacing."
+        },
+        {
+          "title": "FAR frohn&rojas · original architecture and construction photographs",
+          "url": "https://www.f-a-r.net/projects/en_projects/119_wohnregal/",
+          "locator": "Longitudinal section, north and cross elevations, construction photograph of the corbel assembly and exterior/roof outline."
+        }
+      ],
+      "compare": {
+        "plate": 21,
+        "view": "Right",
+        "cut": 1.1
+      }
+    }
+  },
+  {
+    "id": 4,
+    "plates": [
+      5,
+      7,
+      10,
+      11,
+      16,
+      17
+    ],
+    "checked": "The ground and second-floor plans separate the residential bars, single-storey frontage and terrace. The project architect identifies the 12-, four- and one-storey volumes. PCI documents load-bearing panels and hollow-core floors.",
+    "corrections": "Replaced the five-interval facades with the drawn long-edge window locations, scaled the offset bars and their overlap, opened the corridor junction at level two and repositioned the single-storey retail roof, terrace and canopy. The sample hollow-core floor now reaches the revised envelope. The street roof steps in plan and turns along the west end. Its terraces follow the outline on plate 11.",
+    "limits": "Opening centres and outlines follow an architectural plan. The elevations do not identify every individual casting seam. The model uses the PCI three-storey system with representative joints, an interpreted interior bearing line and simplified short-end openings. The horizontal cut at z = 4.6 m shows the second floor.",
+    "sources": [
+      {
+        "title": "Landon Bone Baker Architects · Westhaven Park Phase IID",
+        "url": "https://www.lbba.com/projects/13/westhaven-park-phase-iid",
+        "locator": "Project description and street photographs of the tower, lower wing and one-storey entrance."
+      },
+      {
+        "title": "PCI · Westhaven Park Station",
+        "url": "https://www.pci.org/PCI/Project_Resources/Project_Profile/Project_Profile_Details.aspx?ID=274627",
+        "locator": "Precast project profile, three-storey load-bearing panels and hollow-core floors."
+      },
+      {
+        "title": "Floor Plan_Level 2.jpg",
+        "url": "https://drive.google.com/file/d/1jMk3Ngr3tHf0VOdW25y-GTsRNNyenjTQ/view?usp=drivesdk",
+        "locator": "Second-floor plan. Trace the change in corridor alignment and the roof deck."
+      }
+    ],
+    "round2": {
+      "basis": "LBBA’s 32 ft graphic scale on the published second floor gives approximately 36.6 × 16.9 m for the tower and 30.5 × 17.3 m for the shorter bar. The level-two plan has ten major openings along the tower’s uninterrupted long edge and eight on the lower wing’s south edge. Construction photographs confirm the different opening rhythm at the short ends.",
+      "revision": "Replaced the five-interval facades with the drawn long-edge window locations, scaled the offset bars and their overlap, opened the corridor junction at level two and repositioned the single-storey retail roof, terrace and canopy. The sample hollow-core floor now reaches the revised envelope. The street roof steps in plan and turns along the west end. Its terraces follow the outline on plate 11.",
+      "limits": "Opening centres and outlines follow an architectural plan. The elevations do not identify every individual casting seam. The model uses the PCI three-storey system with representative joints, an interpreted interior bearing line and simplified short-end openings. The horizontal cut at z = 4.6 m shows the second floor.",
+      "evidence": [
+        {
+          "title": "LBBA · Westhaven Park IID ground floor, reproduced by Chicago YIMBY",
+          "url": "https://chicagoyimby.com/wp-content/uploads/2021/03/Ground-Floor-Plan-for-Westhaven-Park-IID-at-1959-W-Lake-Street.-Drawing-by-LBBA.jpg",
+          "locator": "Architect’s ground plan across the offset junction, entries and parking. Compare with course second-floor plan 11."
+        },
+        {
+          "title": "Chicago YIMBY · 2024 precast erection photographs",
+          "url": "https://chicagoyimby.com/2024/06/westhaven-park-iid-adds-four-story-portion-to-topped-out-tower.html",
+          "locator": "June 19 construction photographs, oblique views showing assembled panel openings at both heights and the street-level frontage."
+        }
+      ],
+      "compare": {
+        "plate": 11,
+        "view": "Top",
+        "cut": 4.6
+      }
+    }
+  },
+  {
+    "id": 5,
+    "plates": [
+      9,
+      16,
+      17,
+      18,
+      19,
+      20,
+      23,
+      24
+    ],
+    "checked": "The roof engineers publish the radius, grid, 115 palms, four bearing points and the folded central diaphragm. The transverse section and erection photographs show the V section and its relationship to the steel beams.",
+    "corrections": "Removed the plan bend. Restored both vertical cambers, rectilinear plan, offset main columns, continuous perimeter eaves and 115 warped, perforated units. Each shell uses the published 22 × 6 candidate aperture grid and 400 × 160 mm openings. The longitudinal rib deepens from 200 to 600 mm and narrows from 400 to 200 mm toward the ridge.",
+    "limits": "The source gives 115 shells, 17.5 m bearing span, 20 m overall unit and 40 mm thin skin. Shells are open midsurfaces. Aperture masks, bearing hardware, railway supports, platform levels, and the four edge-type profiles are proportional. The x = 0.8 m cut lies inside a central palm wing and crosses all five fields.",
+    "sources": [
+      {
+        "title": "Mimram, Bonera, Barrau and Mazzacane · Roofing of Montpellier TGV Station",
+        "url": "https://www.afgc.asso.fr/app/uploads/2017/10/pp837-856_Mimram_Bonera_Symposium_BFUP_2017_Montpellier_Railway_Station.pdf",
+        "locator": "§3 and figs. 3–6 for the section and casting, §5.2 and figs. 10–17 for bearings, rib and shell."
+      },
+      {
+        "title": "Marc Mimram · Gare Montpellier Sud de France",
+        "url": "https://www.mimram.com/uploads/files/gare-montpellier-sud-de-france/Gare-Montpellier-Sud-de-France.pdf",
+        "locator": "Station plan, transverse section and longitudinal section."
+      },
+      {
+        "title": "BAB_0050_∏_Lisa_Ricciotti.jpg",
+        "url": "https://drive.google.com/file/d/1PnJnHocUT758Fc3FZk-3fGglPefHT672/view?usp=drivesdk",
+        "locator": "Construction photograph of palms and their steel support line."
+      }
+    ],
+    "round2": {
+      "basis": "The project engineers label the 875 m radius on a vertical section through five successive 19.435 m fields. Their perpendicular section shows the 114 m camber in the middle, tangent sides, and an offset interior steel support line. Figure 6 locates the rib, transverse V diaphragm and four bearing positions.",
+      "revision": "Removed the plan bend. Restored both vertical cambers, rectilinear plan, offset main columns, continuous perimeter eaves and 115 warped, perforated units. Each shell uses the published 22 × 6 candidate aperture grid and 400 × 160 mm openings. The longitudinal rib deepens from 200 to 600 mm and narrows from 400 to 200 mm toward the ridge.",
+      "limits": "The source gives 115 shells, 17.5 m bearing span, 20 m overall unit and 40 mm thin skin. Shells are open midsurfaces. Aperture masks, bearing hardware, railway supports, platform levels, and the four edge-type profiles are proportional. The x = 0.8 m cut lies inside a central palm wing and crosses all five fields.",
+      "evidence": [
+        {
+          "title": "Mimram, Bonera, Barrau and Mazzacane · UHPFRC engineering paper",
+          "url": "https://www.afgc.asso.fr/app/uploads/2017/10/pp837-856_Mimram_Bonera_Symposium_BFUP_2017_Montpellier_Railway_Station.pdf",
+          "locator": "Printed pp. 839–843, figures 3–4 for perpendicular sections, figures 5–8 for the five types, 22-row mould and eaves."
+        },
+        {
+          "title": "ACI Paris · station project submission",
+          "url": "https://chapitreaciparis.com/wp-content/uploads/2018/04/candidature-aci-excellence-awards-gare-tgv-rev-ft-4-1.pdf",
+          "locator": "PDF pp. 1–2 and 6–10, photographs and drawings of the steel receiving frame, edge canopies and perforated palm units."
+        }
+      ],
+      "compare": {
+        "plate": 16,
+        "view": "Right",
+        "cut": 0.8
+      }
+    }
+  },
+  {
+    "id": 6,
+    "plates": [
+      3,
+      6,
+      9,
+      16,
+      18,
+      19,
+      26,
+      35
+    ],
+    "checked": "The archive section puts the narrow lantern between axes D and E. The two gallery plans show different floor cut-outs. The erection photograph shows the precast columns, heads and brackets before the floors are closed.",
+    "corrections": "Closed the triangular capital haunches into solids, completed the two opaque roof planes and projecting eaves, and gave the rooflight an independent ridge rail. The two gallery outlines remain separate so that the central void continues beneath the roof. Two parallel stair flights and their landings now rise beside the atrium as drawn in section AF_002.",
+    "limits": "Axis sequence, rooflight position and the two gallery levels are identifiable in the drawings. Absolute grid lengths, haunch dimensions, roof thickness, local overhangs and the floor void outlines remain proportional. The section passes through both stair flights and faces the long roof slope shown on the left of AF_002. Stair width and the re-entrant gallery edges are proportional.",
+    "sources": [
+      {
+        "title": "Aalborg University · The Utzon Archives, Paustian Møbelhus",
+        "url": "https://utzon-archives.aau.dk/drawings/paustian-mobelhus/",
+        "locator": "Original section, roof drawing, level plans and construction material."
+      },
+      {
+        "title": "PAUSTIAN-MOEBELHUS_PAUSTIAN-AF_002_2800.jpg",
+        "url": "https://drive.google.com/file/d/1aOPiASfQSHHX6bBWiZrYBA21Vbd5kwyk/view?usp=drivesdk",
+        "locator": "Cross-section. Locate D and E at the raised lantern and trace the two unequal roof slopes."
+      },
+      {
+        "title": "19.jpg",
+        "url": "https://drive.google.com/file/d/1Kn1cJ709A07zgnI-nwYJcwdwkWhowZiE/view?usp=drivesdk",
+        "locator": "Upper gallery plan. Compare the floor boundary with the lower gallery on plate 19."
+      }
+    ],
+    "round2": {
+      "basis": "The archive transverse section and roof axonometry show a raised longitudinal rooflight between D and E, unequal pitches, and eaves projecting beyond the last column lines. The aerial photograph distinguishes the opaque roof fields from the narrow glazed strip. The construction photograph shows the triangular column capitals below separate beam seats.",
+      "revision": "Closed the triangular capital haunches into solids, completed the two opaque roof planes and projecting eaves, and gave the rooflight an independent ridge rail. The two gallery outlines remain separate so that the central void continues beneath the roof. Two parallel stair flights and their landings now rise beside the atrium as drawn in section AF_002.",
+      "limits": "Axis sequence, rooflight position and the two gallery levels are identifiable in the drawings. Absolute grid lengths, haunch dimensions, roof thickness, local overhangs and the floor void outlines remain proportional. The section passes through both stair flights and faces the long roof slope shown on the left of AF_002. Stair width and the re-entrant gallery edges are proportional.",
+      "evidence": [
+        {
+          "title": "The Utzon Archives · historical cross-section reproduced by Chiu et al.",
+          "url": "https://publications.bilkent.edu.tr/pdf/files/14154.pdf",
+          "locator": "Printed p. 152, figure 20, upper drawing. The lower sketches on the same page illustrate the capital and forest analogy."
+        },
+        {
+          "title": "Aalborg University · Utzon drawing collection",
+          "url": "https://utzon-archives.aau.dk/drawings/paustian-mobelhus/",
+          "locator": "Paustian Møbelhus drawing set. Compare course reproductions 122_013 roof axonometry and PAUSTIAN-AF_002 transverse section."
+        }
+      ],
+      "compare": {
+        "plate": 9,
+        "view": "Right",
+        "cut": 13.72,
+        "reverse": true
+      }
+    }
+  },
+  {
+    "id": 7,
+    "plates": [
+      3,
+      6,
+      9,
+      10,
+      11,
+      12,
+      15,
+      18,
+      20
+    ],
+    "checked": "The engineers give stanchion lengths of 11.1 m at the railway and 14.3 m at the river. Each of the 27 frames uses three 16.3 m roof castings. Their section measures 2.93 m wide by 2.59 m deep.",
+    "corrections": "Cut two genuine recesses through the lower service floor and added their retaining edges and depressed floors. Closed the tapered concrete stanchion webs, linked the corner diaphragms longitudinally, placed the playing-floor tie at its connection level and added one pile below each of the 54 feet. The cast-in-place plinth now has supporting walls at the recessed training rooms and a separate landward service gallery.",
+    "limits": "The 52.6 m span, 2.93 m unit width, 2.59 m fold depth, three 16.3 m roof castings and unequal stanchions come from the engineer. Lower rooms and knee shapes follow drawings proportionally. Piles show the upper 7 m of their documented 7–11 m lengths. The x = −21 m cut crosses the first hall and one sunken exercise room.",
+    "sources": [
+      {
+        "title": "Laffranchi and Fürst · Sports hall Mülimatt, Brugg",
+        "url": "https://fib-ch.epfl.ch/Pubs/2014/3_buildings.pdf",
+        "locator": "Printed pp. 42–46, especially p. 43 for component lengths, section dimensions and 30 mm joints, and figs. 3, 5 and 7."
+      },
+      {
+        "title": "Mullimatt+Proposal_Page_08.jpg",
+        "url": "https://drive.google.com/file/d/1b2u9l-Q648pGskb8-9YxJKeD3o80Lzmq/view?usp=drivesdk",
+        "locator": "Transverse assembly drawing and sections A–F through the folded roof and uprights."
+      },
+      {
+        "title": "Swiss Arc · Fachhochschul-Sportzentrum Mülimatt",
+        "url": "https://cdn.swiss-arc.ch/assets/doc/7c5fb287-5344-47f9-a6d1-cfc843475c3a/projektbeschreibung.pdf",
+        "locator": "Architect’s project sheet, transverse section and site photographs."
+      }
+    ],
+    "round2": {
+      "basis": "The canton’s four plans and cross sections show two recessed exercise rooms below the foyer and service floor. The engineer documents 27 frames with one 800 mm bored pile under each upright. The playing-floor diaphragm receives thrust at court level even where the river-side upright continues below it.",
+      "revision": "Cut two genuine recesses through the lower service floor and added their retaining edges and depressed floors. Closed the tapered concrete stanchion webs, linked the corner diaphragms longitudinally, placed the playing-floor tie at its connection level and added one pile below each of the 54 feet. The cast-in-place plinth now has supporting walls at the recessed training rooms and a separate landward service gallery.",
+      "limits": "The 52.6 m span, 2.93 m unit width, 2.59 m fold depth, three 16.3 m roof castings and unequal stanchions come from the engineer. Lower rooms and knee shapes follow drawings proportionally. Piles show the upper 7 m of their documented 7–11 m lengths. The x = −21 m cut crosses the first hall and one sunken exercise room.",
+      "evidence": [
+        {
+          "title": "Kanton Aargau · Sportausbildungszentrum Mülimatt",
+          "url": "https://www.ag.ch/media/kanton-aargau/dfr/dokumente/immobilien/projekte/baudokumentationen/neubau-muelimatt.pdf",
+          "locator": "Printed pp. 27–31, four floor plans and sections through facade, fold and stairs. Check the two depressions on level −2."
+        },
+        {
+          "title": "Fürst Laffranchi · Swiss structural engineers’ account",
+          "url": "https://fib-ch.epfl.ch/Pubs/2014/3_buildings.pdf",
+          "locator": "Printed pp. 42–45, figures 3–5 and 7–9. Span, section, joint, pile diameter/length and independent transverse/longitudinal force paths."
+        }
+      ],
+      "compare": {
+        "plate": 18,
+        "view": "Right",
+        "cut": -21
+      }
+    }
+  }
+]

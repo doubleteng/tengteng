@@ -1,0 +1,23 @@
+.drawing-units{min-width:0;color:var(--ink,#263c3e);font:inherit}
+.drawing-units:empty{display:none}
+.drawing-units details{margin:.42rem 0;padding:0;border:0}
+.drawing-units summary{font-size:.84rem;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:.15em}
+.drawing-units .drawing-key{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:.85rem;row-gap:.18rem;margin:.55rem 0;line-height:1.4;font-size:.84rem}
+.drawing-key dt{font-weight:600}
+.drawing-key dd{margin:0;font-variant-numeric:tabular-nums}
+.drawing-convert{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem .65rem;margin:.45rem 0}
+.drawing-convert label{display:grid;gap:.2rem;flex:0 1 auto;font-size:.8rem}
+.drawing-convert input,.drawing-convert select{font:inherit;color:inherit;background:white;border:1px solid #9ba29b;border-radius:3px;padding:.32rem .4rem;min-height:2.2rem;box-sizing:border-box}
+.drawing-convert input{width:8rem}
+.drawing-convert select{min-width:5rem}
+.drawing-convert output{font-weight:650;align-self:center;font-variant-numeric:tabular-nums;font-size:.92rem}
+.acompare-layout figure>.drawing-units{display:block;padding:0 .5rem}
+@media(max-width:600px){.drawing-units .drawing-key{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+.project-dimensions{padding:.6rem .8rem;border-top:1px solid var(--line,#ced2cc);border-bottom:1px solid var(--line,#ced2cc)}
+.project-dimensions-heading{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.project-dimensions-heading h3{font-size:.88rem;font-weight:650;margin:0}
+.project-dimensions-heading button{background:none;border:0;padding:.1rem 0;color:inherit;text-decoration:underline;text-underline-offset:.16em;cursor:pointer;font:inherit;font-size:.78rem}
+.project-dimensions dl{display:flex;gap:.45rem 1.3rem;flex-wrap:wrap;margin:.35rem 0 0;line-height:1.35}
+.project-dimensions dt{font-size:.75rem}
+.project-dimensions dd{margin:.1rem 0 0;font-size:.88rem;font-variant-numeric:tabular-nums}

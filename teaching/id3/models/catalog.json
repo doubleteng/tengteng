@@ -170,7 +170,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=8cf042a97d",
+      "url": "./models/madi-vue.glb.gz?v=73cb54d736",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -376,7 +376,7 @@
           "fov": 66
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=54c945d1b5",
+      "lightVolume": "./models/madi-vue.light.gz?v=7b5a0ad6de",
       "statement": [
         "Situated at the Ann Arbor Farmer’s Market in Kerrystown, Michigan, this project reimagines the historic market around structural honesty and civic porosity. Inspired by the Agordo Congress and Tortosa’s Law Courts, the design rejects an exterior curtain wall. Instead, an enclosure of translucent glazing and vertical louvered panels is recessed between the primary timber columns and diagonal bracings. Exposing the timber skeleton creates deep shadow lines and tactile warmth suited to Kerrystown brick and timber signature.",
         "Approaching from the neighborhood streets, visitors pass beneath a stepped timber canopy that scales the building down to the pedestrian edge. Inside the ground floor, the structural grid guides visitors past a local cafe and lobby into a soaring triple height auditorium to the north. Ascending the stairs, the upper levels unfold as elevated galleries suspended within the timber frame. The second floor features classrooms and a double height auditorium while the third floor narrows into a sky-lit bridge of administrative offices. Below grade, the basement conceals storage and prep, allowing the sawtooth roof to filter soft light."

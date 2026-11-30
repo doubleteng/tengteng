@@ -170,7 +170,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=d72b4f05a6",
+      "url": "./models/madi-vue.glb.gz?v=1cdff7a035",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -178,7 +178,7 @@
         0.85,
         -0.8
       ],
-      "cover": "./models/madi-vue.webp?v=2b4f08a9c1",
+      "cover": "./models/madi-vue.webp?v=68433bcc9a",
       "viewpoints": [
         {
           "id": "madi-stepped-canopy",
@@ -299,12 +299,85 @@
             27
           ],
           "fov": 52
+        },
+        {
+          "id": "madi-west-skylight",
+          "label": "West skylight and support framing",
+          "eye": [
+            -83.972,
+            14.326,
+            34.9
+          ],
+          "target": [
+            -78.212,
+            9.693,
+            29.566
+          ],
+          "fov": 47
+        },
+        {
+          "id": "madi-market-aisle",
+          "label": "Farmers market aisle",
+          "eye": [
+            -48.707,
+            2.813,
+            51.511
+          ],
+          "target": [
+            -48.707,
+            2.53,
+            38.1
+          ],
+          "fov": 61
+        },
+        {
+          "id": "madi-classroom",
+          "label": "Furnished classroom",
+          "eye": [
+            -69.129,
+            6.745,
+            30.724
+          ],
+          "target": [
+            -73.914,
+            6.111,
+            33.772
+          ],
+          "fov": 62
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=9690ac400a",
+      "lightVolume": "./models/madi-vue.light.gz?v=3a9d6036c0",
       "statement": [
         "Situated at the Ann Arbor Farmer’s Market in Kerrystown, Michigan, this project reimagines the historic market around structural honesty and civic porosity. Inspired by the Agordo Congress and Tortosa’s Law Courts, the design rejects an exterior curtain wall. Instead, an enclosure of translucent glazing and vertical louvered panels is recessed between the primary timber columns and diagonal bracings. Exposing the timber skeleton creates deep shadow lines and tactile warmth suited to Kerrystown brick and timber signature.",
         "Approaching from the neighborhood streets, visitors pass beneath a stepped timber canopy that scales the building down to the pedestrian edge. Inside the ground floor, the structural grid guides visitors past a local cafe and lobby into a soaring triple height auditorium to the north. Ascending the stairs, the upper levels unfold as elevated galleries suspended within the timber frame. The second floor features classrooms and a double height auditorium while the third floor narrows into a sky-lit bridge of administrative offices. Below grade, the basement conceals storage and prep, allowing the sawtooth roof to filter soft light."
+      ],
+      "layerGroups": [
+        {
+          "prefix": [
+            "Interior",
+            "Outdoor market"
+          ],
+          "label": "Farmers market stalls"
+        },
+        {
+          "prefix": [
+            "Interior",
+            "Furnishings"
+          ],
+          "label": "Interior furnishings"
+        }
+      ],
+      "studies": [
+        {
+          "label": "West skylight · glazing and timber support",
+          "alt": "Before and after views of the west skylight, with axonometrics of the timber rafters and a glazing support connection.",
+          "src": "./models/madi-vue-skylight-detail.png"
+        },
+        {
+          "label": "Furnishing plans · four levels and covered market",
+          "alt": "Furniture layouts for the basement, ground floor, classrooms, offices and outdoor market.",
+          "src": "./models/madi-vue-furniture-plans.png"
+        }
       ]
     }
   ],

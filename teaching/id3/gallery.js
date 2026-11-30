@@ -75,11 +75,14 @@ function drawCards(){
  const count=(n,label)=>n+' '+label+(n===1?'':'s');
  $('count').textContent=count(actual.length,'student model')+' online · '+count(cases.length,'teaching case');
 }
-function grouped(paths){
+function grouped(paths, customGroups=current?.layerGroups||[]){
  const groups=new Map();
  for(const path of paths){
-  let g=path.split(/\s*(?:\/|::)\s*/)[0];
-  if(/struct|framing|column|beam|truss|结构/i.test(g))g='Structure';
+  const normalized=path.split(/\s*(?:\/|::|·)\s*/);
+  const custom=customGroups.find(({prefix})=>prefix.every((word,i)=>normalized[i]===word));
+  let g=normalized[0];
+  if(custom)g=custom.label;
+  else if(/struct|framing|column|beam|truss|结构/i.test(g))g='Structure';
   else if(/enclos|envelop|facad|cladd|curtain|roof|围护/i.test(g))g='Enclosure';
   else if(/site|landscap|terrain|pav|场地/i.test(g))g='Site';
   else if(/interior|furn|program|室内/i.test(g))g='Interior';
@@ -131,7 +134,7 @@ function saveViewLink(){
 async function selectModel(x,initialView='perspective'){
  sectionControls.reset();$('street-start').disabled=true;const seq=++version;current=x;caseHidden=null;closeLens();dollyButton.disabled=true;
  const filmEligible=actual.some(p=>p.key===x.key && p.url);
- $('case-actions').hidden=!(filmEligible||x.caseStudy||x.frameLabel||x.statement?.length);$('student-statement').hidden=!x.statement?.length;$('case-notes').hidden=!x.caseStudy;
+ $('case-actions').hidden=!(filmEligible||x.caseStudy||x.frameLabel||x.statement?.length);$('student-statement').hidden=!x.statement?.length;$('student-studies').hidden=!x.studies?.length;$('case-notes').hidden=!x.caseStudy;
  $('film-link').hidden=!filmEligible;
  $('case-frame').hidden=!(x.caseStudy||x.frameLabel);$('case-frame').setAttribute('aria-pressed','false');$('case-frame').textContent=frameLabel(x);
  setProjectViews(x);
@@ -232,6 +235,20 @@ $('film-link').onclick=()=>{location.href='./film/?project='+encodeURIComponent(
 $('student-statement').onclick=()=>{
  if(!current?.statement?.length)return;
  $('info-content').replaceChildren(txt('p',current.author,'kicker'),txt('h2','Design statement'),...current.statement.map(p=>txt('p',p)));
+ $('info').showModal();
+};
+$('student-studies').onclick=()=>{
+ if(!current?.studies?.length)return;
+ const content=txt('article','','case-story');
+ content.append(txt('p',current.title,'kicker'),txt('h2','Study drawings'));
+ for(const study of current.studies){
+  const figure=document.createElement('figure');
+  const link=document.createElement('a');
+  link.href=study.src;link.target='_blank';link.rel='noopener';
+  const image=new Image();image.alt=study.alt;image.src=study.src;image.decoding='async';
+  link.append(image);figure.append(link,txt('figcaption',study.label));content.append(figure);
+ }
+ $('info-content').replaceChildren(content);
  $('info').showModal();
 };
 $('case-notes').onclick=()=>{

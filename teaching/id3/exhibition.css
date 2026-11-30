@@ -181,6 +181,7 @@ dialog h2 { font: 740 36px/1.1 Chivo, Arial, sans-serif; letter-spacing: -.055em
 #case-actions button:hover, #case-actions button[aria-pressed=true] { background:#ffc94b; }
 #info:has(.case-story) { width:min(730px,94vw); }
 .case-story { font-family:"Chivo",Arial,sans-serif; }
+.study-drawings .kicker { font-family:inherit; }
 .case-story h3 { padding-top:6px; }
 .case-story .case-deck { font-size:1.15rem; font-weight:550; color:#465c5d; }
 .case-story figure { margin:18px 0; }

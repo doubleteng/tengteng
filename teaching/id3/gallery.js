@@ -239,7 +239,7 @@ $('student-statement').onclick=()=>{
 };
 $('student-studies').onclick=()=>{
  if(!current?.studies?.length)return;
- const content=txt('article','','case-story');
+ const content=txt('article','','case-story study-drawings');
  content.append(txt('p',current.title,'kicker'),txt('h2','Study drawings'));
  for(const study of current.studies){
   const figure=document.createElement('figure');

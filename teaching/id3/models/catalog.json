@@ -170,7 +170,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=73cb54d736",
+      "url": "./models/madi-vue.glb.gz?v=400c6f8a3c",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -178,7 +178,7 @@
         0.85,
         -0.8
       ],
-      "cover": "./models/madi-vue.webp?v=a04b58cf6f",
+      "cover": "./models/madi-vue.webp?v=75e44d6038",
       "viewpoints": [
         {
           "id": "madi-stepped-canopy",
@@ -376,7 +376,7 @@
           "fov": 66
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=7b5a0ad6de",
+      "lightVolume": "./models/madi-vue.light.gz?v=f60f769fd3",
       "statement": [
         "Situated at the Ann Arbor Farmer’s Market in Kerrystown, Michigan, this project reimagines the historic market around structural honesty and civic porosity. Inspired by the Agordo Congress and Tortosa’s Law Courts, the design rejects an exterior curtain wall. Instead, an enclosure of translucent glazing and vertical louvered panels is recessed between the primary timber columns and diagonal bracings. Exposing the timber skeleton creates deep shadow lines and tactile warmth suited to Kerrystown brick and timber signature.",
         "Approaching from the neighborhood streets, visitors pass beneath a stepped timber canopy that scales the building down to the pedestrian edge. Inside the ground floor, the structural grid guides visitors past a local cafe and lobby into a soaring triple height auditorium to the north. Ascending the stairs, the upper levels unfold as elevated galleries suspended within the timber frame. The second floor features classrooms and a double height auditorium while the third floor narrows into a sky-lit bridge of administrative offices. Below grade, the basement conceals storage and prep, allowing the sawtooth roof to filter soft light."
@@ -407,12 +407,17 @@
         {
           "label": "West skylight · glazing and timber support",
           "alt": "Before and after views of the west skylight, with axonometrics of the timber rafters and a glazing support connection.",
-          "src": "./models/madi-vue-skylight-detail.png?v=f63d963553"
+          "src": "./models/madi-vue-skylight-detail.png?v=9a93f38b39"
         },
         {
           "label": "Interior furniture plans · four levels",
           "alt": "Interior furniture layouts for the basement, ground floor, second floor and third floor.",
-          "src": "./models/madi-vue-interior-furniture-plans.png?v=6086ba7e4b"
+          "src": "./models/madi-vue-interior-furniture-plans.png?v=5700707841"
+        },
+        {
+          "label": "Timber structure · framing and load paths. Trace the CLT roof panels through glulam purlins to the main roof trusses or canopy headers. An exploded canopy bay and a braced elevation distinguish vertical load transfer from lateral resistance.",
+          "alt": "Timber-frame axonometric locating one transverse roof truss and one canopy bay. The bay is exploded into CLT panels, purlins, headers and supports beside an elevation of the facade braces.",
+          "src": "./models/madi-vue-timber-structure.png?v=ff8b96ad09"
         }
       ]
     }

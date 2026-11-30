@@ -405,19 +405,14 @@
       ],
       "studies": [
         {
-          "src": "./models/madi-vue-market-circulation.png?v=a79f7d3f6d",
-          "label": "Market circulation · 51 vendor pitches, 15 ft main aisle and 10 ft branches",
-          "alt": "Measured market plan with numbered pitches, three public approaches and vendor routes behind the counters. Ten cart crossings and one shared junction are marked."
-        },
-        {
           "label": "West skylight · glazing and timber support",
           "alt": "Before and after views of the west skylight, with axonometrics of the timber rafters and a glazing support connection.",
           "src": "./models/madi-vue-skylight-detail.png?v=f63d963553"
         },
         {
-          "label": "Furnishing plans · four levels and covered market",
-          "alt": "Furniture layouts on four building levels and the revised covered market.",
-          "src": "./models/madi-vue-furniture-plans.png?v=25572de3a2"
+          "label": "Interior furniture plans · four levels",
+          "alt": "Interior furniture layouts for the basement, ground floor, second floor and third floor.",
+          "src": "./models/madi-vue-interior-furniture-plans.png?v=6086ba7e4b"
         }
       ]
     }

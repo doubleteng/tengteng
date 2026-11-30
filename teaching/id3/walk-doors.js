@@ -230,13 +230,16 @@ function authoredDoors(root,doors){
    };
   }else motion=swing(o,hinge,T.MathUtils.degToRad(degrees));
   claimed.add(o);
+  // Some submitted leaves are already swung open in the Rhino model. For those
+  // leaves the supplied angle runs from the authored pose back to the jamb.
+  const initial=options.authoredOpen===true?1:0;
   const key=options.group||o;
-  if(!groups.has(key))groups.set(key,{label:options.label||name||'Door',members:[],motions:[]});
+  if(!groups.has(key))groups.set(key,{label:options.label||name||'Door',members:[],motions:[],initial});
   const entry=groups.get(key);
-  entry.members.push(...leaves);entry.motions.push(motion);
+  entry.members.push(...leaves);entry.motions.push(initial?value=>motion(1-value):motion);
  });
- for(const {label,members,motions} of groups.values()){
-  doors.push(doorRecord(label,members,value=>{for(const pose of motions)pose(value);}));
+ for(const {label,members,motions,initial} of groups.values()){
+  doors.push(doorRecord(label,members,value=>{for(const pose of motions)pose(value);},initial));
  }
 }
 

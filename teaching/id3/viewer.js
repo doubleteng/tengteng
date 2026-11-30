@@ -3,7 +3,7 @@ import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e';
 import {applyProposalEnvironment,loadProposalEnvironment,proposalSkyTexture} from './proposal-environment.js?v=ef6f9f286a';
 import {applyProjectLightVolume,loadProjectLightVolume} from './project-light-volume.js?v=20cde4c284';
 import {CameraClearance} from './camera-clearance.js?v=5e0d138cc1';
-import {WalkDoors} from './walk-doors.js?v=700350e06a';
+import {WalkDoors} from './walk-doors.js?v=9b51907906';
 import {OrbitControls} from './lib/controls/OrbitControls.js';
 import {GLTFLoader} from './lib/loaders/GLTFLoader.js';
 import {siteFootprint,demoOrigin,siteCenter} from './site-model.js';
@@ -468,7 +468,8 @@ export class AtlasViewer{
   this.ground.position.y=Math.min(b.min.y,urbanBox?.min.y??b.min.y,city==='./models/ann-arbor.glb'?-13.6:Infinity)-this.radius*.001;
   this.ground.scale.setScalar(Math.max(this.radius*100,urbanBox?urbanBox.getSize(v()).length()*3:0));
   if(this.city&&city==='./models/ann-arbor.glb'&&!this.activity)this.activity=new StreetActivity(this);
-  this.clearance=new CameraClearance([this.project,this.city],{registeredSite,fallback:this.ground.position.y});
+  // A project with an excavated parcel supplies its own terrain at basement level.
+  this.clearance=new CameraClearance([this.project,this.city],{registeredSite:model.ownsSiteTerrain?null:registeredSite,fallback:this.ground.position.y});
   this.project.traverse(o=>{if(o.geometry)o.userData.sectionTarget=true;});
   this.linework=new ProjectLines(this,!model.overview,model.siteLayers);
   this.applyModes();this.view('perspective',false);this.setSun(...this.solar,false);return {paths:this.paths,cityError:ctx.status==='rejected'};

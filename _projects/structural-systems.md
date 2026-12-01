@@ -19,6 +19,9 @@ project_stage: Ongoing teaching
 credits:
   - "Structural Systems I instructors: Ralph Nelson and Teng Teng"
   - "Structure Lab developers: Teng Teng, PhD, and Ralph Nelson"
+links:
+  - title: Open Structure Lab full screen
+    url: /teaching/structural-systems/lab/
 contributions:
   - Co-teach Structural Systems I with Ralph Nelson.
   - Develop interactive building studies that connect model geometry to the original course tables.
@@ -33,6 +36,8 @@ reading_path:
     target: exam-2-review
   - title: Structure Coach
     target: structure-coach
+evidence_summary: Try the model above. In Terminology, select a beam, girder, or column to identify its role in the frame.
+evidence_target: project-scope
 evidence: Instructors can review a student's model, selected table cells, and written explanation together. If the student changes a span, the instructor can ask which table value still applies and what needs to be revised. The effect of these activities on student learning has yet to be measured systematically.
 related_projects:
 - /research/tri-arc-pavilion/
@@ -74,6 +79,11 @@ The four precast schemes (Alpha, Charlie, Delta, and Kilo) share a 60 × 120 ft 
 The review opens at the individual question. Part 1 revisits 30 priority questions from Exam 1. After a student submits a choice, the feedback explains each option, including correct choices they missed. For the Dulles Airport section, students can open Lecture 5, slide 44, on the question page and compare the labels on the suspended roof and its inclined supports. Part 2 contains the full Exam 1 guide with 75 questions and 12 optional calculations.
 
 Part 3 contains 20 ARE-style structures questions. Ten use the same two-story steel office. Students can switch between the original framing plan, a model plan, and a rotatable 3D frame. In Question 20, they compare the floor beams framing into four candidate girders to decide which girder carries the greatest floor load.
+
+<figure>
+  <a href="/teaching/structural-systems/lab/exam/figures/ARE02-18.webp" aria-label="Enlarge the steel office framing plan"><img src="/teaching/structural-systems/lab/exam/figures/ARE02-18.webp" width="1320" height="880" style="max-width:100%;height:auto" loading="lazy" alt="Floor framing on grids 1–5 and A–D, with 25 by 30 ft bays and an opening framed by G1 near grid 1D."></a>
+  <figcaption>ARE practice office. Floor beams span 25 ft and are spaced 10 ft on center. At the opening near grid 1D, follow the interrupted beam to G1.</figcaption>
+</figure>
 
 ## Structure Coach
 

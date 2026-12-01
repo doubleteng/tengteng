@@ -62,4 +62,3 @@ exclude:
 - .gitignore
 - assets/img/pica/index.html
 - assets/css/site.css
-- teaching/structural-systems/lab

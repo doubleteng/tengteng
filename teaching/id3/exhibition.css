@@ -75,6 +75,9 @@ body { background: var(--ex-paper); }
 .card-art { border: none; border-radius: 0; aspect-ratio: 1.98; }
 .card[aria-pressed=true] .card-art { border: 0; outline: 2px solid var(--ex-ink); outline-offset: -2px; }
 .card-art img { position: relative; z-index: 0; }
+.card[data-student] .card-art { aspect-ratio: 1092 / 656; }
+.card[data-student] .card-art img { object-fit: contain; transform: none; }
+
 .card-active { z-index: 1; background: var(--ex-ink); color: white; font: 600 10px Chivo, Arial, sans-serif; padding: 6px 7px; }
 .card .card-title, .card .card-meta { background: var(--card-paper, var(--ex-sun)); color: var(--ex-ink); }
 .card:nth-child(3n + 2) { --card-paper: var(--ex-apricot); }

@@ -16,7 +16,7 @@
         0.82,
         1.04
       ],
-      "cover": "./models/ava-barbat.webp?v=f6969a4b33",
+      "cover": "./models/ava-barbat.webp?v=a9789cd59a",
       "viewpoints": [
         {
           "id": "ava-entry",
@@ -163,6 +163,1288 @@
       ]
     },
     {
+      "key": "evan-bergsma",
+      "number": "02",
+      "title": "Farmers Market Proposal",
+      "author": "Evan Bergsma",
+      "material": "Steel panel enclosure",
+      "type": "Farmers market",
+      "statement": [
+        "Inclined structural frames repeat along the long elevations of Evan’s market. The two-story section sets a timber drop ceiling inside the deeper roof structure. Outside, metal panels and glazing meet at mullions, and a separate rack carries the photovoltaic panels above the roof."
+      ],
+      "statementLabel": "Project note",
+      "statementCredit": "Studio gallery",
+      "status": "Studio submission",
+      "url": "./models/evan-bergsma.glb.gz?v=0ce8d468fe",
+      "cover": "./models/evan-bergsma.webp?v=86686d369b",
+      "lightVolume": "./models/evan-bergsma.light.gz?v=8bbf45ea42",
+      "viewpoints": [
+        {
+          "id": "evan-bergsma-overview",
+          "label": "Building and market site",
+          "eye": [
+            -65.87,
+            53.442,
+            -43.449
+          ],
+          "target": [
+            -46.705,
+            10.496,
+            28.074
+          ],
+          "fov": 48
+        },
+        {
+          "id": "evan-bergsma-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -14.634,
+            4.038,
+            23.713
+          ],
+          "target": [
+            -58.66899871826172,
+            8.862000465393066,
+            5.4730000495910645
+          ],
+          "fov": 63
+        },
+        {
+          "id": "evan-bergsma-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -41.397,
+            3.553,
+            36.067
+          ],
+          "target": [
+            -53.899,
+            5.161,
+            30.046
+          ],
+          "fov": 66
+        },
+        {
+          "id": "evan-bergsma-upper",
+          "label": "Upper-level interior",
+          "eye": [
+            -43.097,
+            7.95,
+            17.367
+          ],
+          "target": [
+            -55.606,
+            9.077,
+            27.343
+          ],
+          "fov": 66
+        },
+        {
+          "id": "evan-bergsma-entry",
+          "label": "Approach to the entrance",
+          "eye": [
+            -4.893,
+            4.038,
+            9.015
+          ],
+          "target": [
+            -32.83399963378906,
+            3.8259999752044678,
+            9.015000343322754
+          ],
+          "fov": 63
+        },
+        {
+          "id": "evan-bergsma-roof",
+          "label": "Roof and photovoltaic array",
+          "eye": [
+            -72.371,
+            29.693,
+            4.674
+          ],
+          "target": [
+            -52.61399841308594,
+            16.910999298095703,
+            24.43000030517578
+          ],
+          "fov": 53
+        },
+        {
+          "id": "evan-bergsma-circulation",
+          "label": "Stairs and landings",
+          "eye": [
+            -53.297,
+            7.95,
+            20.767
+          ],
+          "target": [
+            -41.58700180053711,
+            7.263999938964844,
+            8.531000137329102
+          ],
+          "fov": 62
+        },
+        {
+          "id": "evan-bergsma-glazing",
+          "label": "Glazing and enclosure",
+          "eye": [
+            -46.497,
+            7.594,
+            12.267
+          ],
+          "target": [
+            -58.555999755859375,
+            8.871999740600586,
+            25.540000915527344
+          ],
+          "fov": 62
+        },
+        {
+          "id": "evan-bergsma-bay",
+          "label": "Structural bay at eye level",
+          "eye": [
+            -39.697,
+            3.673,
+            41.167
+          ],
+          "target": [
+            -38.85599899291992,
+            6.046000003814697,
+            31.70199966430664
+          ],
+          "fov": 62
+        }
+      ],
+      "frameLabel": "Isolate structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ]
+    },
+    {
+      "key": "caleigh-bovensiep",
+      "number": "03",
+      "title": "Farmers Market Proposal",
+      "author": "Caleigh Bovensiep",
+      "material": "Mass timber",
+      "type": "Farmers market",
+      "statement": [
+        "Caleigh uses three sizes of timber bay to fit different rooms beneath a stepped roof. The smaller bays house support spaces below grade. Medium bays serve classrooms and offices, where a sawtooth in the roof admits light. A larger bay spans the event hall, and part of the administrative suite cantilevers into that volume."
+      ],
+      "statementLabel": "Project note",
+      "statementCredit": "Studio gallery",
+      "status": "Studio submission",
+      "url": "./models/caleigh-bovensiep.glb.gz?v=1a1c8a4a36",
+      "cover": "./models/caleigh-bovensiep.webp?v=451370473f",
+      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=3ce8f4f9b7",
+      "viewpoints": [
+        {
+          "id": "caleigh-bovensiep-overview",
+          "label": "Building and market site",
+          "eye": [
+            4.263,
+            47.367,
+            -21.825
+          ],
+          "target": [
+            -46.427,
+            5.788,
+            28.866
+          ],
+          "fov": 48
+        },
+        {
+          "id": "caleigh-bovensiep-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -69.15,
+            0.352,
+            0.362
+          ],
+          "target": [
+            -51.2760009765625,
+            3.2669999599456787,
+            43.513999938964844
+          ],
+          "fov": 63
+        },
+        {
+          "id": "caleigh-bovensiep-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -43.037,
+            2.637,
+            32.358
+          ],
+          "target": [
+            -43.037,
+            3.629,
+            45.439
+          ],
+          "fov": 66
+        },
+        {
+          "id": "caleigh-bovensiep-canopy",
+          "label": "Beneath the market canopy",
+          "eye": [
+            -54.937,
+            1.418,
+            1.758
+          ],
+          "target": [
+            -54.937,
+            2.403,
+            16.471
+          ],
+          "fov": 66
+        },
+        {
+          "id": "caleigh-bovensiep-upper",
+          "label": "Upper-level interior",
+          "eye": [
+            -20.937,
+            6.515,
+            10.258
+          ],
+          "target": [
+            -27.879,
+            7.434,
+            24.674
+          ],
+          "fov": 66
+        },
+        {
+          "id": "caleigh-bovensiep-roof",
+          "label": "Roof and photovoltaic array",
+          "eye": [
+            -18.642,
+            22.874,
+            42.185
+          ],
+          "target": [
+            -38.00299835205078,
+            9.402000427246094,
+            22.825000762939453
+          ],
+          "fov": 53
+        },
+        {
+          "id": "caleigh-bovensiep-glazing",
+          "label": "Glazing and enclosure",
+          "eye": [
+            -56.637,
+            -1.392,
+            30.658
+          ],
+          "target": [
+            -50.13600158691406,
+            6.105000019073486,
+            43.06700134277344
+          ],
+          "fov": 62
+        },
+        {
+          "id": "caleigh-bovensiep-panel",
+          "label": "Facade panel assembly",
+          "eye": [
+            -12.437,
+            2.629,
+            3.458
+          ],
+          "target": [
+            -24.33099937438965,
+            13.039999961853027,
+            15.689000129699707
+          ],
+          "fov": 62
+        },
+        {
+          "id": "caleigh-bovensiep-bay",
+          "label": "Structural bay at eye level",
+          "eye": [
+            -63.437,
+            -1.392,
+            32.358
+          ],
+          "target": [
+            -57.354000091552734,
+            0.5809999704360962,
+            39.35200119018555
+          ],
+          "fov": 62
+        }
+      ],
+      "frameLabel": "Isolate timber structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ]
+    },
+    {
+      "key": "hannah-brown",
+      "number": "04",
+      "title": "Farmers Market Proposal",
+      "author": "Hannah Brown",
+      "material": "Precast concrete",
+      "type": "Farmers market",
+      "statement": [
+        "From the entrance, a straight circulation route leads to public spaces on either side, with stairs along the route to the upper suites. Hannah varies the height and span of a precast frame to distinguish the event rooms. Concrete double tees span between beams, and a deeper sloped bay opens up the large event hall."
+      ],
+      "statementLabel": "Project note",
+      "statementCredit": "Studio gallery",
+      "status": "Studio submission",
+      "url": "./models/hannah-brown.glb.gz?v=be707320ab",
+      "cover": "./models/hannah-brown.webp?v=0373e50d0d",
+      "lightVolume": "./models/hannah-brown.light.gz?v=45b618b304",
+      "viewpoints": [
+        {
+          "id": "hannah-brown-overview",
+          "label": "Building and market site",
+          "eye": [
+            -103.811,
+            46.771,
+            -5.613
+          ],
+          "target": [
+            -46.014,
+            8.063,
+            27.756
+          ],
+          "fov": 48
+        },
+        {
+          "id": "hannah-brown-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -43.587,
+            4.038,
+            52.578
+          ],
+          "target": [
+            -43.58700180053711,
+            10.791000366210938,
+            12.189000129699707
+          ],
+          "fov": 63
+        },
+        {
+          "id": "hannah-brown-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -67.106,
+            1.727,
+            30.109
+          ],
+          "target": [
+            -73.191,
+            2.759,
+            17.474
+          ],
+          "fov": 66
+        },
+        {
+          "id": "hannah-brown-upper",
+          "label": "Upper-level interior",
+          "eye": [
+            -26.306,
+            14.173,
+            30.109
+          ],
+          "target": [
+            -33.306,
+            14.773,
+            30.109
+          ],
+          "fov": 66
+        },
+        {
+          "id": "hannah-brown-entry",
+          "label": "Approach to the entrance",
+          "eye": [
+            -84.56,
+            1.905,
+            34.744
+          ],
+          "target": [
+            -44.17100143432617,
+            1.9559999704360962,
+            34.74399948120117
+          ],
+          "fov": 63
+        },
+        {
+          "id": "hannah-brown-roof",
+          "label": "Roof and photovoltaic array",
+          "eye": [
+            -30.65,
+            26.352,
+            49.403
+          ],
+          "target": [
+            -39.71099853515625,
+            14.972999572753906,
+            27.52899932861328
+          ],
+          "fov": 53
+        },
+        {
+          "id": "hannah-brown-framing",
+          "label": "Exterior structural frame",
+          "eye": [
+            -44.783,
+            4.038,
+            49.308
+          ],
+          "target": [
+            -73.34200286865234,
+            10.616999626159668,
+            20.749000549316406
+          ],
+          "fov": 60
+        },
+        {
+          "id": "hannah-brown-circulation",
+          "label": "Stairs and landings",
+          "eye": [
+            -48.406,
+            1.727,
+            13.109
+          ],
+          "target": [
+            -44.05500030517578,
+            4.335000038146973,
+            13.432999610900879
+          ],
+          "fov": 62
+        },
+        {
+          "id": "hannah-brown-louvers",
+          "label": "Facade louvers",
+          "eye": [
+            -75.606,
+            8.335,
+            9.709
+          ],
+          "target": [
+            -63.676998138427734,
+            7.995999813079834,
+            13.434000015258789
+          ],
+          "fov": 62
+        }
+      ],
+      "frameLabel": "Isolate precast structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ]
+    },
+    {
+      "key": "bryce-butler",
+      "number": "05",
+      "title": "Farmers Market Proposal",
+      "author": "Bryce Butler",
+      "material": "Mass timber",
+      "type": "Farmers market",
+      "statement": [
+        "Bryce uses timber portal frames for the large event space and stacked rectangular bays for the smaller rooms alongside it. At the transition, the long-span frame meets a floor carried by columns, girders and secondary beams. Exterior fins sit in front of a panel-and-mullion enclosure."
+      ],
+      "statementLabel": "Project note",
+      "statementCredit": "Studio gallery",
+      "status": "Studio submission",
+      "url": "./models/bryce-butler.glb.gz?v=30ae961aae",
+      "cover": "./models/bryce-butler.webp?v=d21029ee55",
+      "lightVolume": "./models/bryce-butler.light.gz?v=a84a466bb5",
+      "viewpoints": [
+        {
+          "id": "bryce-butler-overview",
+          "label": "Building and market site",
+          "eye": [
+            2.952,
+            46.416,
+            -3.37
+          ],
+          "target": [
+            -52.578,
+            9.226,
+            28.69
+          ],
+          "fov": 48
+        },
+        {
+          "id": "bryce-butler-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -10.103,
+            4.038,
+            23.544
+          ],
+          "target": [
+            -34.48099899291992,
+            18.875,
+            33.641998291015625
+          ],
+          "fov": 63
+        },
+        {
+          "id": "bryce-butler-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -65.715,
+            3.049,
+            31.545
+          ],
+          "target": [
+            -77.607,
+            4.425,
+            22.062
+          ],
+          "fov": 66
+        },
+        {
+          "id": "bryce-butler-canopy",
+          "label": "Beneath the market canopy",
+          "eye": [
+            -52.115,
+            2.879,
+            7.745
+          ],
+          "target": [
+            -59.057,
+            4.606,
+            22.161
+          ],
+          "fov": 66
+        },
+        {
+          "id": "bryce-butler-canopy-edge",
+          "label": "Market canopy from the site",
+          "eye": [
+            -27.846,
+            3.407,
+            -1.998
+          ],
+          "target": [
+            -52.2239990234375,
+            15.619999885559082,
+            8.100000381469727
+          ],
+          "fov": 60
+        },
+        {
+          "id": "bryce-butler-roof",
+          "label": "Roof and photovoltaic array",
+          "eye": [
+            -21.297,
+            27.108,
+            58.012
+          ],
+          "target": [
+            -39.95500183105469,
+            9.645000457763672,
+            39.354000091552734
+          ],
+          "fov": 53
+        },
+        {
+          "id": "bryce-butler-framing",
+          "label": "Exterior structural frame",
+          "eye": [
+            -28.087,
+            4.038,
+            45.511
+          ],
+          "target": [
+            -46.744998931884766,
+            6.593999862670898,
+            26.851999282836914
+          ],
+          "fov": 60
+        },
+        {
+          "id": "bryce-butler-louvers",
+          "label": "Facade louvers",
+          "eye": [
+            -65.715,
+            2.395,
+            4.345
+          ],
+          "target": [
+            -67.0199966430664,
+            8.270000457763672,
+            26.538999557495117
+          ],
+          "fov": 62
+        },
+        {
+          "id": "bryce-butler-glazing",
+          "label": "Glazing and enclosure",
+          "eye": [
+            -53.815,
+            2.705,
+            2.645
+          ],
+          "target": [
+            -56.11399841308594,
+            6.671000003814697,
+            17.82699966430664
+          ],
+          "fov": 62
+        }
+      ],
+      "frameLabel": "Isolate timber structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ]
+    },
+    {
+      "key": "amelia-day",
+      "number": "06",
+      "title": "Farmers Market Proposal",
+      "author": "Amelia Day",
+      "material": "Steel frame",
+      "type": "Farmers market",
+      "statement": [
+        "Amelia places the public entrance and large event space at grade, with support rooms below. The steel frame carries upper floors around the event volume. A screen of wave-shaped terracotta elements gives the glazed façade its depth, and a separate canopy extends the roof outdoors."
+      ],
+      "statementLabel": "Project note",
+      "statementCredit": "Studio gallery",
+      "status": "Studio submission",
+      "url": "./models/amelia-day.glb.gz?v=af50274b06",
+      "cover": "./models/amelia-day.webp?v=306fb5471d",
+      "lightVolume": "./models/amelia-day.light.gz?v=fb6299e5cf",
+      "viewpoints": [
+        {
+          "id": "amelia-day-overview",
+          "label": "Building and market site",
+          "eye": [
+            8.536,
+            53.398,
+            81.428
+          ],
+          "target": [
+            -43.981,
+            10.321,
+            28.91
+          ],
+          "fov": 48
+        },
+        {
+          "id": "amelia-day-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -21.941,
+            3.886,
+            40.542
+          ],
+          "target": [
+            -40.974998474121094,
+            13.51200008392334,
+            21.507999420166016
+          ],
+          "fov": 63
+        },
+        {
+          "id": "amelia-day-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -34.597,
+            4.064,
+            7.397
+          ],
+          "target": [
+            -38.158,
+            5.207,
+            22.996
+          ],
+          "fov": 66
+        },
+        {
+          "id": "amelia-day-canopy",
+          "label": "Beneath the market canopy",
+          "eye": [
+            -80.497,
+            1.996,
+            41.397
+          ],
+          "target": [
+            -67.988,
+            2.485,
+            31.421
+          ],
+          "fov": 66
+        },
+        {
+          "id": "amelia-day-upper",
+          "label": "Upper-level interior",
+          "eye": [
+            -77.097,
+            7.62,
+            9.097
+          ],
+          "target": [
+            -61.498,
+            8.534,
+            5.537
+          ],
+          "fov": 66
+        },
+        {
+          "id": "amelia-day-entry",
+          "label": "Approach to the entrance",
+          "eye": [
+            -2.579,
+            4.038,
+            4.21
+          ],
+          "target": [
+            -29.496999740600586,
+            3.9189999103546143,
+            4.210000038146973
+          ],
+          "fov": 63
+        },
+        {
+          "id": "amelia-day-roof",
+          "label": "Roof and photovoltaic array",
+          "eye": [
+            -30.725,
+            27.863,
+            59.922
+          ],
+          "target": [
+            -49.75899887084961,
+            6.960999965667725,
+            40.88800048828125
+          ],
+          "fov": 53
+        },
+        {
+          "id": "amelia-day-circulation",
+          "label": "Stairs and landings",
+          "eye": [
+            -46.497,
+            11.15,
+            15.897
+          ],
+          "target": [
+            -51.20000076293945,
+            12.8100004196167,
+            5.755000114440918
+          ],
+          "fov": 62
+        },
+        {
+          "id": "amelia-day-ramp",
+          "label": "Ramp and floor connection",
+          "eye": [
+            -70.297,
+            1.371,
+            7.397
+          ],
+          "target": [
+            -60.231998443603516,
+            1.8589999675750732,
+            8.743000030517578
+          ],
+          "fov": 62
+        }
+      ],
+      "frameLabel": "Isolate steel structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ],
+      "sitePlacementNote": "This submission contains the building and canopy. Their placement on the shared ground is approximate. The canopy edges and upper entrance establish the position."
+    },
+    {
+      "key": "ayden-key",
+      "number": "08",
+      "title": "Farmers Market Proposal",
+      "author": "Ayden Key",
+      "material": "Steel frame",
+      "type": "Farmers market",
+      "statement": [
+        "Ayden’s market has a trussed steel frame with roof purlins and cross-rod bracing. Across the façade, opaque panels, translucent glazing and clear glass vary the amount of light entering the rooms behind them. The panels extend past floor lines, while the roof plan carries the wall’s metal cladding up to the valleys."
+      ],
+      "statementLabel": "Project note",
+      "statementCredit": "Studio gallery",
+      "status": "Studio submission",
+      "url": "./models/ayden-key.glb.gz?v=236d8dd702",
+      "cover": "./models/ayden-key.webp?v=ed216b3218",
+      "lightVolume": "./models/ayden-key.light.gz?v=cda360d887",
+      "viewpoints": [
+        {
+          "id": "ayden-key-overview",
+          "label": "Building and market site",
+          "eye": [
+            4.437,
+            51.638,
+            80.574
+          ],
+          "target": [
+            -47.002,
+            9.445,
+            29.135
+          ],
+          "fov": 48
+        },
+        {
+          "id": "ayden-key-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -32.595,
+            3.886,
+            54.779
+          ],
+          "target": [
+            -43.17100143432617,
+            7.416999816894531,
+            29.24799919128418
+          ],
+          "fov": 63
+        },
+        {
+          "id": "ayden-key-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -69.774,
+            4.038,
+            35.754
+          ],
+          "target": [
+            -57.655,
+            4.822,
+            26.089
+          ],
+          "fov": 66
+        },
+        {
+          "id": "ayden-key-roof",
+          "label": "Roof and photovoltaic array",
+          "eye": [
+            -13.356,
+            30.206,
+            50.03
+          ],
+          "target": [
+            -32.89699935913086,
+            19.429000854492188,
+            30.488000869750977
+          ],
+          "fov": 53
+        },
+        {
+          "id": "ayden-key-framing",
+          "label": "Exterior structural frame",
+          "eye": [
+            -85.817,
+            1.905,
+            9.051
+          ],
+          "target": [
+            -60.2859992980957,
+            4.2829999923706055,
+            19.62700080871582
+          ],
+          "fov": 60
+        },
+        {
+          "id": "ayden-key-market",
+          "label": "Market stalls and aisles",
+          "eye": [
+            -71.474,
+            4.038,
+            27.254
+          ],
+          "target": [
+            -58.659000396728516,
+            3.759000062942505,
+            30.177000045776367
+          ],
+          "fov": 62
+        },
+        {
+          "id": "ayden-key-truss",
+          "label": "Truss and supporting frame",
+          "eye": [
+            -69.774,
+            4.038,
+            52.754
+          ],
+          "target": [
+            -68.63099670410156,
+            9.923999786376953,
+            31.636999130249023
+          ],
+          "fov": 62
+        },
+        {
+          "id": "ayden-key-glazing",
+          "label": "Glazing and enclosure",
+          "eye": [
+            -15.374,
+            4.115,
+            5.154
+          ],
+          "target": [
+            -21.270000457763672,
+            8.513999938964844,
+            17.21500015258789
+          ],
+          "fov": 62
+        },
+        {
+          "id": "ayden-key-panel",
+          "label": "Facade panel assembly",
+          "eye": [
+            -78.274,
+            4.038,
+            52.754
+          ],
+          "target": [
+            -64.90799713134766,
+            9.291999816894531,
+            45.334999084472656
+          ],
+          "fov": 62
+        }
+      ],
+      "frameLabel": "Isolate steel structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ]
+    },
+    {
+      "key": "eva-kola",
+      "number": "09",
+      "title": "Farmers Market Proposal",
+      "author": "Eva Kola",
+      "material": "Steel frame",
+      "type": "Farmers market",
+      "statement": [
+        "The project explores how a steel structural system can shape and organize architectural space. The design uses a repetitive structural grid that can expand and contract to respond to different program needs, creating a balance between order and flexibility. Larger structural bays are introduced in key gathering and event spaces to create open, column free areas, while smaller bays establish rhythm and organization throughout the building. The structure is not only a support system but also becomes an architectural expression through its repetition, hierarchy, and connections."
+      ],
+      "statementLabel": "Design statement",
+      "statementCredit": "Eva Kola · Morphology study",
+      "status": "Studio submission",
+      "url": "./models/eva-kola.glb.gz?v=cc01ddf0ec",
+      "cover": "./models/eva-kola.webp?v=c3a0242aeb",
+      "lightVolume": "./models/eva-kola.light.gz?v=46e0e3811f",
+      "viewpoints": [
+        {
+          "id": "eva-kola-overview",
+          "label": "Building and market site",
+          "eye": [
+            -27.541,
+            47.902,
+            -40.452
+          ],
+          "target": [
+            -46.06,
+            6.4,
+            28.664
+          ],
+          "fov": 48
+        },
+        {
+          "id": "eva-kola-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -63.926,
+            2.025,
+            17.736
+          ],
+          "target": [
+            -39.165000915527344,
+            5.9670000076293945,
+            27.993000030517578
+          ],
+          "fov": 63
+        },
+        {
+          "id": "eva-kola-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -46.453,
+            2.329,
+            46.375
+          ],
+          "target": [
+            -49.749,
+            3.596,
+            31.932
+          ],
+          "fov": 66
+        },
+        {
+          "id": "eva-kola-canopy",
+          "label": "Beneath the market canopy",
+          "eye": [
+            -71.953,
+            2.025,
+            39.575
+          ],
+          "target": [
+            -59.444,
+            2.453,
+            29.6
+          ],
+          "fov": 66
+        },
+        {
+          "id": "eva-kola-upper",
+          "label": "Upper-level interior",
+          "eye": [
+            -39.653,
+            9.948,
+            17.475
+          ],
+          "target": [
+            -25.056,
+            10.51,
+            17.475
+          ],
+          "fov": 66
+        },
+        {
+          "id": "eva-kola-roof",
+          "label": "Roof and photovoltaic array",
+          "eye": [
+            -22.633,
+            23.168,
+            60.049
+          ],
+          "target": [
+            -41.584999084472656,
+            11.380000114440918,
+            41.097999572753906
+          ],
+          "fov": 53
+        },
+        {
+          "id": "eva-kola-framing",
+          "label": "Exterior structural frame",
+          "eye": [
+            -48.149,
+            2.807,
+            -1.842
+          ],
+          "target": [
+            -48.14899826049805,
+            6.76200008392334,
+            24.958999633789062
+          ],
+          "fov": 60
+        },
+        {
+          "id": "eva-kola-truss",
+          "label": "Truss and supporting frame",
+          "eye": [
+            -80.453,
+            2.025,
+            2.175
+          ],
+          "target": [
+            -73.64700317382812,
+            4.493000030517578,
+            0.14499999582767487
+          ],
+          "fov": 62
+        },
+        {
+          "id": "eva-kola-glazing",
+          "label": "Glazing and enclosure",
+          "eye": [
+            -34.553,
+            2.025,
+            0.475
+          ],
+          "target": [
+            -33.00400161743164,
+            2.563999891281128,
+            9.571000099182129
+          ],
+          "fov": 62
+        }
+      ],
+      "frameLabel": "Isolate steel structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ],
+      "sitePlacementNote": "The model’s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface."
+    },
+    {
+      "key": "madison-pounall",
+      "number": "11",
+      "title": "Farmers Market Proposal",
+      "author": "Madison Pounall",
+      "material": "Mass timber",
+      "type": "Farmers market",
+      "statement": [
+        "Madison organizes the public rooms around a courtyard and a covered entrance. Columns, rafters and secondary beams form the timber frame, while shear walls provide lateral support. At the façade, layers of louvers project beyond the glazed curtain wall."
+      ],
+      "statementLabel": "Project note",
+      "statementCredit": "Studio gallery",
+      "status": "Studio submission",
+      "url": "./models/madison-pounall.glb.gz?v=073d9bdf0f",
+      "cover": "./models/madison-pounall.webp?v=6a1557b2f5",
+      "lightVolume": "./models/madison-pounall.light.gz?v=6332b835b7",
+      "viewpoints": [
+        {
+          "id": "madison-pounall-overview",
+          "label": "Building and market site",
+          "eye": [
+            -115.238,
+            47.15,
+            45.022
+          ],
+          "target": [
+            -50.039,
+            8.0,
+            27.552
+          ],
+          "fov": 48
+        },
+        {
+          "id": "madison-pounall-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -89.971,
+            1.752,
+            38.472
+          ],
+          "target": [
+            -65.04900360107422,
+            12.37600040435791,
+            28.14900016784668
+          ],
+          "fov": 63
+        },
+        {
+          "id": "madison-pounall-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -65.559,
+            2.555,
+            34.876
+          ],
+          "target": [
+            -51.144,
+            4.053,
+            27.934
+          ],
+          "fov": 66
+        },
+        {
+          "id": "madison-pounall-upper",
+          "label": "Upper-level interior",
+          "eye": [
+            -60.459,
+            7.435,
+            50.176
+          ],
+          "target": [
+            -60.459,
+            8.334,
+            34.176
+          ],
+          "fov": 66
+        },
+        {
+          "id": "madison-pounall-framing",
+          "label": "Exterior structural frame",
+          "eye": [
+            -19.853,
+            3.886,
+            38.377
+          ],
+          "target": [
+            -44.775001525878906,
+            10.17199993133545,
+            28.054000854492188
+          ],
+          "fov": 60
+        },
+        {
+          "id": "madison-pounall-roof-detail",
+          "label": "Roof assembly",
+          "eye": [
+            -86.274,
+            25.753,
+            43.804
+          ],
+          "target": [
+            -61.35200119018555,
+            14.557999610900879,
+            33.48099899291992
+          ],
+          "fov": 54
+        },
+        {
+          "id": "madison-pounall-circulation",
+          "label": "Stairs and landings",
+          "eye": [
+            -63.859,
+            2.555,
+            12.776
+          ],
+          "target": [
+            -59.374000549316406,
+            12.178999900817871,
+            27.031999588012695
+          ],
+          "fov": 62
+        },
+        {
+          "id": "madison-pounall-louvers",
+          "label": "Facade louvers",
+          "eye": [
+            -80.859,
+            1.952,
+            38.276
+          ],
+          "target": [
+            -61.279998779296875,
+            8.32699966430664,
+            27.635000228881836
+          ],
+          "fov": 62
+        },
+        {
+          "id": "madison-pounall-glazing",
+          "label": "Glazing and enclosure",
+          "eye": [
+            -28.159,
+            3.502,
+            4.276
+          ],
+          "target": [
+            -44.29199981689453,
+            9.142999649047852,
+            9.968000411987305
+          ],
+          "fov": 62
+        }
+      ],
+      "frameLabel": "Isolate timber structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ]
+    },
+    {
       "key": "madi-vue",
       "number": "13",
       "title": "Arboreal Frame",
@@ -178,7 +1460,7 @@
         0.85,
         -0.8
       ],
-      "cover": "./models/madi-vue.webp?v=75e44d6038",
+      "cover": "./models/madi-vue.webp?v=25c76a6e5c",
       "viewpoints": [
         {
           "id": "madi-stepped-canopy",

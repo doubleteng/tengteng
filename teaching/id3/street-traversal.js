@@ -41,11 +41,11 @@ export class StreetTraversal {
   let flags=this.edgeKinds.get(entry);
   if(flags!==undefined)return flags;
   const mesh=entry.mesh,data=mesh.userData,label=[data.atlasPath,data.layer,mesh.name].join(' ');
-  const allowed=data.walkable!==false&&!data.walkDoor&&!exclude.test(label);
+  const allowed=!data.walkDoor&&(data.walkSurface===true||data.walkable!==false&&!exclude.test(label));
   const rail=allowed&&railName.test(label);
   const generic=allowed&&(entry.role===2||(!label.trim()&&entry.role!==-1));
   const wall=allowed&&(wallName.test(label)||data.contextBuildingColor||generic);
-  flags=(rail||generic||wall?1:0)|(allowed&&!rail&&(entry.role===1||roofName.test(label)||wall)?2:0);
+  flags=(rail||generic||wall?1:0)|(allowed&&!rail&&(entry.role===1||data.walkSurface||roofName.test(label)||wall)?2:0);
   this.edgeKinds.set(entry,flags);return flags;
  }
  findEdge(from,direction,type,reach=type==='vault'?.91:.92){
@@ -57,7 +57,7 @@ export class StreetTraversal {
   this.surface.eachNearby(this.bounds,(entry,_i,a,b,c)=>{
    if(!(this.kind(entry)&flag))return false;
    const n=this.cross.crossVectors(this.a.subVectors(b,a),this.b.subVectors(c,a));
-   if(n.y*entry.winding<.70*n.length())return false;
+   if(entry.mesh.userData.walkSurface?Math.abs(n.y)<.40*n.length():n.y*entry.winding<.70*n.length())return false;
    const hit=nearEdge(a,b,c,from,direction,reach);
    if(hit&&hit.height>=low&&hit.height<=high&&(!edge||hit.distance<edge.distance-.09||
       (Math.abs(hit.distance-edge.distance)<=.09&&hit.height>edge.height)))edge=hit;

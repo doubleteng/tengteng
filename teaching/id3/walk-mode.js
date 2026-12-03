@@ -1,7 +1,7 @@
 import {Vector3,Raycaster,MathUtils} from './lib/three.module.min.js';
 import {randomLook} from './visitor-look.js?v=850b7c0e56';
 import {VisitorPresence} from './visitor-presence.js?v=f490dfb97e';
-import {WalkSurfaces} from './walk-surfaces.js?v=e4d41e4566';
+import {WalkSurfaces} from './walk-surfaces.js?v=7d129cdbab';
 
 const EYE=1.62, BODY=1.78, RADIUS=.22, STEP=.26;
 const GRAVITY=10.5, JUMP_SPEED=4.4, SUPER_LIFT=13, SUPER_TRAVEL=6.6;
@@ -41,7 +41,13 @@ export class Walker {
  supportAt(x,z,minY,maxY){
   // The center gives the tread elevation on slopes. At a seam, use the same
   // foot disk for walking and for the entire downward sweep of a landing.
-  return this.surface.floorAt(x,z,minY,maxY,true)??this.surface.rimFloorAt(x,z,minY,maxY,RADIUS);
+  const center=this.surface.floorAt(x,z,minY,maxY,true);
+  if(center!==null&&center>=this.feet.y-.03)return center;
+  const rim=this.surface.rimFloorAt(x,z,minY,maxY,RADIUS);
+  // A lower floor can be visible through a joint between two panels. Keep
+  // the higher contact under the visitor's feet until the disk clears it.
+  if(center===null)return rim;
+  return rim!==null&&rim-center>.07?rim:center;
  }
  land(point){
   this.feet.copy(point);this.lastSupport.copy(point);

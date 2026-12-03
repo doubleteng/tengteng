@@ -9,7 +9,7 @@
       "material": "Fair-faced precast concrete",
       "type": "Farmers market",
       "status": "Work in progress",
-      "url": "./models/ava-barbat.glb.gz?v=a4395cae71",
+      "url": "./models/ava-barbat.glb.gz?v=d236cd5027",
       "frameLabel": "Isolate precast structure",
       "perspectiveDirection": [
         0.87,
@@ -154,7 +154,7 @@
           "fov": 54
         }
       ],
-      "lightVolume": "./models/ava-barbat.light.gz?v=8a0ffbaa1c",
+      "lightVolume": "./models/ava-barbat.light.gz?v=b990187c6c",
       "statement": [
         "My proposal reimagines the Ann Arbor Farmers Market as a place where circulation becomes an opportunity for connection. Organized around a central circulation space and terrace, the building brings visitors together while encouraging movement between market activities, gathering spaces, and different levels.",
         "The experience begins outside, where the canopy extends the market into the site and creates a sheltered approach. Visitors move from the surrounding streets through outdoor market spaces toward the building’s shared center. Rather than treating circulation as a passage between destinations, the design makes it a social space where people can pause, meet, and observe the activity around them.",
@@ -167,17 +167,17 @@
       "number": "02",
       "title": "Farmers Market Proposal",
       "author": "Evan Bergsma",
-      "material": "Steel panel enclosure",
+      "material": "White metal mesh and glazing",
       "type": "Farmers market",
       "statement": [
-        "Inclined structural frames repeat along the long elevations of Evan’s market. The two-story section sets a timber drop ceiling inside the deeper roof structure. Outside, metal panels and glazing meet at mullions, and a separate rack carries the photovoltaic panels above the roof."
+        "Inclined structural frames repeat along the long elevations of Evan’s market. The two-story section sets a timber drop ceiling inside the deeper roof structure. Outside, white metal mesh screens the glazed façade, and a separate rack carries the photovoltaic panels above the roof."
       ],
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/evan-bergsma.glb.gz?v=53031b761b",
-      "cover": "./models/evan-bergsma.webp?v=7422da9ed8",
-      "lightVolume": "./models/evan-bergsma.light.gz?v=d42a72ae28",
+      "url": "./models/evan-bergsma.glb.gz?v=808bfb887d",
+      "cover": "./models/evan-bergsma.webp?v=e96a34502b",
+      "lightVolume": "./models/evan-bergsma.light.gz?v=4ce97b0c97",
       "viewpoints": [
         {
           "id": "evan-bergsma-overview",
@@ -330,14 +330,15 @@
       "material": "Mass timber",
       "type": "Farmers market",
       "statement": [
-        "Caleigh uses three sizes of timber bay to fit different rooms beneath a stepped roof. The smaller bays house support spaces below grade. Medium bays serve classrooms and offices, where a sawtooth in the roof admits light. A larger bay spans the event hall, and part of the administrative suite cantilevers into that volume."
+        "Caleigh uses three sizes of timber bay to fit different rooms beneath a stepped roof. The smaller bays house support spaces below grade. Medium bays serve classrooms and offices, where a sawtooth in the roof admits light. A larger bay spans the event hall, and part of the administrative suite cantilevers into that volume.",
+        "The event-space façade includes 31-gauge corrugated galvanized steel. The folded profile distinguishes these panels from the glazing and the adjacent opaque panels."
       ],
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/caleigh-bovensiep.glb.gz?v=ed768d6929",
-      "cover": "./models/caleigh-bovensiep.webp?v=6d0ab0d9bb",
-      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=21c2d4d7fb",
+      "url": "./models/caleigh-bovensiep.glb.gz?v=34bf6be422",
+      "cover": "./models/caleigh-bovensiep.webp?v=8368a108e3",
+      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=b7067bfd56",
       "viewpoints": [
         {
           "id": "caleigh-bovensiep-overview",
@@ -490,14 +491,15 @@
       "material": "Precast concrete",
       "type": "Farmers market",
       "statement": [
-        "From the entrance, a straight circulation route leads to public spaces on either side, with stairs along the route to the upper suites. Hannah varies the height and span of a precast frame to distinguish the event rooms. Concrete double tees span between beams, and a deeper sloped bay opens up the large event hall."
+        "From the entrance, a straight circulation route leads to public spaces on either side, with stairs along the route to the upper suites. Hannah varies the height and span of a precast frame to distinguish the event rooms. Concrete double tees span between beams, and a deeper sloped bay opens up the large event hall.",
+        "Copper panels vary in red tone across the façade. Behind the projecting panels, brackets connect the panels to secondary framing."
       ],
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/hannah-brown.glb.gz?v=a416f3d5c8",
-      "cover": "./models/hannah-brown.webp?v=ee80017d8a",
-      "lightVolume": "./models/hannah-brown.light.gz?v=1823dee4de",
+      "url": "./models/hannah-brown.glb.gz?v=6c246815a2",
+      "cover": "./models/hannah-brown.webp?v=75a28a722f",
+      "lightVolume": "./models/hannah-brown.light.gz?v=ba992c9a3b",
       "viewpoints": [
         {
           "id": "hannah-brown-overview",
@@ -655,9 +657,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/bryce-butler.glb.gz?v=372b680da8",
-      "cover": "./models/bryce-butler.webp?v=18ea25ac03",
-      "lightVolume": "./models/bryce-butler.light.gz?v=c182641353",
+      "url": "./models/bryce-butler.glb.gz?v=451dab4fcf",
+      "cover": "./models/bryce-butler.webp?v=e837b5ee1d",
+      "lightVolume": "./models/bryce-butler.light.gz?v=b679d0a843",
       "viewpoints": [
         {
           "id": "bryce-butler-overview",
@@ -815,9 +817,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/amelia-day.glb.gz?v=847701c43c",
-      "cover": "./models/amelia-day.webp?v=18da55bd3a",
-      "lightVolume": "./models/amelia-day.light.gz?v=26e4d97dd5",
+      "url": "./models/amelia-day.glb.gz?v=65fdf28658",
+      "cover": "./models/amelia-day.webp?v=95014c5a8f",
+      "lightVolume": "./models/amelia-day.light.gz?v=e6cafe837e",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
@@ -971,14 +973,15 @@
       "material": "Steel frame",
       "type": "Farmers market",
       "statement": [
-        "Ayden’s market has a trussed steel frame with roof purlins and cross-rod bracing. Across the façade, opaque panels, translucent glazing and clear glass vary the amount of light entering the rooms behind them. The panels extend past floor lines, while the roof plan carries the wall’s metal cladding up to the valleys."
+        "Ayden’s market has a trussed steel frame with roof purlins and cross-rod bracing. Across the façade, opaque panels, translucent glazing and clear glass vary the amount of light entering the rooms behind them. The panels extend past floor lines, while the roof plan carries the wall’s metal cladding up to the valleys.",
+        "Four red-copper finishes distinguish the opaque panels across the façade."
       ],
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/ayden-key.glb.gz?v=045c1c9080",
-      "cover": "./models/ayden-key.webp?v=32c2869c39",
-      "lightVolume": "./models/ayden-key.light.gz?v=71f6d16752",
+      "url": "./models/ayden-key.glb.gz?v=4b44b41511",
+      "cover": "./models/ayden-key.webp?v=9e6bd45392",
+      "lightVolume": "./models/ayden-key.light.gz?v=b36f559116",
       "viewpoints": [
         {
           "id": "ayden-key-overview",
@@ -1136,9 +1139,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Eva Kola · Morphology study",
       "status": "Studio submission",
-      "url": "./models/eva-kola.glb.gz?v=cc45795a9c",
-      "cover": "./models/eva-kola.webp?v=56edea3b7d",
-      "lightVolume": "./models/eva-kola.light.gz?v=3ee6f0049d",
+      "url": "./models/eva-kola.glb.gz?v=dff2f0eb0b",
+      "cover": "./models/eva-kola.webp?v=b6fc2d5cdc",
+      "lightVolume": "./models/eva-kola.light.gz?v=ff4732689c",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
@@ -1297,9 +1300,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/madison-pounall.glb.gz?v=750a549224",
-      "cover": "./models/madison-pounall.webp?v=240fda857d",
-      "lightVolume": "./models/madison-pounall.light.gz?v=29dc37e697",
+      "url": "./models/madison-pounall.glb.gz?v=18f94ff20d",
+      "cover": "./models/madison-pounall.webp?v=c638b02a16",
+      "lightVolume": "./models/madison-pounall.light.gz?v=dc48d06e2b",
       "viewpoints": [
         {
           "id": "madison-pounall-overview",
@@ -1452,7 +1455,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=a70f42bb80",
+      "url": "./models/madi-vue.glb.gz?v=944949209a",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -1658,7 +1661,7 @@
           "fov": 66
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=5b4f9df993",
+      "lightVolume": "./models/madi-vue.light.gz?v=f2bb11a679",
       "statement": [
         "Situated at the Ann Arbor Farmer’s Market in Kerrystown, Michigan, this project reimagines the historic market around structural honesty and civic porosity. Inspired by the Agordo Congress and Tortosa’s Law Courts, the design rejects an exterior curtain wall. Instead, an enclosure of translucent glazing and vertical louvered panels is recessed between the primary timber columns and diagonal bracings. Exposing the timber skeleton creates deep shadow lines and tactile warmth suited to Kerrystown brick and timber signature.",
         "Approaching from the neighborhood streets, visitors pass beneath a stepped timber canopy that scales the building down to the pedestrian edge. Inside the ground floor, the structural grid guides visitors past a local cafe and lobby into a soaring triple height auditorium to the north. Ascending the stairs, the upper levels unfold as elevated galleries suspended within the timber frame. The second floor features classrooms and a double height auditorium while the third floor narrows into a sky-lit bridge of administrative offices. Below grade, the basement conceals storage and prep, allowing the sawtooth roof to filter soft light."
@@ -1702,6 +1705,170 @@
           "src": "./models/madi-vue-timber-structure.png?v=ff8b96ad09"
         }
       ]
+    },
+    {
+      "key": "donovan-yousif",
+      "number": "14",
+      "title": "The Hex",
+      "author": "Donovan Yousif",
+      "material": "Precast concrete",
+      "type": "Farmers market",
+      "status": "Studio submission",
+      "frameLabel": "Isolate precast structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ],
+      "statementLabel": "Design statement",
+      "statementCredit": "Donovan Yousif",
+      "statement": [
+        "The Hex treats the farmers market as a civic room that stays open every day of the week. Two precast concrete bars on a 12-foot double-tee grid hold a covered market, two event halls, a gallery and café, and a learning floor. A pedestrian alley ties the two bars together, and two sloped canopies line Detroit Street.",
+        "Visitors arrive under the canopies, walking between 26 covered stalls. The canopies tilt toward the sun and, with the roof, carry 1,169 solar panels that produce about 928,000 kWh a year. Behind them, a hexagonal precast skin filters daylight by day and glows like a lantern at dusk.",
+        "From the northeast plaza, the main entrance opens into a double-height lobby beside the gallery and café. An open stair rises to an admin overlook and a terrace above the café, then to a learning floor where four classrooms sit beside a courtyard open to the level below.",
+        "Across the alley, the large event hall spans 58 feet on double tees without a single column, so suppers, fairs and the winter market share one flexible floor. Above it, the small event hall sits under the double-tee roof, lit by a clerestory."
+      ],
+      "modelNote": "The submitted Rhino model places 968 individual PV modules. The 1,169-panel energy estimate in Donovan’s statement describes the design target.",
+      "viewpoints": [
+        {
+          "id": "donovan-yousif-overview",
+          "label": "Building and market site",
+          "eye": [
+            -31.916,
+            51.241,
+            -37.16
+          ],
+          "target": [
+            -49.681,
+            11.431,
+            29.139
+          ],
+          "fov": 48
+        },
+        {
+          "id": "donovan-yousif-frontage",
+          "label": "Street-level facade",
+          "eye": [
+            -84.656,
+            1.905,
+            7.311
+          ],
+          "target": [
+            -51.277000427246094,
+            8.850000381469727,
+            40.691001892089844
+          ],
+          "fov": 63
+        },
+        {
+          "id": "donovan-yousif-interior",
+          "label": "Inside the structural bays",
+          "eye": [
+            -75.73,
+            4.3,
+            45.919
+          ],
+          "target": [
+            -59.73,
+            5.64,
+            45.919
+          ],
+          "fov": 66
+        },
+        {
+          "id": "donovan-yousif-entry",
+          "label": "Northeast plaza entrance",
+          "eye": [
+            -16.256,
+            4.058,
+            12.176
+          ],
+          "target": [
+            -19.806,
+            4.05,
+            11.395
+          ],
+          "fov": 62
+        },
+        {
+          "id": "donovan-yousif-roof",
+          "label": "Roof and photovoltaic array",
+          "eye": [
+            -64.62,
+            33.026,
+            -10.535
+          ],
+          "target": [
+            -54.03099822998047,
+            22.233999252319336,
+            15.031000137329102
+          ],
+          "fov": 53
+        },
+        {
+          "id": "donovan-yousif-framing",
+          "label": "Exterior structural frame",
+          "eye": [
+            -90.774,
+            1.752,
+            8.537
+          ],
+          "target": [
+            -47.1619987487793,
+            13.824999809265137,
+            26.601999282836914
+          ],
+          "fov": 60
+        },
+        {
+          "id": "donovan-yousif-circulation",
+          "label": "Stairs and landings",
+          "eye": [
+            -57.03,
+            3.086,
+            22.119
+          ],
+          "target": [
+            -52.04800033569336,
+            2.7019999027252197,
+            21.9060001373291
+          ],
+          "fov": 62
+        },
+        {
+          "id": "donovan-yousif-louvers",
+          "label": "Precast hexagonal screen",
+          "eye": [
+            -79.13,
+            2.15,
+            51.019
+          ],
+          "target": [
+            -58.21099853515625,
+            13.456999778747559,
+            47.446998596191406
+          ],
+          "fov": 62
+        },
+        {
+          "id": "donovan-yousif-glazing",
+          "label": "Glazing and enclosure",
+          "eye": [
+            -34.93,
+            4.038,
+            42.519
+          ],
+          "target": [
+            -37.15999984741211,
+            7.258999824523926,
+            26.757999420166016
+          ],
+          "fov": 62
+        }
+      ],
+      "url": "./models/donovan-yousif.glb.gz?v=54fdd1f74f",
+      "cover": "./models/donovan-yousif.webp?v=273591cbbd",
+      "lightVolume": "./models/donovan-yousif.light.gz?v=e58d5cd95a"
     }
   ],
   "cases": [

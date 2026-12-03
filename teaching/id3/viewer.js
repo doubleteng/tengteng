@@ -124,24 +124,24 @@ export class AtlasViewer{
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();
  }
  loadStreetMode(){
-  return this.streetModule??=import('./street-mode.js?v=ca05092d42').catch(error=>{this.streetModule=null;throw error;});
+  return this.streetModule??=import('./street-mode.js?v=fd22ac477e').catch(error=>{this.streetModule=null;throw error;});
  }
  enableWalkEntry(){
   const canvas=this.renderer.domElement,area=this.host.parentElement;
   // The authoring views use the same renderer with no navigation interface.
   if(!area?.querySelector('#walk-hud'))return;
-  this.entryLabel=matchMedia('(pointer:coarse)').matches?'Double-tap a floor to walk':'Double-click a floor to walk';
+  this.entryLabel=matchMedia('(pointer:coarse)').matches?'Double-tap a walkable surface':'Double-click a walkable surface';
   area.querySelector('#walk-entry-text').textContent=this.entryLabel;
   const enter=(x,y,touch,thirdPerson=false)=>{
    if(this.walkMode?.active||!this.project||area.getAttribute('aria-busy')==='true')return;
    const rect=canvas.getBoundingClientRect(),project=this.project,request=++this.walkRequest;
    const ndc=thirdPerson?null:{x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height};
-   this.walkModule??=import('./walk-mode.js?v=a75ff410aa').catch(error=>{this.walkModule=null;throw error;});
+   this.walkModule??=import('./walk-mode.js?v=709d225096').catch(error=>{this.walkModule=null;throw error;});
    Promise.all([this.walkModule,thirdPerson?this.loadStreetMode():null]).then(([{WalkMode},street])=>{
     if(this.project!==project||this.walkRequest!==request||this.walkMode?.active)return;
     this.walkMode??=new WalkMode(this);
-    if(!this.walkMode.enter(ndc,touch,street))this.walkHint(street?'Choose a street view and try GTA6 mode again.':'Choose a clear spot on the ground or a floor.');
-   }).catch(()=>this.walkHint(thirdPerson?'GTA6 mode could not load. Try the button again.':'Walk mode could not start. Double-click a floor to retry.'));
+    if(!this.walkMode.enter(ndc,touch,street))this.walkHint(street?'Choose a street view and try GTA6 mode again.':'Choose a walkable surface with clear headroom.');
+   }).catch(()=>this.walkHint(thirdPerson?'GTA6 mode could not load. Try the button again.':'Walk mode could not start. Select a walkable surface to retry.'));
   };
   this.walkRequest=0;
   area.querySelector('#street-start')?.addEventListener('click',()=>{
@@ -397,6 +397,11 @@ export class AtlasViewer{
    if(!o.geometry)return;
    if(this.renderer?.isWebGLRenderer)limitViewRange(o);
    o.userData.atlasPath=layerOf(o);o.userData.sourceMaterial=o.material;
+   for(let parent=o.parent;parent;parent=parent.parent){
+    for(const key of ['walkSurface','structureInIsolation','walkable','pvRole','modelRole']){
+     if(o.userData[key]===undefined&&parent.userData[key]!==undefined)o.userData[key]=parent.userData[key];
+    }
+   }
    const path=o.userData.atlasPath;
    const surface=path.split(/::|[/>]/).at(-1).trim();
    o.userData.groundReceiver=o.userData.groundSurface ??
@@ -448,8 +453,13 @@ export class AtlasViewer{
   this.proposalVolume=res.value.lightVolume||null;this.renderer.proposalEnvironment=res.value.environment||null;
   this.project=res.value.root;if(model.demo)this.project.position.copy(demoOrigin);
   this.walkDoors=new WalkDoors(this.project,{caseStudy:this.caseStudy});this.prepare(this.project);this.scene.add(this.project);
-  this.hidden.clear();this.paths=new Map();
-  this.project.traverse(o=>{if(o.geometry){const path=o.userData.atlasPath;this.paths.set(path,(this.paths.get(path)||false)||!o.userData.initialHidden);}});
+  this.hidden.clear();this.paths=new Map();this.structuralPaths=new Set();
+  this.project.traverse(o=>{
+   if(!o.geometry)return;
+   const path=o.userData.atlasPath;
+   this.paths.set(path,(this.paths.get(path)||false)||!o.userData.initialHidden);
+   if(o.userData.structureInIsolation)this.structuralPaths.add(path);
+  });
   for(const [path,visible] of this.paths){if(!visible)this.hidden.add(path);}
   const b=new T.Box3().setFromObject(this.project);if(b.isEmpty())throw Error('This file has no viewable geometry.');
   this.projectBounds=b;this.renderer.projectBounds=b;

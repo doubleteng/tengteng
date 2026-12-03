@@ -1,7 +1,7 @@
 import {Vector3,Ray,Group,Mesh,CircleGeometry,Float32BufferAttribute,MeshBasicMaterial,MathUtils} from './lib/three.module.min.js';
 import {createStreetAvatar,strideLength} from './street-avatar.js?v=b503d6f30d';
 import {enterStreetAtmosphere} from './street-atmosphere.js?v=b8acbb84d1';
-import {StreetTraversal} from './street-traversal.js?v=18df453e06';
+import {StreetTraversal} from './street-traversal.js?v=9f12a93b1f';
 
 const up=new Vector3(0,1,0);
 

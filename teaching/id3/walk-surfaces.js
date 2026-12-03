@@ -16,6 +16,9 @@ function visible(object){
 }
 
 function floorRole(mesh,isDistrict) {
+ // Authored floor/roof skins can face either direction in Rhino. The GLB
+ // tags identify contact geometry separately from its display material.
+ if(!isDistrict&&mesh.userData.walkSurface===true)return 3;
  if(typeof mesh.userData.walkable==='boolean')return mesh.userData.walkable?1:0;
  if(mesh.userData.groundSurface)return 1;
  const path=(mesh.userData.atlasPath||mesh.userData.layer||mesh.name||'').toLowerCase();
@@ -36,14 +39,19 @@ function upward(a,b,c) {
  return normal.y/Math.max(1e-20,normal.length());
 }
 function walkFace(entry,a,b,c,physicalSupport=false) {
- return (entry.role>0||(physicalSupport&&entry.role<0))&&upward(a,b,c)*entry.winding>=minNormalY;
+ if(!entry.role||(entry.role<0&&!physicalSupport))return false;
+ const y=upward(a,b,c);
+ // A registered floor, canopy skin or solar laminate may be an open sheet
+ // with a reversed normal. Only its actual footprint supports the walker.
+ if(entry.role===3)return Math.abs(y)>=.40;
+ return y*entry.winding>=minNormalY;
 }
 
-function planeHeight(a,b,c,x,z) {
+function planeHeight(a,b,c,x,z,extend=false) {
  const ux=b.x-a.x,uz=b.z-a.z,vx=c.x-a.x,vz=c.z-a.z,det=ux*vz-uz*vx;
  if(Math.abs(det)<1e-10)return null;
  const dx=x-a.x,dz=z-a.z,u=(dx*vz-dz*vx)/det,v=(ux*dz-uz*dx)/det;
- return u>=-epsilon&&v>=-epsilon&&u+v<=1+epsilon?a.y+u*(b.y-a.y)+v*(c.y-a.y):null;
+ return extend||u>=-epsilon&&v>=-epsilon&&u+v<=1+epsilon?a.y+u*(b.y-a.y)+v*(c.y-a.y):null;
 }
 
 // Keep the portion of the triangle between the ankle and head planes. Project
@@ -159,7 +167,7 @@ export class WalkSurfaces {
     if(role===2&&(data.bounds.max.x-data.bounds.min.x<.8||data.bounds.max.z-data.bounds.min.z<.8))role=0;
     // Roofs and guard tops can catch a landing, while double-click entry
     // continues to select circulation surfaces. An explicit opt-out wins.
-    if(role===0&&mesh.userData.walkable!==false){
+    if(role===0&&mesh.userData.walkable!==false&&!mesh.userData.pvRole&&!mesh.userData.modelRole){
      const label=[mesh.userData.atlasPath,mesh.userData.layer,mesh.name].join(' ');
      if(/roof|canop|membrane|photovoltaic|parapet|guard|rail(?!way)|(?:^|[ /_-])wall(?:s|[ /_-]|$)|屋顶|屋面|雨棚|栏杆|护栏|墙体/i.test(label)||
         (which>0&&mesh.userData.contextBuildingColor))role=-1;
@@ -236,7 +244,7 @@ export class WalkSurfaces {
    if(!ray.intersectTriangle(a,b,c,false,this.rayPoint))return false;
    if(section&&entry.mesh.userData.sectionTarget&&section.distanceToPoint(this.rayPoint)<-epsilon)return false;
    const distance=ray.origin.distanceTo(this.rayPoint);if(distance>nearest+epsilon)return false;
-   const walkable=walkFace(entry,a,b,c);
+   const walkable=walkFace(entry,a,b,c)&&(entry.role!==3||normal.dot(ray.direction)*Math.sign(normal.y)<0);
    if(result&&Math.abs(nearest-distance)<=epsilon&&!walkable)return false;
    nearest=distance;
    result={object:entry.mesh,faceIndex,distance,point:this.rayPoint.clone(),walkable};
@@ -283,7 +291,9 @@ export class WalkSurfaces {
    if(Math.max(a.y,b.y,c.y)<minY||Math.min(a.y,b.y,c.y)>maxY||!walkFace(entry,a,b,c,true))return false;
    a.toArray(p,0);b.toArray(p,3);c.toArray(p,6);
    if(footprintDistance(p,3,x,z,point)>radius*radius)return false;
-   const y=planeHeight(a,b,c,point.x,point.z);
+   // Evaluate the support plane under the body center. On a pitched skin,
+   // taking the uphill rim's elevation makes the visitor hover over it.
+   const y=planeHeight(a,b,c,x,z,true);
    if(y!==null&&y>=minY-epsilon&&y<=maxY+epsilon)highest=Math.max(highest,y);
    return false;
   },true);

@@ -9,14 +9,14 @@
       "material": "Fair-faced precast concrete",
       "type": "Farmers market",
       "status": "Work in progress",
-      "url": "./models/ava-barbat.glb.gz?v=c032552a02",
+      "url": "./models/ava-barbat.glb.gz?v=a4395cae71",
       "frameLabel": "Isolate precast structure",
       "perspectiveDirection": [
         0.87,
         0.82,
         1.04
       ],
-      "cover": "./models/ava-barbat.webp?v=a9789cd59a",
+      "cover": "./models/ava-barbat.webp?v=2066bdd879",
       "viewpoints": [
         {
           "id": "ava-entry",
@@ -154,7 +154,7 @@
           "fov": 54
         }
       ],
-      "lightVolume": "./models/ava-barbat.light.gz?v=98aa66c8b3",
+      "lightVolume": "./models/ava-barbat.light.gz?v=8a0ffbaa1c",
       "statement": [
         "My proposal reimagines the Ann Arbor Farmers Market as a place where circulation becomes an opportunity for connection. Organized around a central circulation space and terrace, the building brings visitors together while encouraging movement between market activities, gathering spaces, and different levels.",
         "The experience begins outside, where the canopy extends the market into the site and creates a sheltered approach. Visitors move from the surrounding streets through outdoor market spaces toward the building’s shared center. Rather than treating circulation as a passage between destinations, the design makes it a social space where people can pause, meet, and observe the activity around them.",
@@ -175,9 +175,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/evan-bergsma.glb.gz?v=0ce8d468fe",
-      "cover": "./models/evan-bergsma.webp?v=86686d369b",
-      "lightVolume": "./models/evan-bergsma.light.gz?v=8bbf45ea42",
+      "url": "./models/evan-bergsma.glb.gz?v=53031b761b",
+      "cover": "./models/evan-bergsma.webp?v=7422da9ed8",
+      "lightVolume": "./models/evan-bergsma.light.gz?v=d42a72ae28",
       "viewpoints": [
         {
           "id": "evan-bergsma-overview",
@@ -335,9 +335,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/caleigh-bovensiep.glb.gz?v=1a1c8a4a36",
-      "cover": "./models/caleigh-bovensiep.webp?v=451370473f",
-      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=3ce8f4f9b7",
+      "url": "./models/caleigh-bovensiep.glb.gz?v=ed768d6929",
+      "cover": "./models/caleigh-bovensiep.webp?v=6d0ab0d9bb",
+      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=21c2d4d7fb",
       "viewpoints": [
         {
           "id": "caleigh-bovensiep-overview",
@@ -495,9 +495,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/hannah-brown.glb.gz?v=be707320ab",
-      "cover": "./models/hannah-brown.webp?v=0373e50d0d",
-      "lightVolume": "./models/hannah-brown.light.gz?v=45b618b304",
+      "url": "./models/hannah-brown.glb.gz?v=a416f3d5c8",
+      "cover": "./models/hannah-brown.webp?v=ee80017d8a",
+      "lightVolume": "./models/hannah-brown.light.gz?v=1823dee4de",
       "viewpoints": [
         {
           "id": "hannah-brown-overview",
@@ -655,9 +655,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/bryce-butler.glb.gz?v=30ae961aae",
-      "cover": "./models/bryce-butler.webp?v=d21029ee55",
-      "lightVolume": "./models/bryce-butler.light.gz?v=a84a466bb5",
+      "url": "./models/bryce-butler.glb.gz?v=372b680da8",
+      "cover": "./models/bryce-butler.webp?v=18ea25ac03",
+      "lightVolume": "./models/bryce-butler.light.gz?v=c182641353",
       "viewpoints": [
         {
           "id": "bryce-butler-overview",
@@ -815,9 +815,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/amelia-day.glb.gz?v=af50274b06",
-      "cover": "./models/amelia-day.webp?v=306fb5471d",
-      "lightVolume": "./models/amelia-day.light.gz?v=fb6299e5cf",
+      "url": "./models/amelia-day.glb.gz?v=847701c43c",
+      "cover": "./models/amelia-day.webp?v=18da55bd3a",
+      "lightVolume": "./models/amelia-day.light.gz?v=26e4d97dd5",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
@@ -976,9 +976,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/ayden-key.glb.gz?v=236d8dd702",
-      "cover": "./models/ayden-key.webp?v=ed216b3218",
-      "lightVolume": "./models/ayden-key.light.gz?v=cda360d887",
+      "url": "./models/ayden-key.glb.gz?v=045c1c9080",
+      "cover": "./models/ayden-key.webp?v=32c2869c39",
+      "lightVolume": "./models/ayden-key.light.gz?v=71f6d16752",
       "viewpoints": [
         {
           "id": "ayden-key-overview",
@@ -1136,9 +1136,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Eva Kola · Morphology study",
       "status": "Studio submission",
-      "url": "./models/eva-kola.glb.gz?v=cc01ddf0ec",
-      "cover": "./models/eva-kola.webp?v=c3a0242aeb",
-      "lightVolume": "./models/eva-kola.light.gz?v=46e0e3811f",
+      "url": "./models/eva-kola.glb.gz?v=cc45795a9c",
+      "cover": "./models/eva-kola.webp?v=56edea3b7d",
+      "lightVolume": "./models/eva-kola.light.gz?v=3ee6f0049d",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
@@ -1297,9 +1297,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/madison-pounall.glb.gz?v=073d9bdf0f",
-      "cover": "./models/madison-pounall.webp?v=6a1557b2f5",
-      "lightVolume": "./models/madison-pounall.light.gz?v=6332b835b7",
+      "url": "./models/madison-pounall.glb.gz?v=750a549224",
+      "cover": "./models/madison-pounall.webp?v=240fda857d",
+      "lightVolume": "./models/madison-pounall.light.gz?v=29dc37e697",
       "viewpoints": [
         {
           "id": "madison-pounall-overview",
@@ -1452,7 +1452,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=400c6f8a3c",
+      "url": "./models/madi-vue.glb.gz?v=a70f42bb80",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -1460,7 +1460,7 @@
         0.85,
         -0.8
       ],
-      "cover": "./models/madi-vue.webp?v=25c76a6e5c",
+      "cover": "./models/madi-vue.webp?v=3c5f1b93b3",
       "viewpoints": [
         {
           "id": "madi-stepped-canopy",
@@ -1658,7 +1658,7 @@
           "fov": 66
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=f60f769fd3",
+      "lightVolume": "./models/madi-vue.light.gz?v=5b4f9df993",
       "statement": [
         "Situated at the Ann Arbor Farmer’s Market in Kerrystown, Michigan, this project reimagines the historic market around structural honesty and civic porosity. Inspired by the Agordo Congress and Tortosa’s Law Courts, the design rejects an exterior curtain wall. Instead, an enclosure of translucent glazing and vertical louvered panels is recessed between the primary timber columns and diagonal bracings. Exposing the timber skeleton creates deep shadow lines and tactile warmth suited to Kerrystown brick and timber signature.",
         "Approaching from the neighborhood streets, visitors pass beneath a stepped timber canopy that scales the building down to the pedestrian edge. Inside the ground floor, the structural grid guides visitors past a local cafe and lobby into a soaring triple height auditorium to the north. Ascending the stairs, the upper levels unfold as elevated galleries suspended within the timber frame. The second floor features classrooms and a double height auditorium while the third floor narrows into a sky-lit bridge of administrative offices. Below grade, the basement conceals storage and prep, allowing the sawtooth roof to filter soft light."

@@ -1,7 +1,7 @@
 computational_tools:
 - title: StressPath
   project: /research/stresspath/
-  url: /research/stresspath/app/
+  url: http://stresspath.org/
   action: Open tool
   description: Design a structure, inspect force patterns, and develop continuous printing paths with spatial material
     assignments.

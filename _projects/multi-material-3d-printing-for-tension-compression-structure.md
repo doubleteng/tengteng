@@ -52,10 +52,10 @@ sections:
   caption: ''
   columns: two
 links:
-- title: StressPath — interactive research tool
+- title: StressPath research project
   url: /research/stresspath/
 - title: Open StressPath workspace
-  url: /research/stresspath/app/
+  url: http://stresspath.org/
 related_publications:
 - title: Continuous multi-filament 3D printing for tension-compression structure components
   url: https://psl.design.upenn.edu/wp-content/uploads/2023/05/TENG______IASS_Continuous_multi_filament__D.pdf
@@ -135,4 +135,4 @@ A related strut-and-tie specimen was printed by Yefan Zhi and me in 2023. Its un
 
 StressPath provides a browser-based workspace for exploring structural design, analysis, toolpath generation, and material distribution alongside this research. Save a study as a JSON project file and open it later to continue working.
 
-[Explore StressPath](/research/stresspath/) · [Open the workspace](/research/stresspath/app/)
+[Explore StressPath](/research/stresspath/) · [Open the workspace](http://stresspath.org/)

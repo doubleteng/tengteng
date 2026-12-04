@@ -1265,9 +1265,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Eva Kola \u00b7 Morphology study",
       "status": "Studio submission",
-      "url": "./models/eva-kola.glb.gz?v=2468ba2d8b",
-      "cover": "./models/eva-kola.webp?v=24f43ee755",
-      "lightVolume": "./models/eva-kola.light.gz?v=c1ea0e6ba0",
+      "url": "./models/eva-kola.glb.gz?v=4c4add1eec",
+      "cover": "./models/eva-kola.webp?v=bacde4bf4b",
+      "lightVolume": "./models/eva-kola.light.gz?v=b75b3950ef",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
@@ -1406,7 +1406,7 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "eva-plan-4-ne-classroom",
+          "doorGroup": "eva-f4-ne-classroom",
           "doorLabel": "NE Classroom",
           "label": "Interior doors \u00b7 NE Classroom",
           "eye": [
@@ -1420,36 +1420,6 @@
             20.8999
           ],
           "fov": 72
-        },
-        {
-          "id": "eva-kola-split-level",
-          "label": "Split-level stair connection",
-          "eye": [
-            -24.1073,
-            5.4263,
-            14.7895
-          ],
-          "target": [
-            -28.69,
-            6.0203,
-            17.4968
-          ],
-          "fov": 67
-        },
-        {
-          "id": "eva-kola-north-entry",
-          "label": "North lobby entrance",
-          "eye": [
-            -43.2992,
-            2.1,
-            14.1926
-          ],
-          "target": [
-            -39.6107,
-            1.85,
-            16.6641
-          ],
-          "fov": 65
         }
       ],
       "frameLabel": "Isolate steel structure",
@@ -1459,7 +1429,7 @@
         1.04
       ],
       "sitePlacementNote": "The model\u2019s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface.",
-      "floorFinish": "./models/floors/eva-kola.json.gz?v=b0348916ca"
+      "floorFinish": "./models/floors/eva-kola.json.gz?v=dbde662dc4"
     },
     {
       "key": "madison-pounall",

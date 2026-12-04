@@ -1,7 +1,7 @@
 // First-person navigation uses the actual displayed triangles, in metres.
 // Grid entries reference the orbit camera's existing triangle runs.
 import {Box3,Vector3} from './lib/three.module.min.js';
-import {doorWorldBounds} from './walk-doors.js?v=700350e06a';
+import {doorWorldBounds} from './walk-doors.js?v=cf1c9d9110';
 import {indexMesh} from './camera-clearance.js?v=5e0d138cc1';
 
 const epsilon=1e-6;
@@ -291,9 +291,10 @@ export class WalkSurfaces {
    if(Math.max(a.y,b.y,c.y)<minY||Math.min(a.y,b.y,c.y)>maxY||!walkFace(entry,a,b,c,true))return false;
    a.toArray(p,0);b.toArray(p,3);c.toArray(p,6);
    if(footprintDistance(p,3,x,z,point)>radius*radius)return false;
-   // Evaluate the support plane under the body center. On a pitched skin,
-   // taking the uphill rim's elevation makes the visitor hover over it.
-   const y=planeHeight(a,b,c,x,z,true);
+   // Follow a pitched surface at the body center, but cap extrapolation at
+   // the actual edge so a steep threshold cannot lift the player into a lintel.
+   const centerY=planeHeight(a,b,c,x,z,true),edgeY=planeHeight(a,b,c,point.x,point.z,true);
+   const y=centerY===null||edgeY===null?null:Math.min(centerY,edgeY);
    if(y!==null&&y>=minY-epsilon&&y<=maxY+epsilon)highest=Math.max(highest,y);
    return false;
   },true);

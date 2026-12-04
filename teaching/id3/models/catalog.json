@@ -9,7 +9,7 @@
       "material": "Fair-faced precast concrete",
       "type": "Farmers market",
       "status": "Work in progress",
-      "url": "./models/ava-barbat.glb.gz?v=d236cd5027",
+      "url": "./models/ava-barbat.glb.gz?v=11d799745b",
       "frameLabel": "Isolate precast structure",
       "perspectiveDirection": [
         0.87,
@@ -152,9 +152,26 @@
             11.64
           ],
           "fov": 54
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "b039f40a-b1f6-4e05-b4a7-dab7633730fd",
+          "doorLabel": "Ground floor · north stair landing",
+          "label": "Interior doors · Ground floor · north stair landing",
+          "eye": [
+            -54.7009,
+            2.8645,
+            15.1978
+          ],
+          "target": [
+            -54.6995,
+            2.5645,
+            16.9478
+          ],
+          "fov": 72
         }
       ],
-      "lightVolume": "./models/ava-barbat.light.gz?v=b990187c6c",
+      "lightVolume": "./models/ava-barbat.light.gz?v=019054ac34",
       "statement": [
         "My proposal reimagines the Ann Arbor Farmers Market as a place where circulation becomes an opportunity for connection. Organized around a central circulation space and terrace, the building brings visitors together while encouraging movement between market activities, gathering spaces, and different levels.",
         "The experience begins outside, where the canopy extends the market into the site and creates a sheltered approach. Visitors move from the surrounding streets through outdoor market spaces toward the building’s shared center. Rather than treating circulation as a passage between destinations, the design makes it a social space where people can pause, meet, and observe the activity around them.",
@@ -175,9 +192,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/evan-bergsma.glb.gz?v=808bfb887d",
-      "cover": "./models/evan-bergsma.webp?v=e96a34502b",
-      "lightVolume": "./models/evan-bergsma.light.gz?v=4ce97b0c97",
+      "url": "./models/evan-bergsma.glb.gz?v=ccd03f551a",
+      "cover": "./models/evan-bergsma.webp?v=98f87478f0",
+      "lightVolume": "./models/evan-bergsma.light.gz?v=bc5c8d1aca",
       "viewpoints": [
         {
           "id": "evan-bergsma-overview",
@@ -313,6 +330,23 @@
             31.70199966430664
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "evan-classroom-north-3",
+          "doorLabel": "North classroom · Level 3",
+          "label": "Interior doors · North classroom · Level 3",
+          "eye": [
+            -30.7073,
+            13.3039,
+            10.6752
+          ],
+          "target": [
+            -29.8087,
+            13.0039,
+            12.1769
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate structure",
@@ -336,9 +370,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/caleigh-bovensiep.glb.gz?v=34bf6be422",
+      "url": "./models/caleigh-bovensiep.glb.gz?v=dd67a16931",
       "cover": "./models/caleigh-bovensiep.webp?v=8368a108e3",
-      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=b7067bfd56",
+      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=949db50db0",
       "viewpoints": [
         {
           "id": "caleigh-bovensiep-overview",
@@ -474,6 +508,23 @@
             39.35200119018555
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "caleigh-leaf-18",
+          "doorLabel": "Second floor · Stair access 18",
+          "label": "Interior doors · Second floor · Stair access 18",
+          "eye": [
+            -37.8829,
+            6.5349,
+            43.3054
+          ],
+          "target": [
+            -38.8865,
+            6.2349,
+            44.739
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate timber structure",
@@ -497,9 +548,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/hannah-brown.glb.gz?v=6c246815a2",
+      "url": "./models/hannah-brown.glb.gz?v=d32f698c92",
       "cover": "./models/hannah-brown.webp?v=75a28a722f",
-      "lightVolume": "./models/hannah-brown.light.gz?v=ba992c9a3b",
+      "lightVolume": "./models/hannah-brown.light.gz?v=e06450be05",
       "viewpoints": [
         {
           "id": "hannah-brown-overview",
@@ -635,6 +686,23 @@
             13.434000015258789
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "hannah-restroom-33dabb63",
+          "doorLabel": "Restroom compartment door",
+          "label": "Interior doors · Restroom compartment door",
+          "eye": [
+            -46.4499,
+            1.7469,
+            27.8456
+          ],
+          "target": [
+            -46.4443,
+            1.4469,
+            26.0956
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate precast structure",
@@ -657,9 +725,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/bryce-butler.glb.gz?v=451dab4fcf",
-      "cover": "./models/bryce-butler.webp?v=e837b5ee1d",
-      "lightVolume": "./models/bryce-butler.light.gz?v=b679d0a843",
+      "url": "./models/bryce-butler.glb.gz?v=e090f92996",
+      "cover": "./models/bryce-butler.webp?v=a2c91bd29f",
+      "lightVolume": "./models/bryce-butler.light.gz?v=62b0ca6c4b",
       "viewpoints": [
         {
           "id": "bryce-butler-overview",
@@ -795,6 +863,23 @@
             17.82699966430664
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "bryce-p4-5",
+          "doorLabel": "Second floor · Classroom corridor",
+          "label": "Interior doors · Second floor · Classroom corridor",
+          "eye": [
+            -76.6739,
+            10.1124,
+            33.1118
+          ],
+          "target": [
+            -74.9239,
+            9.8124,
+            33.1179
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate timber structure",
@@ -817,9 +902,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/amelia-day.glb.gz?v=65fdf28658",
-      "cover": "./models/amelia-day.webp?v=95014c5a8f",
-      "lightVolume": "./models/amelia-day.light.gz?v=e6cafe837e",
+      "url": "./models/amelia-day.glb.gz?v=ac78b95eca",
+      "cover": "./models/amelia-day.webp?v=7b3e437cfa",
+      "lightVolume": "./models/amelia-day.light.gz?v=e23af0b47f",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
@@ -955,6 +1040,23 @@
             8.743000030517578
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "amel-l4-5",
+          "doorLabel": "Classroom and office suite doorway 3 · Third",
+          "label": "Interior doors · Classroom and office suite doorway 3 · Third",
+          "eye": [
+            -44.3797,
+            15.5141,
+            11.4737
+          ],
+          "target": [
+            -44.3869,
+            15.2141,
+            13.2237
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate steel structure",
@@ -979,9 +1081,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/ayden-key.glb.gz?v=4b44b41511",
+      "url": "./models/ayden-key.glb.gz?v=94f2e849ee",
       "cover": "./models/ayden-key.webp?v=9e6bd45392",
-      "lightVolume": "./models/ayden-key.light.gz?v=b36f559116",
+      "lightVolume": "./models/ayden-key.light.gz?v=64863fb781",
       "viewpoints": [
         {
           "id": "ayden-key-overview",
@@ -1117,6 +1219,23 @@
             45.334999084472656
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "ayden-copper-5da69e50",
+          "doorLabel": "Copper-clad terrace door",
+          "label": "Interior doors · Copper-clad terrace door",
+          "eye": [
+            -68.9181,
+            12.2369,
+            34.5472
+          ],
+          "target": [
+            -70.3482,
+            11.9369,
+            33.5387
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate steel structure",
@@ -1139,9 +1258,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Eva Kola · Morphology study",
       "status": "Studio submission",
-      "url": "./models/eva-kola.glb.gz?v=dff2f0eb0b",
-      "cover": "./models/eva-kola.webp?v=b6fc2d5cdc",
-      "lightVolume": "./models/eva-kola.light.gz?v=ff4732689c",
+      "url": "./models/eva-kola.glb.gz?v=4c4add1eec",
+      "cover": "./models/eva-kola.webp?v=bacde4bf4b",
+      "lightVolume": "./models/eva-kola.light.gz?v=b75b3950ef",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
@@ -1277,6 +1396,23 @@
             9.571000099182129
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "eva-f4-ne-classroom",
+          "doorLabel": "NE Classroom",
+          "label": "Interior doors · NE Classroom",
+          "eye": [
+            -34.4322,
+            6.9203,
+            19.915
+          ],
+          "target": [
+            -32.9856,
+            6.6203,
+            20.8999
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate steel structure",
@@ -1300,9 +1436,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/madison-pounall.glb.gz?v=18f94ff20d",
-      "cover": "./models/madison-pounall.webp?v=c638b02a16",
-      "lightVolume": "./models/madison-pounall.light.gz?v=dc48d06e2b",
+      "url": "./models/madison-pounall.glb.gz?v=b4f4fc9be8",
+      "cover": "./models/madison-pounall.webp?v=dcf238f3df",
+      "lightVolume": "./models/madison-pounall.light.gz?v=58195d91ce",
       "viewpoints": [
         {
           "id": "madison-pounall-overview",
@@ -1438,6 +1574,23 @@
             9.968000411987305
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "mad-ground-accessible",
+          "doorLabel": "Accessible restroom · First floor",
+          "label": "Interior doors · Accessible restroom · First floor",
+          "eye": [
+            -67.8415,
+            2.5748,
+            4.4273
+          ],
+          "target": [
+            -67.8475,
+            2.2748,
+            6.1772
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate timber structure",
@@ -1455,7 +1608,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=944949209a",
+      "url": "./models/madi-vue.glb.gz?v=30bc7bc5a8",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -1463,7 +1616,7 @@
         0.85,
         -0.8
       ],
-      "cover": "./models/madi-vue.webp?v=3c5f1b93b3",
+      "cover": "./models/madi-vue.webp?v=2e716f80fe",
       "viewpoints": [
         {
           "id": "madi-stepped-canopy",
@@ -1659,9 +1812,26 @@
             19.9999
           ],
           "fov": 66
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "madi-event-restroom-west",
+          "doorLabel": "Ground floor · event restroom, west",
+          "label": "Interior doors · Ground floor · event restroom, west",
+          "eye": [
+            -60.1114,
+            2.9251,
+            16.9146
+          ],
+          "target": [
+            -61.8614,
+            2.6251,
+            16.9234
+          ],
+          "fov": 72
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=f2bb11a679",
+      "lightVolume": "./models/madi-vue.light.gz?v=0f9e910b83",
       "statement": [
         "Situated at the Ann Arbor Farmer’s Market in Kerrystown, Michigan, this project reimagines the historic market around structural honesty and civic porosity. Inspired by the Agordo Congress and Tortosa’s Law Courts, the design rejects an exterior curtain wall. Instead, an enclosure of translucent glazing and vertical louvered panels is recessed between the primary timber columns and diagonal bracings. Exposing the timber skeleton creates deep shadow lines and tactile warmth suited to Kerrystown brick and timber signature.",
         "Approaching from the neighborhood streets, visitors pass beneath a stepped timber canopy that scales the building down to the pedestrian edge. Inside the ground floor, the structural grid guides visitors past a local cafe and lobby into a soaring triple height auditorium to the north. Ascending the stairs, the upper levels unfold as elevated galleries suspended within the timber frame. The second floor features classrooms and a double height auditorium while the third floor narrows into a sky-lit bridge of administrative offices. Below grade, the basement conceals storage and prep, allowing the sawtooth roof to filter soft light."
@@ -1864,11 +2034,28 @@
             26.757999420166016
           ],
           "fov": 62
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "don-l3-11",
+          "doorLabel": "Classroom · L3",
+          "label": "Interior doors · Classroom · L3",
+          "eye": [
+            -25.5913,
+            16.7658,
+            9.9814
+          ],
+          "target": [
+            -25.5972,
+            16.4658,
+            11.7313
+          ],
+          "fov": 72
         }
       ],
-      "url": "./models/donovan-yousif.glb.gz?v=54fdd1f74f",
-      "cover": "./models/donovan-yousif.webp?v=273591cbbd",
-      "lightVolume": "./models/donovan-yousif.light.gz?v=e58d5cd95a"
+      "url": "./models/donovan-yousif.glb.gz?v=2342c62884",
+      "cover": "./models/donovan-yousif.webp?v=51d9ca6ac3",
+      "lightVolume": "./models/donovan-yousif.light.gz?v=174247650a"
     }
   ],
   "cases": [

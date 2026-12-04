@@ -1,7 +1,7 @@
 import {Vector3,Raycaster,MathUtils} from './lib/three.module.min.js';
 import {randomLook} from './visitor-look.js?v=850b7c0e56';
 import {VisitorPresence} from './visitor-presence.js?v=f490dfb97e';
-import {WalkSurfaces} from './walk-surfaces.js?v=7d129cdbab';
+import {WalkSurfaces} from './walk-surfaces.js?v=301efb76fb';
 
 const EYE=1.62, BODY=1.78, RADIUS=.22, STEP=.26;
 const GRAVITY=10.5, JUMP_SPEED=4.4, SUPER_LIFT=13, SUPER_TRAVEL=6.6;
@@ -124,7 +124,23 @@ export class WalkMode {
   this.held=new Set();this.forward=new Vector3();this.ray=new Raycaster();
   this.hud=this.area.querySelector('#walk-hud');this.hint=this.area.querySelector('#walk-door-hint');
  }
- enter(ndc,touch=false,streetModule=null){
+ doorSpawn(){
+  const v=this.v,view=v.contextView,eye=v.camera.position,floorY=eye.y-EYE;
+  const floor=this.surfaces.floorAt(eye.x,eye.z,floorY-.08,floorY+.08,true);
+  if(floor===null)return null;
+  const foot=new Vector3(eye.x,floor+.012,eye.z);
+  if(!this.surfaces.canStand(foot,RADIUS,BODY))return null;
+  foot.y=floor;
+  const here=foot.clone().addScaledVector(UP,EYE),direction=v.camera.getWorldDirection(new Vector3());
+  // A photograph can look down at the handle. The recorded standing approach
+  // is also checked at eye level, where the student's walk crosshair will be.
+  for(const aim of [direction,new Vector3(direction.x,0,direction.z).normalize()]){
+   const door=this.targetDoor(here,aim);
+   if(door&&(view.doorGroup?door.group===view.doorGroup:door.label===view.doorLabel))return {point:foot,direction:aim,pitch:Math.asin(aim.y)};
+  }
+  return null;
+ }
+ enter(ndc,touch=false,streetModule=null,fromDoorView=false){
   const v=this.v;if(this.active||!v.project)return false;
   v.camera.updateMatrixWorld();
   if(this.project!==v.project){
@@ -133,12 +149,14 @@ export class WalkMode {
   }
   let hit;
   if(streetModule)hit=streetModule.streetSpawn(v,this.surfaces,this.ray);
-  else{
+  else if(fromDoorView&&v.atDoorView())hit=this.doorSpawn();
+  if(!hit&&!streetModule){
    this.ray.setFromCamera(ndc,v.camera);
    hit=this.surfaces.pick(this.ray.ray,v.sectionPlane);
   }
   if(!hit)return false;
   this.walker=new Walker(this.surfaces,hit.point,hit.direction||v.camera.getWorldDirection(this.forward));
+  if(hit.pitch!==undefined)this.walker.pitch=hit.pitch;
   this.saved={camera:v.camera,settings:v.perspectiveCamera.clone(),target:v.controls.target.clone(),
    context:v.contextView,navigated:v.userNavigated,section:v.sectionSettings};
   v.setSection('off');
@@ -291,14 +309,17 @@ export class WalkMode {
   if(!this.street)return this.v.camera.position;
   this.eye??=new Vector3();return this.eye.copy(this.walker.feet).addScaledVector(UP,EYE);
  }
- updateTarget(){
-  const origin=this.interactionOrigin();
-  let target=this.doors.target(origin,this.forward);
+ targetDoor(origin,direction){
+  let target=this.doors.target(origin,direction);
   if(target){
-   this.ray.ray.set(origin,this.forward);
+   this.ray.ray.set(origin,direction);
    const hit=this.surfaces.firstHit(this.ray.ray,2.8);
-   if(hit&&!hit.object.userData.walkDoor)target=this.doors.target(origin,this.forward,hit.distance+.015);
+   if(hit&&!hit.object.userData.walkDoor)target=this.doors.target(origin,direction,hit.distance+.001);
   }
+  return target;
+ }
+ updateTarget(){
+  const target=this.targetDoor(this.interactionOrigin(),this.forward);
   if(target!==this.door){
    this.door=target;
   }

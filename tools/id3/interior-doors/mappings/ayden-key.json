@@ -1,0 +1,426 @@
+{
+ "version": 1,
+ "modelSha256": "4b44b4151101ddaf3bad3d35ed5abdd485b33d8001168560cea5f96202ca064b",
+ "leaves": [
+  {
+   "group": "ayden-glazed-d4b2b99d",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -24.793578,
+    2.4384,
+    24.524093
+   ],
+   "angle": -90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7368,
+       7380
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-d4b2b99d",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -23.774011,
+    2.4384,
+    23.067464
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       9564,
+       9576
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-f5a0dff7",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -21.152313,
+    2.43837,
+    19.321815
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7344,
+       7356
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-f5a0dff7",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -22.171806,
+    2.4384,
+    20.778496
+   ],
+   "angle": -90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7356,
+       7368
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-98e04b81",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -29.499893,
+    6.35001,
+    8.918028
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7416,
+       7428
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-98e04b81",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -28.043242,
+    6.35004,
+    9.937599
+   ],
+   "angle": -90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7428,
+       7440
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-f7a6cd27",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -34.197475,
+    6.35001,
+    5.62972
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7476,
+       7488
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-f7a6cd27",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -32.740824,
+    6.35004,
+    6.649291
+   ],
+   "angle": -90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7488,
+       7500
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-c42c917f",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -58.622976,
+    6.35,
+    40.620029
+   ],
+   "angle": -90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7572,
+       7584
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-c42c917f",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -57.166367,
+    6.35003,
+    41.639555
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7584,
+       7596
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-e2c72f3c",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -53.857791,
+    6.35,
+    43.95566
+   ],
+   "angle": -90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7596,
+       7608
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-e2c72f3c",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -52.401133,
+    6.35003,
+    44.97522
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7608,
+       7620
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-8e88fc2a",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -53.857791,
+    10.6172,
+    43.95566
+   ],
+   "angle": -90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7716,
+       7728
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-8e88fc2a",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -52.401133,
+    10.61723,
+    44.97522
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7728,
+       7740
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-fb4c2dea",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -58.622976,
+    10.6172,
+    40.620029
+   ],
+   "angle": -90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7768,
+       7780
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-glazed-fb4c2dea",
+   "label": "Paired glazed doors",
+   "hinge": [
+    -57.166367,
+    10.61723,
+    41.639555
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 0,
+     "primitive": 0,
+     "faces": [
+      [
+       7780,
+       7792
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-copper-5da69e50",
+   "label": "Copper-clad terrace door",
+   "hinge": [
+    -70.350623,
+    10.6172,
+    34.065052
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 11,
+     "primitive": 0,
+     "faces": [
+      [
+       9246,
+       9262
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-copper-5c2d1b36",
+   "label": "Copper-clad terrace door",
+   "hinge": [
+    -55.137381,
+    10.6172,
+    51.988891
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 11,
+     "primitive": 0,
+     "faces": [
+      [
+       9262,
+       9274
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "group": "ayden-copper-de3a8710",
+   "label": "Copper-clad terrace door",
+   "hinge": [
+    -41.109971,
+    10.617202,
+    49.69537
+   ],
+   "angle": 90,
+   "parts": [
+    {
+     "node": 11,
+     "primitive": 0,
+     "faces": [
+      [
+       9274,
+       9286
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "overrides": [],
+ "attachments": []
+}

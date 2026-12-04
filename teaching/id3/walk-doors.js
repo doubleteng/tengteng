@@ -79,7 +79,7 @@ function doorRecord(label,meshes,pose,initial=0){
  // through an open doorway also reaches its handle.
  pose(0);
  const closed=meshes.map(mesh=>{
-  mesh.userData.walkDoor=true;
+  if(!mesh.userData.walkDoor)mesh.userData.walkDoor=true;
   mesh.geometry.computeBoundingBox();
   return {mesh,world:mesh.matrixWorld.clone()};
  });
@@ -238,8 +238,9 @@ function authoredDoors(root,doors){
   const entry=groups.get(key);
   entry.members.push(...leaves);entry.motions.push(initial?value=>motion(1-value):motion);
  });
- for(const {label,members,motions,initial} of groups.values()){
-  doors.push(doorRecord(label,members,value=>{for(const pose of motions)pose(value);},initial));
+ for(const [key,{label,members,motions,initial}] of groups){
+  const record=doorRecord(label,members,value=>{for(const pose of motions)pose(value);},initial);
+  record.group=typeof key==='string'?key:null;doors.push(record);
  }
 }
 
@@ -258,29 +259,60 @@ export function doorWorldBounds(mesh,matrix){
  return record.box;
 }
 const pickBox=new T.Box3(),pickPad=vec();
-function rayHitBox(mesh,matrix,reach){
- if(doorWorldBounds(mesh,matrix).distanceToPoint(targetRay.origin)>reach)return Infinity;
- localRay.copy(targetRay).applyMatrix4(inverse.copy(matrix).invert());
- // Allow a 12 mm target tolerance at a pair's meeting stiles, including the elevator seal.
+const pickA=vec(),pickB=vec(),pickC=vec(),pickRight=vec(),pickUp=vec(),worldRay=new T.Ray();
+const offsets=[[0,0],[.012,0],[-.012,0],[0,.012],[0,-.012]];
+function hitLeaf(mesh,matrix,reach){
+ if(doorWorldBounds(mesh,matrix).distanceToPoint(targetRay.origin)>reach+.012)return Infinity;
+ const {geometry}=mesh,position=geometry.attributes.position,index=geometry.index;
+ inverse.copy(matrix).invert();
  const m=matrix.elements;
- pickPad.set(.012/Math.hypot(m[0],m[1],m[2]),.012/Math.hypot(m[4],m[5],m[6]),.012/Math.hypot(m[8],m[9],m[10]));
- pickBox.copy(mesh.geometry.boundingBox).expandByVector(pickPad);
- if(!localRay.intersectBox(pickBox,where))return Infinity;
- return where.applyMatrix4(matrix).distanceTo(targetRay.origin);
+ pickPad.set(.013/Math.hypot(m[0],m[1],m[2]),.013/Math.hypot(m[4],m[5],m[6]),.013/Math.hypot(m[8],m[9],m[10]));
+ pickBox.copy(geometry.boundingBox).expandByVector(pickPad);
+ localRay.copy(targetRay).applyMatrix4(inverse);
+ if(!localRay.intersectsBox(pickBox))return Infinity;
+ // An architectural batch can encode the direction of a diagonal leaf in its vertices.
+ // Only the submitted surfaces, including a 12 mm allowance at a pair's meeting stiles,
+ // may be targeted. Its rectangular bounds also contain empty air beside the actual leaf.
+ const start=geometry.drawRange.start,end=Math.min(index?.count??position.count,start+geometry.drawRange.count);
+ for(const [right,up] of offsets){
+  worldRay.copy(targetRay);
+  worldRay.origin.addScaledVector(pickRight,right).addScaledVector(pickUp,up);
+  localRay.copy(worldRay).applyMatrix4(inverse);
+  if(!localRay.intersectsBox(geometry.boundingBox))continue;
+  let nearest=Infinity;
+  for(let i=start;i<end;i+=3){
+   pickA.fromBufferAttribute(position,index?index.getX(i):i);
+   pickB.fromBufferAttribute(position,index?index.getX(i+1):i+1);
+   pickC.fromBufferAttribute(position,index?index.getX(i+2):i+2);
+   if(!localRay.intersectTriangle(pickA,pickB,pickC,false,where))continue;
+   const distance=where.applyMatrix4(matrix).distanceTo(worldRay.origin);
+   if(distance<=reach)nearest=Math.min(nearest,distance);
+  }
+  if(Number.isFinite(nearest))return nearest;
+ }
+ return Infinity;
 }
 
+const contactTriangle=new T.Triangle(),bodySamples=[vec(),vec(),vec()];
 function hitsBody(door,eye){
  if(!eye)return false;
+ bodySamples[0].copy(eye);bodySamples[0].y-=1.31;
+ bodySamples[1].copy(eye);bodySamples[1].y-=.72;
+ bodySamples[2].copy(eye);
  for(const mesh of door.meshes){
   if(!visible(mesh))continue;
-  // Clamp torso, knee and head samples to each transformed panel's local
-  // bounds. A world-space distance also works under nonuniform parent scale.
-  inverse.copy(mesh.matrixWorld).invert();
-  for(const dy of [-1.31,-.72,0]){
-   where.copy(eye);where.y+=dy;
-   closest.copy(where).applyMatrix4(inverse);
-   mesh.geometry.boundingBox.clampPoint(closest,closest).applyMatrix4(mesh.matrixWorld);
-   if(closest.distanceToSquared(where)<playerRadius**2)return true;
+  const bounds=doorWorldBounds(mesh,mesh.matrixWorld);
+  if(!bodySamples.some(point=>bounds.distanceToPoint(point)<playerRadius))continue;
+  const {position}=mesh.geometry.attributes,index=mesh.geometry.index;
+  const start=mesh.geometry.drawRange.start,end=Math.min(index?.count??position.count,start+mesh.geometry.drawRange.count);
+  for(let i=start;i<end;i+=3){
+   contactTriangle.a.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(mesh.matrixWorld);
+   contactTriangle.b.fromBufferAttribute(position,index?index.getX(i+1):i+1).applyMatrix4(mesh.matrixWorld);
+   contactTriangle.c.fromBufferAttribute(position,index?index.getX(i+2):i+2).applyMatrix4(mesh.matrixWorld);
+   for(const point of bodySamples){
+    contactTriangle.closestPointToPoint(point,closest);
+    if(closest.distanceToSquared(point)<playerRadius**2)return true;
+   }
   }
  }
  return false;
@@ -296,15 +328,18 @@ export class WalkDoors{
  get moving(){return this.active.size>0;}
  target(eye,direction,blockDistance=WALK_REACH){
   targetRay.set(eye,direction);
-  let nearest=Math.min(WALK_REACH,blockDistance+.035),candidate=null;
+  pickRight.set(targetRay.direction.z,0,-targetRay.direction.x);
+  if(pickRight.lengthSq()<1e-10)pickRight.set(1,0,0);else pickRight.normalize();
+  pickUp.crossVectors(pickRight,targetRay.direction).normalize();
+  let nearest=Math.min(WALK_REACH,blockDistance),candidate=null;
   for(const door of this.entries){
    // Open leaves can also be reached by looking through the closed opening.
    if(door.bounds.distanceToPoint(eye)>nearest+.025 &&
       (!door.value||door.closedBounds.distanceToPoint(eye)>nearest+.025))continue;
    for(const {mesh,world} of door.closed){
    if(!visible(mesh))continue;
-   let d=rayHitBox(mesh,mesh.matrixWorld,nearest);
-   if(door.value>0)d=Math.min(d,rayHitBox(mesh,world,nearest));
+   let d=hitLeaf(mesh,mesh.matrixWorld,nearest);
+   if(door.value>0)d=Math.min(d,hitLeaf(mesh,world,nearest));
    if(d<=nearest){nearest=d;candidate=door;}
    }
   }

@@ -3,7 +3,7 @@ import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e';
 import {applyProposalEnvironment,loadProposalEnvironment,proposalSkyTexture} from './proposal-environment.js?v=ef6f9f286a';
 import {applyProjectLightVolume,loadProjectLightVolume} from './project-light-volume.js?v=20cde4c284';
 import {CameraClearance} from './camera-clearance.js?v=5e0d138cc1';
-import {WalkDoors} from './walk-doors.js?v=9b51907906';
+import {WalkDoors} from './walk-doors.js?v=cf1c9d9110';
 import {OrbitControls} from './lib/controls/OrbitControls.js';
 import {GLTFLoader} from './lib/loaders/GLTFLoader.js';
 import {siteFootprint,demoOrigin,siteCenter} from './site-model.js';
@@ -130,17 +130,17 @@ export class AtlasViewer{
   const canvas=this.renderer.domElement,area=this.host.parentElement;
   // The authoring views use the same renderer with no navigation interface.
   if(!area?.querySelector('#walk-hud'))return;
-  this.entryLabel=matchMedia('(pointer:coarse)').matches?'Double-tap a walkable surface':'Double-click a walkable surface';
-  area.querySelector('#walk-entry-text').textContent=this.entryLabel;
-  const enter=(x,y,touch,thirdPerson=false)=>{
+  this.normalEntryLabel=matchMedia('(pointer:coarse)').matches?'Double-tap a walkable surface':'Double-click a walkable surface';
+  this.entryText=area.querySelector('#walk-entry-text');this.updateEntryLabel();
+  const enter=(x,y,touch,thirdPerson=false,fromDoorView=false)=>{
    if(this.walkMode?.active||!this.project||area.getAttribute('aria-busy')==='true')return;
    const rect=canvas.getBoundingClientRect(),project=this.project,request=++this.walkRequest;
    const ndc=thirdPerson?null:{x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height};
-   this.walkModule??=import('./walk-mode.js?v=709d225096').catch(error=>{this.walkModule=null;throw error;});
+   this.walkModule??=import('./walk-mode.js?v=c99cb9a7aa').catch(error=>{this.walkModule=null;throw error;});
    Promise.all([this.walkModule,thirdPerson?this.loadStreetMode():null]).then(([{WalkMode},street])=>{
     if(this.project!==project||this.walkRequest!==request||this.walkMode?.active)return;
     this.walkMode??=new WalkMode(this);
-    if(!this.walkMode.enter(ndc,touch,street))this.walkHint(street?'Choose a street view and try GTA6 mode again.':'Choose a walkable surface with clear headroom.');
+    if(!this.walkMode.enter(ndc,touch,street,fromDoorView))this.walkHint(street?'Choose a street view and try GTA6 mode again.':'Choose a walkable surface with clear headroom.');
    }).catch(()=>this.walkHint(thirdPerson?'GTA6 mode could not load. Try the button again.':'Walk mode could not start. Select a walkable surface to retry.'));
   };
   this.walkRequest=0;
@@ -171,9 +171,21 @@ export class AtlasViewer{
   });
   area.addEventListener('keydown',e=>{
    if(e.target===area&&e.key==='Enter'&&!this.walkMode?.active&&!e.repeat){
-    e.preventDefault();const r=canvas.getBoundingClientRect();enter(r.left+r.width/2,r.top+r.height/2,true);
+    e.preventDefault();const r=canvas.getBoundingClientRect();enter(r.left+r.width/2,r.top+r.height/2,true,false,this.atDoorView());
    }
   });
+ }
+ atDoorView(){
+  const view=this.contextView;
+  if(view?.id!=='interior-door'||this.camera!==this.perspectiveCamera||this.camera.zoom!==1||this.camera.fov!==view.fov)return false;
+  const same=(p,a)=>Math.abs(p.x-a[0])<.0001&&Math.abs(p.y-a[1])<.0001&&Math.abs(p.z-a[2])<.0001;
+  return same(this.camera.position,view.eye)&&same(this.controls.target,view.target);
+ }
+ updateEntryLabel(){
+  if(!this.entryText)return;
+  const label=this.atDoorView()?'Press Enter to walk here, then F to operate the door':this.normalEntryLabel;
+  if(label===this.entryLabel)return;
+  this.entryLabel=label;clearTimeout(this.hintTimer);this.entryText.textContent=label;
  }
  walkHint(message){
   const hint=this.host.parentElement.querySelector('#walk-entry-text');if(!hint)return;
@@ -185,7 +197,7 @@ export class AtlasViewer{
    this.clearance.constrain(this.camera.position,this.controls.target);
    this.camera.lookAt(this.controls.target);
   }
-  if(!this.settingView&&this.project)this.movingFrame=true;
+  if(!this.settingView&&this.project){this.movingFrame=true;this.updateEntryLabel();}
   this.draw();
  }
  activate(){if(this.project)this.onInteract?.();}
@@ -531,10 +543,12 @@ export class AtlasViewer{
   this.camera.updateProjectionMatrix();this.finishView();
  }
  finishView(){
-  this.clearance?.place(this.camera.position,this.controls.target);
+  // These drawing-linked views can stand in a basement beneath the terrain.
+  // Its recorded eye is validated against the actual occupied floor on Enter.
+  if(this.contextView?.id!=='interior-door')this.clearance?.place(this.camera.position,this.controls.target);
   this.controls.update();this.resize();
   this.clearance?.reset(this.camera.position,this.controls.target);
-  this.settingView=false;
+  this.settingView=false;this.updateEntryLabel();
  }
  getDollyZoom(){return this.camera.isPerspectiveCamera?this.camera.fov:null;}
  setDollyZoom(degrees){

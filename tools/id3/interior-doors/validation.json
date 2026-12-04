@@ -1,0 +1,282 @@
+[
+  {
+    "slug": "ava-barbat",
+    "sha256": "11d799745b8db233e8f788d5e63c5bf3ec9b20e65aeed30adddf20090f6b70e9",
+    "native": "a02347f003b881e6855987b7455c3ca9a474cc48dac1dd40dccf21da06056b40",
+    "nativeChanged": false,
+    "earlierGroups": 73,
+    "operableGroups": 73,
+    "bothDirectionsTarget": 73,
+    "fullCycle": 73,
+    "walkedAtMeasuredFloor": 73,
+    "openChannels": 72,
+    "entries": 1,
+    "notes": {
+      "baseGroups": 73,
+      "baseOperableLeaves": 95,
+      "newGroups": 0,
+      "finalGroups": 73,
+      "drawings": [
+        "Module 4 Program pp. 2–6. Final page is the roof."
+      ],
+      "verified": [
+        "95 terminal movable Rhino/Revit subassemblies include 19 individual WC stall leaves and four two-leaf sliding elevator landings. The 19 fixed toilet side partitions remain stationary.",
+        "All 104 door-size wood casings/metal frames in the merged fixed geometry were compared with closed operable leaves. At four repeated elevator vestibules, the 36 × 84 in family consists of a jamb and two casing blocks exclusively. Ground floor p3 shows a permanently clear opening at the elevator approach.",
+        "At the narrow basement toilet stall, actual floor is −3.556 m, suspended stall leaf bottom is −3.267 m. The center approach is clear from ±0.35 m. A wall behind the stall prevents a longer straight line."
+      ],
+      "sourceOriginalSHA256": "7b59ce96055aa3215dab0298884cae6d0c5615f0877ed67566bc28d82b68b7e1",
+      "byFloor": {
+        "Basement": {
+          "originalOperableGroups": 24,
+          "originalMovingLeaves": 29,
+          "stallLeaves": 13,
+          "slidingElevatorPairs": 1,
+          "paperSwingSymbolsIdentified": 25,
+          "paperSheet": 2
+        },
+        "Ground floor": {
+          "originalOperableGroups": 26,
+          "originalMovingLeaves": 32,
+          "stallLeaves": 6,
+          "slidingElevatorPairs": 1,
+          "paperSwingSymbolsIdentified": 18,
+          "paperSheet": 3
+        },
+        "Second floor": {
+          "originalOperableGroups": 10,
+          "originalMovingLeaves": 15,
+          "stallLeaves": 0,
+          "slidingElevatorPairs": 1,
+          "paperSwingSymbolsIdentified": 12,
+          "paperSheet": 4
+        },
+        "Third floor": {
+          "originalOperableGroups": 13,
+          "originalMovingLeaves": 19,
+          "stallLeaves": 0,
+          "slidingElevatorPairs": 1,
+          "paperSwingSymbolsIdentified": 14,
+          "paperSheet": 5
+        }
+      },
+      "recognition": "95 author-modeled leaves, in 73 door groups. Existing leaves are retained and relabeled by storey and doorway. Four double elevator landing pairs and nineteen hinged stall doors are included.",
+      "planModelConflicts": [
+        {
+          "sheets": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "symbols": 8,
+          "reason": "The drawn pair at each core stair flank is built as one 36-in leaf in one 40-in overall frame. Eight stair openings across four floors each have one operable glazed leaf with its metal fittings. A second leaf would pierce the fixed jamb. No original leaf missed."
+        },
+        {
+          "sheet": 4,
+          "symbols": 2,
+          "xyDrawingHinges": [
+            [
+              559.746,
+              247.247
+            ],
+            [
+              559.746,
+              243.567
+            ]
+          ],
+          "reason": "At the drawn two-stall restroom position the student’s original Rhino file contains a conference table (48 × 144 in, five modeled components), four task chairs with arms and eight additional task chairs. The adjacent native single restroom and the conference entrance remain connected. Do not subdivide the conference table."
+        },
+        {
+          "sheet": 5,
+          "symbols": 2,
+          "xyDrawingHinges": [
+            [
+              760.153,
+              238.856
+            ],
+            [
+              760.153,
+              249.975
+            ]
+          ],
+          "reason": "This current restroom already contains one original east-wall domestic toilet and two grab bars, with one room entry. The two-stall west-wall layout on the plan would place a divider across the working transfer area and two leaves in front of empty stalls. Retain the single room."
+        }
+      ],
+      "corrections": [
+        "19 original toilet stall leaves now use the source-plan hinge end and opening direction, individually associated by floor and stall bank.",
+        "At five courtyard and exterior entries the original precast sill and metal threshold surfaces are now identified as walkable at their modeled elevations. The material, UVs and triangle positions are retained."
+      ]
+    }
+  },
+  {
+    "slug": "evan-bergsma",
+    "sha256": "ccd03f551ac908a153296ca67364da92ded689fb5162bef710a1002ad78b9ad2",
+    "native": "a83605cf04d6dc9e0faf8d9a52108519238655b9b2a2082eb123895c3ec40e28",
+    "nativeChanged": true,
+    "earlierGroups": 24,
+    "operableGroups": 43,
+    "bothDirectionsTarget": 43,
+    "fullCycle": 43,
+    "walkedAtMeasuredFloor": 43,
+    "openChannels": 43,
+    "entries": 1,
+    "notes": "Seven source storefront leaves, seven perimeter frames and their 21 loose fittings recovered. Additional 44 pull/lever parts accompany 16 authored interior door leaves. Four original telescoping lift pairs have no cab or deck and remain closed. Programme drawing pages 2–6 cross-checked, including service/office partitions, basement storage/service and two stacked pairs of classroom entries. Ten stalls within the two ground-floor public washrooms have their own compartment fronts, privacy latches and divider panels. Anchors and panel clearances reflect the stepped existing floor."
+  },
+  {
+    "slug": "caleigh-bovensiep",
+    "sha256": "dd67a1693125bd3c4da9ac14d5403c32c127c693b0ab0c7e5f9f684dc79450c7",
+    "native": "a67e09db763bd7d5c0ee65dffd13a7b8fadd03b673a1a3fd110a75a0f8b5a07e",
+    "nativeChanged": false,
+    "earlierGroups": 2,
+    "operableGroups": 31,
+    "bothDirectionsTarget": 31,
+    "fullCycle": 31,
+    "walkedAtMeasuredFloor": 31,
+    "openChannels": 31,
+    "entries": 2,
+    "notes": "37 original independent 7-foot leaves on Room Boundaries across the lower, first and second floors. 33 previously batched into the partition mesh, 4 previously animated entrance leaves. Existing solid doors and walls preserved. 24 new hands match drawn swing arcs, 9 use physical jambs/clearance. One second-floor exterior opening is shown with paired leaves on paper but the Rhino model contains a single. Existing upward stair treads and landings at the first-floor stair access are walkable."
+  },
+  {
+    "slug": "hannah-brown",
+    "sha256": "d32f698c925279522eb0270b687356110e1ccccd751dfdb2a4ee0c54c4efb31f",
+    "native": "023f85ffdd9177ef92eb7315de867c438c1d2ed348489750ba747b76be415ff7",
+    "nativeChanged": true,
+    "earlierGroups": 38,
+    "operableGroups": 41,
+    "bothDirectionsTarget": 41,
+    "fullCycle": 41,
+    "walkedAtMeasuredFloor": 41,
+    "openChannels": 40,
+    "entries": 1,
+    "notes": "Identified seven previously static original leaves, paired five single-leaf records into coordinated thresholds, and added the mechanical-room leaf and the two workshop leaves shown on the basement plan. The double workshop leaves fit the original 8 ft framed opening. The mechanical-room opening was cut through the existing 6 in partition. The lower entry uses the original sloping grass surface. Original upward precast double-tee flange faces at four levels and broad service landings are recognized as walkable floors. The originally modeled sill tops and adjacent exposed foundation caps at the lawn entrances support walking."
+  },
+  {
+    "slug": "bryce-butler",
+    "sha256": "e090f92996e208373b24466bf1abe98a6908a397503b55094f577a645b611726",
+    "native": "84da13ea4c6f7a72b705cf3c7bbdddbd1c263b082c15fc3a0097710acc90e4d4",
+    "nativeChanged": true,
+    "earlierGroups": 2,
+    "operableGroups": 21,
+    "bothDirectionsTarget": 21,
+    "fullCycle": 21,
+    "walkedAtMeasuredFloor": 21,
+    "openChannels": 21,
+    "entries": 2,
+    "notes": "19 additional plan-based room doors with full host partitions on B/G/L2. 23 operable leaves/21 F groups including existing two two-leaf public entrances. Verified all 21 groups from both sides with real walker collision and F open/close. Of 33 plan symbols, 8 unresolved stair-core symbols across the four levels and 2 incompatible steel-truss roof thresholds. The two site fills are excavated inside the occupied basement retaining walls. Their exterior surfaces and the main framing remain in place."
+  },
+  {
+    "slug": "amelia-day",
+    "sha256": "ac78b95eca8816b29d45b9ab00f6cb9ebcd35f8cccdcb951e63b963d55cd8a32",
+    "native": "4783a91df6fc0ad1b32e3e17035f4c9ac82d60849734ed67428a325cfcfca9a8",
+    "nativeChanged": true,
+    "earlierGroups": 4,
+    "operableGroups": 27,
+    "bothDirectionsTarget": 27,
+    "fullCycle": 27,
+    "walkedAtMeasuredFloor": 27,
+    "openChannels": 27,
+    "entries": 2,
+    "notes": [
+      "Three existing glazed entrance assemblies are preserved. Interior openings were measured in the original room walls and cross-checked against matching plan room groups. Actual shaft is closed and has no modeled elevator car. Rooms only drawn in plan and not legible in the built walls are not inferred. Slender plateaus in the projecting glazed envelope were tested and excluded as windows. At eight stair doors a shallow threshold spans the existing gap between the landing and adjacent floor. Intermediate wall openings on the model’s extra floor at +19.75 feet are recorded separately from floor plan numbering."
+    ]
+  },
+  {
+    "slug": "ayden-key",
+    "sha256": "94f2e849ee796a24b15332b2bac333bd510177d7ec67489d1181f1954d920f8d",
+    "native": "22797966e68ac0ae916fc34eeeb527c2fe9e2c4acbc42084a202507bc8983e43",
+    "nativeChanged": false,
+    "earlierGroups": 34,
+    "operableGroups": 45,
+    "bothDirectionsTarget": 45,
+    "fullCycle": 45,
+    "walkedAtMeasuredFloor": 45,
+    "openChannels": 45,
+    "entries": 1,
+    "notes": "All 45 operating groups pass the F cycle and support an open channel. Nineteen recovered source leaves, including three copper doors."
+  },
+  {
+    "slug": "eva-kola",
+    "sha256": "4c4add1eec7e73aace5ede2791cbba331c0fa6e14e113c946469714ca495c44f",
+    "native": "d4eb7074c29dd86547df5f52df0d7b7d98ed04b63a72a764eb01daabae5ff851",
+    "nativeChanged": true,
+    "earlierGroups": 4,
+    "operableGroups": 40,
+    "bothDirectionsTarget": 40,
+    "fullCycle": 40,
+    "walkedAtMeasuredFloor": 40,
+    "openChannels": 40,
+    "entries": 4,
+    "notes": "65 documented plan leaves: 58 full-height doors and 7 ground-floor toilet compartment doors. The final model contains 49 operable leaves in 40 groups. Six original exterior leaves, two new west auditorium leaves, 34 new full-height interior leaves and 7 new compartment leaves. Sixteen full-height symbols lack supported adjoining routes in the current geometry."
+  },
+  {
+    "slug": "madison-pounall",
+    "sha256": "b4f4fc9be88430e87b4ac08feb05eb698e10ef99b73d2584780d685719a177a9",
+    "native": "7e1266a634ef24e1f6864dcb35b5c5c9bbe361f1bc8a79d3c4896220b694b1d0",
+    "nativeChanged": true,
+    "earlierGroups": 1,
+    "operableGroups": 5,
+    "bothDirectionsTarget": 5,
+    "fullCycle": 5,
+    "walkedAtMeasuredFloor": 5,
+    "openChannels": 5,
+    "entries": 1,
+    "notes": [
+      "Original west courtyard double entrance preserved. All four north service/restroom swing arcs, including the asymmetric west bathroom arc, have matching original Rhino front walls. The submitted native walls were continuous across those proven doorways; local openings now extend to the existing finish floor, preserve the assigned material, and use the drawing’s leaf widths and hands.",
+      "The first-floor drawing shows four additional large storage doors. At these footprints the current 3D design substitutes a full-width sloping exterior platform at two different heights. Door placement would cut or lead straight into the modeled ramp. These four have been recorded as unresolved rather than inventing a new storage volume, landing or stair.",
+      "The small-event room wall uses the same overlapped-line convention as glazing along its opposing facade, without a swing or leaf-specific height. Upper floor and basement morphology plans are structural diagrams. No authored door leaf, matching cutout or unambiguous upper swing could be established from these sheets."
+    ]
+  },
+  {
+    "slug": "madi-vue",
+    "sha256": "30bc7bc5a85990700f6395d83df624de655de76f5a9f102fdf945b76f912c35b",
+    "native": "d74f4c4258a5803e9895511b4a5984e3d4c34aa4e25e02f82ad423866437be78",
+    "nativeChanged": true,
+    "earlierGroups": 39,
+    "operableGroups": 41,
+    "bothDirectionsTarget": 41,
+    "fullCycle": 41,
+    "walkedAtMeasuredFloor": 41,
+    "openChannels": 40,
+    "entries": 1,
+    "notes": {
+      "baseGroups": 39,
+      "baseRhinoDoorLayerObjects": 46,
+      "baseRenderedDoorNodes": 58,
+      "newGroups": 3,
+      "rebuiltPair": 1,
+      "finalGroups": 41,
+      "drawings": [
+        "Module 4 Program pp. 2–5, lower level, levels 1–3."
+      ],
+      "verified": [
+        "Native 36 original trim frames + two later stair openings match 38 discrete doorways before the three additions. Two storage leaves were in different F groups.",
+        "Two separate p3 restroom swings attach to the existing event hall wall between native column faces at z=13.966 and 18.785 m. A 5 × 5 sample grid has continuous ground slab at +1.30514 m.",
+        "P5 restroom beside final south office remains supported by the 9.93907 m deck and encloses against the surviving office partition and the inside face of the native facade.",
+        "P4 north lounge restroom would open above a void. A 5 × 5 ray survey returns +1.30514 m at its floor position rather than the second-floor deck at +5.13078 m. The final kitchenette on p3 has a surviving single-leaf portal.",
+        "Second-floor lounge door opens through the threshold at both sides at 0.35 m; a bench projects to 0.61 m from its centreline. It can be passed on a diagonal without disturbing the authored furniture."
+      ],
+      "QA": {
+        "runtimeFcycle": "41 of 41 doorway controls",
+        "twoSidedWalking": "3 reconstructed restroom doors & 1 unified storage pair: 8/8 tested using actual Walker, closed blocked, open traverse, reclose confirmed.",
+        "studentLounge": "1.35 m approach with 0.45 m lateral jog verified on 0.09 m steps plus cross threshold.",
+        "upperFloorConflict": "25 out of 25 downward sample raycasts through proposed second-floor restroom footprint descend 3.826 m to the ground floor."
+      }
+    }
+  },
+  {
+    "slug": "donovan-yousif",
+    "sha256": "2342c628844a7df64f2f0e13719651f581bece312a57d1e5bbd5202fef8116ff",
+    "native": "6c98e7c73167430773d7f3e855d4a0b8deb1bdaafddf096ae632a9942c88949d",
+    "nativeChanged": true,
+    "earlierGroups": 4,
+    "operableGroups": 40,
+    "bothDirectionsTarget": 40,
+    "fullCycle": 40,
+    "walkedAtMeasuredFloor": 40,
+    "openChannels": 40,
+    "entries": 4,
+    "notes": [
+      "Four published courtyard/plaza entrance groups retained. Added only at 42 source wall headers exactly seven feet above a corresponding floor. Six elevator openings remain closed because no cabs are modeled. Model geometry governs when the final plan and the Rhino room partition layout diverge."
+    ]
+  }
+]

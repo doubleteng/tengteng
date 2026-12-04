@@ -21,7 +21,7 @@ credits:
   - "Structure Lab developers: Teng Teng, PhD, and Ralph Nelson"
 links:
   - title: Open Structure Lab full screen
-    url: /teaching/structural-systems/lab/
+    url: https://structurelab.app/
 contributions:
   - Co-teach Structural Systems I with Ralph Nelson.
   - Develop interactive building studies that connect model geometry to the original course tables.
@@ -81,7 +81,7 @@ The review opens at the individual question. Part 1 revisits 30 priority questio
 Part 3 contains 20 ARE-style structures questions. Ten use the same two-story steel office. Students can switch between the original framing plan, a model plan, and a rotatable 3D frame. In Question 20, they compare the floor beams framing into four candidate girders to decide which girder carries the greatest floor load.
 
 <figure>
-  <a href="/teaching/structural-systems/lab/exam/figures/ARE02-18.webp" aria-label="Enlarge the steel office framing plan"><img src="/teaching/structural-systems/lab/exam/figures/ARE02-18.webp" width="1320" height="880" style="max-width:100%;height:auto" loading="lazy" alt="Floor framing on grids 1–5 and A–D, with 25 by 30 ft bays and an opening framed by G1 near grid 1D."></a>
+  <a href="https://structurelab.app/exam/figures/ARE02-18.webp" aria-label="Enlarge the steel office framing plan"><img src="https://structurelab.app/exam/figures/ARE02-18.webp" width="1320" height="880" style="max-width:100%;height:auto" loading="lazy" alt="Floor framing on grids 1–5 and A–D, with 25 by 30 ft bays and an opening framed by G1 near grid 1D."></a>
   <figcaption>ARE practice office. Floor beams span 25 ft and are spaced 10 ft on center. At the opening near grid 1D, follow the interrupted beam to G1.</figcaption>
 </figure>
 

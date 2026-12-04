@@ -15,7 +15,7 @@ computational_tools:
   documentation: https://yefan-zhi.github.io/ovenbird/
 - title: Structure Lab
   project: /teaching/structural-systems/
-  url: /teaching/structural-systems/lab/
+  url: https://structurelab.app/
   action: Open tool
   description: Explore structural concepts and building systems through interactive models. Includes Structure Coach
     for developing structural questions and descriptions.

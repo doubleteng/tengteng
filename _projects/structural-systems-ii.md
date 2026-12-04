@@ -39,6 +39,9 @@ credits:
 - 'Instructor: Teng Teng'
 - 'Teaching assistants: Reece Radomski and Alex Leslie'
 - Student authors are credited with each project; group work retains all collaborators.
+links:
+- title: Open Structure Lab
+  url: https://structurelab.app/
 related_connections:
 - url: /teaching/structural-systems/
   reason: Structure Lab extends structural reasoning through interactive building models and technical references.

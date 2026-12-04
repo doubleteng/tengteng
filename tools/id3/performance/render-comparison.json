@@ -1,0 +1,561 @@
+[
+  {
+    "project": "ava-barbat",
+    "partition": {
+      "sourceMeshes": 11,
+      "chunks": 546,
+      "triangles": 198720
+    },
+    "loadMs": 338.3089759999999,
+    "triangleIdentityChecks": 11,
+    "doors": 73,
+    "rows": [
+      {
+        "view": "Inside the shared center",
+        "before": {
+          "triangles": 191271,
+          "batchedCalls": 137,
+          "fallbackSubdraws": 137
+        },
+        "after": {
+          "triangles": 176716,
+          "batchedCalls": 137,
+          "fallbackSubdraws": 271
+        }
+      },
+      {
+        "view": "Upper gallery and the floor opening",
+        "before": {
+          "triangles": 308396,
+          "batchedCalls": 154,
+          "fallbackSubdraws": 154
+        },
+        "after": {
+          "triangles": 219932,
+          "batchedCalls": 154,
+          "fallbackSubdraws": 362
+        }
+      },
+      {
+        "view": "Interior doors · Ground floor · north stair landing",
+        "before": {
+          "triangles": 386750,
+          "batchedCalls": 207,
+          "fallbackSubdraws": 207
+        },
+        "after": {
+          "triangles": 363288,
+          "batchedCalls": 207,
+          "fallbackSubdraws": 474
+        }
+      }
+    ]
+  },
+  {
+    "project": "evan-bergsma",
+    "partition": {
+      "sourceMeshes": 49,
+      "chunks": 1703,
+      "triangles": 2976234
+    },
+    "loadMs": 2219.930927,
+    "triangleIdentityChecks": 49,
+    "doors": 43,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 2327728,
+          "batchedCalls": 181,
+          "fallbackSubdraws": 181
+        },
+        "after": {
+          "triangles": 1697003,
+          "batchedCalls": 175,
+          "fallbackSubdraws": 1078
+        }
+      },
+      {
+        "view": "Upper-level interior",
+        "before": {
+          "triangles": 2428723,
+          "batchedCalls": 171,
+          "fallbackSubdraws": 171
+        },
+        "after": {
+          "triangles": 1924317,
+          "batchedCalls": 165,
+          "fallbackSubdraws": 1090
+        }
+      },
+      {
+        "view": "Interior doors · North classroom · Level 3",
+        "before": {
+          "triangles": 2235442,
+          "batchedCalls": 69,
+          "fallbackSubdraws": 69
+        },
+        "after": {
+          "triangles": 1095712,
+          "batchedCalls": 64,
+          "fallbackSubdraws": 487
+        }
+      }
+    ]
+  },
+  {
+    "project": "caleigh-bovensiep",
+    "partition": {
+      "sourceMeshes": 12,
+      "chunks": 655,
+      "triangles": 414580
+    },
+    "loadMs": 299.1283089999997,
+    "triangleIdentityChecks": 12,
+    "doors": 31,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 269464,
+          "batchedCalls": 46,
+          "fallbackSubdraws": 46
+        },
+        "after": {
+          "triangles": 117099,
+          "batchedCalls": 46,
+          "fallbackSubdraws": 206
+        }
+      },
+      {
+        "view": "Upper-level interior",
+        "before": {
+          "triangles": 445574,
+          "batchedCalls": 70,
+          "fallbackSubdraws": 70
+        },
+        "after": {
+          "triangles": 381262,
+          "batchedCalls": 70,
+          "fallbackSubdraws": 565
+        }
+      },
+      {
+        "view": "Interior doors · Second floor · Stair access 18",
+        "before": {
+          "triangles": 136090,
+          "batchedCalls": 39,
+          "fallbackSubdraws": 39
+        },
+        "after": {
+          "triangles": 71835,
+          "batchedCalls": 39,
+          "fallbackSubdraws": 156
+        }
+      }
+    ]
+  },
+  {
+    "project": "hannah-brown",
+    "partition": {
+      "sourceMeshes": 18,
+      "chunks": 811,
+      "triangles": 406175
+    },
+    "loadMs": 253.9183869999979,
+    "triangleIdentityChecks": 18,
+    "doors": 41,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 143553,
+          "batchedCalls": 87,
+          "fallbackSubdraws": 87
+        },
+        "after": {
+          "triangles": 107478,
+          "batchedCalls": 86,
+          "fallbackSubdraws": 231
+        }
+      },
+      {
+        "view": "Upper-level interior",
+        "before": {
+          "triangles": 437097,
+          "batchedCalls": 138,
+          "fallbackSubdraws": 138
+        },
+        "after": {
+          "triangles": 404141,
+          "batchedCalls": 138,
+          "fallbackSubdraws": 805
+        }
+      },
+      {
+        "view": "Interior doors · Restroom compartment door",
+        "before": {
+          "triangles": 122457,
+          "batchedCalls": 104,
+          "fallbackSubdraws": 104
+        },
+        "after": {
+          "triangles": 68958,
+          "batchedCalls": 97,
+          "fallbackSubdraws": 193
+        }
+      }
+    ]
+  },
+  {
+    "project": "bryce-butler",
+    "partition": {
+      "sourceMeshes": 14,
+      "chunks": 1008,
+      "triangles": 331365
+    },
+    "loadMs": 208.86168800000087,
+    "triangleIdentityChecks": 14,
+    "doors": 21,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 297272,
+          "batchedCalls": 126,
+          "fallbackSubdraws": 126
+        },
+        "after": {
+          "triangles": 69486,
+          "batchedCalls": 126,
+          "fallbackSubdraws": 303
+        }
+      },
+      {
+        "view": "Interior doors · Second floor · Classroom corridor",
+        "before": {
+          "triangles": 304642,
+          "batchedCalls": 134,
+          "fallbackSubdraws": 134
+        },
+        "after": {
+          "triangles": 243112,
+          "batchedCalls": 134,
+          "fallbackSubdraws": 843
+        }
+      }
+    ]
+  },
+  {
+    "project": "amelia-day",
+    "partition": {
+      "sourceMeshes": 18,
+      "chunks": 955,
+      "triangles": 451857
+    },
+    "loadMs": 310.7169649999996,
+    "triangleIdentityChecks": 18,
+    "doors": 27,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 415714,
+          "batchedCalls": 83,
+          "fallbackSubdraws": 83
+        },
+        "after": {
+          "triangles": 347445,
+          "batchedCalls": 83,
+          "fallbackSubdraws": 752
+        }
+      },
+      {
+        "view": "Upper-level interior",
+        "before": {
+          "triangles": 429453,
+          "batchedCalls": 172,
+          "fallbackSubdraws": 172
+        },
+        "after": {
+          "triangles": 287593,
+          "batchedCalls": 172,
+          "fallbackSubdraws": 722
+        }
+      },
+      {
+        "view": "Interior doors · Classroom and office suite doorway 3 · Third",
+        "before": {
+          "triangles": 418601,
+          "batchedCalls": 78,
+          "fallbackSubdraws": 78
+        },
+        "after": {
+          "triangles": 307220,
+          "batchedCalls": 78,
+          "fallbackSubdraws": 662
+        }
+      }
+    ]
+  },
+  {
+    "project": "ayden-key",
+    "partition": {
+      "sourceMeshes": 26,
+      "chunks": 1362,
+      "triangles": 1073518
+    },
+    "loadMs": 646.3431879999989,
+    "triangleIdentityChecks": 26,
+    "doors": 45,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 1048868,
+          "batchedCalls": 86,
+          "fallbackSubdraws": 86
+        },
+        "after": {
+          "triangles": 902676,
+          "batchedCalls": 86,
+          "fallbackSubdraws": 1007
+        }
+      },
+      {
+        "view": "Interior doors · Copper-clad terrace door",
+        "before": {
+          "triangles": 190030,
+          "batchedCalls": 43,
+          "fallbackSubdraws": 43
+        },
+        "after": {
+          "triangles": 124790,
+          "batchedCalls": 42,
+          "fallbackSubdraws": 234
+        }
+      }
+    ]
+  },
+  {
+    "project": "eva-kola",
+    "partition": {
+      "sourceMeshes": 15,
+      "chunks": 751,
+      "triangles": 313008
+    },
+    "loadMs": 190.75431899999967,
+    "triangleIdentityChecks": 15,
+    "doors": 40,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 297626,
+          "batchedCalls": 201,
+          "fallbackSubdraws": 201
+        },
+        "after": {
+          "triangles": 255056,
+          "batchedCalls": 201,
+          "fallbackSubdraws": 687
+        }
+      },
+      {
+        "view": "Upper-level interior",
+        "before": {
+          "triangles": 160350,
+          "batchedCalls": 179,
+          "fallbackSubdraws": 179
+        },
+        "after": {
+          "triangles": 83846,
+          "batchedCalls": 178,
+          "fallbackSubdraws": 357
+        }
+      },
+      {
+        "view": "Interior doors · NE Classroom",
+        "before": {
+          "triangles": 155490,
+          "batchedCalls": 162,
+          "fallbackSubdraws": 162
+        },
+        "after": {
+          "triangles": 63264,
+          "batchedCalls": 162,
+          "fallbackSubdraws": 302
+        }
+      }
+    ]
+  },
+  {
+    "project": "madison-pounall",
+    "partition": {
+      "sourceMeshes": 15,
+      "chunks": 349,
+      "triangles": 205324
+    },
+    "loadMs": 114.21867999999813,
+    "triangleIdentityChecks": 15,
+    "doors": 5,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 191281,
+          "batchedCalls": 35,
+          "fallbackSubdraws": 35
+        },
+        "after": {
+          "triangles": 139417,
+          "batchedCalls": 35,
+          "fallbackSubdraws": 246
+        }
+      },
+      {
+        "view": "Upper-level interior",
+        "before": {
+          "triangles": 211159,
+          "batchedCalls": 79,
+          "fallbackSubdraws": 79
+        },
+        "after": {
+          "triangles": 185593,
+          "batchedCalls": 79,
+          "fallbackSubdraws": 358
+        }
+      },
+      {
+        "view": "Interior doors · Accessible restroom · First floor",
+        "before": {
+          "triangles": 192087,
+          "batchedCalls": 57,
+          "fallbackSubdraws": 57
+        },
+        "after": {
+          "triangles": 175238,
+          "batchedCalls": 56,
+          "fallbackSubdraws": 270
+        }
+      }
+    ]
+  },
+  {
+    "project": "madi-vue",
+    "partition": {
+      "sourceMeshes": 27,
+      "chunks": 1098,
+      "triangles": 623777
+    },
+    "loadMs": 365.2017319999977,
+    "triangleIdentityChecks": 27,
+    "doors": 41,
+    "rows": [
+      {
+        "view": "Second-floor gallery",
+        "before": {
+          "triangles": 431678,
+          "batchedCalls": 212,
+          "fallbackSubdraws": 212
+        },
+        "after": {
+          "triangles": 269369,
+          "batchedCalls": 209,
+          "fallbackSubdraws": 468
+        }
+      },
+      {
+        "view": "Third floor · office bridge",
+        "before": {
+          "triangles": 374964,
+          "batchedCalls": 143,
+          "fallbackSubdraws": 143
+        },
+        "after": {
+          "triangles": 236113,
+          "batchedCalls": 141,
+          "fallbackSubdraws": 393
+        }
+      },
+      {
+        "view": "Basement · storage and preparation level",
+        "before": {
+          "triangles": 239822,
+          "batchedCalls": 119,
+          "fallbackSubdraws": 119
+        },
+        "after": {
+          "triangles": 128723,
+          "batchedCalls": 118,
+          "fallbackSubdraws": 247
+        }
+      },
+      {
+        "view": "Furnished classroom",
+        "before": {
+          "triangles": 256156,
+          "batchedCalls": 118,
+          "fallbackSubdraws": 118
+        },
+        "after": {
+          "triangles": 105854,
+          "batchedCalls": 115,
+          "fallbackSubdraws": 175
+        }
+      },
+      {
+        "view": "Interior doors · Ground floor · event restroom, west",
+        "before": {
+          "triangles": 271453,
+          "batchedCalls": 142,
+          "fallbackSubdraws": 142
+        },
+        "after": {
+          "triangles": 148384,
+          "batchedCalls": 126,
+          "fallbackSubdraws": 211
+        }
+      }
+    ]
+  },
+  {
+    "project": "donovan-yousif",
+    "partition": {
+      "sourceMeshes": 8,
+      "chunks": 561,
+      "triangles": 164064
+    },
+    "loadMs": 107.80747699999847,
+    "triangleIdentityChecks": 8,
+    "doors": 40,
+    "rows": [
+      {
+        "view": "Inside the structural bays",
+        "before": {
+          "triangles": 169208,
+          "batchedCalls": 278,
+          "fallbackSubdraws": 278
+        },
+        "after": {
+          "triangles": 134922,
+          "batchedCalls": 278,
+          "fallbackSubdraws": 640
+        }
+      },
+      {
+        "view": "Interior doors · Classroom · L3",
+        "before": {
+          "triangles": 158820,
+          "batchedCalls": 139,
+          "fallbackSubdraws": 139
+        },
+        "after": {
+          "triangles": 107407,
+          "batchedCalls": 139,
+          "fallbackSubdraws": 425
+        }
+      }
+    ]
+  }
+]

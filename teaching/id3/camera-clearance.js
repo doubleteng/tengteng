@@ -45,7 +45,7 @@ function indexRoot(root) {
  const meshes=[];
  root.updateWorldMatrix(true,true);
  root.traverse(object=>{
-  if(object.isMesh && object.geometry?.attributes.position && !object.userData.contextSourceSupport && !object.userData.contextOutline)
+  if(object.isMesh && object.geometry?.attributes.position && !object.userData.renderProxy && !object.userData.contextSourceSupport && !object.userData.contextOutline)
    meshes.push(indexMesh(object));
  });
  const index={meshes,terrain:new TerrainIndex(meshes.filter(isTerrain))};

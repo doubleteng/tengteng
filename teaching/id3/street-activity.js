@@ -223,7 +223,7 @@ export class StreetActivity {
   // a wall). Only an actual viewer frame can take over the traffic draw.
   if(!v.frame&&this.update(now)&&now-(v.lastFullDraw||0)>25){
    if(this.software)v.renderer.renderActivity(v.scene,v.camera);
-   else v.renderer.render(v.scene,v.camera);
+   else v.drawNow(now);
   }
   const inside=!v.overview&&v.projectBounds?.containsPoint(v.camera.position);
   const frameMs=this.software?85:Math.max(inside?105:42,Math.min(180,(v.lastRenderDuration||0)*2));

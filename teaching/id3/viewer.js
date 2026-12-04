@@ -2,15 +2,17 @@ import * as T from './lib/three.module.min.js';
 import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e';
 import {applyProposalEnvironment,loadProposalEnvironment,proposalSkyTexture} from './proposal-environment.js?v=ef6f9f286a';
 import {applyProjectLightVolume,loadProjectLightVolume} from './project-light-volume.js?v=20cde4c284';
-import {CameraClearance} from './camera-clearance.js?v=5e0d138cc1';
+import {CameraClearance} from './camera-clearance.js?v=8e7f14c4d0';
+import {addFloorFinishes} from './floor-finishes.js?v=3c699ae10d';
+import {optimizeSpatialDraws} from './spatial-draws.js?v=2053961059';
 import {WalkDoors} from './walk-doors.js?v=cf1c9d9110';
 import {OrbitControls} from './lib/controls/OrbitControls.js';
 import {GLTFLoader} from './lib/loaders/GLTFLoader.js';
 import {siteFootprint,demoOrigin,siteCenter} from './site-model.js';
 import {applyDistrictLight,loadDistrict} from './district-light.js?v=48b2ff4d37';
 import {makeRenderer} from './software-view.js?v=949b4da104';
-import {StreetActivity} from './street-activity.js?v=a8e5b99d47';
-import {ProjectLines} from './project-lines.js?v=28a79fa6c6';
+import {StreetActivity} from './street-activity.js?v=4e327c8709';
+import {ProjectLines} from './project-lines.js?v=9a6f5c399a';
 import {limitViewRange} from './view-ranges.js?v=ef004320a5';
 import {contextEdges,createInkMaterial} from './context-edges.js?v=4ff44f5d03';
 const v=(x,y,z)=>new T.Vector3(x,y,z);
@@ -53,6 +55,7 @@ export function disposeModel(root){
  if(!root)return;
  const geometries=new Set(),materials=new Set(),textures=new Set();
  root.traverse(o=>{
+  if(o.isBatchedMesh)o.dispose();
   if(o.geometry)geometries.add(o.geometry);
   if(o.userData.neutralMaterial)materials.add(o.userData.neutralMaterial);
   if(o.userData.leafClay)materials.add(o.userData.leafClay);
@@ -85,6 +88,7 @@ async function loadProject(model,renderer){
  const modelReady=loadGLB(model.url).then(async root=>{
   root.traverse(object=>{if(object.isMesh)object.userData.projectSurface=true;});
   await applyProposalFinishes(root,{caseStudy:!!model.caseStudy,maxAnisotropy:renderer.capabilities?.getMaxAnisotropy?.()||1});
+  await addFloorFinishes(root,model,renderer.capabilities?.getMaxAnisotropy?.()||1);
   return root;
  });
  const [root,environment,lightVolume]=await Promise.all([modelReady,loadProposalEnvironment().catch(()=>null),volume]);
@@ -97,7 +101,7 @@ export class AtlasViewer{
  constructor(host,onInteract){
   this.host=host;this.onInteract=onInteract;
   const small=matchMedia('(max-width:700px)').matches;
-  this.renderer=makeRenderer({antialias:true,alpha:false,powerPreference:'default',logarithmicDepthBuffer:true});
+  this.renderer=makeRenderer({antialias:true,alpha:false,powerPreference:'high-performance',logarithmicDepthBuffer:true});
   const r=this.renderer;this.preferredPixelRatio=Math.min(devicePixelRatio,small?1.25:1.5);
   this.fullPixelRatio=this.preferredPixelRatio;r.setPixelRatio(this.fullPixelRatio);
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -136,7 +140,7 @@ export class AtlasViewer{
    if(this.walkMode?.active||!this.project||area.getAttribute('aria-busy')==='true')return;
    const rect=canvas.getBoundingClientRect(),project=this.project,request=++this.walkRequest;
    const ndc=thirdPerson?null:{x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height};
-   this.walkModule??=import('./walk-mode.js?v=c99cb9a7aa').catch(error=>{this.walkModule=null;throw error;});
+   this.walkModule??=import('./walk-mode.js?v=a64d762348').catch(error=>{this.walkModule=null;throw error;});
    Promise.all([this.walkModule,thirdPerson?this.loadStreetMode():null]).then(([{WalkMode},street])=>{
     if(this.project!==project||this.walkRequest!==request||this.walkMode?.active)return;
     this.walkMode??=new WalkMode(this);
@@ -409,6 +413,9 @@ export class AtlasViewer{
    if(!o.geometry)return;
    if(this.renderer?.isWebGLRenderer)limitViewRange(o);
    o.userData.atlasPath=layerOf(o);o.userData.sourceMaterial=o.material;
+   for(const material of [].concat(o.material||[])){
+    if(material.transparent&&material.side===T.DoubleSide&&!material.transmission&&/glass|glaz/i.test(material.name))material.forceSinglePass=true;
+   }
    for(let parent=o.parent;parent;parent=parent.parent){
     for(const key of ['walkSurface','structureInIsolation','walkable','pvRole','modelRole']){
      if(o.userData[key]===undefined&&parent.userData[key]!==undefined)o.userData[key]=parent.userData[key];
@@ -494,6 +501,7 @@ export class AtlasViewer{
   this.clearance=new CameraClearance([this.project,this.city],{registeredSite:model.ownsSiteTerrain?null:registeredSite,fallback:this.ground.position.y});
   this.project.traverse(o=>{if(o.geometry)o.userData.sectionTarget=true;});
   this.linework=new ProjectLines(this,!model.overview,model.siteLayers);
+  if(this.renderer.isWebGLRenderer&&this.renderer.extensions.has('WEBGL_multi_draw'))this.spatialStats=optimizeSpatialDraws(this.project);
   this.applyModes();this.view('perspective',false);this.setSun(...this.solar,false);return {paths:this.paths,cityError:ctx.status==='rejected'};
  }
  perspectiveFitDistance(aspect,direction){

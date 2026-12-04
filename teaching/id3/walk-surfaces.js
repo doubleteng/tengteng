@@ -2,7 +2,7 @@
 // Grid entries reference the orbit camera's existing triangle runs.
 import {Box3,Vector3} from './lib/three.module.min.js';
 import {doorWorldBounds} from './walk-doors.js?v=cf1c9d9110';
-import {indexMesh} from './camera-clearance.js?v=5e0d138cc1';
+import {indexMesh} from './camera-clearance.js?v=8e7f14c4d0';
 
 const epsilon=1e-6;
 const minNormalY=.70;
@@ -157,7 +157,7 @@ export class WalkSurfaces {
    if(!root)return;
    root.updateWorldMatrix(true,true);
    root.traverse(mesh=>{
-    if(!mesh.isMesh||!mesh.geometry?.attributes.position||mesh.userData.contextSourceSupport||
+    if(!mesh.isMesh||!mesh.geometry?.attributes.position||mesh.userData.renderProxy||mesh.userData.contextSourceSupport||
        mesh.userData.contextOutline||mesh.userData.walkDoor)return;
     const existing=reuse.get(mesh);
     const data=existing&&existing.indices===mesh.geometry.index?.array?existing:indexMesh(mesh);

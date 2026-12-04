@@ -1,3 +1,4 @@
+import {addFloorFinishes} from '../floor-finishes.js?v=3c699ae10d';
 const ascii=s=>new TextEncoder().encode(s);
 function integer(n,min=1){const out=[];do{out.unshift(n%256);n=Math.floor(n/256)}while(n||out.length<min);return Uint8Array.from(out)}
 function vint(n){let width=1;while(n>=2**(7*width)-1)width++;const out=integer(n,width);out[0]|=1<<(8-width);return out}
@@ -120,7 +121,7 @@ export async function openEditor(director,project,review=null){
  const scene=new T.Scene();scene.background=new T.Color(0xe5e7df);
  const renderer=makeRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  $('stage').prepend(renderer.domElement);renderer.domElement.tabIndex=-1;
- renderer.setPixelRatio(Math.min(1.4,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+ renderer.setPixelRatio(Math.min(1.4,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  if(renderer.isWebGLRenderer){renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;}
  const cam=new T.PerspectiveCamera(50,16/9,.05,1500),controls=new OrbitControls(cam,renderer.domElement);
  controls.enableDamping=false;controls.minDistance=.1;controls.maxDistance=450;
@@ -162,6 +163,7 @@ export async function openEditor(director,project,review=null){
   let geometry=await response.arrayBuffer();
   if(new Uint8Array(geometry,0,2)[0]===0x1f)geometry=await new Response(new Blob([geometry]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const model=await loader.parseAsync(geometry,new URL('.',url).href);
+  if(url===modelURL)await addFloorFinishes(model.scene,{...project,url:modelURL.href,floorFinish:project.floorFinish?new URL(project.floorFinish,new URL('../',location.href)).href:null},renderer.capabilities?.getMaxAnisotropy?.()||1);
   model.scene.traverse(o=>{
    if(o.userData.initialHidden)o.visible=false;
    if(o.isMesh){o.receiveShadow=true;o.castShadow=!o.userData.noShadowCast&&!o.userData.groundSurface;

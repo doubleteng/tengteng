@@ -1,0 +1,156 @@
+[
+  {
+    "project": "eva-kola",
+    "groups": 40,
+    "after": {
+      "cycled": 40,
+      "through": 40,
+      "physicalCycle": 40
+    },
+    "before": {
+      "cycled": 40,
+      "through": 40,
+      "physicalCycle": 40
+    }
+  },
+  {
+    "project": "madison-pounall",
+    "groups": 5,
+    "after": {
+      "cycled": 5,
+      "through": 5,
+      "physicalCycle": 5
+    },
+    "before": {
+      "cycled": 5,
+      "through": 5,
+      "physicalCycle": 5
+    }
+  },
+  {
+    "project": "hannah-brown",
+    "groups": 41,
+    "after": {
+      "cycled": 41,
+      "through": 41,
+      "physicalCycle": 41
+    },
+    "before": {
+      "cycled": 41,
+      "through": 41,
+      "physicalCycle": 41
+    }
+  },
+  {
+    "project": "ava-barbat",
+    "groups": 73,
+    "after": {
+      "cycled": 73,
+      "through": 73,
+      "physicalCycle": 73
+    },
+    "before": {
+      "cycled": 73,
+      "through": 73,
+      "physicalCycle": 73
+    }
+  },
+  {
+    "project": "madi-vue",
+    "groups": 41,
+    "after": {
+      "cycled": 41,
+      "through": 41,
+      "physicalCycle": 41
+    },
+    "before": {
+      "cycled": 41,
+      "through": 41,
+      "physicalCycle": 41
+    }
+  },
+  {
+    "project": "amelia-day",
+    "groups": 27,
+    "after": {
+      "cycled": 27,
+      "through": 27,
+      "physicalCycle": 27
+    },
+    "before": {
+      "cycled": 27,
+      "through": 27,
+      "physicalCycle": 27
+    }
+  },
+  {
+    "project": "evan-bergsma",
+    "groups": 43,
+    "after": {
+      "cycled": 43,
+      "through": 43,
+      "physicalCycle": 43
+    },
+    "before": {
+      "cycled": 43,
+      "through": 43,
+      "physicalCycle": 43
+    }
+  },
+  {
+    "project": "bryce-butler",
+    "groups": 21,
+    "after": {
+      "cycled": 21,
+      "through": 21,
+      "physicalCycle": 21
+    },
+    "before": {
+      "cycled": 21,
+      "through": 21,
+      "physicalCycle": 21
+    }
+  },
+  {
+    "project": "ayden-key",
+    "groups": 45,
+    "after": {
+      "cycled": 45,
+      "through": 45,
+      "physicalCycle": 45
+    },
+    "before": {
+      "cycled": 45,
+      "through": 45,
+      "physicalCycle": 45
+    }
+  },
+  {
+    "project": "caleigh-bovensiep",
+    "groups": 31,
+    "after": {
+      "cycled": 31,
+      "through": 29,
+      "physicalCycle": 29
+    },
+    "before": {
+      "cycled": 31,
+      "through": 29,
+      "physicalCycle": 29
+    }
+  },
+  {
+    "project": "donovan-yousif",
+    "groups": 40,
+    "after": {
+      "cycled": 40,
+      "through": 40,
+      "physicalCycle": 40
+    },
+    "before": {
+      "cycled": 40,
+      "through": 40,
+      "physicalCycle": 40
+    }
+  }
+]

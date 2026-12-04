@@ -16,7 +16,7 @@ export class ProjectLines{
   const root=viewer.project;root.updateWorldMatrix(true,true);
   const byGeometry=new Map(),layers=new Map(),sources=[],instances=[],transfer=[];
   root.traverse(mesh=>{
-   if(!mesh.isMesh||!mesh.geometry?.attributes.position)return;
+   if(!mesh.isMesh||!mesh.geometry?.attributes.position||mesh.userData.renderProxy)return;
    const path=mesh.userData.atlasPath,door=!!mesh.userData.walkDoor;
    let bucket=door?undefined:layers.get(path);
    if(bucket===undefined){

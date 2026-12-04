@@ -1,0 +1,348 @@
+{
+  "amelia-day": [
+    {
+      "elevation": -0.23,
+      "sourceArea": 440.34,
+      "finishArea": 440.34,
+      "triangles": 24
+    },
+    {
+      "elevation": 2.46,
+      "sourceArea": 553.34,
+      "finishArea": 553.34,
+      "triangles": 72
+    },
+    {
+      "elevation": 6.02,
+      "sourceArea": 583.35,
+      "finishArea": 583.35,
+      "triangles": 78
+    },
+    {
+      "elevation": 13.89,
+      "sourceArea": 494.24,
+      "finishArea": 494.24,
+      "triangles": 86
+    }
+  ],
+  "ava-barbat": [
+    {
+      "elevation": -3.56,
+      "sourceArea": 975.26,
+      "finishArea": 975.26,
+      "triangles": 37
+    },
+    {
+      "elevation": -0.83,
+      "sourceArea": 29.25,
+      "finishArea": 29.25,
+      "triangles": 14
+    },
+    {
+      "elevation": 1.24,
+      "sourceArea": 667.46,
+      "finishArea": 667.46,
+      "triangles": 36
+    },
+    {
+      "elevation": 6.05,
+      "sourceArea": 250.41,
+      "finishArea": 250.41,
+      "triangles": 44
+    },
+    {
+      "elevation": 10.31,
+      "sourceArea": 426.81,
+      "finishArea": 426.81,
+      "triangles": 38
+    }
+  ],
+  "ayden-key": [
+    {
+      "elevation": -1.83,
+      "sourceArea": 511.99,
+      "finishArea": 511.99,
+      "triangles": 52
+    },
+    {
+      "elevation": 2.44,
+      "sourceArea": 660.39,
+      "finishArea": 596.27,
+      "triangles": 806
+    },
+    {
+      "elevation": 6.35,
+      "sourceArea": 585.5,
+      "finishArea": 551.46,
+      "triangles": 737
+    },
+    {
+      "elevation": 10.62,
+      "sourceArea": 678.25,
+      "finishArea": 677.47,
+      "triangles": 967
+    }
+  ],
+  "bryce-butler": [
+    {
+      "elevation": -1.75,
+      "sourceArea": 338.24,
+      "finishArea": 338.24,
+      "triangles": 2
+    },
+    {
+      "elevation": 2.21,
+      "sourceArea": 313.93,
+      "finishArea": 313.93,
+      "triangles": 109
+    },
+    {
+      "elevation": 2.44,
+      "sourceArea": 292.7,
+      "finishArea": 292.69,
+      "triangles": 12
+    },
+    {
+      "elevation": 6.65,
+      "sourceArea": 626.3,
+      "finishArea": 626.3,
+      "triangles": 97
+    },
+    {
+      "elevation": 8.49,
+      "sourceArea": 136.98,
+      "finishArea": 136.98,
+      "triangles": 1
+    },
+    {
+      "elevation": 8.5,
+      "sourceArea": 137.12,
+      "finishArea": 137.12,
+      "triangles": 1
+    }
+  ],
+  "caleigh-bovensiep": [
+    {
+      "elevation": -2.99,
+      "sourceArea": 1014.54,
+      "finishArea": 1014.54,
+      "triangles": 4
+    },
+    {
+      "elevation": 1.04,
+      "sourceArea": 635.55,
+      "finishArea": 471.59,
+      "triangles": 4
+    },
+    {
+      "elevation": 4.91,
+      "sourceArea": 757.61,
+      "finishArea": 752.45,
+      "triangles": 54
+    }
+  ],
+  "donovan-yousif": [
+    {
+      "elevation": -0.86,
+      "sourceArea": 909.46,
+      "finishArea": 909.46,
+      "triangles": 4
+    },
+    {
+      "elevation": 2.7,
+      "sourceArea": 1652.14,
+      "finishArea": 1652.14,
+      "triangles": 63
+    },
+    {
+      "elevation": 9.1,
+      "sourceArea": 837.05,
+      "finishArea": 815.4,
+      "triangles": 48
+    },
+    {
+      "elevation": 15.15,
+      "sourceArea": 1683.81,
+      "finishArea": 1683.81,
+      "triangles": 88
+    }
+  ],
+  "eva-kola": [
+    {
+      "elevation": -2.32,
+      "sourceArea": 614.95,
+      "finishArea": 614.95,
+      "triangles": 2
+    },
+    {
+      "elevation": 0.73,
+      "sourceArea": 1040.58,
+      "finishArea": 1031.44,
+      "triangles": 22
+    },
+    {
+      "elevation": 3.78,
+      "sourceArea": 207.02,
+      "finishArea": 207.02,
+      "triangles": 2
+    },
+    {
+      "elevation": 5.3,
+      "sourceArea": 292.11,
+      "finishArea": 292.11,
+      "triangles": 2
+    },
+    {
+      "elevation": 8.35,
+      "sourceArea": 266.8,
+      "finishArea": 266.8,
+      "triangles": 4
+    }
+  ],
+  "evan-bergsma": [
+    {
+      "elevation": -1.63,
+      "sourceArea": 40.14,
+      "finishArea": 40.14,
+      "triangles": 186
+    },
+    {
+      "elevation": -1.47,
+      "sourceArea": 577.29,
+      "finishArea": 577.29,
+      "triangles": 14
+    },
+    {
+      "elevation": 1.73,
+      "sourceArea": 235.47,
+      "finishArea": 184.28,
+      "triangles": 504
+    },
+    {
+      "elevation": 2.08,
+      "sourceArea": 189.65,
+      "finishArea": 189.65,
+      "triangles": 16
+    },
+    {
+      "elevation": 2.44,
+      "sourceArea": 117.61,
+      "finishArea": 117.61,
+      "triangles": 69
+    },
+    {
+      "elevation": 6.35,
+      "sourceArea": 1197.93,
+      "finishArea": 958.93,
+      "triangles": 3391
+    },
+    {
+      "elevation": 11.68,
+      "sourceArea": 521.76,
+      "finishArea": 489.59,
+      "triangles": 994
+    },
+    {
+      "elevation": 14.88,
+      "sourceArea": 138.75,
+      "finishArea": 138.75,
+      "triangles": 81
+    }
+  ],
+  "hannah-brown": [
+    {
+      "elevation": -4.14,
+      "sourceArea": 640.56,
+      "finishArea": 640.56,
+      "triangles": 8
+    },
+    {
+      "elevation": 0.13,
+      "sourceArea": 987.37,
+      "finishArea": 950.56,
+      "triangles": 984
+    },
+    {
+      "elevation": 6.35,
+      "sourceArea": 576.59,
+      "finishArea": 576.59,
+      "triangles": 148
+    },
+    {
+      "elevation": 10.08,
+      "sourceArea": 283.71,
+      "finishArea": 283.71,
+      "triangles": 53
+    },
+    {
+      "elevation": 12.57,
+      "sourceArea": 213.91,
+      "finishArea": 213.91,
+      "triangles": 28
+    }
+  ],
+  "madi-vue": [
+    {
+      "elevation": -2.15,
+      "sourceArea": 745.97,
+      "finishArea": 745.96,
+      "triangles": 3
+    },
+    {
+      "elevation": 1.31,
+      "sourceArea": 1049.76,
+      "finishArea": 1049.76,
+      "triangles": 19
+    },
+    {
+      "elevation": 5.13,
+      "sourceArea": 680.54,
+      "finishArea": 662.3,
+      "triangles": 123
+    },
+    {
+      "elevation": 9.94,
+      "sourceArea": 495.14,
+      "finishArea": 493.63,
+      "triangles": 109
+    }
+  ],
+  "madison-pounall": [
+    {
+      "elevation": 0.95,
+      "sourceArea": 1285.52,
+      "finishArea": 1263.66,
+      "triangles": 10
+    },
+    {
+      "elevation": 8.4,
+      "sourceArea": 606.52,
+      "finishArea": 606.52,
+      "triangles": 14
+    },
+    {
+      "elevation": 11.48,
+      "sourceArea": 33.02,
+      "finishArea": 33.02,
+      "triangles": 3
+    },
+    {
+      "elevation": 11.63,
+      "sourceArea": 184.25,
+      "finishArea": 184.25,
+      "triangles": 8
+    },
+    {
+      "elevation": 11.68,
+      "sourceArea": 39.19,
+      "finishArea": 39.19,
+      "triangles": 3
+    },
+    {
+      "elevation": 11.69,
+      "sourceArea": 192.7,
+      "finishArea": 192.7,
+      "triangles": 6
+    }
+  ]
+}

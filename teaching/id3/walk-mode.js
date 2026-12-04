@@ -1,7 +1,7 @@
 import {Vector3,Raycaster,MathUtils} from './lib/three.module.min.js';
 import {randomLook} from './visitor-look.js?v=850b7c0e56';
 import {VisitorPresence} from './visitor-presence.js?v=f490dfb97e';
-import {WalkSurfaces} from './walk-surfaces.js?v=301efb76fb';
+import {WalkSurfaces} from './walk-surfaces.js?v=31aace4eef';
 
 const EYE=1.62, BODY=1.78, RADIUS=.22, STEP=.26;
 const GRAVITY=10.5, JUMP_SPEED=4.4, SUPER_LIFT=13, SUPER_TRAVEL=6.6;
@@ -272,7 +272,7 @@ export class WalkMode {
     renderer.shadowMap.needsUpdate=true;
     // Slow devices can reuse the preceding map during the swing. Always
     // refresh the final pose so the doorway and its shadow agree at rest.
-    this.nextShadow=now+Math.min(350,Math.max(90,2*(renderer.lastFrameMs||this.v.motionFrameMs||0)));
+    this.nextShadow=now+Math.min(350,Math.max(250,2*(renderer.lastFrameMs||this.v.motionFrameMs||0)));
    }
    if(poseChanged||doorChanged||wasMoving){
     // Keep aim feedback responsive. Pressing F always performs an immediate exact query.

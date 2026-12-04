@@ -1,0 +1,353 @@
+{
+  "amelia-day": [
+    [
+      3,
+      "Structure / Floors | Concrete",
+      {
+        "layer": "Structure / Floors",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      285,
+      "Ground service suite \u00b7 original finished floor",
+      {
+        "layer": "Structure / Floors / Ground service suite",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ]
+  ],
+  "ava-barbat": [
+    [
+      378,
+      "Interior / Solid wood flooring | Solid wood flooring",
+      {
+        "layer": "Interior / Solid wood flooring",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      411,
+      "Structure / Floor slabs | Precast concrete floor panels",
+      {
+        "layer": "Structure / Floor slabs",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      412,
+      "Structure / Floor slabs | Precast panel joint",
+      {
+        "layer": "Structure / Floor slabs",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      413,
+      "Structure / Floor slabs | Precast panel joint",
+      {
+        "layer": "Structure / Floor slabs",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      446,
+      "Structure / Market canopy / Low roof deck",
+      {
+        "layer": "Structure / Market canopy / Low roof deck",
+        "walkable": true,
+        "walkSurface": true,
+        "structureInIsolation": true
+      }
+    ]
+  ],
+  "ayden-key": [
+    [
+      3,
+      "Enclosure / Slab / Insulation | Concrete",
+      {
+        "layer": "Enclosure / Slab / Insulation",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ]
+  ],
+  "bryce-butler": [
+    [
+      2,
+      "Structure / Floor Connection | Concrete",
+      {
+        "layer": "Structure / Floor Connection",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      40,
+      "Structure::Ground floor::Lobby slab",
+      {
+        "id3Entry": true,
+        "layer": "Structure::Ground floor::Lobby slab",
+        "modelRole": "landing",
+        "componentCount": 4,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      52,
+      "Structure / Timber / Floor slabs",
+      {
+        "layer": "Structure / Timber / Floor slabs",
+        "walkable": true,
+        "floorFacesPartitioned": true,
+        "walkSurface": true
+      }
+    ]
+  ],
+  "caleigh-bovensiep": [
+    [
+      15,
+      "Structure / Floor Slabs | Concrete",
+      {
+        "layer": "Structure / Floor Slabs",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ]
+  ],
+  "donovan-yousif": [
+    [
+      1,
+      "Precast concrete slab",
+      {
+        "layer": "Structure / Floor slabs",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      13,
+      "Precast canopy deck flanges",
+      {
+        "layer": "Structure / Canopies / deck flanges",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      19,
+      "Structure / Floor slabs / Event hall",
+      {
+        "id3Details": true,
+        "layer": "Structure / Floor slabs / Event hall",
+        "modelRole": "Floor slab",
+        "componentCount": 1,
+        "walkSurface": true,
+        "walkable": true
+      }
+    ]
+  ],
+  "eva-kola": [
+    [
+      12,
+      "Structure / Floors | Concrete",
+      {
+        "layer": "Structure / Floors",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ]
+  ],
+  "evan-bergsma": [
+    [
+      114,
+      "Structure / primary / Floor slabs",
+      {
+        "layer": "Structure / primary / Floor slabs",
+        "walkable": true,
+        "floorFacesPartitioned": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      115,
+      "Structure / core / Floor slabs",
+      {
+        "layer": "Structure / core / Floor slabs",
+        "walkable": true,
+        "floorFacesPartitioned": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      116,
+      "Structure / secondary / Floor slabs",
+      {
+        "layer": "Structure / secondary / Floor slabs",
+        "walkable": true,
+        "floorFacesPartitioned": true,
+        "walkSurface": true
+      }
+    ]
+  ],
+  "hannah-brown": [
+    [
+      4,
+      "Structure / Energy / Roof Covered Exterior / roof slab | Concrete",
+      {
+        "layer": "Structure / Energy / Roof Covered Exterior / roof slab",
+        "walkable": true,
+        "structureInIsolation": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      14,
+      "Structure / concrete slab | Concrete",
+      {
+        "layer": "Structure / concrete slab",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      47,
+      "Structure / Below Grade Foundation / conc slab | Concrete",
+      {
+        "layer": "Structure / Below Grade Foundation / conc slab",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      48,
+      "Structure / conc slab | Concrete",
+      {
+        "layer": "Structure / conc slab",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      99,
+      "Structure / Energy / Roof Covered Exterior / conc slab | Concrete",
+      {
+        "layer": "Structure / Energy / Roof Covered Exterior / conc slab",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      116,
+      "Structure / Concrete T's / roof | Concrete",
+      {
+        "layer": "Structure / Concrete T's / roof",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      184,
+      "Precast double-tee slab / finished face \u00b7 0.4 ft",
+      {
+        "layer": "Structure / Concrete T's",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      185,
+      "Precast double-tee slab / finished face \u00b7 20.8 ft",
+      {
+        "layer": "Structure / Concrete T's",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      186,
+      "Precast double-tee slab / finished face \u00b7 33.1 ft",
+      {
+        "layer": "Structure / Concrete T's",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      187,
+      "Precast double-tee slab / finished face \u00b7 41.2 ft",
+      {
+        "layer": "Structure / Concrete T's",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ]
+  ],
+  "madi-vue": [
+    [
+      84,
+      "Floor decks",
+      {
+        "layer": "Structure / Floor decks",
+        "rhinoLayer": "Structure / Floor decks",
+        "sourceObjectCount": 2,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      86,
+      "Basement floor slab",
+      {
+        "layer": "Structure / Basement floor slab",
+        "rhinoLayer": "Structure / Basement floor slab",
+        "sourceObjectCount": 1,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      88,
+      "Ground slab and substructure",
+      {
+        "layer": "Structure / Ground slab and substructure",
+        "rhinoLayer": "Structure / Ground slab and substructure",
+        "sourceObjectCount": 1,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ]
+  ],
+  "madison-pounall": [
+    [
+      2,
+      "Structure / Floors | Concrete",
+      {
+        "layer": "Structure / Floors",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      13,
+      "Structure / Slabs and Plates | Concrete",
+      {
+        "layer": "Structure / Slabs and Plates",
+        "walkable": true,
+        "walkSurface": true
+      }
+    ]
+  ]
+}

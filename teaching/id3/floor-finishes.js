@@ -1,0 +1,37 @@
+// Lightweight top finish, clipped offline to existing indoor slab footprints.
+import * as T from './lib/three.module.min.js';
+export function createFloorFinishes(data,material){
+ const group=new T.Group();group.name='Interior wood flooring';
+ group.userData={layer:'Interior / Wood flooring',floorFinish:true};
+ for(const level of data.levels){
+  const positions=new Float32Array(level.positions.flat()),uv=new Float32Array(positions.length/3*2);
+  for(let i=0,j=0;i<positions.length;i+=3,j+=2){uv[j]=positions[i]/2.88;uv[j+1]=positions[i+2]/2.88;}
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new T.BufferAttribute(uv,2));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const mesh=new T.Mesh(geometry,material);mesh.name=`Oak floor · ${level.elevation.toFixed(2)} m`;
+  mesh.userData={layer:'Interior / Wood flooring',floorFinish:true,walkSurface:true,walkable:true,modelRole:'floorFinish',noShadowCast:true,projectSurface:true};
+  group.add(mesh);
+ }
+ return group;
+}
+let textureRequest;
+function oakTexture(){
+ return textureRequest??=new T.TextureLoader().loadAsync(new URL('./models/floors/oak-floor.webp',import.meta.url).href).then(texture=>{
+  texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=T.SRGBColorSpace;texture.userData.viewerShared=true;return texture;
+ }).catch(error=>{textureRequest=null;throw error;});
+}
+export async function addFloorFinishes(root,model,maxAnisotropy=1){
+ if(!model.floorFinish)return;
+ const response=await fetch(model.floorFinish);if(!response.ok)throw Error('Interior floor finish could not load');
+ let bytes=new Uint8Array(await response.arrayBuffer());
+ if(bytes[0]===31&&bytes[1]===139)bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const data=JSON.parse(new TextDecoder().decode(bytes));
+ const version=new URL(model.url,document.baseURI).searchParams.get('v');
+ if(!version||!data.sourceSHA256.startsWith(version))throw Error('Interior floor finish does not match this model');
+ const map=await oakTexture();map.anisotropy=Math.min(8,maxAnisotropy);
+ const material=new T.MeshStandardMaterial({name:'Natural matte oak flooring',map,color:0xffffff,roughness:.72,metalness:0,side:T.FrontSide});
+ material.userData.proposalFinish='wood';
+ const finish=createFloorFinishes(data,material);
+ // Sidecars use the same registered world coordinates as the source project.
+ root.updateWorldMatrix(true,true);finish.applyMatrix4(root.matrixWorld.clone().invert());root.add(finish);
+}

@@ -157,10 +157,51 @@
   ],
   "eva-kola": [
     [
-      12,
-      "Structure / Floors | Concrete",
+      494,
+      "Subgrade | coordinated floor slab",
       {
-        "layer": "Structure / Floors",
+        "layer": "Structure / Plan coordination / Subgrade",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      495,
+      "First floor | coordinated floor slab 1 | combined 2 parts",
+      {
+        "layer": "Structure / Plan coordination / First floor",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      496,
+      "Second floor | coordinated floor slab",
+      {
+        "layer": "Structure / Plan coordination / Second floor",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      497,
+      "Third floor | coordinated floor slab",
+      {
+        "layer": "Structure / Plan coordination / Third floor",
+        "walkDoor": false,
+        "walkable": true,
+        "walkSurface": true
+      }
+    ],
+    [
+      498,
+      "Second floor east | retained split-level slab",
+      {
+        "layer": "Structure / Plan coordination / Second floor east",
+        "walkDoor": false,
         "walkable": true,
         "walkSurface": true
       }

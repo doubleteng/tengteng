@@ -1,0 +1,40 @@
+{
+  "nativeSHA256": "4c896c258c6a31b047abb88cf7d8dbb8e107fcc95cfc06f085250304d0537ba0",
+  "modelSHA256": "2468ba2d8b6fedf7186c000c3f43e82b8681fe5340e3d41eec46bcbe0b2e54d4",
+  "sourceObjectsRetainedExactly": 16153,
+  "sourceObjectsReplaced": 121,
+  "newNativeComponentsMatchedToWeb": 527,
+  "maximumWebVertexErrorMm": 0.0034379882833945885,
+  "retainedSourceTrianglesMatchedExactly": 341238,
+  "doorGroups": 52,
+  "allDoorsOpenCloseAndClear": true,
+  "stairRoutes": 6,
+  "allStairsWalkBothDirections": true,
+  "splitLevelRetained": true,
+  "plan": "annotated-Mod4_SiteandProgram_EKOLA.pdf, sheets 2\u20135",
+  "scope": [
+    "Basement perimeter walls",
+    "Second-floor program and slab footprint",
+    "Relocated north lobby entrance",
+    "Five inter-storey stair connections and stair openings",
+    "Third-floor terrace exit",
+    "Retained east split level with a connecting stair",
+    "Updated wood floor finish and lighting"
+  ],
+  "retainedElevationsMeters": {
+    "2": -2.3197,
+    "3": 0.7299,
+    "4": 5.3003,
+    "5": 8.3483
+  },
+  "eastSecondFloorMeters": 3.7763,
+  "planCoordinationNotes": [
+    "Floor heights are taken from the submitted model; the plan sheets do not provide a vertical dimension schedule.",
+    "The basement stair is aligned with the upper core; the basement and ground-floor symbols do not stack exactly.",
+    "The longer floor-to-floor rise uses four flights within the core. This is a coordinated gallery model, not a construction detail set."
+  ],
+  "renderPacking": {
+    "sourceComponents": 527,
+    "newDrawMeshes": 69
+  }
+}

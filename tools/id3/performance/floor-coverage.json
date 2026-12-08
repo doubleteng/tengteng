@@ -1,28 +1,34 @@
 {
   "amelia-day": [
     {
-      "elevation": 0.3,
-      "sourceArea": 1003.34,
-      "finishArea": 1003.34,
+      "elevation": 0.3048,
+      "sourceArea": 1003.35,
+      "finishArea": 1003.35,
+      "triangles": 2
+    },
+    {
+      "elevation": 2.9972,
+      "sourceArea": 560.35,
+      "finishArea": 560.35,
+      "triangles": 14
+    },
+    {
+      "elevation": 6.5532,
+      "sourceArea": 585.36,
+      "finishArea": 585.36,
+      "triangles": 8
+    },
+    {
+      "elevation": 10.0838,
+      "sourceArea": 369.06,
+      "finishArea": 369.06,
+      "triangles": 22
+    },
+    {
+      "elevation": 14.4272,
+      "sourceArea": 496.12,
+      "finishArea": 496.12,
       "triangles": 6
-    },
-    {
-      "elevation": 3.0,
-      "sourceArea": 553.34,
-      "finishArea": 553.34,
-      "triangles": 72
-    },
-    {
-      "elevation": 6.55,
-      "sourceArea": 583.35,
-      "finishArea": 583.35,
-      "triangles": 78
-    },
-    {
-      "elevation": 14.43,
-      "sourceArea": 494.24,
-      "finishArea": 494.24,
-      "triangles": 86
     }
   ],
   "ava-barbat": [

@@ -63,7 +63,7 @@ for s,rows in candidates.items():
    n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);a=np.linalg.norm(n,axis=1)/2
    keep=(n[:,1]>a*1.999)&(a>1e-5)
    for tri in t[keep]:
-    y=round(float(tri[:,1].mean()),2)
+    y=round(float(tri[:,1].mean()),4 if s=='amelia-day' else 2)
     if s=='bryce-butler' and y>10:continue
     if s=='madison-pounall' and 5<y<6:continue
     floors[y].append(Polygon(tri[:,[0,2]]))
@@ -96,8 +96,9 @@ for s,rows in candidates.items():
   components=[bands] if bands.geom_type=='Polygon' else getattr(bands,'geoms',[])
   shell=unary_union([Polygon(b.exterior) for b in components if b.geom_type=='Polygon' and Polygon(b.exterior).area>15])
   finish=p if s=='ava-barbat' or y<0 else p.intersection(shell.buffer(-.04).simplify(.015,preserve_topology=True))
-  # The service suite and basement share one bounded slab in the revised Rhino model.
-  if s=='amelia-day' and y==.30:finish=p
+  # All five Curbside Commons interior decks have bounded slab profiles.
+  # The atrium and both stair openings are cut in those source profiles.
+  if s=='amelia-day':finish=p
   if s=='madison-pounall':finish=p.intersection(box(-72.5,-1,-38.8,43))
   # Slab tops remain the exact limit: no bridging an original atrium or stair opening.
   parts=[finish] if finish.geom_type=='Polygon' else getattr(finish,'geoms',[])

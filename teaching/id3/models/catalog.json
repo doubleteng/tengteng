@@ -960,9 +960,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Amelia Day \u00b7 Adapted from the final boards",
       "status": "Final review",
-      "url": "./models/amelia-day.glb.gz?v=5e0c090710",
-      "cover": "./models/amelia-day.webp?v=f4539deafe",
-      "lightVolume": "./models/amelia-day.light.gz?v=1319590f87",
+      "url": "./models/amelia-day.glb.gz?v=4403a636af",
+      "cover": "./models/amelia-day.webp?v=c793d196d2",
+      "lightVolume": "./models/amelia-day.light.gz?v=8fc34aa2d6",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
@@ -1008,6 +1008,36 @@
             22.996
           ],
           "fov": 66
+        },
+        {
+          "id": "third-floor",
+          "label": "Third floor \u00b7 West platform and atrium",
+          "eye": [
+            -77.4192,
+            11.7158,
+            21.0312
+          ],
+          "target": [
+            -64.313,
+            10.92,
+            17.07
+          ],
+          "fov": 73
+        },
+        {
+          "id": "steel-frame",
+          "label": "Event hall \u00b7 Steel framing",
+          "eye": [
+            -46.3,
+            4.629,
+            9.9
+          ],
+          "target": [
+            -31.6,
+            9.0,
+            18.25
+          ],
+          "fov": 76
         },
         {
           "id": "amelia-day-canopy",
@@ -1139,7 +1169,7 @@
         1.04
       ],
       "sitePlacementNote": "The market steps rise 8 ft 9 in from the lower plaza to the event hall entrances. The building, canopy, steps and planting beds follow the site coordinates in Amelia Day\u2019s revised Rhino model.",
-      "floorFinish": "./models/floors/amelia-day.json.gz?v=7364a4f186"
+      "floorFinish": "./models/floors/amelia-day.json.gz?v=56b199e272"
     },
     {
       "key": "ayden-key",

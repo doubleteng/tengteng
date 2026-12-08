@@ -2,18 +2,19 @@
   "amelia-day": [
     [
       3,
-      "Structure / Floors | Concrete",
+      "Structure / Floor slabs / Upper levels",
       {
-        "layer": "Structure / Floors",
+        "layer": "Structure / Floor slabs / Upper levels",
         "walkable": true,
-        "walkSurface": true
+        "walkSurface": true,
+        "componentCount": 4
       }
     ],
     [
       285,
-      "Structure / Ground and basement slab",
+      "Structure / Floor slabs / Ground and basement",
       {
-        "layer": "Structure / Floors / Ground and basement slab",
+        "layer": "Structure / Floor slabs / Ground and basement",
         "walkable": true,
         "walkSurface": true,
         "componentCount": 1

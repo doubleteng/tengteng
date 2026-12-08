@@ -1,6 +1,6 @@
 # ID3 final board review · 8 December 2026
 
-The review covered seven PDFs, four JPEG sheets and one PNG across nine projects. Design statements are edited summaries. The gallery has eleven student models and one additional board-only statement. Keep source boards and native model files outside this public repository.
+The review covered seven PDFs, eight JPEG files and one PNG across ten projects. Two of Madison’s JPEGs are identical. Design statements are edited summaries. The gallery has eleven student models and one additional board-only statement. Keep source boards and native model files outside this public repository.
 
 ## Decisions by project
 
@@ -13,13 +13,14 @@ The review covered seven PDFs, four JPEG sheets and one PNG across nine projects
 | SOLFOLD | Plans and assembly drawings support the project statement. No matching student model was available for a spatial comparison. | Exposed timber and photovoltaic canopies are described in the statement. |
 | Kerrytown Open Exchange | The exploded plans establish stacked uses and entrances. Keep actual door openings where swings are indistinct. | Four red copper finishes, darker portals and separate translucent and clear glazing. |
 | The Ridge | The composite board confirms the two restroom banks, classroom and office layout and west hall doors. Restore 36 supported door groups. Keep both split landings at +10 ft and +15 ft. | Pale steel and patterned light aluminum panels. |
+| Farmers Market Proposal · Madison Pounall | The floor axonometric matches the north service rooms. Retain the four doors from the current native file. Their precise swing directions are not legible on the boards. Keep the south platform clear. No project title was legible. | Use a warm exposed timber grid with charcoal metal louvers and panels. |
 | Arboreal Frame | Update the text only. Keep the model, cameras, cover, lighting and floors from 557ecfa. | No finish edits. |
 | The Hex | Compare the two bars, slot and upper court with sheets 1–2. Keep modeled lobby and core openings. Do not treat an empty elevator shaft as a route. | Sheet 3 identifies the hexagonal frames as aluminum. Retain the precast double tees, opaque infill and vertical fins as distinct systems. |
 
-Evan Bergsma, Caleigh Bovensiep and Madison Pounall had no new final board in the reviewed folders. They retain their previous models and catalog entries.
+Evan Bergsma and Caleigh Bovensiep had no new final board in the reviewed folders. They retain their previous models and catalog entries.
 
 ## Verification
 
-The gallery contains 376 interactive doorway groups. Paired leaves can share a group. Each group passed an open and close cycle, an approach from a supported position and a local crossing with the walk collision code. This measures local passage, not end-to-end accessibility or a count of every drawn swing. Model hashes, source model fingerprints, light volumes, floor sidecars and cover URLs are checked by the tests.
+The gallery contains 380 interactive doorway groups. Paired leaves can share a group. Each group passed an open and close cycle, an approach from a supported position and a local crossing with the walk collision code. This measures local passage, not end-to-end accessibility or a count of every drawn swing. Model hashes, source model fingerprints, light volumes, floor sidecars and cover URLs are checked by the tests.
 
 Run from the repository root with `node --test tools/id3/final-boards/*.test.mjs tools/id3/interior-doors/*.test.mjs tools/id3/performance/spatial-draws.test.mjs`. The earlier drawing pass and wall rollback are historical baselines. Rebuilding them alone will revert the final-board selections.

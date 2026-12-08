@@ -1443,17 +1443,18 @@
       "number": "11",
       "title": "Farmers Market Proposal",
       "author": "Madison Pounall",
-      "material": "Mass timber",
+      "material": "Exposed timber and charcoal metal screens",
       "type": "Farmers market",
       "statement": [
-        "Madison organizes the public rooms around a courtyard and a covered entrance. Columns, rafters and secondary beams form the timber frame, while shear walls provide lateral support. At the fa\u00e7ade, layers of louvers project beyond the glazed curtain wall."
+        "Two spiral stairs rise through a tall central room, linking the market floor to the rooms and galleries above. A sloping roof lifts on one side to admit daylight through a high band of glass.",
+        "The timber frame extends beyond the enclosed rooms to shelter an outdoor market platform. Dark horizontal metal panels screen portions of the fa\u00e7ade, leaving openings between the timber posts. Photovoltaic modules follow the slope of the roof."
       ],
-      "statementLabel": "Project note",
-      "statementCredit": "Studio gallery",
-      "status": "Studio submission",
-      "url": "./models/madison-pounall.glb.gz?v=18f94ff20d",
-      "cover": "./models/madison-pounall.webp?v=c638b02a16",
-      "lightVolume": "./models/madison-pounall.light.gz?v=dc48d06e2b",
+      "statementLabel": "Design statement",
+      "statementCredit": "Madison Pounall \u00b7 Adapted from the final boards",
+      "status": "Final review",
+      "url": "./models/madison-pounall.glb.gz?v=a2118d3e81",
+      "cover": "./models/madison-pounall.webp?v=5e4478c8bd",
+      "lightVolume": "./models/madison-pounall.light.gz?v=0bdfbf6532",
       "viewpoints": [
         {
           "id": "madison-pounall-overview",
@@ -1592,18 +1593,18 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "west-court",
-          "doorLabel": "West courtyard entrance",
-          "label": "Doors \u00b7 West courtyard entrance",
+          "doorGroup": "mad-ground-accessible",
+          "doorLabel": "Accessible restroom \u00b7 First floor",
+          "label": "Interior doors \u00b7 Accessible restroom \u00b7 First floor",
           "eye": [
-            -70.1,
-            2.582,
-            23.28222
+            -67.8415,
+            2.5748,
+            4.4273
           ],
           "target": [
-            -71.85,
-            2.282,
-            23.28
+            -67.8475,
+            2.2748,
+            6.1772
           ],
           "fov": 72
         }
@@ -1614,7 +1615,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/madison-pounall.json.gz?v=759ff36ae8"
+      "floorFinish": "./models/floors/madison-pounall.json.gz?v=9153f00e2f"
     },
     {
       "key": "madi-vue",

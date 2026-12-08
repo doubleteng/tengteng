@@ -951,7 +951,7 @@
       "number": "06",
       "title": "Curbside Commons",
       "author": "Amelia Day",
-      "material": "Steel frame and terracotta screens",
+      "material": "Steel frame, terracotta screens and patinated copper",
       "type": "Farmers market",
       "statement": [
         "From Fourth Avenue, visitors enter a caf\u00e9 and dining room, then climb a stair or follow a ramp to the large event hall. An exit from the hall leads through the covered stalls to a courtyard.",
@@ -960,9 +960,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Amelia Day \u00b7 Adapted from the final boards",
       "status": "Final review",
-      "url": "./models/amelia-day.glb.gz?v=4403a636af",
-      "cover": "./models/amelia-day.webp?v=c793d196d2",
-      "lightVolume": "./models/amelia-day.light.gz?v=8fc34aa2d6",
+      "url": "./models/amelia-day.glb.gz?v=471510b990",
+      "cover": "./models/amelia-day.webp?v=fd7c84b84a",
+      "lightVolume": "./models/amelia-day.light.gz?v=6544e6433a",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
@@ -996,18 +996,153 @@
         },
         {
           "id": "amelia-day-interior",
-          "label": "Inside the structural bays",
+          "label": "Event hall \u00b7 Rear aisle",
           "eye": [
-            -34.65532,
-            4.5974,
-            7.397
+            -46.46371,
+            4.64515,
+            6.58368
           ],
           "target": [
-            -38.21632,
-            5.7404,
-            22.996
+            -37.61232,
+            4.33426,
+            15.78864
           ],
-          "fov": 66
+          "fov": 74
+        },
+        {
+          "id": "west-cafe",
+          "label": "Caf\u00e9 \u00b7 Fourth Avenue entrance",
+          "eye": [
+            -68.2752,
+            1.93853,
+            12.954
+          ],
+          "target": [
+            -76.5048,
+            1.2192,
+            8.90016
+          ],
+          "fov": 72
+        },
+        {
+          "id": "event-seating",
+          "label": "Large event hall \u00b7 Seating",
+          "eye": [
+            -36.97224,
+            4.63296,
+            5.97408
+          ],
+          "target": [
+            -36.97224,
+            3.88925,
+            18.4404
+          ],
+          "fov": 76
+        },
+        {
+          "id": "design-studio",
+          "label": "Design studio \u00b7 Models and worktables",
+          "eye": [
+            -56.26608,
+            8.18693,
+            9.03732
+          ],
+          "target": [
+            -62.7888,
+            7.4676,
+            4.63296
+          ],
+          "fov": 75
+        },
+        {
+          "id": "education",
+          "label": "Fourth floor \u00b7 Classrooms and lounge",
+          "eye": [
+            -48.49368,
+            16.07515,
+            17.33093
+          ],
+          "target": [
+            -42.70248,
+            15.51737,
+            13.16736
+          ],
+          "fov": 76
+        },
+        {
+          "id": "admin",
+          "label": "Fourth floor \u00b7 Administrative offices",
+          "eye": [
+            -36.51504,
+            16.07515,
+            22.18944
+          ],
+          "target": [
+            -30.48,
+            15.3924,
+            20.29968
+          ],
+          "fov": 74
+        },
+        {
+          "id": "main-roof",
+          "label": "Copper roof and rooflights",
+          "eye": [
+            -72.2376,
+            26.09088,
+            32.3088
+          ],
+          "target": [
+            -57.6072,
+            15.75816,
+            14.0208
+          ],
+          "fov": 64
+        },
+        {
+          "id": "west-entry",
+          "label": "Fourth Avenue \u00b7 Glass entrance doors",
+          "eye": [
+            -76.76388,
+            1.93243,
+            13.16736
+          ],
+          "target": [
+            -79.56499,
+            1.49352,
+            13.8684
+          ],
+          "fov": 84
+        },
+        {
+          "id": "north-stair",
+          "label": "North stair \u00b7 Landing and handrails",
+          "eye": [
+            -54.2544,
+            6.4008,
+            7.40054
+          ],
+          "target": [
+            -50.17618,
+            5.6327,
+            7.4676
+          ],
+          "fov": 76
+        },
+        {
+          "id": "canopy-detail",
+          "label": "Market canopy \u00b7 Steel connections",
+          "eye": [
+            -77.1144,
+            2.30124,
+            30.89148
+          ],
+          "target": [
+            -72.02424,
+            5.76072,
+            36.51504
+          ],
+          "fov": 74
         },
         {
           "id": "third-floor",
@@ -1028,7 +1163,7 @@
           "id": "steel-frame",
           "label": "Event hall \u00b7 Steel framing",
           "eye": [
-            -46.3,
+            -47.197,
             4.629,
             9.9
           ],
@@ -1056,18 +1191,18 @@
         },
         {
           "id": "amelia-day-upper",
-          "label": "Upper-level interior",
+          "label": "Small event room",
           "eye": [
-            -77.15532,
-            8.1534,
-            9.097
+            -73.2282,
+            8.18083,
+            13.39901
           ],
           "target": [
-            -61.55632,
-            9.0674,
-            5.537
+            -76.93152,
+            7.25424,
+            8.71728
           ],
-          "fov": 66
+          "fov": 78
         },
         {
           "id": "amelia-day-entry",
@@ -1147,8 +1282,8 @@
         {
           "id": "interior-door",
           "doorGroup": "amel-l4-5",
-          "doorLabel": "Classroom and office suite doorway 3 \u00b7 Third",
-          "label": "Interior doors \u00b7 Classroom and office suite doorway 3 \u00b7 Third",
+          "doorLabel": "Fourth-floor classroom",
+          "label": "Fourth floor \u00b7 Classroom door",
           "eye": [
             -44.43802,
             16.0475,
@@ -1169,7 +1304,7 @@
         1.04
       ],
       "sitePlacementNote": "The market steps rise 8 ft 9 in from the lower plaza to the event hall entrances. The building, canopy, steps and planting beds follow the site coordinates in Amelia Day\u2019s revised Rhino model.",
-      "floorFinish": "./models/floors/amelia-day.json.gz?v=56b199e272"
+      "floorFinish": "./models/floors/amelia-day.json.gz?v=c5ca1d80eb"
     },
     {
       "key": "ayden-key",

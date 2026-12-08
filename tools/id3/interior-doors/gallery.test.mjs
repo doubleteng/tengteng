@@ -11,7 +11,7 @@ const site=new URL('../../../teaching/id3/',import.meta.url);
 const catalog=JSON.parse(readFileSync(new URL('models/catalog.json',site)));
 const expected=new Map(Object.entries({
   'ava-barbat':73, 'evan-bergsma':20, 'caleigh-bovensiep':31, 'hannah-brown':40,
-  'bryce-butler':29, 'amelia-day':27, 'ayden-key':45, 'eva-kola':40,
+  'bryce-butler':29, 'amelia-day':54, 'ayden-key':45, 'eva-kola':40,
   'madison-pounall':5, 'madi-vue':38, 'donovan-yousif':40
 }));
 const hash=b=>createHash('sha256').update(b).digest('hex');

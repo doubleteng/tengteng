@@ -93,3 +93,13 @@ for(const [name,outside,inside] of [['North',19.35,29.1],['South',72.8,63.1]]){
  for(let i=0;i<3;i++)path.push([-162.85,inside],[-178.13,inside],[-178.13,outside],[-162.85,outside]);
  feetRoute(name+' stair',1,47.5,path);
 }
+
+// The furniture layout and rails must leave usable paths in both directions.
+for (const [i,z] of [35.58,42.21,50.33,56.96].entries()){
+ feetRoute('Fourth Avenue entrance '+(i+1),1,1,[[-267,z],[-253,z]]);
+}
+feetRoute('Market ramp',1,9.75,[[-104.5,130.64],[-155.3,130.64],[-155.3,123.79],[-99.65,123.79]]);
+feetRoute('Fourth floor meeting room',47.333,47.333,[[-84.72,34],[-84.72,25.2]]);
+feetRoute('Fourth floor administration',47.333,47.333,[[-132,70],[-119,70]]);
+feetRoute('Fourth floor seminar',47.333,47.333,[[-119.45,45.62],[-112.84,45.62]]);
+feetRoute('Hall center aisle',9.833,9.833,[[-121.3,21],[-121.3,59]]);

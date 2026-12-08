@@ -56,6 +56,22 @@ report=json.loads((args.review/"floor-report.json").read_text()) if (args.review
 for s,rows in candidates.items():
  if os.environ.get("ONLY") and s not in os.environ["ONLY"].split(","):continue
  sc=Scene(SRC/f'{s}.glb.gz');floors=collections.defaultdict(list)
+ if s=='ayden-key':
+  reg=sc.doc['extras']['siteRegistration']
+  # Rhino inches, X/Y plan, with +Y parallel to the hall and the long grain.
+  a=np.deg2rad(reg['rotationDeg'])
+  plank_axes=np.array([[np.cos(a),-np.sin(a)],[-np.sin(a),-np.cos(a)]])
+  origin=np.array([-24462.22,-5208.80])*.0254@plank_axes+[reg['dx'],-reg['dy']]
+  # Inside the building line, the flush foundation returns continue the lobby floor.
+  # Clip to their actual top faces so no exterior pavement or opening is covered.
+  limits=box(3,0,717,1296).union(box(717,723,1206,1197))
+  mask=Polygon(np.asarray(limits.exterior.coords)*.0254@plank_axes+origin)
+  assert sc.nodes[100]['extras']['layer']=='Structure / Foundation'
+  for _,tt in sc.polys(100):
+   for tri in tt[np.abs(tt[:,:,1]-2.4384).max(axis=1)<.001]:
+    cap=Polygon(tri[:,[0,2]]).intersection(mask)
+    # Match the quantized ground slab elevation in this GLB so both faces share one finish.
+    if cap.area>0:floors[2.4387].append(cap)
  for ni in {'donovan-yousif':[20,24,28,32],'evan-bergsma':[22]}.get(s,[]):rows=rows+[[ni,sc.nodes[ni]['name'],sc.nodes[ni].get('extras',{})]]
  for ni,label,extras in rows:
   if ni in exclude.get(s,[]):continue
@@ -63,7 +79,7 @@ for s,rows in candidates.items():
    n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);a=np.linalg.norm(n,axis=1)/2
    keep=(n[:,1]>a*1.999)&(a>1e-5)
    for tri in t[keep]:
-    y=round(float(tri[:,1].mean()),4 if s=='amelia-day' else 2)
+    y=round(float(tri[:,1].mean()),4 if s in ('amelia-day','ayden-key') else 2)
     if s=='bryce-butler' and y>10:continue
     if s=='madison-pounall' and 5<y<6:continue
     floors[y].append(Polygon(tri[:,[0,2]]))
@@ -96,13 +112,14 @@ for s,rows in candidates.items():
   components=[bands] if bands.geom_type=='Polygon' else getattr(bands,'geoms',[])
   shell=unary_union([Polygon(b.exterior) for b in components if b.geom_type=='Polygon' and Polygon(b.exterior).area>15])
   finish=p if s=='ava-barbat' or y<0 else p.intersection(shell.buffer(-.04).simplify(.015,preserve_topology=True))
-  # All five Curbside Commons interior decks have bounded slab profiles.
-  # The atrium and both stair openings are cut in those source profiles.
-  if s=='amelia-day':finish=p
+  # Both projects have bounded floor plates, including their stair and atrium cuts.
+  # The end projections and glazed café in Kerrytown Open Exchange extend past the wall mask.
+  if s in ('amelia-day','ayden-key'):finish=p
   if s=='madison-pounall':finish=p.intersection(box(-72.5,-1,-38.8,43))
   # Slab tops remain the exact limit: no bridging an original atrium or stair opening.
   parts=[finish] if finish.geom_type=='Polygon' else getattr(finish,'geoms',[])
-  parts=[v for v in parts if v.geom_type=='Polygon' and v.area>.35]
+  min_area=.0001 if s=='ayden-key' else .35
+  parts=[v for v in parts if v.geom_type=='Polygon' and v.area>min_area]
   finish=unary_union(parts)
   assert finish.difference(p).area<1e-6, 'Finish bridges an original slab opening'
   def draw(shape,color,alpha=1):
@@ -119,11 +136,16 @@ for s,rows in candidates.items():
    for t in constrained_delaunay_triangles(part).geoms:
     v=list(t.exterior.coords)[:3]
     if Polygon(v).exterior.is_ccw:v.reverse()
-    tris.extend([[round(x,5),round(y+.012,5),round(z,5)] for x,z in v])
+    corners=[[round(x,5),round(y+.012,5),round(z,5)] for x,z in v]
+    if s=='ayden-key' and Polygon([(x,z) for x,_,z in corners]).area<1e-9:continue
+    tris.extend(corners)
   if tris:
    polys.append(dict(elevation=round(y+.012,5),positions=tris));meta.append(dict(elevation=y,sourceArea=round(p.area,2),finishArea=round(finish.area,2),triangles=len(tris)//3))
  fig.suptitle(s);fig.tight_layout();fig.savefig(args.review/f'{s}-floors.png',dpi=110);plt.close(fig)
  data=dict(sourceSHA256=hashlib.sha256((SRC/f'{s}.glb.gz').read_bytes()).hexdigest(),finishThickness=.012,levels=polys)
+ if s=='ayden-key':
+  assert len(polys)==4
+  data['uvFrame']=dict(origin=origin.tolist(),u=plank_axes[0].tolist(),v=plank_axes[1].tolist())
  raw=json.dumps(data,separators=(',',':')).encode();(OUT/f'{s}.json.gz').write_bytes(gzip.compress(raw,mtime=0))
  report[s]=meta;print(s,meta,flush=True)
 (args.review/'floor-report.json').write_text(json.dumps(report,indent=2))

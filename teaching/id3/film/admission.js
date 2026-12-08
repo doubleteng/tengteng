@@ -24,6 +24,7 @@ names.set('madi vue', 'Madilyn Vue');
 const byId = id => document.getElementById(id);
 const sequences = new Map([
   ['ava-barbat', {key: 'common-center', file: './ava-common-center.json?v=1', title: 'The Concordia', author: 'Ava Barbat'}],
+  ['ayden-key', {key: 'kerrytown-open-exchange', file: './ayden-kerrytown-open-exchange.json?v=9d27cf5adf', title: 'Kerrytown Open Exchange', author: 'Ayden Key'}],
   ['amelia-day', {key: 'curbside-commons', file: './amelia-curbside-commons.json?v=a9b120663d', title: 'Curbside Commons', author: 'Amelia Day'}]
 ]);
 const sequence = sequences.get(projectKey);
@@ -54,7 +55,7 @@ function setupPrivateReview() {
     container.replaceChildren(frame);
   };
   byId('return-overview').hash = 'review=' + fileID;
-  if (projectKey === 'amelia-day') section.open = true;
+  if (projectKey === 'amelia-day' || projectKey === 'ayden-key') section.open = true;
 }
 if (sequence && !editingReview) setupPrivateReview();
 async function getReview() {
@@ -93,7 +94,7 @@ async function explore(selected) {
   byId('review-return').hidden = byId('studio').hidden = false;
   byId('studio').classList.add('review-only');
   try {
-    const {openEditor} = await import('./editor.js?v=5d6e90b952');
+    const {openEditor} = await import('./editor.js?v=5367298920');
     await openEditor('',await projectReady,{path:await getReview(),key:sequence.key,readOnly:true,selected});
     byId('stage').scrollIntoView({block:'nearest'});
   } catch {
@@ -120,7 +121,7 @@ byId('signin').onsubmit = async event => {
   byId('session').hidden = false;
   byId('studio').hidden = false;
   try {
-    const {openEditor} = await import('./editor.js?v=5d6e90b952');
+    const {openEditor} = await import('./editor.js?v=5367298920');
     await openEditor(director, await projectReady, editingReview ? {path:await getReview(),key:sequence.key,readOnly:false} : null);
   } catch (error) {
     byId('status').textContent = 'The model could not load. Close the editor and try again.';

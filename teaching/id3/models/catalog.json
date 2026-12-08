@@ -1421,15 +1421,17 @@
       "material": "Steel portals and copper panels",
       "type": "Farmers market",
       "statement": [
-        "Entrances on several sides draw visitors from the surrounding streets into a multistory event space. At the south end, the building lifts over the outdoor market so the stalls and indoor rooms can operate together or independently.",
-        "Glazed volumes at opposite ends of the hall bring daylight deep into the building. Steel portal frames carry the classrooms and offices overhead. Recessed and projecting copper panels give the upper walls depth and shade the glazing."
+        "The proposal reimagines the Ann Arbor farmers market as a year-round community destination, building on its role as a place for people to gather while expanding the activities it can support. Visitors can approach from multiple directions, with entrances around the building drawing people in from the surrounding streets. At the southern end, the building lifts above the ground to create a covered market space, incorporating the existing outdoor market into the building itself.",
+        "As visitors move inside, they encounter an expansive interior organized around event spaces that extend across multiple floors. Two glazed volumes sit at opposite ends of the central space, bringing in natural light and connecting the interior visually with the surrounding landscape.",
+        "Above the market, educational and administrative spaces introduce opportunities for learning and community involvement while providing a more private setting removed from the activity below. Their elevated placement also creates additional covered space for the market.",
+        "The interior and covered exterior spaces can work together or independently, adapting to the needs of the occupants. The building expands the market not by replacing its community character, but by creating more ways for people to take part in it."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Ayden Key \u00b7 Adapted from the final boards",
+      "statementCredit": "Ayden Key \u00b7 Design statement from the final boards, sheet 1",
       "status": "Final review",
-      "url": "./models/ayden-key.glb.gz?v=21fa459ede",
+      "url": "./models/ayden-key.glb.gz?v=6e4b0d84e2",
       "cover": "./models/ayden-key.webp?v=18f11c03af",
-      "lightVolume": "./models/ayden-key.light.gz?v=ccc8371f00",
+      "lightVolume": "./models/ayden-key.light.gz?v=ac21ff670b",
       "viewpoints": [
         {
           "id": "ayden-key-overview",
@@ -1475,6 +1477,81 @@
             26.089
           ],
           "fov": 66
+        },
+        {
+          "id": "event-hall",
+          "label": "Ground floor \u00b7 Large event space",
+          "eye": [
+            -44.4487,
+            4.0894,
+            33.02481
+          ],
+          "target": [
+            -43.29174,
+            6.1976,
+            20.56468
+          ],
+          "fov": 75
+        },
+        {
+          "id": "lobby",
+          "label": "Ground floor \u00b7 Lobby and caf\u00e9",
+          "eye": [
+            -35.46775,
+            4.064,
+            17.67022
+          ],
+          "target": [
+            -24.13961,
+            4.2164,
+            19.02694
+          ],
+          "fov": 72
+        },
+        {
+          "id": "upper-hall",
+          "label": "Second floor \u00b7 Small event space",
+          "eye": [
+            -40.56791,
+            8.0137,
+            12.17782
+          ],
+          "target": [
+            -30.93254,
+            9.6139,
+            12.3651
+          ],
+          "fov": 70.5
+        },
+        {
+          "id": "upper-gallery",
+          "label": "Third floor \u00b7 Upper gallery",
+          "eye": [
+            -40.21001,
+            12.1285,
+            27.58963
+          ],
+          "target": [
+            -47.38165,
+            9.9187,
+            30.15012
+          ],
+          "fov": 70.5
+        },
+        {
+          "id": "basement",
+          "label": "Basement \u00b7 General storage",
+          "eye": [
+            -34.53761,
+            -0.2286,
+            19.84055
+          ],
+          "target": [
+            -46.53579,
+            -0.4826,
+            27.50224
+          ],
+          "fov": 67
         },
         {
           "id": "ayden-key-roof",
@@ -1590,7 +1667,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/ayden-key.json.gz?v=9167e48757"
+      "floorFinish": "./models/floors/ayden-key.json.gz?v=903e979c72"
     },
     {
       "key": "eva-kola",

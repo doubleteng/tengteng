@@ -4,9 +4,14 @@ export function createFloorFinishes(data,material){
  const label=data.finish?'Floor finish':'Wood flooring';
  const group=new T.Group();group.name='Interior '+label.toLowerCase();
  group.userData={layer:'Interior / '+label,floorFinish:true};
+ // A project can register its planks to the building grid in the shared city model.
+ const {origin:[ox,oz],u:[ux,uz],v:[vx,vz]}=data.uvFrame??{origin:[0,0],u:[1,0],v:[0,1]};
  for(const level of data.levels){
   const positions=new Float32Array(level.positions.flat()),uv=new Float32Array(positions.length/3*2);
-  for(let i=0,j=0;i<positions.length;i+=3,j+=2){uv[j]=positions[i]/2.88;uv[j+1]=positions[i+2]/2.88;}
+  for(let i=0,j=0;i<positions.length;i+=3,j+=2){
+   const x=positions[i]-ox,z=positions[i+2]-oz;
+   uv[j]=(x*ux+z*uz)/2.88;uv[j+1]=(x*vx+z*vz)/2.88;
+  }
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));
   geometry.setAttribute('uv',new T.BufferAttribute(uv,2));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const mesh=new T.Mesh(geometry,material);mesh.name=`${data.finish?label:"Oak floor"} · ${level.elevation.toFixed(2)} m`;

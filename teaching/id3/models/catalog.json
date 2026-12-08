@@ -951,18 +951,20 @@
       "number": "06",
       "title": "Curbside Commons",
       "author": "Amelia Day",
-      "material": "Steel frame, terracotta screens and patinated copper",
+      "material": "Steel frame, fired terracotta and pre-oxidized rust-red corrugated steel",
       "type": "Farmers market",
       "statement": [
-        "From Fourth Avenue, visitors enter a caf\u00e9 and dining room, then climb a stair or follow a ramp to the large event hall. An exit from the hall leads through the covered stalls to a courtyard.",
-        "The route becomes more private as it rises. Smaller event rooms occupy the middle floors, with classrooms and offices on the fourth floor. Wavy terracotta strips screen portions of the glass fa\u00e7ade, while skylights bring indirect light into the deeper rooms."
+        "The central idea of my building is the movement through spaces, going from public to private. A visitor would enter the building from the west side, off of 4th Ave. The first program is the general public space, which consists of a cafe, dining space, and bathrooms. It then leads up a set of stairs (or the ramp) to the large event space and main circulation space.",
+        "As you travel up to the second floor, you are met with the small event space and architectural space, and same with the third floor. The fourth floor then has the most private spaces of the educational and administrative suites.",
+        "The visitor can exit the building through the large event space on the first floor, and one of those exits leads out to the market. They can then walk through the covered stalls as well as a small courtyard.",
+        "The building itself also alters the natural daylighting allowed in the building by utilizing the terracotta panels to cover the windows in some places, as well as having skylights to allow for indirect sunlight into the event spaces and private suites."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Amelia Day \u00b7 Adapted from the final boards",
+      "statementCredit": "Amelia Day \u00b7 Design statement from the final boards, sheet 1",
       "status": "Final review",
-      "url": "./models/amelia-day.glb.gz?v=471510b990",
-      "cover": "./models/amelia-day.webp?v=fd7c84b84a",
-      "lightVolume": "./models/amelia-day.light.gz?v=6544e6433a",
+      "url": "./models/amelia-day.glb.gz?v=d25cf78576",
+      "cover": "./models/amelia-day.webp?v=51d6da3cf1",
+      "lightVolume": "./models/amelia-day.light.gz?v=f04699ba5c",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
@@ -1008,6 +1010,51 @@
             15.78864
           ],
           "fov": 74
+        },
+        {
+          "id": "facade-detail",
+          "label": "Fa\u00e7ade \u00b7 Terracotta seats and transoms",
+          "eye": [
+            -71.29272,
+            10.3632,
+            25.26792
+          ],
+          "target": [
+            -73.51776,
+            9.78408,
+            23.4696
+          ],
+          "fov": 58
+        },
+        {
+          "id": "elevator",
+          "label": "First floor \u00b7 Elevator landing",
+          "eye": [
+            -53.9496,
+            4.63296,
+            14.06652
+          ],
+          "target": [
+            -51.3527,
+            4.20624,
+            14.06652
+          ],
+          "fov": 65
+        },
+        {
+          "id": "atrium-guard",
+          "label": "Third floor \u00b7 Atrium guard",
+          "eye": [
+            -65.8368,
+            11.71956,
+            7.52856
+          ],
+          "target": [
+            -61.5696,
+            10.57656,
+            11.8872
+          ],
+          "fov": 75
         },
         {
           "id": "west-cafe",
@@ -1086,7 +1133,7 @@
         },
         {
           "id": "main-roof",
-          "label": "Copper roof and rooflights",
+          "label": "Corrugated steel roof and rooflights",
           "eye": [
             -72.2376,
             26.09088,
@@ -1304,7 +1351,7 @@
         1.04
       ],
       "sitePlacementNote": "The market steps rise 8 ft 9 in from the lower plaza to the event hall entrances. The building, canopy, steps and planting beds follow the site coordinates in Amelia Day\u2019s revised Rhino model.",
-      "floorFinish": "./models/floors/amelia-day.json.gz?v=c5ca1d80eb"
+      "floorFinish": "./models/floors/amelia-day.json.gz?v=b85a46ffb3"
     },
     {
       "key": "ayden-key",

@@ -1,3 +1,4 @@
+import {createIndoorProbe,renderWithDaylight} from '../interior-daylight.js?v=5dd86e2ac1';
 import {projectGeometry} from '../door-details.js?v=b0f6e6c3c5';
 import {addFloorFinishes} from '../floor-finishes.js?v=fe2045f76b';
 const ascii=s=>new TextEncoder().encode(s);
@@ -129,7 +130,10 @@ export async function openEditor(director,project,review=null){
  const target=new T.Vector3(-43,2,25);
  const sun=new T.DirectionalLight(0xffedce,2.4);sun.target.position.copy(target);sun.position.copy(target).add(new T.Vector3(-70,82,76));sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-76,right:76,top:76,bottom:-76,near:.5,far:260});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.00016;
- scene.add(sun,sun.target,new T.HemisphereLight(0xf5f8ff,0xb3a299,2));
+ const sky=new T.HemisphereLight(0xf5f8ff,0xb3a299,2);
+ scene.add(sun,sun.target,sky);
+ let indoorProbe;
+ const drawFrame=()=>renderWithDaylight(indoorProbe,cam,sun,sky,()=>renderer.render(scene,cam));
  const lighting=review?.path?.previewLighting;
  const fixtures=(lighting?.areaLights || []).map(f=>({...f,point:new T.Vector3(...f.position)}));
  const fillLights=[];
@@ -170,6 +174,7 @@ export async function openEditor(director,project,review=null){
    }
   });scene.add(model.scene);
   model.scene.updateMatrixWorld(true);
+  if(url===modelURL)indoorProbe=createIndoorProbe(model.scene);
   model.scene.traverseVisible(mesh=>{
    if(!mesh.isMesh)return;
    pickMeshes.push(mesh);
@@ -195,7 +200,7 @@ export async function openEditor(director,project,review=null){
  let exporting=false,cancelExport=false,lastVideo=null;
  function render(){
   placeRoomLights();
-  if(!exporting&&!pending){pending=true;requestAnimationFrame(()=>{pending=false;if(!exporting)renderer.render(scene,cam)})}
+  if(!exporting&&!pending){pending=true;requestAnimationFrame(()=>{pending=false;if(!exporting)drawFrame()})}
  }
  function resize(){if(exporting)return;renderer.setSize(Math.max(10,$('stage').clientWidth),Math.max(10,$('stage').clientHeight));cam.aspect=$('stage').clientWidth/Math.max(1,$('stage').clientHeight);cam.updateProjectionMatrix();render()}
  new ResizeObserver(resize).observe($('stage'));resize();
@@ -500,9 +505,9 @@ export async function openEditor(director,project,review=null){
      local=counts[j]===1 ? 0 : k*duration(s)/(counts[j]-1);cam.position.fromArray(sample(s.keys,local,'eye'));
      cam.lookAt(...sample(s.keys,local,'target'));cam.fov=sample(s.keys,local,'fov');cam.updateProjectionMatrix();
      if(renderer.isWebGLRenderer){
-      renderer.render(scene,cam);ctx.drawImage(renderer.domElement,0,0,width,height);
+      drawFrame();ctx.drawImage(renderer.domElement,0,0,width,height);
      }else{
-      renderer.render(scene,cam);await renderer.wait();ctx.drawImage(renderer.domElement,0,0,width,height);
+      drawFrame();await renderer.wait();ctx.drawImage(renderer.domElement,0,0,width,height);
      }
      const data=await vp8(canvas);frames.push(data);encodedBytes+=data.byteLength;
      if(encodedBytes>180*1024*1024)throw Error('This preview is too large. Shorten its shots and export again.');

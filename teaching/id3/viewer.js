@@ -1,3 +1,4 @@
+import {createIndoorProbe,renderWithDaylight} from './interior-daylight.js?v=5dd86e2ac1';
 import {projectGeometry} from './door-details.js?v=b0f6e6c3c5';
 import * as T from './lib/three.module.min.js';
 import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e';
@@ -235,7 +236,9 @@ export class AtlasViewer{
   if(this.frame){cancelAnimationFrame(this.frame);this.frame=0;}
   this.adaptMovingResolution(now);this.updateCameraRange();this.updateLightCoverage();this.updateBackdrop();
   this.lastFullDraw=now;this.activity?.update(now);
-  const start=performance.now();this.renderer.render(this.scene,this.camera);this.lastRenderDuration=performance.now()-start;
+  const start=performance.now();
+  renderWithDaylight(this.indoorProbe,this.camera,this.sun,this.sky,()=>this.renderer.render(this.scene,this.camera));
+  this.lastRenderDuration=performance.now()-start;
   this.annotations?.draw(this.camera,this.viewportWidth,this.viewportHeight);
  }
  registerContext(root,leafTextures){
@@ -430,7 +433,7 @@ export class AtlasViewer{
   this.walkMode?.release();this.walkRequest=(this.walkRequest||0)+1;
   this.linework?.dispose();this.linework=null;
   const key=++this.key;
-  this.clearance=null;
+  this.clearance=null;this.indoorProbe=null;
   this.proposalVolume=null;this.renderer.proposalLightVolume=null;this.renderer.proposalEnvironment=null;
   if(this.project){this.scene.remove(this.project);disposeModel(this.project);this.project=null;}
   if(this.cityURL!==city){
@@ -492,6 +495,7 @@ export class AtlasViewer{
   if(this.city&&city==='./models/ann-arbor.glb'&&!this.activity)this.activity=new StreetActivity(this);
   // A project with an excavated parcel supplies its own terrain at basement level.
   this.clearance=new CameraClearance([this.project,this.city],{registeredSite:model.ownsSiteTerrain?null:registeredSite,fallback:this.ground.position.y});
+  this.indoorProbe=model.overview?null:createIndoorProbe(this.project,this.clearance);
   this.project.traverse(o=>{if(o.geometry)o.userData.sectionTarget=true;});
   this.linework=new ProjectLines(this,!model.overview,model.siteLayers);
   if(this.renderer.isWebGLRenderer&&this.renderer.extensions.has('WEBGL_multi_draw'))this.spatialStats=optimizeSpatialDraws(this.project);

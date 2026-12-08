@@ -4,19 +4,19 @@
     {
       "key": "ava-barbat",
       "number": "01",
-      "title": "Farmers Market Proposal",
+      "title": "The Concordia",
       "author": "Ava Barbat",
-      "material": "Fair-faced precast concrete",
+      "material": "Precast concrete and aluminum cladding",
       "type": "Farmers market",
-      "status": "Work in progress",
-      "url": "./models/ava-barbat.glb.gz?v=11d799745b",
+      "status": "Final review",
+      "url": "./models/ava-barbat.glb.gz?v=e04bea5465",
       "frameLabel": "Isolate precast structure",
       "perspectiveDirection": [
         0.87,
         0.82,
         1.04
       ],
-      "cover": "./models/ava-barbat.webp?v=2066bdd879",
+      "cover": "./models/ava-barbat.webp?v=4a420b7eda",
       "viewpoints": [
         {
           "id": "ava-entry",
@@ -171,14 +171,14 @@
           "fov": 72
         }
       ],
-      "lightVolume": "./models/ava-barbat.light.gz?v=019054ac34",
+      "lightVolume": "./models/ava-barbat.light.gz?v=d89338b02d",
       "statement": [
-        "My proposal reimagines the Ann Arbor Farmers Market as a place where circulation becomes an opportunity for connection. Organized around a central circulation space and terrace, the building brings visitors together while encouraging movement between market activities, gathering spaces, and different levels.",
-        "The experience begins outside, where the canopy extends the market into the site and creates a sheltered approach. Visitors move from the surrounding streets through outdoor market spaces toward the building\u2019s shared center. Rather than treating circulation as a passage between destinations, the design makes it a social space where people can pause, meet, and observe the activity around them.",
-        "The central terrace anchors this experience, providing a gathering place that connects indoor and outdoor life. It offers space to sit, eat, and spend time together while maintaining a visual relationship with the market below. Connections between levels encourage visitors to explore and encounter different activities throughout the building.",
-        "Concrete structure establishes a consistent rhythm, while openings and skylights bring daylight into the interior. Together, these decisions support a market that feels connected, welcoming, and active. The proposal creates a shared destination where everyday movement supports spontaneous encounters and strengthens the market\u2019s role as a place for community."
+        "A central court connects the market canopies to the indoor public rooms. Two stair cores frame the route from the lower auditorium to the lobby, upper galleries and classrooms. From the upper floors, visitors can look back across the court toward the market.",
+        "The folded edge of the concrete hall creates a series of tall, narrow windows. Pale aluminum panels wrap the insulated concrete walls, and skylights admit daylight between the roof planes."
       ],
-      "floorFinish": "./models/floors/ava-barbat.json.gz?v=9ddaca2c69"
+      "floorFinish": "./models/floors/ava-barbat.json.gz?v=d07a40440f",
+      "statementCredit": "Ava Barbat \u00b7 Adapted from the final boards",
+      "statementLabel": "Design statement"
     },
     {
       "key": "evan-bergsma",
@@ -544,20 +544,20 @@
     {
       "key": "hannah-brown",
       "number": "04",
-      "title": "Farmers Market Proposal",
+      "title": "The Mosaic Center",
       "author": "Hannah Brown",
-      "material": "Precast concrete",
+      "material": "Precast double tees and folded copper panels",
       "type": "Farmers market",
       "statement": [
-        "From the entrance, a straight circulation route leads to public spaces on either side, with stairs along the route to the upper suites. Hannah varies the height and span of a precast frame to distinguish the event rooms. Concrete double tees span between beams, and a deeper sloped bay opens up the large event hall.",
-        "Copper panels vary in red tone across the fa\u00e7ade. Behind the projecting panels, brackets connect the panels to secondary framing."
+        "Visitors descend a path from the west to a market divided between the front and side of the building. A canopy of pitched concrete slabs admits north light over the stalls. At the east end, an exterior stair links the upper event space and mezzanine directly to the side market.",
+        "Deep beams sit within the columns and support double-tee floors and roofs. Three-foot-wide copper panels fold open across the south fa\u00e7ade to filter direct sun. Broader north-facing windows bring diffuse light into the event spaces."
       ],
-      "statementLabel": "Project note",
-      "statementCredit": "Studio gallery",
-      "status": "Studio submission",
-      "url": "./models/hannah-brown.glb.gz?v=2f8e4f58db",
-      "cover": "./models/hannah-brown.webp?v=75a28a722f",
-      "lightVolume": "./models/hannah-brown.light.gz?v=66b133f4e7",
+      "statementLabel": "Design statement",
+      "statementCredit": "Hannah Brown \u00b7 Adapted from the final boards",
+      "status": "Final review",
+      "url": "./models/hannah-brown.glb.gz?v=c9e78b1855",
+      "cover": "./models/hannah-brown.webp?v=7cf9f33429",
+      "lightVolume": "./models/hannah-brown.light.gz?v=cee3645bb7",
       "viewpoints": [
         {
           "id": "hannah-brown-overview",
@@ -718,24 +718,25 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/hannah-brown.json.gz?v=d6a54de60e"
+      "floorFinish": "./models/floors/hannah-brown.json.gz?v=4d7b3d5ed6"
     },
     {
       "key": "bryce-butler",
       "number": "05",
-      "title": "Farmers Market Proposal",
+      "title": "Common Grounds + Market",
       "author": "Bryce Butler",
-      "material": "Mass timber",
+      "material": "Glulam A-frames and perforated aluminum",
       "type": "Farmers market",
       "statement": [
-        "Bryce uses timber portal frames for the large event space and stacked rectangular bays for the smaller rooms alongside it. At the transition, the long-span frame meets a floor carried by columns, girders and secondary beams. Exterior fins sit in front of a panel-and-mullion enclosure."
+        "The sidewalk continues beneath a raised event hall, where the covered market, planted courts and plaza share a continuous public ground. Photovoltaic canopies shade the paths between the stalls.",
+        "Glulam A-frames carry the cantilevered hall above this route. Steel trusses span the clerestory, and a perforated aluminum screen softens the daylight inside. At night, light from the hall passes back through the screen."
       ],
-      "statementLabel": "Project note",
-      "statementCredit": "Studio gallery",
-      "status": "Studio submission",
-      "url": "./models/bryce-butler.glb.gz?v=c8db02f760",
-      "cover": "./models/bryce-butler.webp?v=e837b5ee1d",
-      "lightVolume": "./models/bryce-butler.light.gz?v=b1f9bb2ba8",
+      "statementLabel": "Design statement",
+      "statementCredit": "Bryce Butler \u00b7 Adapted from the final boards",
+      "status": "Final review",
+      "url": "./models/bryce-butler.glb.gz?v=4739e85f4c",
+      "cover": "./models/bryce-butler.webp?v=8877908a4f",
+      "lightVolume": "./models/bryce-butler.light.gz?v=defd32b269",
       "viewpoints": [
         {
           "id": "bryce-butler-overview",
@@ -874,18 +875,18 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "bryce-court",
-          "doorLabel": "North market lobby entrance",
-          "label": "Doors \u00b7 North market lobby entrance",
+          "doorGroup": "bryce-p4-5",
+          "doorLabel": "Second floor \u00b7 Classroom corridor",
+          "label": "Interior doors \u00b7 Second floor \u00b7 Classroom corridor",
           "eye": [
-            -65.52843,
-            4.072,
-            28.45
+            -76.6739,
+            10.1124,
+            33.1118
           ],
           "target": [
-            -65.526,
-            3.772,
-            26.7
+            -74.9239,
+            9.8124,
+            33.1179
           ],
           "fov": 72
         }
@@ -896,24 +897,25 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/bryce-butler.json.gz?v=dab36d9f29"
+      "floorFinish": "./models/floors/bryce-butler.json.gz?v=1505a017ff"
     },
     {
       "key": "amelia-day",
       "number": "06",
-      "title": "Farmers Market Proposal",
+      "title": "Curbside Commons",
       "author": "Amelia Day",
-      "material": "Steel frame",
+      "material": "Steel frame and terracotta screens",
       "type": "Farmers market",
       "statement": [
-        "Amelia places the public entrance and large event space at grade, with support rooms below. The steel frame carries upper floors around the event volume. A screen of wave-shaped terracotta elements gives the glazed fa\u00e7ade its depth, and a separate canopy extends the roof outdoors."
+        "From Fourth Avenue, visitors enter a caf\u00e9 and dining room, then climb a stair or follow a ramp to the large event hall. An exit from the hall leads through the covered stalls to a courtyard.",
+        "The route becomes more private as it rises. Smaller event rooms occupy the middle floors, with classrooms and offices on the fourth floor. Wavy terracotta strips screen portions of the glass fa\u00e7ade, while skylights bring indirect light into the deeper rooms."
       ],
-      "statementLabel": "Project note",
-      "statementCredit": "Studio gallery",
-      "status": "Studio submission",
-      "url": "./models/amelia-day.glb.gz?v=ac78b95eca",
-      "cover": "./models/amelia-day.webp?v=7b3e437cfa",
-      "lightVolume": "./models/amelia-day.light.gz?v=e23af0b47f",
+      "statementLabel": "Design statement",
+      "statementCredit": "Amelia Day \u00b7 Adapted from the final boards",
+      "status": "Final review",
+      "url": "./models/amelia-day.glb.gz?v=9eeb81ee79",
+      "cover": "./models/amelia-day.webp?v=0b6deddefa",
+      "lightVolume": "./models/amelia-day.light.gz?v=a7a44797ed",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
@@ -1075,25 +1077,25 @@
         1.04
       ],
       "sitePlacementNote": "This submission contains the building and canopy. Their placement on the shared ground is approximate. The canopy edges and upper entrance establish the position.",
-      "floorFinish": "./models/floors/amelia-day.json.gz?v=8ad44a0ea2"
+      "floorFinish": "./models/floors/amelia-day.json.gz?v=a4f7d5dca1"
     },
     {
       "key": "ayden-key",
       "number": "08",
-      "title": "Farmers Market Proposal",
+      "title": "Kerrytown Open Exchange",
       "author": "Ayden Key",
-      "material": "Steel frame",
+      "material": "Steel portals and copper panels",
       "type": "Farmers market",
       "statement": [
-        "Ayden\u2019s market has a trussed steel frame with roof purlins and cross-rod bracing. Across the fa\u00e7ade, opaque panels, translucent glazing and clear glass vary the amount of light entering the rooms behind them. The panels extend past floor lines, while the roof plan carries the wall\u2019s metal cladding up to the valleys.",
-        "Four red-copper finishes distinguish the opaque panels across the fa\u00e7ade."
+        "Entrances on several sides draw visitors from the surrounding streets into a multistory event space. At the south end, the building lifts over the outdoor market so the stalls and indoor rooms can operate together or independently.",
+        "Glazed volumes at opposite ends of the hall bring daylight deep into the building. Steel portal frames carry the classrooms and offices overhead. Recessed and projecting copper panels give the upper walls depth and shade the glazing."
       ],
-      "statementLabel": "Project note",
-      "statementCredit": "Studio gallery",
-      "status": "Studio submission",
-      "url": "./models/ayden-key.glb.gz?v=94f2e849ee",
-      "cover": "./models/ayden-key.webp?v=9e6bd45392",
-      "lightVolume": "./models/ayden-key.light.gz?v=64863fb781",
+      "statementLabel": "Design statement",
+      "statementCredit": "Ayden Key \u00b7 Adapted from the final boards",
+      "status": "Final review",
+      "url": "./models/ayden-key.glb.gz?v=21fa459ede",
+      "cover": "./models/ayden-key.webp?v=18f11c03af",
+      "lightVolume": "./models/ayden-key.light.gz?v=ccc8371f00",
       "viewpoints": [
         {
           "id": "ayden-key-overview",
@@ -1254,24 +1256,25 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/ayden-key.json.gz?v=2b55cca1c0"
+      "floorFinish": "./models/floors/ayden-key.json.gz?v=9167e48757"
     },
     {
       "key": "eva-kola",
       "number": "09",
-      "title": "Farmers Market Proposal",
+      "title": "The Ridge",
       "author": "Eva Kola",
-      "material": "Steel frame",
+      "material": "Steel trusses and patterned aluminum",
       "type": "Farmers market",
       "statement": [
-        "The project explores how a steel structural system can shape and organize architectural space. The design uses a repetitive structural grid that can expand and contract to respond to different program needs, creating a balance between order and flexibility. Larger structural bays are introduced in key gathering and event spaces to create open, column free areas, while smaller bays establish rhythm and organization throughout the building. The structure is not only a support system but also becomes an architectural expression through its repetition, hierarchy, and connections."
+        "A sequence of pitched roofs marks the approach to the market. The canopy follows the site edges and leaves a courtyard at the center, where paths from the stalls meet the glazed entrance.",
+        "Inside, a tall public lobby connects the event halls to classrooms and gathering spaces. The small hall and classroom landing sit at different heights. Exposed steel trusses span the larger rooms, while staggered openings in the pale aluminum skin and roof bring daylight into the interior."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Eva Kola \u00b7 Morphology study",
-      "status": "Studio submission",
-      "url": "./models/eva-kola.glb.gz?v=dff2f0eb0b",
-      "cover": "./models/eva-kola.webp?v=b6fc2d5cdc",
-      "lightVolume": "./models/eva-kola.light.gz?v=ff4732689c",
+      "statementCredit": "Eva Kola \u00b7 Adapted from the final boards",
+      "status": "Final review",
+      "url": "./models/eva-kola.glb.gz?v=1300ca3f18",
+      "cover": "./models/eva-kola.webp?v=a75e9603a9",
+      "lightVolume": "./models/eva-kola.light.gz?v=fa034f9804",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
@@ -1410,18 +1413,18 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "eva-court-west",
-          "doorLabel": "Market lobby entrance west",
-          "label": "Doors \u00b7 Market lobby entrance west",
+          "doorGroup": "eva-f4-ne-classroom",
+          "doorLabel": "NE Classroom",
+          "label": "Interior doors \u00b7 NE Classroom",
           "eye": [
-            -41.97484,
-            2.362,
-            22.59605
+            -34.4322,
+            6.9203,
+            19.915
           ],
           "target": [
-            -43.42642,
-            2.062,
-            21.61861
+            -32.9856,
+            6.6203,
+            20.8999
           ],
           "fov": 72
         }
@@ -1433,7 +1436,7 @@
         1.04
       ],
       "sitePlacementNote": "The model\u2019s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface.",
-      "floorFinish": "./models/floors/eva-kola.json.gz?v=c376ee484f"
+      "floorFinish": "./models/floors/eva-kola.json.gz?v=ce61775621"
     },
     {
       "key": "madison-pounall",
@@ -1846,8 +1849,8 @@
       ],
       "lightVolume": "./models/madi-vue.light.gz?v=d9948bbabd",
       "statement": [
-        "Situated at the Ann Arbor Farmer\u2019s Market in Kerrystown, Michigan, this project reimagines the historic market around structural honesty and civic porosity. Inspired by the Agordo Congress and Tortosa\u2019s Law Courts, the design rejects an exterior curtain wall. Instead, an enclosure of translucent glazing and vertical louvered panels is recessed between the primary timber columns and diagonal bracings. Exposing the timber skeleton creates deep shadow lines and tactile warmth suited to Kerrystown brick and timber signature.",
-        "Approaching from the neighborhood streets, visitors pass beneath a stepped timber canopy that scales the building down to the pedestrian edge. Inside the ground floor, the structural grid guides visitors past a local cafe and lobby into a soaring triple height auditorium to the north. Ascending the stairs, the upper levels unfold as elevated galleries suspended within the timber frame. The second floor features classrooms and a double height auditorium while the third floor narrows into a sky-lit bridge of administrative offices. Below grade, the basement conceals storage and prep, allowing the sawtooth roof to filter soft light."
+        "A stepped timber canopy brings the market down to the scale of the sidewalk. From the caf\u00e9 and lobby, the structural grid leads into a triple-height auditorium at the north end. Classrooms and a smaller hall occupy the second floor, and a skylit bridge carries the offices above.",
+        "Translucent glazing and vertical louvers sit behind the timber columns and diagonal braces. The depth of the frame shades the enclosure. A folded roof admits daylight above the upper galleries and carries photovoltaic panels over the market."
       ],
       "layerGroups": [
         {
@@ -1888,16 +1891,18 @@
           "src": "./models/madi-vue-timber-structure.png?v=ff8b96ad09"
         }
       ],
-      "floorFinish": "./models/floors/madi-vue.json.gz?v=358a16e8c6"
+      "floorFinish": "./models/floors/madi-vue.json.gz?v=358a16e8c6",
+      "statementCredit": "Madi Vue \u00b7 Adapted from the final boards",
+      "statementLabel": "Design statement"
     },
     {
       "key": "donovan-yousif",
       "number": "14",
       "title": "The Hex",
       "author": "Donovan Yousif",
-      "material": "Precast concrete",
+      "material": "Precast double tees and aluminum hex frames",
       "type": "Farmers market",
-      "status": "Studio submission",
+      "status": "Final review",
       "frameLabel": "Isolate precast structure",
       "perspectiveDirection": [
         0.87,
@@ -1905,12 +1910,10 @@
         1.04
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Donovan Yousif",
+      "statementCredit": "Donovan Yousif \u00b7 Adapted from the final boards",
       "statement": [
-        "The Hex treats the farmers market as a civic room that stays open every day of the week. Two precast concrete bars on a 12-foot double-tee grid hold a covered market, two event halls, a gallery and caf\u00e9, and a learning floor. A pedestrian alley ties the two bars together, and two sloped canopies line Detroit Street.",
-        "Visitors arrive under the canopies, walking between 26 covered stalls. The canopies tilt toward the sun and, with the roof, carry 1,169 solar panels that produce about 928,000 kWh a year. Behind them, a hexagonal precast skin filters daylight by day and glows like a lantern at dusk.",
-        "From the northeast plaza, the main entrance opens into a double-height lobby beside the gallery and caf\u00e9. An open stair rises to an admin overlook and a terrace above the caf\u00e9, then to a learning floor where four classrooms sit beside a courtyard open to the level below.",
-        "Across the alley, the large event hall spans 58 feet on double tees without a single column, so suppers, fairs and the winter market share one flexible floor. Above it, the small event hall sits under the double-tee roof, lit by a clerestory."
+        "Two offset bars follow a 12-foot precast grid. The south bar stacks a smaller hall above a column-free event hall. Across the plaza, the north bar arranges a caf\u00e9, gallery, offices and classrooms around a slot and a third-floor courtyard.",
+        "Along Detroit Street, sloping canopies shelter the market. Six-foot aluminum hexagonal frames hold insulated infill and glazing along the long fa\u00e7ades. Vertical fins shade the glass, solid precast panels close the west end, and photovoltaic arrays cover the roofs and canopies."
       ],
       "modelNote": "The submitted Rhino model places 968 individual PV modules. The 1,169-panel energy estimate in Donovan\u2019s statement describes the design target.",
       "viewpoints": [
@@ -2067,10 +2070,10 @@
           "fov": 72
         }
       ],
-      "url": "./models/donovan-yousif.glb.gz?v=2342c62884",
-      "cover": "./models/donovan-yousif.webp?v=51d9ca6ac3",
-      "lightVolume": "./models/donovan-yousif.light.gz?v=174247650a",
-      "floorFinish": "./models/floors/donovan-yousif.json.gz?v=ac471fc0be"
+      "url": "./models/donovan-yousif.glb.gz?v=c2726b92e5",
+      "cover": "./models/donovan-yousif.webp?v=5964753802",
+      "lightVolume": "./models/donovan-yousif.light.gz?v=e97881b25a",
+      "floorFinish": "./models/floors/donovan-yousif.json.gz?v=4910038ec3"
     }
   ],
   "cases": [
@@ -2083,6 +2086,17 @@
       "url": "./models/market-switchback.glb?v=8d2402e00a",
       "cover": "./models/market-switchback.webp?v=31f58638cd",
       "lightVolume": "./models/market-switchback.light.gz?v=8e5527cd62"
+    }
+  ],
+  "boardProjects": [
+    {
+      "author": "Aaron Freeman",
+      "title": "SOLFOLD",
+      "number": "07",
+      "statement": [
+        "Folded canopies shelter the outdoor market and carry photovoltaic panels. The same roof geometry continues into a permanent civic building, where sawtooth clerestories light a triple-height event hall.",
+        "Exposed mass timber, diagonal braces and long-span trusses give the stalls and indoor rooms a common rhythm. Glazed walls keep the market in view from the lobby, with teaching and office spaces overlooking the public floors."
+      ]
     }
   ]
 }

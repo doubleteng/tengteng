@@ -2,6 +2,10 @@
 
 ## Current gallery
 
+The [final board review](../final-boards/README.md) confirms 376 interactive groups. It supersedes the wall review for Bryce and Eva.
+
+## Wall review at 557ecfa
+
 Use student Rhino geometry for walls, partitions and openings. An earlier drawing can help identify a modeled object. It cannot establish a missing wall or justify cutting a new opening.
 
 The wall review covered all eleven student projects. Evan, Eva, Bryce and Madi had drawing-derived partitions or cubicles. Hannah and Madison had unsupported openings. The other five models remain unchanged. The corrected gallery has 321 interactive door groups. All were tested from supported standing positions with the viewer's picking and collision code. This checks operation from at least one side of each group, without claiming a complete route through every opening.

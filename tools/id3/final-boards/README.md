@@ -1,0 +1,25 @@
+# ID3 final board review · 8 December 2026
+
+The review covered seven PDFs, four JPEG sheets and one PNG across nine projects. Design statements are edited summaries. The gallery has eleven student models and one additional board-only statement. Keep source boards and native model files outside this public repository.
+
+## Decisions by project
+
+| Project | Plan and door decisions | Finish decisions |
+| --- | --- | --- |
+| The Concordia | Retain existing openings at the two stairs and around the court. Check the folded perimeter against sheet 2. | Warm white satin aluminum on the clad precast walls. |
+| The Mosaic Center | Sheet 3 shows separate mechanical and electrical room entrances. Remove the redundant side opening from the native copy and keep both room doors and the workshop pair. | Four amber to honey copper tones on the folding panels. |
+| Common Grounds + Market | Sheet 1 supports 19 additional door groups. Reuse the corresponding native jambs and partitions. Retain intact core, roof and truss geometry where there is no usable passage. | Exposed glulam, dark trusses and satin aluminum fins. The combined panel mesh approximates the screen finish. Individual perforations are not modeled. |
+| Curbside Commons | Read the ramp, event rooms and service landings against sheets 2 and 3. Retain the intermediate landing and openings at their modeled elevations. | Fired terracotta across the flat and sculpted strips, with pale steel behind them. |
+| SOLFOLD | Plans and assembly drawings support the project statement. No matching student model was available for a spatial comparison. | Exposed timber and photovoltaic canopies are described in the statement. |
+| Kerrytown Open Exchange | The exploded plans establish stacked uses and entrances. Keep actual door openings where swings are indistinct. | Four red copper finishes, darker portals and separate translucent and clear glazing. |
+| The Ridge | The composite board confirms the two restroom banks, classroom and office layout and west hall doors. Restore 36 supported door groups. Keep both split landings at +10 ft and +15 ft. | Pale steel and patterned light aluminum panels. |
+| Arboreal Frame | Update the text only. Keep the model, cameras, cover, lighting and floors from 557ecfa. | No finish edits. |
+| The Hex | Compare the two bars, slot and upper court with sheets 1–2. Keep modeled lobby and core openings. Do not treat an empty elevator shaft as a route. | Sheet 3 identifies the hexagonal frames as aluminum. Retain the precast double tees, opaque infill and vertical fins as distinct systems. |
+
+Evan Bergsma, Caleigh Bovensiep and Madison Pounall had no new final board in the reviewed folders. They retain their previous models and catalog entries.
+
+## Verification
+
+The gallery contains 376 interactive doorway groups. Paired leaves can share a group. Each group passed an open and close cycle, an approach from a supported position and a local crossing with the walk collision code. This measures local passage, not end-to-end accessibility or a count of every drawn swing. Model hashes, source model fingerprints, light volumes, floor sidecars and cover URLs are checked by the tests.
+
+Run from the repository root with `node --test tools/id3/final-boards/*.test.mjs tools/id3/interior-doors/*.test.mjs tools/id3/performance/spatial-draws.test.mjs`. The earlier drawing pass and wall rollback are historical baselines. Rebuilding them alone will revert the final-board selections.

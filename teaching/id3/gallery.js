@@ -5,6 +5,7 @@ const overview={key:'site',title:'Ann Arbor Farmers Market',type:'Urban context'
 const $=id=>document.getElementById(id);
 const totalStudentSlots=14;
 const placeholders=[];
+let boardProjects=[];
 const defaults=['Structure','Enclosure','Site','Interior'];
 const colorSet={'Design site':'#c6815c',Structure:'#b67249',Enclosure:'#7d897b',Site:'#9fa581',Interior:'#b1a185','Urban context':'#b7b9af'};
 let cases=[],caseHidden=null;
@@ -35,7 +36,7 @@ const status=(s)=>{const el=$('viewer-message');el.textContent=s;el.hidden=!s;};
 let viewerReady;
 function getViewer(){
  if(!viewerReady){
-  viewerReady=Promise.all([import('./viewer.js?v=37db76b45c'),import('./annotations.js')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
+  viewerReady=Promise.all([import('./viewer.js?v=b9c15d9cb2'),import('./annotations.js')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
    viewer=new AtlasViewer($('canvas-box'));
    viewer.annotations=new SiteAnnotations(viewer,layerRow);
    return viewer;
@@ -70,7 +71,14 @@ function drawCards(){
   link.append(txt('strong',x.title),txt('span','View shared site'));
   slots.append(link);
  }
- $('pending-projects').hidden=!placeholders.length;
+ for(const project of boardProjects){
+  const item=txt('details','','board-statement');
+  const entry=txt('summary','');
+  entry.append(txt('strong',project.title),txt('span',project.author+' · Design statement'));
+  item.append(entry,...project.statement.map(text=>txt('p',text)));
+  slots.prepend(item);
+ }
+ $('pending-projects').hidden=!placeholders.length&&!boardProjects.length;
  const count=(n,label)=>n+' '+label+(n===1?'':'s');
  $('count').textContent=count(actual.length,'student model')+' online · '+count(cases.length,'teaching case');
 }
@@ -295,6 +303,7 @@ async function refresh() {
   if (!response.ok) throw new Error('The exhibition catalog could not be loaded.');
   const catalog = await response.json();
   cityRecord = catalog.city || null;
+  boardProjects = catalog.boardProjects || [];
   actual = catalog.projects.slice().sort((a, b) => a.key.localeCompare(b.key));
   cases = (catalog.cases || []).map(x=>({...x,caseStudy:true}));
   items = [...actual,...cases];
@@ -343,7 +352,7 @@ async function route(scroll=true){
 async function init(){
  let failed=false;
  try{await refresh();}catch{failed=true;}
- const occupied=new Set(actual.map(project=>Number(project.number)));
+ const occupied=new Set([...actual,...boardProjects].map(project=>Number(project.number)));
  for(let n=1;n<=totalStudentSlots;n++){
   if(occupied.has(n))continue;
   const number=String(n).padStart(2,'0');

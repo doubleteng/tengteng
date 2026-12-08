@@ -203,3 +203,9 @@ dialog h2 { font: 740 36px/1.1 Chivo, Arial, sans-serif; letter-spacing: -.055em
 .case-module summary:focus-visible { outline:2px solid #526b66; outline-offset:2px; }
 .case-module[open] { padding-bottom:8px; }
 .case-module .case-references { margin-top:1rem; }
+
+#project-slots .board-statement { grid-column:1/-1; border-top:1px solid #b9c5be; padding:1rem 0; }
+.board-statement summary { cursor:pointer; padding:.3rem 0; font-size:1.1rem; }
+.board-statement summary strong { margin:0 1.2rem 0 .3rem; }
+.board-statement summary span { font-size:.92rem; color:var(--ex-slate); }
+.board-statement p { max-width:72ch; font-size:1rem; line-height:1.55; margin:.8rem 0; }

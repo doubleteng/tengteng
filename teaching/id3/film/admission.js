@@ -79,7 +79,7 @@ async function explore(selected) {
   byId('review-return').hidden = byId('studio').hidden = false;
   byId('studio').classList.add('review-only');
   try {
-    const {openEditor} = await import('./editor.js?v=d020e1ff29');
+    const {openEditor} = await import('./editor.js?v=2262afedd2');
     await openEditor('',await projectReady,{path:await getReview(),readOnly:true,selected});
     byId('stage').scrollIntoView({block:'nearest'});
   } catch {
@@ -88,7 +88,7 @@ async function explore(selected) {
 }
 if (isAva && !editingReview) showReview();
 if (editingReview) {
-  byId('signin').querySelector('button').textContent = 'Edit A Common Center';
+  byId('signin').querySelector('button').textContent = 'Edit The Concordia';
   byId('director').focus();
 }
 byId('leave').onclick = () => location.reload();
@@ -106,7 +106,7 @@ byId('signin').onsubmit = async event => {
   byId('session').hidden = false;
   byId('studio').hidden = false;
   try {
-    const {openEditor} = await import('./editor.js?v=d020e1ff29');
+    const {openEditor} = await import('./editor.js?v=2262afedd2');
     await openEditor(director, await projectReady, editingReview ? {path:await getReview(),readOnly:false} : null);
   } catch (error) {
     byId('status').textContent = 'The model could not load. Close the editor and try again.';

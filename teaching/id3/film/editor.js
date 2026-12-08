@@ -1,5 +1,5 @@
 import {projectGeometry} from '../door-details.js?v=b0f6e6c3c5';
-import {addFloorFinishes} from '../floor-finishes.js?v=3c699ae10d';
+import {addFloorFinishes} from '../floor-finishes.js?v=fe2045f76b';
 const ascii=s=>new TextEncoder().encode(s);
 function integer(n,min=1){const out=[];do{out.unshift(n%256);n=Math.floor(n/256)}while(n||out.length<min);return Uint8Array.from(out)}
 function vint(n){let width=1;while(n>=2**(7*width)-1)width++;const out=integer(n,width);out[0]|=1<<(8-width);return out}

@@ -2263,9 +2263,9 @@
           "fov": 62
         }
       ],
-      "url": "./models/james-skinner.glb.gz?v=b1d797af52",
-      "floorFinish": "./models/floors/james-skinner.json.gz?v=f0d980705d",
-      "lightVolume": "./models/james-skinner.light.gz?v=bd18e3f112",
+      "url": "./models/james-skinner.glb.gz?v=8cc70d5806",
+      "floorFinish": "./models/floors/james-skinner.json.gz?v=b7dbb7fd39",
+      "lightVolume": "./models/james-skinner.light.gz?v=d09f3b45fb",
       "cover": "./models/james-skinner.webp?v=d137e1f250"
     },
     {

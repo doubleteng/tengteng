@@ -107,7 +107,7 @@ export async function openEditor(director,project,review=null){
  const {siteCenter}=await import('../site-model.js');
  const modelURL=new URL(project.url,new URL('../',location.href));
  const suffix=(projectKey==='ava-barbat'?'':projectKey+':')+director+':'+modelURL.search;
- const draftKey='id3-film:v2:'+suffix+(review ? ':common-center' : '');
+ const draftKey='id3-film:v2:'+suffix+(review ? ':'+review.key : '');
  let shots=review ? readShots(review.path) : [];
  try {
   const current=review?.readOnly ? null : localStorage.getItem(draftKey);

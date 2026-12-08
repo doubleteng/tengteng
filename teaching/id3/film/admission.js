@@ -22,8 +22,20 @@ function normalize(name) {
 const names = new Map(members.map(name => [normalize(name), name]));
 names.set('madi vue', 'Madilyn Vue');
 const byId = id => document.getElementById(id);
-const isAva = projectKey === 'ava-barbat';
-const editingReview = isAva && new URLSearchParams(location.search).get('edit') === 'common-center';
+const sequences = new Map([
+  ['ava-barbat', {key: 'common-center', file: './ava-common-center.json?v=1', title: 'The Concordia', author: 'Ava Barbat'}],
+  ['amelia-day', {key: 'curbside-commons', file: './amelia-curbside-commons.json?v=cdf0e6b77d', title: 'Curbside Commons', author: 'Amelia Day'}]
+]);
+const sequence = sequences.get(projectKey);
+const editingReview = sequence && new URLSearchParams(location.search).get('edit') === sequence.key;
+if (sequence) {
+  const overview = '?project=' + encodeURIComponent(projectKey);
+  const edit = overview + '&edit=' + sequence.key + '#signin';
+  byId('review-title').textContent = sequence.title;
+  byId('review-author').textContent = sequence.author;
+  byId('review-edit').href = byId('return-edit').href = edit;
+  byId('return-overview').href = overview;
+}
 let reviewPath;
 function setupPrivateReview() {
   const fileID = new URLSearchParams(location.hash.slice(1)).get('review');
@@ -36,16 +48,18 @@ function setupPrivateReview() {
     const container = byId('private-player');
     if (!section.open) { container.replaceChildren(); return; }
     const frame = document.createElement('iframe');
-    frame.src = base + '/preview'; frame.title = 'Ava Barbat film preview';
+    frame.src = base + '/preview'; frame.title = sequence.author + ' film preview';
     frame.allow = 'fullscreen; autoplay'; frame.allowFullscreen = true;
     frame.referrerPolicy = 'no-referrer'; frame.style.cssText = 'display:block;width:min(100%,960px);aspect-ratio:16/9;border:0;margin:12px 0;background:#172726';
     container.replaceChildren(frame);
   };
+  byId('return-overview').hash = 'review=' + fileID;
+  if (projectKey === 'amelia-day') section.open = true;
 }
-if (isAva) setupPrivateReview();
+if (sequence && !editingReview) setupPrivateReview();
 async function getReview() {
   if (!reviewPath) {
-    const response = await fetch('./ava-common-center.json?v=1');
+    const response = await fetch(sequence.file);
     if (!response.ok) throw Error('The camera sequence could not load.');
     reviewPath = await response.json();
   }
@@ -79,16 +93,16 @@ async function explore(selected) {
   byId('review-return').hidden = byId('studio').hidden = false;
   byId('studio').classList.add('review-only');
   try {
-    const {openEditor} = await import('./editor.js?v=266d1abd37');
-    await openEditor('',await projectReady,{path:await getReview(),readOnly:true,selected});
+    const {openEditor} = await import('./editor.js?v=44053806f1');
+    await openEditor('',await projectReady,{path:await getReview(),key:sequence.key,readOnly:true,selected});
     byId('stage').scrollIntoView({block:'nearest'});
   } catch {
     byId('status').textContent = 'The model could not load. Return to the shot overview to try again.';
   }
 }
-if (isAva && !editingReview) showReview();
+if (sequence && !editingReview) showReview();
 if (editingReview) {
-  byId('signin').querySelector('button').textContent = 'Edit The Concordia';
+  byId('signin').querySelector('button').textContent = 'Edit ' + sequence.title;
   byId('director').focus();
 }
 byId('leave').onclick = () => location.reload();
@@ -106,8 +120,8 @@ byId('signin').onsubmit = async event => {
   byId('session').hidden = false;
   byId('studio').hidden = false;
   try {
-    const {openEditor} = await import('./editor.js?v=266d1abd37');
-    await openEditor(director, await projectReady, editingReview ? {path:await getReview(),readOnly:false} : null);
+    const {openEditor} = await import('./editor.js?v=44053806f1');
+    await openEditor(director, await projectReady, editingReview ? {path:await getReview(),key:sequence.key,readOnly:false} : null);
   } catch (error) {
     byId('status').textContent = 'The model could not load. Close the editor and try again.';
     console.error(error);

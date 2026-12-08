@@ -350,5 +350,31 @@
       "finishArea": 192.7,
       "triangles": 6
     }
+  ],
+  "james-skinner": [
+    {
+      "elevation": -3.8117,
+      "sourceArea": 1020.676,
+      "finishArea": 1020.676,
+      "triangles": 2
+    },
+    {
+      "elevation": 1.1032,
+      "sourceArea": 831.885,
+      "finishArea": 831.885,
+      "triangles": 183
+    },
+    {
+      "elevation": 5.98,
+      "sourceArea": 465.716,
+      "finishArea": 465.716,
+      "triangles": 110
+    },
+    {
+      "elevation": 9.57052,
+      "sourceArea": 328.561,
+      "finishArea": 328.561,
+      "triangles": 38
+    }
   ]
 }

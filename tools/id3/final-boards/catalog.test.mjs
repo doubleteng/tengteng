@@ -14,7 +14,7 @@ for(const p of catalog.boardProjects){
 }
 for(const [key,source] of Object.entries(sources)){
   const p=catalog.projects.find(p=>p.key===key);
-  assert(p.title && p.statement.length && p.statementCredit.includes('final boards'),key);
+  assert(p.title && p.statement.length && p.statementCredit.includes(key==='james-skinner'?'Student design statement':'final boards'),key);
   if(key==='madi-vue'){
     for(const [name,sha] of Object.entries(source)){
       assert.equal(hash(readFileSync(new URL('models/'+name,base))),sha,name);

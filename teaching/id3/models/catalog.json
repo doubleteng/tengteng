@@ -2029,6 +2029,246 @@
       "floorFinish": "./models/floors/madison-pounall.json.gz?v=9153f00e2f"
     },
     {
+      "key": "james-skinner",
+      "number": "12",
+      "title": "M.tI.mber",
+      "author": "James Skinner",
+      "material": "Glulam, CLT and timber slats",
+      "type": "Farmers market",
+      "status": "Final review",
+      "frameLabel": "Isolate mass timber structure",
+      "perspectiveDirection": [
+        0.87,
+        0.82,
+        1.04
+      ],
+      "statementLabel": "Design statement",
+      "statementCredit": "James Skinner \u00b7 Student design statement, Fall 2026",
+      "statement": [
+        "A proposed structure to accommodate an already active space in Ann Arbor, i.e., the Farmer's Market. The structure is made with Glu-lam timbers and clad with a varied wooden slat system, which provides a warm and inviting atmosphere for vendors.",
+        "The structural logic of this building is based heavily off of 2 precedents: OSU\u2019s Peavy Hall in Corvallis, Oregon and Library Ludothek in Spiez, Switzerland.",
+        "The way, in which, M.tI.mber was designed was linear. The project began by taking the tectonic logic of the library and the college hall to create a plausible vertical space, and only after it was viable as a skeletal frame did it then morph into a space for the people of Ann Arbor. As such, there are unique structural elements from each precedent that give the building a distinct and cohesive stature.",
+        "In order to provide function to form, a large \u201cspreading\u201d canopy covers the building with an array of PV panels that achieve well over the goal of 500,000kWh/Year. The strength of the proposal is in its plasticity; its genesis was in structure, and the variety of program spaces combined with a multi-purpose event space, provides an excellent gathering space for lovers of the Farmer\u2019s Market."
+      ],
+      "viewpoints": [
+        {
+          "id": "market",
+          "label": "Market canopy and east entrance",
+          "eye": [
+            -34.86473,
+            2.8448,
+            46.30102
+          ],
+          "target": [
+            -62.72853,
+            7.1882,
+            23.94902
+          ],
+          "fov": 68
+        },
+        {
+          "id": "approach",
+          "label": "West ramp and entry",
+          "eye": [
+            -73.72673,
+            2.159,
+            46.35182
+          ],
+          "target": [
+            -69.78973,
+            3.5052,
+            33.19462
+          ],
+          "fov": 66
+        },
+        {
+          "id": "roof",
+          "label": "Rooflights and the photovoltaic canopy",
+          "eye": [
+            -15.53533,
+            51.2064,
+            -15.16698
+          ],
+          "target": [
+            -63.89693,
+            5.8928,
+            28.16542
+          ],
+          "fov": 51
+        },
+        {
+          "id": "event-hall",
+          "label": "North event hall",
+          "eye": [
+            -69.40873,
+            2.7432,
+            11.19822
+          ],
+          "target": [
+            -59.22333,
+            6.4262,
+            5.71182
+          ],
+          "fov": 79
+        },
+        {
+          "id": "atrium",
+          "label": "Atrium from the ground floor",
+          "eye": [
+            -67.27513,
+            2.7432,
+            23.89822
+          ],
+          "target": [
+            -65.62413,
+            7.874,
+            16.63382
+          ],
+          "fov": 81
+        },
+        {
+          "id": "balcony",
+          "label": "Upper event balcony",
+          "eye": [
+            -58.63913,
+            7.62,
+            21.79002
+          ],
+          "target": [
+            -65.37013,
+            9.1948,
+            16.48142
+          ],
+          "fov": 74
+        },
+        {
+          "id": "south-hall",
+          "label": "South double-height room",
+          "eye": [
+            -61.73793,
+            2.7432,
+            43.38002
+          ],
+          "target": [
+            -57.24213,
+            5.1308,
+            50.39042
+          ],
+          "fov": 76
+        },
+        {
+          "id": "gallery",
+          "label": "Entrance gallery",
+          "eye": [
+            -65.49713,
+            2.7432,
+            30.27362
+          ],
+          "target": [
+            -66.97033,
+            3.0988,
+            39.46842
+          ],
+          "fov": 76
+        },
+        {
+          "id": "upper-gallery",
+          "label": "Third floor gallery",
+          "eye": [
+            -58.28353,
+            11.2014,
+            24.96502
+          ],
+          "target": [
+            -68.16413,
+            10.287,
+            21.30742
+          ],
+          "fov": 75
+        },
+        {
+          "id": "stairs",
+          "label": "North stair",
+          "eye": [
+            -54.80373,
+            2.7686,
+            25.47302
+          ],
+          "target": [
+            -54.75293,
+            4.4704,
+            20.72322
+          ],
+          "fov": 69
+        },
+        {
+          "id": "basement",
+          "label": "Basement",
+          "eye": [
+            -70.04373,
+            -2.1844,
+            54.75922
+          ],
+          "target": [
+            -59.68053,
+            -2.4384,
+            46.27562
+          ],
+          "fov": 76
+        },
+        {
+          "id": "interior-door",
+          "label": "Interior doors \u00b7 public meeting room",
+          "eye": [
+            -65.09073,
+            2.73533,
+            19.93582
+          ],
+          "target": [
+            -63.21113,
+            2.2352,
+            19.93582
+          ],
+          "fov": 68,
+          "doorGroup": "skinner-6168"
+        },
+        {
+          "id": "entry",
+          "label": "West entrance \u00b7 timber doors",
+          "eye": [
+            -71.74553,
+            2.7432,
+            37.91902
+          ],
+          "target": [
+            -69.25633,
+            2.2606,
+            35.88702
+          ],
+          "fov": 74
+        },
+        {
+          "id": "exterior",
+          "label": "Timber cladding and canopy",
+          "eye": [
+            -81.49913,
+            3.4798,
+            -0.51117
+          ],
+          "target": [
+            -63.05873,
+            7.9502,
+            29.94342
+          ],
+          "fov": 62
+        }
+      ],
+      "url": "./models/james-skinner.glb.gz?v=b1d797af52",
+      "floorFinish": "./models/floors/james-skinner.json.gz?v=f0d980705d",
+      "lightVolume": "./models/james-skinner.light.gz?v=bd18e3f112",
+      "cover": "./models/james-skinner.webp?v=d137e1f250"
+    },
+    {
       "key": "madi-vue",
       "number": "13",
       "title": "Arboreal Frame",

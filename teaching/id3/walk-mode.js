@@ -162,6 +162,10 @@ export class WalkMode {
   v.setSection('off');
   this.street=streetModule?new streetModule.StreetMode(v,this.walker):null;
   this.active=true;this.area.dataset.walking=this.street?'street':'first';
+  this.sunOpen=false;this.resumeLock=false;
+  v.sunControls?.beginWalk(this);
+  const bounds=this.area.getBoundingClientRect();
+  if(bounds.top<0||bounds.bottom>innerHeight)this.area.scrollIntoView({block:'center',behavior:'instant'});
   this.area.querySelector('#walk-help').hidden=true;this.hud.hidden=false;
   v.controls.enabled=false;v.userNavigated=true;v.contextView=null;
   v.camera=v.perspectiveCamera;v.camera.clearViewOffset();v.camera.fov=this.street?57:72;v.camera.zoom=1;
@@ -180,12 +184,30 @@ export class WalkMode {
    if(!this.active||this.walker!==walker||this.street)return;
    this.street=new StreetMode(this.v,walker);
    this.area.dataset.walking='street';
+   if(this.sunOpen)this.v.sunControls.showDials(true);
    this.v.camera.fov=57;this.v.camera.updateProjectionMatrix();
    this.area.focus({preventScroll:true});this.pose();this.start();
   }catch{
    if(this.active&&this.walker===walker&&!this.street){
     notice.textContent='GTA mode could not load. Press G to retry.';notice.hidden=false;
    }
+  }
+ }
+ toggleSun(){
+  if(!this.active||!this.v.sunControls)return;
+  this.sunOpen=!this.sunOpen;
+  this.area.toggleAttribute('data-sun-open',this.sunOpen);
+  this.drag=null;
+  for(const code of this.held)if(code.startsWith('Arrow'))this.held.delete(code);
+  if(this.sunOpen){
+   // Release the cursor deliberately. A normal pointer-lock loss still exits.
+   this.resumeLock=document.pointerLockElement===this.canvas;
+   if(this.resumeLock){this.wasLocked=false;document.exitPointerLock();}
+  }
+  this.v.sunControls.showDials(this.sunOpen);
+  this.area.focus({preventScroll:true});
+  if(!this.sunOpen&&this.resumeLock){
+   this.resumeLock=false;this.capture();
   }
  }
  capture(){
@@ -198,14 +220,21 @@ export class WalkMode {
   const signal=(this.listeners=new AbortController()).signal;
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal});
   on(document,'pointerlockchange',()=>{
+   if(this.sunOpen){
+    if(document.pointerLockElement===this.canvas){
+     this.resumeLock=true;this.wasLocked=false;document.exitPointerLock();
+    }
+    return;
+   }
    if(document.pointerLockElement===this.canvas)this.wasLocked=true;
    else if(this.wasLocked)this.exit();
   });
   on(document,'mousemove',e=>{
-   if(document.pointerLockElement===this.canvas)this.look(e.movementX,e.movementY);
+   if(!this.sunOpen&&document.pointerLockElement===this.canvas)this.look(e.movementX,e.movementY);
   });
   on(this.canvas,'pointerdown',e=>{
    if(e.button!==0||document.pointerLockElement===this.canvas)return;
+   if(this.sunOpen){this.toggleSun();return;}
    this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};this.canvas.setPointerCapture?.(e.pointerId);
    this.area.focus({preventScroll:true});
   });
@@ -216,9 +245,16 @@ export class WalkMode {
   on(this.canvas,'pointerup',()=>{this.drag=null;});
   on(this.canvas,'pointercancel',()=>{this.drag=null;});
   on(document,'keydown',e=>{
-   if(e.code==='Escape'){e.preventDefault();this.exit();return;}
-   if(e.target!==this.area&&e.target!==this.canvas&&document.pointerLockElement!==this.canvas)return;
-   if(!keys.has(e.code)||e.altKey||e.metaKey||e.ctrlKey)return;
+   if(e.code==='Escape'){e.preventDefault();if(this.sunOpen)this.toggleSun();else this.exit();return;}
+   const inSun=e.target.closest?.('#sun-widget');
+   if(e.target!==this.area&&e.target!==this.canvas&&!inSun&&document.pointerLockElement!==this.canvas)return;
+   if(e.altKey||e.metaKey||e.ctrlKey)return;
+   if(e.code==='KeyT'){e.preventDefault();if(!e.repeat)this.toggleSun();return;}
+   if(this.sunOpen&&e.code.startsWith('Arrow')){
+    e.preventDefault();this.v.sunControls.nudge(e.code);return;
+   }
+   if(inSun&&e.code==='Space'&&e.target.tagName==='BUTTON')return;
+   if(!keys.has(e.code))return;
    e.preventDefault();if(!e.repeat)this.press(e.code,e.shiftKey);
   });
   on(document,'keyup',e=>{if(this.held.delete(e.code))e.preventDefault();});
@@ -345,7 +381,8 @@ export class WalkMode {
   cancelAnimationFrame(this.frame);this.frame=0;this.held.clear();
   const v=this.v,s=this.saved;const street=this.street;this.street=null;street?.dispose();this.doors.reset();this.door=null;
   this.area.querySelector('#walk-door-hint').hidden=true;this.area.querySelector('#walk-mode-status').hidden=true;
-  delete this.area.dataset.walking;this.hud.hidden=true;this.area.querySelector('#walk-help').hidden=false;
+  this.sunOpen=this.resumeLock=false;this.area.removeAttribute('data-sun-open');
+  delete this.area.dataset.walking;v.sunControls?.endWalk();this.hud.hidden=true;this.area.querySelector('#walk-help').hidden=false;
   v.perspectiveCamera.copy(s.settings,false);v.camera=s.camera;v.contextView=s.context;v.userNavigated=s.navigated;
   v.controls.object=v.camera;v.controls.target.copy(s.target);
   v.settingView=true;v.controls.enabled=true;v.controls.update();v.resize();v.settingView=false;

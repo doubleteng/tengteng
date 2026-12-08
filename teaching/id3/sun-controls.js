@@ -11,6 +11,7 @@ export function bindSunlight(setSun){
  const date=get('sun-date'),time=get('sun-time'),status=get('sun-readout');
  const direction=get('sun-direction'),height=get('sun-height');
  let azimuth=225,altitude=40,geographic=true,frame=0;
+ let walk=null,chosen=false;
 
  const dayRange=get('sun-day-range'),timeRange=get('sun-time-range');
  function syncCalendar(){
@@ -22,7 +23,7 @@ export function bindSunlight(setSun){
   }
   if(time.value){const [h,m]=time.value.split(':').map(Number);timeRange.value=h*60+m;timeRange.setAttribute('aria-valuetext',time.value);}
  }
- function calendarInput(){geographic=true;syncCalendar();
+ function calendarInput(){geographic=true;chosen=true;syncCalendar();
   if(!frame)frame=requestAnimationFrame(()=>{frame=0;apply();});
  }
  dayRange.oninput=()=>{
@@ -44,10 +45,12 @@ export function bindSunlight(setSun){
   handle('sun-direction-handle',x,y);get('sun-bearing').setAttribute('d',`M40 35L${x} ${y}`);
   const hx=12+44*Math.cos(h),hy=58-44*Math.sin(h);
   handle('sun-height-handle',hx,hy);get('sun-elevation').setAttribute('d',`M12 58L${hx} ${hy}`);
+  get('sun-azimuth').textContent=Math.round(azimuth)%360+'°';
+  get('sun-altitude').textContent=Math.max(0,Math.round(altitude))+'°';
   direction.setAttribute('aria-valuenow',Math.round(azimuth)%360);
-  direction.setAttribute('aria-valuetext',directions[Math.round(azimuth/45)%8]);
+  direction.setAttribute('aria-valuetext',directions[Math.round(azimuth/45)%8]+' '+get('sun-azimuth').textContent);
   height.setAttribute('aria-valuenow',Math.max(0,Math.round(altitude)));
-  height.setAttribute('aria-valuetext',altitude<=0?'Below the horizon':altitude<20?'Low sun':altitude<55?'Mid-sky':altitude<80?'High sun':'Overhead');
+  height.setAttribute('aria-valuetext',altitude<=0?'At or below the horizon':get('sun-altitude').textContent);
   get('sun-widget').classList.toggle('below-horizon',altitude<=0);
   site.setAttribute('aria-pressed',String(geographic));
  }
@@ -61,8 +64,8 @@ export function bindSunlight(setSun){
   draw();setSun(azimuth+northOffset,altitude,interactive);
  }
  function manual(isDirection,value){
-  geographic=false;
-  if(isDirection){azimuth=(value%360+360)%360;altitude=Math.max(2,altitude);}
+  geographic=false;chosen=true;
+  if(isDirection){azimuth=(value%360+360)%360;altitude=altitude<0?2:altitude;}
   else altitude=Math.max(0,Math.min(90,value));
   draw();
   if(!frame)frame=requestAnimationFrame(()=>{frame=0;apply();});
@@ -85,6 +88,7 @@ export function bindSunlight(setSun){
   el.addEventListener('pointermove',e=>{if(pointer===e.pointerId)move(e);});
   el.addEventListener('lostpointercapture',()=>{pointer=null;});
   el.addEventListener('keydown',e=>{
+   if(walk&&e.key.startsWith('Arrow'))return;
    const plus=['ArrowUp','ArrowRight'],minus=['ArrowDown','ArrowLeft'];
    let v=isDirection?azimuth:Math.max(0,altitude);
    const step=isDirection?5:2;
@@ -96,13 +100,41 @@ export function bindSunlight(setSun){
  }
  slider(direction,true);slider(height,false);
  function panel(open){options.hidden=!open;settings.setAttribute('aria-expanded',String(open));}
- settings.onclick=()=>panel(options.hidden);
- site.onclick=()=>{geographic=true;apply();};
+ settings.onclick=()=>walk?walk.toggleSun():panel(options.hidden);
+ site.onclick=()=>{chosen=true;geographic=true;apply();};
  date.oninput=time.oninput=calendarInput;
  get('sun-widget').addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!options.hidden){e.stopPropagation();panel(false);settings.focus();}
  });
  document.addEventListener('pointerdown',e=>{if(!options.hidden&&!get('sun-widget').contains(e.target))panel(false);});
  apply(false);
- return {apply};
+ return {
+  apply,
+  get chosen(){return chosen;},
+  beginWalk(mode){
+   walk=mode;panel(false);
+   settings.setAttribute('aria-controls','sun-dials');
+   settings.setAttribute('aria-keyshortcuts','T');
+   this.showDials(false);
+  },
+  showDials(open){
+   settings.setAttribute('aria-expanded',String(open));
+   // GTA starts at sunset unless the visitor has chosen a solar position.
+   // Mirror its actual light without turning a preview into a manual edit.
+   if(open&&!frame){
+    const [bearing,elevation]=walk.v.solar;
+    azimuth=((bearing-northOffset)%360+360)%360;altitude=elevation;draw();
+   }
+  },
+  nudge(code){
+   if(code==='ArrowLeft'||code==='ArrowRight')manual(true,azimuth+(code==='ArrowLeft'?-5:5));
+   else manual(false,Math.max(0,altitude)+(code==='ArrowUp'?2:-2));
+  },
+  endWalk(){
+   walk=null;panel(false);settings.removeAttribute('aria-keyshortcuts');
+   settings.setAttribute('aria-controls','sun-options');
+   if(frame){cancelAnimationFrame(frame);frame=0;}
+   apply(false);
+  }
+ };
 }

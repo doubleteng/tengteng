@@ -39,14 +39,40 @@
 #walk-hud {position:absolute;inset:0;pointer-events:none;z-index:3;}
 .walk-reticle {position:absolute;left:50%;top:50%;width:5px;height:5px;background:white;border-radius:50%;border:1px solid #273e42;transform:translate(-50%,-50%);}
 #walk-door-hint {position:absolute;top:calc(50% + 12px);left:50%;transform:translateX(-50%);padding:4px 8px;}
-.walk-bar {position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:4px 6px 4px 10px;white-space:nowrap;max-width:96%;}
+.walk-bar {position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:4px 6px 4px 10px;white-space:nowrap;width:max-content;max-width:96%;}
+.walk-bar strong,.walk-bar button,#walk-visitors{flex:none;}
+.walk-bar .walk-instructions,.walk-bar .street-instructions{white-space:normal;line-height:1.25;}
 .walk-bar strong {color:#315352;}.walk-bar button,.walk-touch button {pointer-events:auto;cursor:pointer;}
 #walk-exit {padding:4px 7px;border-left:1px solid #b7bdb2;font:inherit;}.walk-bar kbd {font:inherit;font-size:.82em;opacity:.8;}
 .walk-touch {display:none;}
 #walk-gta {font:inherit;padding:4px 7px;border-left:1px solid #b7bdb2;}
 .viewport[data-walking=street] #walk-gta {display:none;}
 #walk-mode-status {position:absolute;bottom:58px;left:50%;transform:translateX(-50%);padding:5px 9px;color:#273e42;background:#f9faf4;border-radius:4px;}
-.viewport[data-walking] .view-bottom,.viewport[data-walking] .view-top,.viewport[data-walking] #annotation-map{display:none;}
+.viewport[data-walking] .view-bottom,.viewport[data-walking] .view-top>:not(.sun-widget),.viewport[data-walking] #annotation-map{display:none;}
+.sun-key,.sun-dials b,.viewport[data-walking]:not([data-sun-open]) .sun-dials{display:none;}
+.viewport[data-walking] .view-top{z-index:4;right:auto;}
+.viewport[data-walking] #sun-settings{min-height:34px;padding:6px 9px;gap:7px;font:600 13px Chivo,Arial,sans-serif;}
+.viewport[data-sun-open] #sun-settings{background:#ffecb9;border-radius:4px 4px 0 0;}
+.viewport[data-walking] .sun-dials{padding:6px 9px 8px;gap:7px;}
+.viewport[data-walking] .sun-dials>div{gap:3px;min-width:83px;}
+.viewport[data-walking] .sun-dials>div+div{margin:0;padding-left:7px;min-width:90px;}
+.viewport[data-walking] .sun-slider{height:70px;width:80px;}
+.viewport[data-walking] #sun-height{width:70px;}
+.viewport[data-walking] .sun-dials span{font:500 11px Chivo,Arial,sans-serif;}
+.viewport[data-walking] .sun-slider:focus:not(:focus-visible){outline:none;}
+.viewport[data-walking] .sun-slider:focus-visible{outline:2px solid #527978;outline-offset:1px;border-radius:3px;}
+.viewport[data-walking] .sun-dials b{display:inline;font-variant-numeric:tabular-nums;color:#223a38;}
+@media(pointer:fine){
+ .viewport[data-walking] .sun-key{display:inline-flex;align-items:center;justify-content:center;min-width:18px;border:1px solid #b6bdb2;border-radius:3px;padding:1px 4px;background:#fffefa;color:#384439;font:500 11px/1.3 Chivo,Arial,sans-serif;}
+ .viewport[data-walking] .sun-dials .sun-key{font-size:13px;line-height:1.1;}
+}
+@media(pointer:coarse){.viewport[data-walking] #sun-settings{min-height:40px;}}
+@media(max-width:600px){
+ .viewport[data-walking] .view-top{top:8px;left:8px;}
+ .viewport[data-walking] .sun-slider{height:58px;width:67px;}
+ .viewport[data-walking] #sun-height{width:58px;}
+ .viewport[data-walking] .sun-dials{padding:4px 6px 6px;}
+}
 .viewport[data-walking] canvas {cursor:crosshair;}
 @media(max-width:760px){#walk-help{bottom:51px;font-size:12px;white-space:nowrap;}.walk-bar{flex-wrap:wrap;justify-content:center;gap:4px 8px;white-space:normal;width:max-content;text-align:center;}.walk-instructions{max-width:55vw;}}
 @media(pointer:coarse){.walk-touch {display:flex;position:absolute;inset:auto 11px 54px;align-items:end;justify-content:space-between;}.walk-pad {display:grid;grid-template-columns:repeat(3,38px);gap:3px;}.walk-pad button:first-child{grid-column:2;}.walk-pad button:nth-child(2){grid-column:1;}.walk-actions{display:flex;gap:4px;}.walk-touch button{touch-action:none;user-select:none;min-height:37px;padding:3px 7px;}.walk-instructions,.walk-bar kbd{display:none;}}

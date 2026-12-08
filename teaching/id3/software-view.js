@@ -68,10 +68,10 @@ export class SoftwareRenderer {
     this.motionScale=Math.max(floor,Math.min(1,Math.round(Math.min(target,(this.motionScale||1)*1.2)*12)/12));
    }
    if(this.queued){
-    const [scene,cam]=this.queued;this.queued=null;this.render(scene,cam);
+    const [scene,cam]=this.queued;this.queued=null;this.renderFrame(scene,cam);
    }else if(this.scale<1){
     // A sharp stationary frame is due after the last navigation input.
-    if(!this.settleTimer)this.render(this.lastScene,this.lastCamera);
+    if(!this.settleTimer)this.renderFrame(this.lastScene,this.lastCamera);
    }else{this.finish?.();this.finish=null;this.settled=null;}
   };
  }
@@ -79,7 +79,7 @@ export class SoftwareRenderer {
   clearTimeout(this.settleTimer);
   this.settleTimer=setTimeout(()=>{
    this.settleTimer=0;
-   if(!this.pending&&this.scale<1)this.render(this.lastScene,this.lastCamera);
+   if(!this.pending&&this.scale<1)this.renderFrame(this.lastScene,this.lastCamera);
   },220);
  }
  setPixelRatio(){}
@@ -92,10 +92,17 @@ export class SoftwareRenderer {
   // Navigation can finish at native resolution with no stationary background.
   // Build it once at that pose; later ticks composite only the moving actors.
   const reuse=!!this.activityTemplate&&scene===this.lastScene&&cam===this.lastCamera;
-  this.render(scene,cam,reuse);
+  this.renderFrame(scene,cam,reuse);
   return true;
  }
- render(scene,cam,activityOnly=false){
+ render(scene,cam){
+  // The caller temporarily boosts daylight while the camera is indoors.
+  // Keep that frame's powers for queued frames and full-resolution redraws.
+  this.directPower=scene.children.find(o=>o.isDirectionalLight)?.intensity;
+  this.diffusePower=scene.children.find(o=>o.isHemisphereLight)?.intensity;
+  this.renderFrame(scene,cam);
+ }
+ renderFrame(scene,cam,activityOnly=false){
   if(this.pending){if(!activityOnly)this.queued=[scene,cam];return;}
   const scale=this.settleTimer?(this.motionScale||1):1;
   const w=Math.max(1,Math.round(this.width*scale)),h=Math.max(1,Math.round(this.height*scale));
@@ -268,7 +275,7 @@ export class SoftwareRenderer {
    .applyMatrix4(new T.Matrix4().fromArray(sm).invert().transpose()).toArray():null;
   const cacheActivity=!!roots.length&&!this.settleTimer;
   this.activityTemplate=cacheActivity?{w,h,view:matrix}:null;
-  this.worker.postMessage({cacheActivity,sectionEye,sectionSun,insideProject:cam.isPerspectiveCamera&&this.projectBounds?.containsPoint(cam.position),resources,skyRow,streetView,tiles,removedTiles,useVolume:!!vol,useEnvironment:!!env,w,h,eye:cam.position.toArray(),eyeDirection:cam.getWorldDirection(new T.Vector3()).negate().toArray(),inkProjection:Math.abs(cam.projectionMatrix.elements[5])*h/2,draws,fresh,deformed,removed,view:matrix,perspectiveNear:cam.isPerspectiveCamera?cam.near:0,updateShadow:this.shadowMap.needsUpdate,shadow:sm,dir:dir.toArray(),skyPower:sky?.intensity??1.1225,sunPower:light?.intensity??0,background:[col.r,col.g,col.b]},transfer);
+  this.worker.postMessage({cacheActivity,sectionEye,sectionSun,insideProject:cam.isPerspectiveCamera&&this.projectBounds?.containsPoint(cam.position),resources,skyRow,streetView,tiles,removedTiles,useVolume:!!vol,useEnvironment:!!env,w,h,eye:cam.position.toArray(),eyeDirection:cam.getWorldDirection(new T.Vector3()).negate().toArray(),inkProjection:Math.abs(cam.projectionMatrix.elements[5])*h/2,draws,fresh,deformed,removed,view:matrix,perspectiveNear:cam.isPerspectiveCamera?cam.near:0,updateShadow:this.shadowMap.needsUpdate,shadow:sm,dir:dir.toArray(),skyPower:sky?(this.diffusePower??sky.intensity):1.1225,sunPower:light?(this.directPower??light.intensity):0,background:[col.r,col.g,col.b]},transfer);
   this.shadowMap.needsUpdate=false;
  }
  wait(){return (this.pending||(this.scale<1&&this.settleTimer))?(this.settled??=new Promise(resolve=>{this.finish=resolve;})):Promise.resolve();}

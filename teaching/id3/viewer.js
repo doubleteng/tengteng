@@ -12,7 +12,7 @@ import {OrbitControls} from './lib/controls/OrbitControls.js';
 import {GLTFLoader} from './lib/loaders/GLTFLoader.js';
 import {siteFootprint,demoOrigin,siteCenter} from './site-model.js';
 import {applyDistrictLight,loadDistrict} from './district-light.js?v=48b2ff4d37';
-import {makeRenderer} from './software-view.js?v=949b4da104';
+import {makeRenderer} from './software-view.js?v=e3069017cb';
 import {StreetActivity} from './street-activity.js?v=4e327c8709';
 import {ProjectLines} from './project-lines.js?v=9a6f5c399a';
 import {limitViewRange} from './view-ranges.js?v=ef004320a5';
@@ -122,7 +122,7 @@ export class AtlasViewer{
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();
  }
  loadStreetMode(){
-  return this.streetModule??=import('./street-mode.js?v=fd22ac477e').catch(error=>{this.streetModule=null;throw error;});
+  return this.streetModule??=import('./street-mode.js?v=6d8350bb62').catch(error=>{this.streetModule=null;throw error;});
  }
  enableWalkEntry(){
   const canvas=this.renderer.domElement,area=this.host.parentElement;
@@ -134,7 +134,7 @@ export class AtlasViewer{
    if(this.walkMode?.active||!this.project||area.getAttribute('aria-busy')==='true')return;
    const rect=canvas.getBoundingClientRect(),project=this.project,request=++this.walkRequest;
    const ndc=thirdPerson?null:{x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height};
-   this.walkModule??=import('./walk-mode.js?v=f9857a9754').catch(error=>{this.walkModule=null;throw error;});
+   this.walkModule??=import('./walk-mode.js?v=3fadb64128').catch(error=>{this.walkModule=null;throw error;});
    Promise.all([this.walkModule,thirdPerson?this.loadStreetMode():null]).then(([{WalkMode},street])=>{
     if(this.project!==project||this.walkRequest!==request||this.walkMode?.active)return;
     this.walkMode??=new WalkMode(this);
@@ -589,6 +589,7 @@ export class AtlasViewer{
   s.theta+=dx;s.phi=T.MathUtils.clamp(s.phi+dy,.001,this.controls.maxPolarAngle);this.camera.position.copy(this.controls.target).add(v().setFromSpherical(s));this.controls.update();}
  setSun(az,alt,interactive=true){
   if(interactive){this.activate();this.movingFrame=true;}this.solar=[Number(az),Number(alt)];const [a,h]=this.solar.map(T.MathUtils.degToRad);
+  this.walkMode?.street?.atmosphere.update(...this.solar);
   const scope=this.wideLighting?Math.max(this.radius,310):this.radius;
   const aim=this.wideLighting?siteCenter:this.center;
   this.sun.visible=this.solar[1]>0;this.sun.castShadow=this.sun.visible&&this.shadowChoice!==false;this.sun.target.position.copy(aim);this.sun.position.copy(aim).addScaledVector(v(Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h)),scope*3);

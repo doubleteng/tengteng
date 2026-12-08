@@ -19,7 +19,7 @@ const wisps=[
  [76,18,32,1.4,3.4],[53,16.6,13,.7,1.4],[26,28,27,1.6,-3.7],[7,10.0,18,.9,1.8]
 ];
 
-function skyColumn(bearing) {
+function skyColumn(bearing,solarBearing) {
  const clouds=[];
  for(const [azimuth,height,length,thickness,rise] of wisps) {
   const t=((bearing-azimuth+540)%360-180)/length;
@@ -32,15 +32,16 @@ function skyColumn(bearing) {
    opacity:taper*taper*(.25+.09*Math.cos(8.5*t-phase)+.055*Math.sin(17*t+phase))
   });
  }
- return {cosWest:Math.cos((bearing-sunBearing)*radians),clouds};
+ return {cosDelta:Math.cos((bearing-solarBearing)*radians),clouds};
 }
 
-function makePanorama() {
+function makePanorama(solarBearing,altitude) {
  const width=512,height=256, data=new Uint8Array(width*height*4);
  // Equirectangular U increases from world -X through -Z. setSun measures
  // bearing clockwise from -Z, so the first column looks west (270 degrees).
- const columns=Array.from({length:width},(_,x)=>skyColumn((270+360*(x+.5)/width)%360));
- const sinSun=Math.sin(sunElevation*radians),cosSun=Math.cos(sunElevation*radians);
+ const columns=Array.from({length:width},(_,x)=>skyColumn((270+360*(x+.5)/width)%360,solarBearing));
+ const sinSun=Math.sin(altitude*radians),cosSun=Math.cos(altitude*radians);
+ const day=T.MathUtils.smoothstep(altitude,13,45);
  let stop=0;
  for(let y=0;y<height;y++) {
   const elevation=180*(y+.5)/height-90;
@@ -50,13 +51,14 @@ function makePanorama() {
   const sinY=Math.sin(elevation*radians),cosY=Math.cos(elevation*radians);
   const haze=Math.exp(-((elevation-6)**2)/300);
   for(let x=0;x<width;x++) {
-   const {cosWest,clouds}=columns[x];
-   const west=Math.max(0,cosWest), airLight=.72*west*west*haze;
-   let r=mix(red,255,airLight),g=mix(green,201,airLight),b=mix(blue,151,airLight);
+   const {cosDelta,clouds}=columns[x];
+   const facing=Math.max(0,cosDelta),airLight=.72*facing*facing*haze*(1-.8*day);
+   const clear=day*haze;
+   let r=mix(mix(red,195,clear),255,airLight),g=mix(mix(green,218,clear),201,airLight),b=mix(mix(blue,236,clear),151,airLight);
    // The disc and surrounding aureole share the directional light's bearing
    // and elevation. A broad falloff gives nearby clouds a pale gold lining.
-   const solarDistance=Math.max(0,1-(sinY*sinSun+cosY*cosSun*cosWest));
-   if(solarDistance<.07) {
+   const solarDistance=Math.max(0,1-(sinY*sinSun+cosY*cosSun*cosDelta));
+   if(altitude>0&&solarDistance<.07) {
     const glow=.65*Math.exp(-135*solarDistance)+.35*Math.exp(-5200*solarDistance);
     r=mix(r,255,glow);g=mix(g,237,glow);b=mix(b,194,glow);
    }
@@ -64,7 +66,7 @@ function makePanorama() {
     const offset=(elevation-cloud.height)/cloud.width;
     if(Math.abs(offset)>2.5)continue;
     const coverage=cloud.opacity*Math.exp(-offset*offset);
-    const rim=T.MathUtils.smoothstep(-offset,-.4,1.05)*west;
+    const rim=T.MathUtils.smoothstep(-offset,-.4,1.05)*facing;
     r=mix(r,mix(190,255,rim),coverage);
     g=mix(g,mix(178,219,rim),coverage);
     b=mix(b,mix(199,187,rim),coverage);
@@ -78,18 +80,19 @@ function makePanorama() {
 
 function skyTexture({pixels,width,height}) {
  const texture=new T.DataTexture(pixels,width,height,T.RGBAFormat);
- texture.name='West sky over Kerrytown';
+ texture.name='Sky over Kerrytown';
  texture.mapping=T.EquirectangularReflectionMapping;texture.colorSpace=T.SRGBColorSpace;
  texture.wrapS=T.RepeatWrapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;
  texture.needsUpdate=true;
  return texture;
 }
 
-let panorama;
+let sunset;
 export function enterStreetAtmosphere(viewer) {
  const {scene,sky,sun,renderer}=viewer,webgl=renderer.isWebGLRenderer;
- panorama??=makePanorama();
- const background=webgl?skyTexture(panorama):new T.Color(0xe0b5b1);
+ const initial=viewer.sunControls?.chosen?viewer.solar:[sunBearing,sunElevation];
+ let background=webgl?null:new T.Color(0xe0b5b1);
+ let lastAz,lastAlt,disposed=false;
  const previous={
   background:scene.background,fog:scene.fog,solar:viewer.solar,wide:viewer.wideLighting,
   sky:sky.color.clone(),ground:sky.groundColor.clone(),sun:sun.color.clone(),
@@ -99,7 +102,7 @@ export function enterStreetAtmosphere(viewer) {
  if(webgl)scene.fog=new T.Fog(0xd2b6b6,78,520);
  else {
   previous.streetSky=renderer.streetSky;
-  renderer.streetSky=panorama;
+
   // The raster worker shares the panorama but uses scalar lighting for
   // surfaces. Keep its slight material grade local to the model canvas.
   previous.filter=style.getPropertyValue('filter');
@@ -108,11 +111,25 @@ export function enterStreetAtmosphere(viewer) {
   style.setProperty('filter',base+'sepia(.085) saturate(1.10) contrast(1.025)',previous.priority);
  }
  sky.color.set(0xc6dbf7);sky.groundColor.set(0xb6a1a1);sky.intensity=1.28;
- sun.color.set(0xffc28d);sun.intensity=3.46;
- viewer.setSun(sunBearing,sunElevation,false);
-
- let disposed=false;
- return {background,dispose(){
+ sun.intensity=3.46;
+ function update(az,alt){
+  if(disposed||(lastAz===az&&lastAlt===alt))return;
+  lastAz=az;lastAlt=alt;
+  const panorama=az===sunBearing&&alt===sunElevation
+   ?(sunset??=makePanorama(az,alt)):makePanorama(az,alt);
+  const day=T.MathUtils.smoothstep(alt,13,45);
+  sun.color.set(0xffc28d).lerp(previous.sun,day);
+  if(webgl){
+   scene.fog.color.set(0xd2b6b6).lerp(new T.Color(0xd6e4ed),day);
+   const old=background;
+   background=skyTexture(panorama);
+   if(old&&scene.background===old)scene.background=background;
+   old?.dispose();
+  }else renderer.streetSky=panorama;
+ }
+ update(...initial);
+ viewer.setSun(...initial,false);
+ return {get background(){return background;},update,dispose(){
   if(disposed)return;
   disposed=true;
   if(scene.background===background)scene.background=previous.background;

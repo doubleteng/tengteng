@@ -5,7 +5,7 @@
 <meta name="description" content="Explore student proposals for the Ann Arbor Farmers Market, their structural bays and building assemblies, and the shared Kerrytown site in Teng Teng’s Integrated Design III studio.">
 <link rel="icon" href="./exhibition/ltu-favicon.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="./globals.css"><link rel="stylesheet" href="./exhibition.css?v=fa02a44ce8">
-<link rel="stylesheet" href="./viewer-tools.css?v=4848f76cf0">
+<link rel="stylesheet" href="./viewer-tools.css?v=0e6ce2011a">
 <link rel="stylesheet" href="./exhibition/course-nav.css">
 <script defer src="./exhibition/course-nav.js"></script>
 </head><body>
@@ -39,13 +39,13 @@
 <div class="viewport" id="viewport" tabindex="0" aria-label="Architectural model. Drag to orbit. Double-click a walkable surface to explore at eye level. Press Enter to walk at the center of the view.">
 <div id="canvas-box"></div><svg id="annotation-map" aria-hidden="true"></svg>
 <div class="view-top"><div class="sun-widget" id="sun-widget" role="group" aria-label="Sunlight">
- <button type="button" id="sun-settings" aria-expanded="false" aria-controls="sun-options"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"/></svg><span>Sunlight</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
- <div class="sun-dials">
+ <button type="button" id="sun-settings" aria-expanded="false" aria-controls="sun-options"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"/></svg><span>Sunlight</span><kbd class="sun-key">T</kbd><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
+ <div class="sun-dials" id="sun-dials">
  <div><svg class="sun-slider" id="sun-direction" viewBox="0 0 80 70" role="slider" tabindex="0" aria-label="Sun direction" aria-valuemin="0" aria-valuemax="359" aria-valuenow="225"><title>Drag the sun around the compass</title>
  <circle class="sun-track" cx="40" cy="35" r="23"/><path class="sun-axis" d="M40 26v18 M31 35h18"/><path class="sun-pointer" id="sun-bearing"/><circle class="sun-handle" id="sun-direction-handle" r="5"/>
- <g class="sun-cardinals"><text x="40" y="8">N</text><text x="72" y="38">E</text><text x="40" y="69">S</text><text x="7" y="38">W</text></g></svg><span>Direction</span></div>
+ <g class="sun-cardinals"><text x="40" y="8">N</text><text x="72" y="38">E</text><text x="40" y="69">S</text><text x="7" y="38">W</text></g></svg><span>Direction <b id="sun-azimuth"></b></span><kbd class="sun-key">← →</kbd></div>
  <div><svg class="sun-slider" id="sun-height" viewBox="0 0 70 70" role="slider" tabindex="0" aria-label="Sun height" aria-valuemin="0" aria-valuemax="90" aria-valuenow="40"><title>Drag the sun from the horizon to overhead</title>
- <path class="sun-axis" d="M8 58h57 M12 60V11"/><path class="sun-track" d="M56 58A44 44 0 0 0 12 14"/><path class="sun-pointer" id="sun-elevation"/><circle class="sun-handle" id="sun-height-handle" r="5"/></svg><span>Height</span></div>
+ <path class="sun-axis" d="M8 58h57 M12 60V11"/><path class="sun-track" d="M56 58A44 44 0 0 0 12 14"/><path class="sun-pointer" id="sun-elevation"/><circle class="sun-handle" id="sun-height-handle" r="5"/></svg><span>Height <b id="sun-altitude"></b></span><kbd class="sun-key">↑ ↓</kbd></div>
  </div>
  <div id="sun-options" hidden><button type="button" id="use-site-sun" aria-pressed="true">Use Ann Arbor date &amp; time</button>
  <div class="sun-calendar">
@@ -204,5 +204,5 @@
 
 <dialog id="info"><div class="dialog-body"><button class="close" data-close aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button><div id="info-content"></div></div></dialog>
 
-<script type="module" src="./exhibition/navigation.js"></script><script type="module" src="./gallery.js?v=56d8143b3c"></script>
+<script type="module" src="./exhibition/navigation.js"></script><script type="module" src="./gallery.js?v=697aca4dc0"></script>
 </body></html>

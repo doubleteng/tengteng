@@ -12,7 +12,7 @@ import {OrbitControls} from './lib/controls/OrbitControls.js';
 import {GLTFLoader} from './lib/loaders/GLTFLoader.js';
 import {siteFootprint,demoOrigin,siteCenter} from './site-model.js';
 import {applyDistrictLight,loadDistrict} from './district-light.js?v=48b2ff4d37';
-import {makeRenderer} from './software-view.js?v=e3069017cb';
+import {makeRenderer} from './software-view.js?v=b35b9d4b5e';
 import {StreetActivity} from './street-activity.js?v=4e327c8709';
 import {ProjectLines} from './project-lines.js?v=9a6f5c399a';
 import {limitViewRange} from './view-ranges.js?v=ef004320a5';

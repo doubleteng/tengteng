@@ -962,9 +962,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Amelia Day \u00b7 Design statement from the final boards, sheet 1",
       "status": "Final review",
-      "url": "./models/amelia-day.glb.gz?v=d25cf78576",
-      "cover": "./models/amelia-day.webp?v=51d6da3cf1",
-      "lightVolume": "./models/amelia-day.light.gz?v=f04699ba5c",
+      "url": "./models/amelia-day.glb.gz?v=021e09faef",
+      "cover": "./models/amelia-day.webp?v=f8d624825b",
+      "lightVolume": "./models/amelia-day.light.gz?v=fa4e930eb8",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
@@ -1010,6 +1010,66 @@
             15.78864
           ],
           "fov": 74
+        },
+        {
+          "id": "wave-lights",
+          "label": "Large event hall \u00b7 Acoustic waves",
+          "eye": [
+            -36.97,
+            4.67,
+            7.1
+          ],
+          "target": [
+            -36.97,
+            8.21,
+            16.7
+          ],
+          "fov": 74.0
+        },
+        {
+          "id": "halo-lights",
+          "label": "Small event room \u00b7 Pendant rings",
+          "eye": [
+            -73.78,
+            8.2,
+            14.18
+          ],
+          "target": [
+            -76.58,
+            10.16,
+            9.02
+          ],
+          "fov": 70.0
+        },
+        {
+          "id": "atrium-lights",
+          "label": "Atrium \u00b7 Suspended lights",
+          "eye": [
+            -65.06,
+            11.75,
+            8.4
+          ],
+          "target": [
+            -61.33,
+            11.98,
+            14.3
+          ],
+          "fov": 70.0
+        },
+        {
+          "id": "cafe-ceiling",
+          "label": "Caf\u00e9 \u00b7 White oak and acoustic ceiling",
+          "eye": [
+            -68.27,
+            1.94,
+            12.95
+          ],
+          "target": [
+            -76.5,
+            3.65,
+            8.9
+          ],
+          "fov": 68.0
         },
         {
           "id": "facade-detail",
@@ -1351,7 +1411,7 @@
         1.04
       ],
       "sitePlacementNote": "The market steps rise 8 ft 9 in from the lower plaza to the event hall entrances. The building, canopy, steps and planting beds follow the site coordinates in Amelia Day\u2019s revised Rhino model.",
-      "floorFinish": "./models/floors/amelia-day.json.gz?v=b85a46ffb3"
+      "floorFinish": "./models/floors/amelia-day.json.gz?v=f2619deafc"
     },
     {
       "key": "ayden-key",

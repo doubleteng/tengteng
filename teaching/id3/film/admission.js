@@ -24,7 +24,7 @@ names.set('madi vue', 'Madilyn Vue');
 const byId = id => document.getElementById(id);
 const sequences = new Map([
   ['ava-barbat', {key: 'common-center', file: './ava-common-center.json?v=1', title: 'The Concordia', author: 'Ava Barbat'}],
-  ['amelia-day', {key: 'curbside-commons', file: './amelia-curbside-commons.json?v=cdf0e6b77d', title: 'Curbside Commons', author: 'Amelia Day'}]
+  ['amelia-day', {key: 'curbside-commons', file: './amelia-curbside-commons.json?v=a9b120663d', title: 'Curbside Commons', author: 'Amelia Day'}]
 ]);
 const sequence = sequences.get(projectKey);
 const editingReview = sequence && new URLSearchParams(location.search).get('edit') === sequence.key;
@@ -93,7 +93,7 @@ async function explore(selected) {
   byId('review-return').hidden = byId('studio').hidden = false;
   byId('studio').classList.add('review-only');
   try {
-    const {openEditor} = await import('./editor.js?v=44053806f1');
+    const {openEditor} = await import('./editor.js?v=5d6e90b952');
     await openEditor('',await projectReady,{path:await getReview(),key:sequence.key,readOnly:true,selected});
     byId('stage').scrollIntoView({block:'nearest'});
   } catch {
@@ -120,7 +120,7 @@ byId('signin').onsubmit = async event => {
   byId('session').hidden = false;
   byId('studio').hidden = false;
   try {
-    const {openEditor} = await import('./editor.js?v=44053806f1');
+    const {openEditor} = await import('./editor.js?v=5d6e90b952');
     await openEditor(director, await projectReady, editingReview ? {path:await getReview(),key:sequence.key,readOnly:false} : null);
   } catch (error) {
     byId('status').textContent = 'The model could not load. Close the editor and try again.';

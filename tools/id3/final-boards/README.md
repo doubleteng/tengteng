@@ -27,6 +27,8 @@ Sheets 2 and 3 locate the café, both seating layouts, studios, teaching rooms, 
 
 The 1.2 × 9.6 inch horizontal mullions follow the vertical profile and the actual panel heads and sills. Pressure plates, gaskets and projecting supports separate the fired wave units. Existing balcony and atrium glazing carries new cap rails. Glass guards protect the café overlook and upper gallery. Five fixed door assemblies face the circulation hall on the west side of the closed elevator shaft. The landing positions are inferred from the slab elevations and do not trigger the door interaction.
 
+The instructor-directed interior study adds 556 white lining faces behind the opaque wall panels and returns. White soffits stop at the rooflight openings. The five levels have 53 local ceiling rafts. The large hall has seven pairs of illuminated acoustic waves, the small hall has five pendant rings and the atrium has 21 opal drops. These additions are conceptual. Hangers indicate attachment positions without specifying structural capacity or acoustic performance.
+
 The steel profiles interpret the original grids, depths and roof slopes for architectural review. They have not been sized by structural analysis. Keep the existing canopy girders, purlins, plates and glazing profiles in their original roles.
 
 ## Bryce Butler · circulation

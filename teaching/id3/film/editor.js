@@ -103,7 +103,7 @@ export async function openEditor(director,project,review=null){
  const cloud=review?.readOnly ? null : renderControls(project,director);
  const [T,{GLTFLoader},{OrbitControls},{makeRenderer}]=await Promise.all([
   import('../lib/three.module.min.js'),import('../lib/loaders/GLTFLoader.js'),
-  import('../lib/controls/OrbitControls.js'),import('../software-view.js')]);
+  import('../lib/controls/OrbitControls.js'),import('../software-view.js?v=b35b9d4b5e')]);
  const {siteCenter}=await import('../site-model.js');
  const modelURL=new URL(project.url,new URL('../',location.href));
  const suffix=(projectKey==='ava-barbat'?'':projectKey+':')+director+':'+modelURL.search;

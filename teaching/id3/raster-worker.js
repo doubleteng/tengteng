@@ -583,6 +583,12 @@ function paintSurfaces(pass,coords,indices,d,lightCoords,world,uv){
     }else{
      rr=rr*shade+sky*.82;gg=gg*shade+sky;bb=bb*shade+sky*1.12;
     }
+    // Opal lamp faces retain their own luminance in shadow, including the non-WebGL viewer.
+    if(d.diffuser){
+     rr=Math.max(rr,255*d.diffuser[0]);
+     gg=Math.max(gg,255*d.diffuser[1]);
+     bb=Math.max(bb,255*d.diffuser[2]);
+    }
     if(reflection){
      const grazing=sampleReflection(reflection,l0,l1,l2),env=reflection.color;
      if(wet){

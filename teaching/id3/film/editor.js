@@ -1,3 +1,4 @@
+import {projectGeometry} from '../door-details.js?v=b0f6e6c3c5';
 import {addFloorFinishes} from '../floor-finishes.js?v=3c699ae10d';
 const ascii=s=>new TextEncoder().encode(s);
 function integer(n,min=1){const out=[];do{out.unshift(n%256);n=Math.floor(n/256)}while(n||out.length<min);return Uint8Array.from(out)}
@@ -159,9 +160,7 @@ export async function openEditor(director,project,review=null){
  const loader=new GLTFLoader(manager);
  const parcelMeshes=[], pickMeshes=[], proposalBounds=new T.Box3();
  for(const url of [modelURL,...['urban-core-materials.glb','urban-near.glb','urban-outer.glb'].map(n=>new URL('../models/'+n,location.href))]){
-  const response=await fetch(url);if(!response.ok)throw Error('A model file could not load.');
-  let geometry=await response.arrayBuffer();
-  if(new Uint8Array(geometry,0,2)[0]===0x1f)geometry=await new Response(new Blob([geometry]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const geometry=await projectGeometry(url,url===modelURL?project.doorDetails:null);
   const model=await loader.parseAsync(geometry,new URL('.',url).href);
   if(url===modelURL)await addFloorFinishes(model.scene,{...project,url:modelURL.href,floorFinish:project.floorFinish?new URL(project.floorFinish,new URL('../',location.href)).href:null},renderer.capabilities?.getMaxAnisotropy?.()||1);
   model.scene.traverse(o=>{

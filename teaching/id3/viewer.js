@@ -1,3 +1,4 @@
+import {projectGeometry} from './door-details.js?v=b0f6e6c3c5';
 import * as T from './lib/three.module.min.js';
 import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e';
 import {applyProposalEnvironment,loadProposalEnvironment,proposalSkyTexture} from './proposal-environment.js?v=ef6f9f286a';
@@ -66,18 +67,10 @@ export function disposeModel(root){
  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>{t.dispose();t.source?.data?.close?.()});
 }
 export function layerOf(o){for(let n=o;n;n=n.parent){if(n.userData.layer)return n.userData.layer;}return o.parent?.name||o.name||'Model';}
-export async function loadGLB(url){
+export async function loadGLB(url,doorDetails){
  const asset=new URL(url,document.baseURI);
  if(!asset.pathname.endsWith('.glb.gz'))return loader.loadAsync(url).then(x=>x.scene);
- const response=await fetch(asset);
- if(!response.ok)throw Error('The project model could not be downloaded.');
- let bytes=await response.arrayBuffer();
- const header=new Uint8Array(bytes,0,Math.min(bytes.byteLength,2));
- // Some servers apply Content-Encoding automatically. Other hosts serve the gzip file verbatim.
- if(header[0]===0x1f&&header[1]===0x8b){
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  bytes=await new Response(stream).arrayBuffer();
- }
+ const bytes=await projectGeometry(asset,doorDetails);
  return loader.parseAsync(bytes,new URL('.',asset).href).then(x=>x.scene);
 }
 export function parseGLB(bytes){return loader.parseAsync(bytes,'').then(x=>x.scene);}
@@ -85,7 +78,7 @@ async function loadProject(model,renderer){
  if(model.overview)return {root:siteFootprint()};
  const version=new URL(model.url,document.baseURI).searchParams.get('v');
  const volume=model.lightVolume&&version?loadProjectLightVolume(model.lightVolume,version).catch(()=>null):null;
- const modelReady=loadGLB(model.url).then(async root=>{
+ const modelReady=loadGLB(model.url,model.doorDetails).then(async root=>{
   root.traverse(object=>{if(object.isMesh)object.userData.projectSurface=true;});
   await applyProposalFinishes(root,{caseStudy:!!model.caseStudy,maxAnisotropy:renderer.capabilities?.getMaxAnisotropy?.()||1});
   await addFloorFinishes(root,model,renderer.capabilities?.getMaxAnisotropy?.()||1);

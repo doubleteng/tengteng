@@ -1,4 +1,23 @@
-# ID3 interior door recovery
+# ID3 gallery walls and doors
+
+## Current gallery
+
+Use student Rhino geometry for walls, partitions and openings. An earlier drawing can help identify a modeled object. It cannot establish a missing wall or justify cutting a new opening.
+
+The wall review covered all eleven student projects. Evan, Eva, Bryce and Madi had drawing-derived partitions or cubicles. Hannah and Madison had unsupported openings. The other five models remain unchanged. The corrected gallery has 321 interactive door groups. All were tested from supported standing positions with the viewer's picking and collision code. This checks operation from at least one side of each group, without claiming a complete route through every opening.
+
+Evan's 37 original interior wall objects and the restored gallery layer each yielded 3,688 triangles. With both models registered to the site, the largest sampled surface distance in either direction was 1.03 mm, measured at vertices and triangle centers. The optional door detail file separates seven existing glazed leaves and attached hardware for animation. The building includes the original partition geometry even when this detail file is unavailable.
+
+To reproduce the six corrections, extract the registered model files from commit `5540df88231802c2dc4580a76b18bd158760894a` into a separate baseline directory. Use the filtered rebuild below. The original mapping files still contain the superseded drawing-derived additions. Regenerate affected light volumes, floor finishes, cover images, saved cameras and catalog versions when changing an export.
+
+```sh
+node tools/id3/interior-doors/rhino-walls.mjs baseline output
+node --test tools/id3/interior-doors/*.test.mjs
+```
+
+## Historical door pass
+
+The counts and source notes below, including the archived audit, validation and native parity reports, describe commit `87b193b` before the wall review. Keep them for provenance only.
 
 The eleven published student models contain 407 operable doorway groups after this revision, compared with 225 before it. Paired leaves may share one F interaction. All 407 groups pass a closed / open / closed interaction cycle and a walking check at the modeled floor elevation. Short, offset or stepped approaches supplement the straight-route tests at narrow compartments and stair landings.
 

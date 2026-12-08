@@ -215,8 +215,8 @@
     {
       "elevation": 1.73,
       "sourceArea": 235.47,
-      "finishArea": 184.28,
-      "triangles": 504
+      "finishArea": 184.3,
+      "triangles": 94
     },
     {
       "elevation": 2.08,
@@ -233,14 +233,14 @@
     {
       "elevation": 6.35,
       "sourceArea": 1197.93,
-      "finishArea": 958.93,
-      "triangles": 3391
+      "finishArea": 959.12,
+      "triangles": 697
     },
     {
       "elevation": 11.68,
       "sourceArea": 521.76,
       "finishArea": 489.59,
-      "triangles": 994
+      "triangles": 669
     },
     {
       "elevation": 14.88,
@@ -259,8 +259,8 @@
     {
       "elevation": 0.13,
       "sourceArea": 987.37,
-      "finishArea": 950.56,
-      "triangles": 984
+      "finishArea": 950.59,
+      "triangles": 203
     },
     {
       "elevation": 6.35,
@@ -297,14 +297,14 @@
     {
       "elevation": 5.13,
       "sourceArea": 680.54,
-      "finishArea": 662.3,
-      "triangles": 123
+      "finishArea": 662.32,
+      "triangles": 42
     },
     {
       "elevation": 9.94,
       "sourceArea": 495.14,
       "finishArea": 493.63,
-      "triangles": 109
+      "triangles": 39
     }
   ],
   "madison-pounall": [

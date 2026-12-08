@@ -193,9 +193,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/evan-bergsma.glb.gz?v=ccd03f551a",
-      "cover": "./models/evan-bergsma.webp?v=98f87478f0",
-      "lightVolume": "./models/evan-bergsma.light.gz?v=bc5c8d1aca",
+      "url": "./models/evan-bergsma.glb.gz?v=808bfb887d",
+      "cover": "./models/evan-bergsma.webp?v=e96a34502b",
+      "lightVolume": "./models/evan-bergsma.light.gz?v=4ce97b0c97",
       "viewpoints": [
         {
           "id": "evan-bergsma-overview",
@@ -334,18 +334,18 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "evan-classroom-north-3",
-          "doorLabel": "North classroom \u00b7 Level 3",
-          "label": "Interior doors \u00b7 North classroom \u00b7 Level 3",
+          "doorGroup": "evan-glazed-1",
+          "doorLabel": "Glazed storefront doors",
+          "label": "Doors \u00b7 Glazed storefront doors",
           "eye": [
-            -30.7073,
-            13.3039,
-            10.6752
+            -47.57471,
+            3.70291,
+            31.74086
           ],
           "target": [
-            -29.8087,
-            13.0039,
-            12.1769
+            -48.47906,
+            3.40291,
+            30.24264
           ],
           "fov": 72
         }
@@ -356,7 +356,11 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/evan-bergsma.json.gz?v=80bcae4c9e"
+      "floorFinish": "./models/floors/evan-bergsma.json.gz?v=3449b5ad80",
+      "doorDetails": {
+        "version": "808bfb887d",
+        "file": "evan-bergsma.doors.gz?v=34dd1cb000"
+      }
     },
     {
       "key": "caleigh-bovensiep",
@@ -551,9 +555,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/hannah-brown.glb.gz?v=d32f698c92",
+      "url": "./models/hannah-brown.glb.gz?v=2f8e4f58db",
       "cover": "./models/hannah-brown.webp?v=75a28a722f",
-      "lightVolume": "./models/hannah-brown.light.gz?v=e06450be05",
+      "lightVolume": "./models/hannah-brown.light.gz?v=66b133f4e7",
       "viewpoints": [
         {
           "id": "hannah-brown-overview",
@@ -714,7 +718,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/hannah-brown.json.gz?v=4b52a08aeb"
+      "floorFinish": "./models/floors/hannah-brown.json.gz?v=d6a54de60e"
     },
     {
       "key": "bryce-butler",
@@ -729,9 +733,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/bryce-butler.glb.gz?v=e090f92996",
-      "cover": "./models/bryce-butler.webp?v=a2c91bd29f",
-      "lightVolume": "./models/bryce-butler.light.gz?v=62b0ca6c4b",
+      "url": "./models/bryce-butler.glb.gz?v=c8db02f760",
+      "cover": "./models/bryce-butler.webp?v=e837b5ee1d",
+      "lightVolume": "./models/bryce-butler.light.gz?v=b1f9bb2ba8",
       "viewpoints": [
         {
           "id": "bryce-butler-overview",
@@ -870,18 +874,18 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "bryce-p4-5",
-          "doorLabel": "Second floor \u00b7 Classroom corridor",
-          "label": "Interior doors \u00b7 Second floor \u00b7 Classroom corridor",
+          "doorGroup": "bryce-court",
+          "doorLabel": "North market lobby entrance",
+          "label": "Doors \u00b7 North market lobby entrance",
           "eye": [
-            -76.6739,
-            10.1124,
-            33.1118
+            -65.52843,
+            4.072,
+            28.45
           ],
           "target": [
-            -74.9239,
-            9.8124,
-            33.1179
+            -65.526,
+            3.772,
+            26.7
           ],
           "fov": 72
         }
@@ -892,7 +896,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/bryce-butler.json.gz?v=a7af0fc458"
+      "floorFinish": "./models/floors/bryce-butler.json.gz?v=dab36d9f29"
     },
     {
       "key": "amelia-day",
@@ -1265,9 +1269,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Eva Kola \u00b7 Morphology study",
       "status": "Studio submission",
-      "url": "./models/eva-kola.glb.gz?v=4c4add1eec",
-      "cover": "./models/eva-kola.webp?v=bacde4bf4b",
-      "lightVolume": "./models/eva-kola.light.gz?v=b75b3950ef",
+      "url": "./models/eva-kola.glb.gz?v=dff2f0eb0b",
+      "cover": "./models/eva-kola.webp?v=b6fc2d5cdc",
+      "lightVolume": "./models/eva-kola.light.gz?v=ff4732689c",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
@@ -1406,18 +1410,18 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "eva-f4-ne-classroom",
-          "doorLabel": "NE Classroom",
-          "label": "Interior doors \u00b7 NE Classroom",
+          "doorGroup": "eva-court-west",
+          "doorLabel": "Market lobby entrance west",
+          "label": "Doors \u00b7 Market lobby entrance west",
           "eye": [
-            -34.4322,
-            6.9203,
-            19.915
+            -41.97484,
+            2.362,
+            22.59605
           ],
           "target": [
-            -32.9856,
-            6.6203,
-            20.8999
+            -43.42642,
+            2.062,
+            21.61861
           ],
           "fov": 72
         }
@@ -1429,7 +1433,7 @@
         1.04
       ],
       "sitePlacementNote": "The model\u2019s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface.",
-      "floorFinish": "./models/floors/eva-kola.json.gz?v=dbde662dc4"
+      "floorFinish": "./models/floors/eva-kola.json.gz?v=c376ee484f"
     },
     {
       "key": "madison-pounall",
@@ -1444,9 +1448,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/madison-pounall.glb.gz?v=b4f4fc9be8",
-      "cover": "./models/madison-pounall.webp?v=dcf238f3df",
-      "lightVolume": "./models/madison-pounall.light.gz?v=58195d91ce",
+      "url": "./models/madison-pounall.glb.gz?v=18f94ff20d",
+      "cover": "./models/madison-pounall.webp?v=c638b02a16",
+      "lightVolume": "./models/madison-pounall.light.gz?v=dc48d06e2b",
       "viewpoints": [
         {
           "id": "madison-pounall-overview",
@@ -1585,18 +1589,18 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "mad-ground-accessible",
-          "doorLabel": "Accessible restroom \u00b7 First floor",
-          "label": "Interior doors \u00b7 Accessible restroom \u00b7 First floor",
+          "doorGroup": "west-court",
+          "doorLabel": "West courtyard entrance",
+          "label": "Doors \u00b7 West courtyard entrance",
           "eye": [
-            -67.8415,
-            2.5748,
-            4.4273
+            -70.1,
+            2.582,
+            23.28222
           ],
           "target": [
-            -67.8475,
-            2.2748,
-            6.1772
+            -71.85,
+            2.282,
+            23.28
           ],
           "fov": 72
         }
@@ -1607,7 +1611,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/madison-pounall.json.gz?v=130b4f8c68"
+      "floorFinish": "./models/floors/madison-pounall.json.gz?v=759ff36ae8"
     },
     {
       "key": "madi-vue",
@@ -1617,7 +1621,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=30bc7bc5a8",
+      "url": "./models/madi-vue.glb.gz?v=eb0dca5689",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -1625,7 +1629,7 @@
         0.85,
         -0.8
       ],
-      "cover": "./models/madi-vue.webp?v=2e716f80fe",
+      "cover": "./models/madi-vue.webp?v=3c5f1b93b3",
       "viewpoints": [
         {
           "id": "madi-stepped-canopy",
@@ -1824,23 +1828,23 @@
         },
         {
           "id": "interior-door",
-          "doorGroup": "madi-event-restroom-west",
-          "doorLabel": "Ground floor \u00b7 event restroom, west",
-          "label": "Interior doors \u00b7 Ground floor \u00b7 event restroom, west",
+          "doorGroup": "madi-frame-1060",
+          "doorLabel": "Ground floor \u00b7 paired doors",
+          "label": "Doors \u00b7 Ground floor \u00b7 paired doors",
           "eye": [
-            -60.1114,
-            2.9251,
-            16.9146
+            -65.06474,
+            2.942,
+            25.86541
           ],
           "target": [
-            -61.8614,
-            2.6251,
-            16.9234
+            -65.05887,
+            2.59676,
+            24.11542
           ],
           "fov": 72
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=0f9e910b83",
+      "lightVolume": "./models/madi-vue.light.gz?v=d9948bbabd",
       "statement": [
         "Situated at the Ann Arbor Farmer\u2019s Market in Kerrystown, Michigan, this project reimagines the historic market around structural honesty and civic porosity. Inspired by the Agordo Congress and Tortosa\u2019s Law Courts, the design rejects an exterior curtain wall. Instead, an enclosure of translucent glazing and vertical louvered panels is recessed between the primary timber columns and diagonal bracings. Exposing the timber skeleton creates deep shadow lines and tactile warmth suited to Kerrystown brick and timber signature.",
         "Approaching from the neighborhood streets, visitors pass beneath a stepped timber canopy that scales the building down to the pedestrian edge. Inside the ground floor, the structural grid guides visitors past a local cafe and lobby into a soaring triple height auditorium to the north. Ascending the stairs, the upper levels unfold as elevated galleries suspended within the timber frame. The second floor features classrooms and a double height auditorium while the third floor narrows into a sky-lit bridge of administrative offices. Below grade, the basement conceals storage and prep, allowing the sawtooth roof to filter soft light."
@@ -1884,7 +1888,7 @@
           "src": "./models/madi-vue-timber-structure.png?v=ff8b96ad09"
         }
       ],
-      "floorFinish": "./models/floors/madi-vue.json.gz?v=b92ff6133f"
+      "floorFinish": "./models/floors/madi-vue.json.gz?v=358a16e8c6"
     },
     {
       "key": "donovan-yousif",

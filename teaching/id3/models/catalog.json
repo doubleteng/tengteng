@@ -960,21 +960,21 @@
       "statementLabel": "Design statement",
       "statementCredit": "Amelia Day \u00b7 Adapted from the final boards",
       "status": "Final review",
-      "url": "./models/amelia-day.glb.gz?v=9eeb81ee79",
-      "cover": "./models/amelia-day.webp?v=0b6deddefa",
-      "lightVolume": "./models/amelia-day.light.gz?v=a7a44797ed",
+      "url": "./models/amelia-day.glb.gz?v=5e0c090710",
+      "cover": "./models/amelia-day.webp?v=f4539deafe",
+      "lightVolume": "./models/amelia-day.light.gz?v=1319590f87",
       "viewpoints": [
         {
           "id": "amelia-day-overview",
           "label": "Building and market site",
           "eye": [
-            8.536,
-            53.398,
+            8.47768,
+            53.9314,
             81.428
           ],
           "target": [
-            -43.981,
-            10.321,
+            -44.03932,
+            10.8544,
             28.91
           ],
           "fov": 48
@@ -983,14 +983,14 @@
           "id": "amelia-day-frontage",
           "label": "Street-level facade",
           "eye": [
-            -21.941,
-            3.886,
+            -21.99932,
+            4.4194,
             40.542
           ],
           "target": [
-            -40.974998474121094,
-            13.51200008392334,
-            21.507999420166016
+            -41.033318,
+            14.0454,
+            21.507999
           ],
           "fov": 63
         },
@@ -998,13 +998,13 @@
           "id": "amelia-day-interior",
           "label": "Inside the structural bays",
           "eye": [
-            -34.597,
-            4.064,
+            -34.65532,
+            4.5974,
             7.397
           ],
           "target": [
-            -38.158,
-            5.207,
+            -38.21632,
+            5.7404,
             22.996
           ],
           "fov": 66
@@ -1013,12 +1013,12 @@
           "id": "amelia-day-canopy",
           "label": "Beneath the market canopy",
           "eye": [
-            -80.497,
+            -80.55532,
             1.996,
             41.397
           ],
           "target": [
-            -67.988,
+            -68.04632,
             2.485,
             31.421
           ],
@@ -1028,13 +1028,13 @@
           "id": "amelia-day-upper",
           "label": "Upper-level interior",
           "eye": [
-            -77.097,
-            7.62,
+            -77.15532,
+            8.1534,
             9.097
           ],
           "target": [
-            -61.498,
-            8.534,
+            -61.55632,
+            9.0674,
             5.537
           ],
           "fov": 66
@@ -1043,29 +1043,44 @@
           "id": "amelia-day-entry",
           "label": "Approach to the entrance",
           "eye": [
-            -2.579,
-            4.038,
+            -2.63732,
+            4.5714,
             4.21
           ],
           "target": [
-            -29.496999740600586,
-            3.9189999103546143,
-            4.210000038146973
+            -29.555319,
+            4.4524,
+            4.21
           ],
           "fov": 63
+        },
+        {
+          "id": "market-steps",
+          "label": "Market steps and south entrance",
+          "eye": [
+            -55.75,
+            1.925,
+            30.33
+          ],
+          "target": [
+            -35.46,
+            4.85,
+            27.5
+          ],
+          "fov": 71
         },
         {
           "id": "amelia-day-roof",
           "label": "Roof and photovoltaic array",
           "eye": [
-            -30.725,
-            27.863,
+            -30.78332,
+            28.3964,
             59.922
           ],
           "target": [
-            -49.75899887084961,
-            6.960999965667725,
-            40.88800048828125
+            -49.817319,
+            7.4944,
+            40.888
           ],
           "fov": 53
         },
@@ -1073,14 +1088,14 @@
           "id": "amelia-day-circulation",
           "label": "Stairs and landings",
           "eye": [
-            -46.497,
-            11.15,
+            -46.55532,
+            11.6834,
             15.897
           ],
           "target": [
-            -51.20000076293945,
-            12.8100004196167,
-            5.755000114440918
+            -51.25832,
+            13.3434,
+            5.755
           ],
           "fov": 62
         },
@@ -1088,14 +1103,14 @@
           "id": "amelia-day-ramp",
           "label": "Ramp and floor connection",
           "eye": [
-            -70.297,
-            1.371,
+            -70.35532,
+            1.9044,
             7.397
           ],
           "target": [
-            -60.231998443603516,
-            1.8589999675750732,
-            8.743000030517578
+            -60.290318,
+            2.3924,
+            8.743
           ],
           "fov": 62
         },
@@ -1105,13 +1120,13 @@
           "doorLabel": "Classroom and office suite doorway 3 \u00b7 Third",
           "label": "Interior doors \u00b7 Classroom and office suite doorway 3 \u00b7 Third",
           "eye": [
-            -44.3797,
-            15.5141,
+            -44.43802,
+            16.0475,
             11.4737
           ],
           "target": [
-            -44.3869,
-            15.2141,
+            -44.44522,
+            15.7475,
             13.2237
           ],
           "fov": 72
@@ -1123,8 +1138,8 @@
         0.82,
         1.04
       ],
-      "sitePlacementNote": "This submission contains the building and canopy. Their placement on the shared ground is approximate. The canopy edges and upper entrance establish the position.",
-      "floorFinish": "./models/floors/amelia-day.json.gz?v=a4f7d5dca1"
+      "sitePlacementNote": "The market steps rise 8 ft 9 in from the lower plaza to the event hall entrances. The building, canopy, steps and planting beds follow the site coordinates in Amelia Day\u2019s revised Rhino model.",
+      "floorFinish": "./models/floors/amelia-day.json.gz?v=7364a4f186"
     },
     {
       "key": "ayden-key",

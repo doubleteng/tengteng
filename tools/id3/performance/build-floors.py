@@ -96,6 +96,8 @@ for s,rows in candidates.items():
   components=[bands] if bands.geom_type=='Polygon' else getattr(bands,'geoms',[])
   shell=unary_union([Polygon(b.exterior) for b in components if b.geom_type=='Polygon' and Polygon(b.exterior).area>15])
   finish=p if s=='ava-barbat' or y<0 else p.intersection(shell.buffer(-.04).simplify(.015,preserve_topology=True))
+  # The service suite and basement share one bounded slab in the revised Rhino model.
+  if s=='amelia-day' and y==.30:finish=p
   if s=='madison-pounall':finish=p.intersection(box(-72.5,-1,-38.8,43))
   # Slab tops remain the exact limit: no bridging an original atrium or stair opening.
   parts=[finish] if finish.geom_type=='Polygon' else getattr(finish,'geoms',[])

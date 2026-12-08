@@ -1,25 +1,25 @@
 {
   "amelia-day": [
     {
-      "elevation": -0.23,
-      "sourceArea": 440.34,
-      "finishArea": 440.34,
-      "triangles": 24
+      "elevation": 0.3,
+      "sourceArea": 1003.34,
+      "finishArea": 1003.34,
+      "triangles": 6
     },
     {
-      "elevation": 2.46,
+      "elevation": 3.0,
       "sourceArea": 553.34,
       "finishArea": 553.34,
       "triangles": 72
     },
     {
-      "elevation": 6.02,
+      "elevation": 6.55,
       "sourceArea": 583.35,
       "finishArea": 583.35,
       "triangles": 78
     },
     {
-      "elevation": 13.89,
+      "elevation": 14.43,
       "sourceArea": 494.24,
       "finishArea": 494.24,
       "triangles": 86

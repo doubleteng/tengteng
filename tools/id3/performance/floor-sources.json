@@ -11,12 +11,12 @@
     ],
     [
       285,
-      "Ground service suite \u00b7 original finished floor",
+      "Structure / Ground and basement slab",
       {
-        "layer": "Structure / Floors / Ground service suite",
-        "walkDoor": false,
+        "layer": "Structure / Floors / Ground and basement slab",
         "walkable": true,
-        "walkSurface": true
+        "walkSurface": true,
+        "componentCount": 1
       }
     ]
   ],

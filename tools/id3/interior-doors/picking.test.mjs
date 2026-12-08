@@ -33,5 +33,40 @@ assert(doors.toggle(closer,center.clone().addScaledVector(normal,-1.2)));for(let
 assert(!entry.open&&entry.value===0);assert.equal(leaf.position.x,0);
 assert(doors.toggle(entry,v(.02,1.62,.65)),'a diagonal leaf must open away from a person outside its swept geometry');
 doors.reset();
-assert(!doors.toggle(entry,v(.5,1.62,.30)),'the leaf must stop when its physical swing strikes the visitor');
-console.log('F distinguishes actual oblique geometry, fixed wall, both faces and the open doorway');
+// The near side of this angled door sweeps through the standing visitor.
+// Test the actual prompt, key dispatch and full animation with the eye present.
+const eye=fm.v.camera.position;
+let starts=0;
+fm.start=()=>starts++;
+for(const side of [1,-1])for(const distance of [.26,.45,.75,1.2,2.75]){
+ eye.copy(center).addScaledVector(normal,side*distance);eye.y=1.62;
+ fm.forward.copy(normal).multiplyScalar(-side);
+ fm.updateTarget();
+ assert.equal(fm.hint.hidden,false);
+ assert.equal(fm.hint.textContent,'F · Open door');
+ const before=starts;
+ fm.press('KeyF');
+ assert.equal(starts,before+1);
+ for(let i=0;i<30;i++)doors.update(1/60,eye);
+ assert.equal(entry.value,1,'opening must finish at distance '+distance+' on side '+side);
+ assert(!doors.moving);
+ if(side===1&&distance===.45){
+  assert.equal(doors.toggle(entry,eye),false,'closing still protects a visitor in the swing');
+  assert.equal(entry.value,1);
+ }
+ doors.reset();
+}
+eye.copy(center).addScaledVector(normal,2.95);
+fm.forward.copy(normal).negate();fm.updateTarget();fm.press('KeyF');
+assert(fm.hint.hidden&&!doors.moving,'no remote opening beyond the prompt range');
+eye.copy(center).addScaledVector(normal,.42);
+wall.visible=true;fm.updateTarget();fm.press('KeyF');
+assert(fm.hint.hidden&&!doors.moving,'no opening through an occluding wall');
+wall.visible=false;fm.updateTarget();
+assert.equal(fm.door,entry);
+fm.lookPending=true;
+fm.pose=()=>assert.fail('pending pointer input must not replace the displayed prompt');
+fm.forward.negate();
+fm.press('KeyF');
+assert(entry.open&&doors.moving,'F must act on the last displayed target');
+console.log('Oblique leaf, close-range opening on both sides, occlusion, prompt ownership and closing protection passed.');

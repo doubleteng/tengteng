@@ -6,7 +6,7 @@ import {applyProjectLightVolume,loadProjectLightVolume} from './project-light-vo
 import {CameraClearance} from './camera-clearance.js?v=8e7f14c4d0';
 import {addFloorFinishes} from './floor-finishes.js?v=fe2045f76b';
 import {optimizeSpatialDraws} from './spatial-draws.js?v=2053961059';
-import {WalkDoors} from './walk-doors.js?v=cf1c9d9110';
+import {WalkDoors} from './walk-doors.js?v=da22c302c9';
 import {OrbitControls} from './lib/controls/OrbitControls.js';
 import {GLTFLoader} from './lib/loaders/GLTFLoader.js';
 import {siteFootprint,demoOrigin,siteCenter} from './site-model.js';
@@ -133,7 +133,7 @@ export class AtlasViewer{
    if(this.walkMode?.active||!this.project||area.getAttribute('aria-busy')==='true')return;
    const rect=canvas.getBoundingClientRect(),project=this.project,request=++this.walkRequest;
    const ndc=thirdPerson?null:{x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height};
-   this.walkModule??=import('./walk-mode.js?v=a64d762348').catch(error=>{this.walkModule=null;throw error;});
+   this.walkModule??=import('./walk-mode.js?v=f9857a9754').catch(error=>{this.walkModule=null;throw error;});
    Promise.all([this.walkModule,thirdPerson?this.loadStreetMode():null]).then(([{WalkMode},street])=>{
     if(this.project!==project||this.walkRequest!==request||this.walkMode?.active)return;
     this.walkMode??=new WalkMode(this);

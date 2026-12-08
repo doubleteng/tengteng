@@ -347,14 +347,17 @@ export class WalkDoors{
  }
  toggle(door,eye){
   if(!door)return false;
-  const next=door.open?0:1,stops=Math.ceil(Math.abs(next-door.value)*12);
-  let clear=true;
-  for(let i=1;eye&&i<=stops;i++){
-   door.pose(door.value+(next-door.value)*i/stops);
-   if(hitsBody(door,eye)){clear=false;break;}
+  // The open prompt is actionable even inside the swing arc. Only closing
+  // needs a clear sweep, so a visitor in the doorway cannot be shut in.
+  if(door.open&&eye){
+   const stops=Math.ceil(door.value*12);
+   for(let i=1;i<=stops;i++){
+    door.pose(door.value*(1-i/stops));
+    if(hitsBody(door,eye)){door.pose(door.value);return false;}
+   }
+   door.pose(door.value);
   }
-  door.pose(door.value);if(!clear)return false;
-  door.open=!!next;this.active.add(door);return true;
+  door.open=!door.open;this.active.add(door);return true;
  }
  update(dt,eye){
   let changed=false;
@@ -362,7 +365,7 @@ export class WalkDoors{
    const goal=d.open?1:0,step=T.MathUtils.clamp(dt,0,.1)*3.5;
    const next=d.open?Math.min(goal,d.value+step):Math.max(goal,d.value-step);
    d.pose(next);
-   if(hitsBody(d,eye)){d.pose(d.value);this.active.delete(d);d.open=d.value>.5;continue;}
+   if(!d.open&&hitsBody(d,eye)){d.pose(d.value);this.active.delete(d);d.open=d.value>.5;continue;}
    changed ||= d.value!==next;d.value=next;if(next===goal)this.active.delete(d);
   }
   return changed;

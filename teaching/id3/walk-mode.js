@@ -1,7 +1,7 @@
 import {Vector3,Raycaster,MathUtils} from './lib/three.module.min.js';
 import {randomLook} from './visitor-look.js?v=850b7c0e56';
 import {VisitorPresence} from './visitor-presence.js?v=f490dfb97e';
-import {WalkSurfaces} from './walk-surfaces.js?v=31aace4eef';
+import {WalkSurfaces} from './walk-surfaces.js?v=adb1838db8';
 
 const EYE=1.62, BODY=1.78, RADIUS=.22, STEP=.26;
 const GRAVITY=10.5, JUMP_SPEED=4.4, SUPER_LIFT=13, SUPER_TRAVEL=6.6;
@@ -274,15 +274,16 @@ export class WalkMode {
     // refresh the final pose so the doorway and its shadow agree at rest.
     this.nextShadow=now+Math.min(350,Math.max(250,2*(renderer.lastFrameMs||this.v.motionFrameMs||0)));
    }
+   const keepMoving=this.doors.moving||this.street?.needsFrame||!this.walker.grounded||[...this.held].some(key=>key!=='Space'&&!key.startsWith('Shift'));
    if(poseChanged||doorChanged||wasMoving){
-    // Keep aim feedback responsive. Pressing F always performs an immediate exact query.
-    if(doorChanged||now>=(this.nextAimCheck||0)){
+    // Keep a visible prompt in sync with the rendered pose. Throttle only
+    // while searching, and always check the last frame of a movement.
+    if(this.door||doorChanged||!keepMoving||now>=(this.nextAimCheck||0)){
      this.updateTarget();this.nextAimCheck=now+75;
     }
     this.v.movingFrame=true;this.v.drawNow(now);
    }
-   if(this.doors.moving||this.street?.needsFrame||!this.walker.grounded||[...this.held].some(key=>key!=='Space'&&!key.startsWith('Shift')))
-    this.frame=requestAnimationFrame(advance);
+   if(keepMoving)this.frame=requestAnimationFrame(advance);
   };
   this.frame=requestAnimationFrame(advance);
  }
@@ -327,10 +328,10 @@ export class WalkMode {
   if(target){const text=target.open?'F · Close door':'F · Open door';if(hint.textContent!==text)hint.textContent=text;}
  }
  useDoor(){
-  if(this.street&&(this.street.traversal.action||this.street.traversal.wall))return;
-  if(this.lookPending)this.pose();
-  this.updateTarget();
-  if(this.door&&this.doors.toggle(this.door,this.interactionOrigin())!==false){
+  // Use the door in the displayed frame, even if a mouse event has already
+  // queued a different view for the next frame.
+  if(!this.door||this.hint.hidden)return;
+  if(this.doors.toggle(this.door,this.interactionOrigin())){
    this.nextShadow=0;this.updateTarget();this.start();
   }
  }

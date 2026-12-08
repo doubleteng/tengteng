@@ -110,6 +110,36 @@
         "floorFacesPartitioned": true,
         "walkSurface": true
       }
+    ],
+    [
+      258,
+      "Structure::Stair openings::Ground floor slab | Concrete",
+      {
+        "layer": "Structure::Stair openings::Ground floor slab",
+        "walkSurface": true,
+        "walkable": true,
+        "componentCount": 4
+      }
+    ],
+    [
+      259,
+      "Structure::Stair openings::Classroom floor | Exposed glulam frame",
+      {
+        "layer": "Structure::Stair openings::Classroom floor",
+        "walkSurface": true,
+        "walkable": true,
+        "componentCount": 4
+      }
+    ],
+    [
+      265,
+      "Structure::Ground floor::Lobby slab | Circulation::Public entry::Threshold and approach",
+      {
+        "layer": "Structure::Ground floor::Lobby slab",
+        "walkSurface": true,
+        "walkable": true,
+        "componentCount": 1
+      }
     ]
   ],
   "caleigh-bovensiep": [

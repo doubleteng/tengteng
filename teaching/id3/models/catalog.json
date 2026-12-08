@@ -734,9 +734,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Bryce Butler \u00b7 Adapted from the final boards",
       "status": "Final review",
-      "url": "./models/bryce-butler.glb.gz?v=4739e85f4c",
-      "cover": "./models/bryce-butler.webp?v=8877908a4f",
-      "lightVolume": "./models/bryce-butler.light.gz?v=defd32b269",
+      "url": "./models/bryce-butler.glb.gz?v=4618a63a11",
+      "cover": "./models/bryce-butler.webp?v=24ba9eae06",
+      "lightVolume": "./models/bryce-butler.light.gz?v=3176bc1de4",
       "viewpoints": [
         {
           "id": "bryce-butler-overview",
@@ -874,7 +874,7 @@
           "fov": 62
         },
         {
-          "id": "interior-door",
+          "id": "classroom-door",
           "doorGroup": "bryce-p4-5",
           "doorLabel": "Second floor \u00b7 Classroom corridor",
           "label": "Interior doors \u00b7 Second floor \u00b7 Classroom corridor",
@@ -889,6 +889,53 @@
             33.1179
           ],
           "fov": 72
+        },
+        {
+          "id": "west-stair",
+          "label": "Stair 1 \u00b7 Classroom wing",
+          "eye": [
+            -71.88,
+            3.842,
+            19.47
+          ],
+          "target": [
+            -72.23,
+            3.62,
+            15.52
+          ],
+          "fov": 79
+        },
+        {
+          "id": "east-stair",
+          "label": "Stair 2 \u00b7 Event halls",
+          "eye": [
+            -42.006,
+            4.072,
+            29.03
+          ],
+          "target": [
+            -45.86,
+            4.05,
+            28.91
+          ],
+          "fov": 78
+        },
+        {
+          "id": "interior-door",
+          "doorGroup": "bryce-stair-1-2",
+          "doorLabel": "Stair 1 \u00b7 Classroom lounge",
+          "label": "Classroom lounge \u00b7 Stair door",
+          "eye": [
+            -72.395,
+            10.132,
+            21.72
+          ],
+          "target": [
+            -72.395,
+            9.83,
+            19.945
+          ],
+          "fov": 72
         }
       ],
       "frameLabel": "Isolate timber structure",
@@ -897,7 +944,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/bryce-butler.json.gz?v=1505a017ff"
+      "floorFinish": "./models/floors/bryce-butler.json.gz?v=dc6ceeabe7"
     },
     {
       "key": "amelia-day",

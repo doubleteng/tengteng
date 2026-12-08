@@ -92,15 +92,15 @@
     },
     {
       "elevation": 2.21,
-      "sourceArea": 313.93,
-      "finishArea": 313.93,
-      "triangles": 109
+      "sourceArea": 298.96,
+      "finishArea": 298.96,
+      "triangles": 119
     },
     {
       "elevation": 2.44,
-      "sourceArea": 292.7,
-      "finishArea": 292.69,
-      "triangles": 12
+      "sourceArea": 313.59,
+      "finishArea": 313.58,
+      "triangles": 6
     },
     {
       "elevation": 6.65,
@@ -110,15 +110,15 @@
     },
     {
       "elevation": 8.49,
-      "sourceArea": 136.98,
-      "finishArea": 136.98,
+      "sourceArea": 108.33,
+      "finishArea": 108.33,
       "triangles": 1
     },
     {
       "elevation": 8.5,
-      "sourceArea": 137.12,
-      "finishArea": 137.12,
-      "triangles": 1
+      "sourceArea": 150.82,
+      "finishArea": 150.82,
+      "triangles": 9
     }
   ],
   "caleigh-bovensiep": [

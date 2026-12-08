@@ -2,7 +2,7 @@
 
 ## Current gallery
 
-The [final board review](../final-boards/README.md) confirms 380 interactive groups. It supersedes the wall review for Bryce, Eva and Madison.
+The [final board review](../final-boards/README.md) confirms 388 interactive groups. It supersedes the wall review for Bryce, Eva and Madison.
 
 ## Wall review at 557ecfa
 

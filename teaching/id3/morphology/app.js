@@ -4,9 +4,26 @@ const $$ = s => [...document.querySelectorAll(s)];
 const h = value => String(value??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const icon = () => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6 M10 6h8v8"/></svg>';
 const navNames={about:'About Studio',morphology:'Morphology',enclosure:'Enclosure',energy:'Energy',programsite:'Program/Site',synthesis:'Final Synthesis & Analysis',work:'Student Work'};
+function enclosurePrecedents(groups) {
+  const categories = groups.map(group => {
+    const cards = group.cases.map(project => `
+      <a class="casecard projectcard" href="${h(project.url)}">
+        <img src="${h(project.cover)}" alt="" loading="lazy">
+        <div class="casebody"><strong>${h(project.title)}</strong><br><small>${h(project.location)}</small></div>
+      </a>`).join('');
+    return `<section><h3>${h(group.category)}</h3><div class="casegrid">${cards}</div></section>`;
+  }).join('');
+  return `<section class="below" aria-labelledby="enclosure-precedent-title">
+    <div class="ml-directory-title"><h2 id="enclosure-precedent-title">Precedent work</h2></div>
+    ${categories}
+  </section>`;
+}
 function courseScreen(k){
  const c=window.COURSE[k];const notes=k==='work'?'<section class="below"><div class="sectionhead"><h2>Student projects and cases</h2></div><div class="casegrid">'+window.COURSE.projects.map(p=>'<article class="casecard projectcard"><a href="'+h(p.url)+'" target="_blank" rel="noopener"><img src="'+h(p.image)+'" alt="'+h(p.alt)+'" loading="lazy"></a><div class="casebody"><small>'+h(p.status)+'</small><h3>'+h(p.name)+'</h3><strong>'+h(p.author)+'</strong><p>'+h(p.description)+'</p><div class="reviewlinks"><a href="'+h(p.url)+'" target="_blank" rel="noopener">Open model</a>'+(p.film?'<a href="'+h(p.film)+'" target="_blank" rel="noopener">Film studio</a>':'')+'</div></div></article>').join('')+'</div></section>':'';
  $('#coursePage').innerHTML='<section class="courseintro"><p class="crumb">ARC 3114 <span>/</span> Integrated Design III</p><h1>'+h(k==='synthesis'?navNames.synthesis:c.title)+'</h1><p class="lede">'+h(c.intro)+'</p></section><div class="coursebody '+(!c.image?'noimg':'')+'"><div><p>'+h(c.body)+'</p><div class="courseactions">'+(k==='about'?'<a class="outline" href="#morphology">Open Morphology</a>':'')+c.links.map(a=>'<a class="outline" href="'+h(a.url)+'" target="_blank" rel="noopener">'+h(a.label)+' '+icon('external')+'</a>').join('')+'</div></div>'+(c.image?'<img src="'+h(c.image)+'" alt="'+h(c.alt)+'">':'')+'</div>'+notes;
+ if(c.precedentGroups){
+  $('#coursePage .courseintro').insertAdjacentHTML('afterend', enclosurePrecedents(c.precedentGroups));
+ }
  if(k==='programsite'){
   const site=document.createElement('iframe');
   site.id='districtStudy';

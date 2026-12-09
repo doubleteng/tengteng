@@ -64,8 +64,9 @@ export async function addFloorFinishes(root,model,maxAnisotropy=1){
  addStudentInteriors(root,model.key);
  const map=await oakTexture().catch(()=>null);
  if(map)map.anisotropy=Math.min(8,maxAnisotropy);
+ const tint=typeof data.tint==='string'&&/^#[0-9a-f]{6}$/i.test(data.tint)?data.tint:null;
  const material=new T.MeshStandardMaterial({name:'Natural matte oak flooring',map,
-  color:map?0xffffff:0xc6a47a,roughness:.72,metalness:0,side:T.FrontSide});
+  color:map?(tint??0xffffff):0xc6a47a,roughness:.72,metalness:0,side:T.FrontSide});
  material.userData.proposalFinish='wood';
  if(model.key==='bryce-butler')data.levels.push(...auditoriumFinishes(root));
  const finish=createFloorFinishes(data,material);

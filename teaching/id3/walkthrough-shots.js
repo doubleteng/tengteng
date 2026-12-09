@@ -9,6 +9,7 @@ export const walkthroughBuildings = {
   'hannah-brown': { center: [-51.40, 10.36, 22.96], radius: 47 },
   'bryce-butler': { center: [-52.78, 11.29, 25.33], radius: 46 },
   'amelia-day': { center: [-52.20, 11.02, 14.07], radius: 49 },
+  'aaron-freeman': { center: [-51.52, 11.26, 13.19], radius: 51, orbitElevation: 24 },
   'ayden-key': { center: [-44.41, 11.61, 29.36], radius: 43 },
   'eva-kola': { center: [-40.51, 10.14, 29.48], radius: 54 },
   'madison-pounall': { center: [-55.98, 9.77, 21.23], radius: 46 },
@@ -252,6 +253,45 @@ export const walkthroughShots = {
       to: { eye: [-64.673, 11.75, 8.551], look: [-56.253, 10.45, 13.946], fov: 64.0 },
     },
   ],
+  "aaron-freeman": [
+    {
+      name: "From the market through the glazed lobby doors",
+      sun: [180, 32],
+      from: { eye: [-46.206, 3.785, 24.232], look: [-46.152, 4.267, 14.707], fov: 64.0 },
+      to: { eye: [-46.206, 4.089, 18.745], look: [-44.577, 4.521, 12.929], fov: 62.0 },
+      door: "af-set-8b58ea6d-0",
+    },
+    {
+      name: "The market frontage from Fourth Avenue",
+      sun: [240, 23],
+      from: { eye: [-98.933, 1.778, 34.265], look: [-70.104, 7.468, 16.104], fov: 57.0 },
+      to: { eye: [-97.104, 1.778, 30.074], look: [-68.961, 7.518, 17.628], fov: 58.0 },
+    },
+    {
+      name: "Beneath the folded market canopies",
+      sun: [90, 9],
+      from: { eye: [-38.481, 3.708, 25.324], look: [-58.547, 4.521, 26.06], fov: 61.0 },
+      to: { eye: [-42.342, 3.632, 25.044], look: [-62.357, 4.724, 24.028], fov: 59.0 },
+    },
+    {
+      name: "Along the braced lobby and café",
+      sun: [90, 15],
+      from: { eye: [-56.515, 4.089, 19.482], look: [-37.084, 4.674, 17.882], fov: 61.0 },
+      to: { eye: [-52.73, 4.089, 18.923], look: [-31.877, 4.623, 17.069], fov: 57.0 },
+    },
+    {
+      name: "Across the triple-height event hall",
+      sun: [195, 23],
+      from: { eye: [-77.546, 4.089, 7.29], look: [-61.341, 6.477, 17.958], fov: 64.0 },
+      to: { eye: [-75.717, 4.089, 8.407], look: [-61.189, 6.782, 18.542], fov: 62.0 },
+    },
+    {
+      name: "The upper event room and its triangulated windows",
+      sun: [330, 15],
+      from: { eye: [-39.98, 9.068, 7.645], look: [-28.956, 10.033, 5.207], fov: 64.0 },
+      to: { eye: [-37.719, 9.068, 6.579], look: [-27.33, 10.058, 5.207], fov: 62.0 },
+    },
+  ],
   "ayden-key": [
     {
       name: "Through the glazed doors of Open Exchange",
@@ -351,10 +391,10 @@ export const walkthroughShots = {
       to: { eye: [-57.732, 2.582, 19.49], look: [-65.385, 4.0, 10.109], fov: 64.0 },
     },
     {
-      name: "The central stair hall",
-      sun: [240, 70],
-      from: { eye: [-65.294, 2.582, 11.924], look: [-61.355, 1.282, 21.115], fov: 66.0 },
-      to: { eye: [-62.706, 2.582, 12.076], look: [-58.767, 1.282, 21.268], fov: 64.0 },
+      name: "Courtyard glazing and the exposed timber frame",
+      sun: [240, 32],
+      from: { eye: [-82.35, 3.12, 38.6], look: [-63.2, 8.1, 29.4], fov: 64 },
+      to: { eye: [-80.7, 3.12, 36.4], look: [-63.5, 8.0, 29.4], fov: 62 },
     },
     {
       name: "The elevated event room",

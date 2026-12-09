@@ -1,8 +1,7 @@
-import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=0d757d7af0';
+import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=cedbda97ce';
 
 const shotDuration = 10_000;
 const orbitDuration = 20_000;
-const orbitElevation = 43 * Math.PI / 180;
 const aerial = { name: 'Bird’s-eye orbit', sun: [215, 36] };
 const active = new WeakMap();
 
@@ -24,6 +23,7 @@ function orbitBuilding(camera, target, building, bearing, progress) {
   // Fit a sphere around the building in the narrower viewport dimension.
   const halfAngle = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect));
   const distance = (building.radius + 2) / Math.sin(halfAngle);
+  const orbitElevation = (building.orbitElevation ?? 43) * Math.PI / 180;
   const radius = distance * Math.cos(orbitElevation);
   const angle = bearing + 2 * Math.PI * progress;
   camera.position.set(target.x + radius * Math.sin(angle),

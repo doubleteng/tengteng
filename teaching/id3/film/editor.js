@@ -2,7 +2,7 @@ import {closeDistrictGround} from '../district-ground.js?v=44798d0ae7';
 import {openStairwells} from '../stair-openings.js?v=80b66335cb';
 import {createIndoorProbe,renderWithDaylight} from '../interior-daylight.js?v=5dd86e2ac1';
 import {projectGeometry} from '../door-details.js?v=8160cc6bcc';
-import {addFloorFinishes} from '../floor-finishes.js?v=f7953bcc08';
+import {addFloorFinishes} from '../floor-finishes.js?v=604dafdbb5';
 const ascii=s=>new TextEncoder().encode(s);
 function integer(n,min=1){const out=[];do{out.unshift(n%256);n=Math.floor(n/256)}while(n||out.length<min);return Uint8Array.from(out)}
 function vint(n){let width=1;while(n>=2**(7*width)-1)width++;const out=integer(n,width);out[0]|=1<<(8-width);return out}

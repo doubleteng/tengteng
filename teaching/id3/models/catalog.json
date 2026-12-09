@@ -20,7 +20,7 @@
       "viewpoints": [
         {
           "id": "ava-entry",
-          "label": "Entry \u00b7 paired doors",
+          "label": "Entry · paired doors",
           "eye": [
             -43.1,
             3.05,
@@ -35,7 +35,7 @@
         },
         {
           "id": "ava-facade",
-          "label": "Exterior \u00b7 metal cladding",
+          "label": "Exterior · metal cladding",
           "eye": [
             -26,
             9.5,
@@ -50,7 +50,7 @@
         },
         {
           "id": "ava-roofs",
-          "label": "Roofscape \u00b7 photovoltaics",
+          "label": "Roofscape · photovoltaics",
           "eye": [
             -1,
             52,
@@ -125,7 +125,7 @@
         },
         {
           "id": "ava-site-steps",
-          "label": "Site grading \u00b7 market steps",
+          "label": "Site grading · market steps",
           "eye": [
             -57,
             5,
@@ -140,7 +140,7 @@
         },
         {
           "id": "ava-paired-site-stairs",
-          "label": "Site grading \u00b7 paired stair flights",
+          "label": "Site grading · paired stair flights",
           "eye": [
             -22,
             5.5,
@@ -156,8 +156,8 @@
         {
           "id": "interior-door",
           "doorGroup": "b039f40a-b1f6-4e05-b4a7-dab7633730fd",
-          "doorLabel": "Ground floor \u00b7 north stair landing",
-          "label": "Interior doors \u00b7 Ground floor \u00b7 north stair landing",
+          "doorLabel": "Ground floor · north stair landing",
+          "label": "Interior doors · Ground floor · north stair landing",
           "eye": [
             -54.7009,
             2.8645,
@@ -177,7 +177,7 @@
         "The folded edge of the concrete hall creates a series of tall, narrow windows. Pale aluminum panels wrap the insulated concrete walls, and skylights admit daylight between the roof planes."
       ],
       "floorFinish": "./models/floors/ava-barbat.json.gz?v=d07a40440f",
-      "statementCredit": "Ava Barbat \u00b7 Adapted from the final boards",
+      "statementCredit": "Ava Barbat · Adapted from the final boards",
       "statementLabel": "Design statement"
     },
     {
@@ -188,7 +188,7 @@
       "material": "White metal mesh and glazing",
       "type": "Farmers market",
       "statement": [
-        "Inclined structural frames repeat along the long elevations of Evan\u2019s market. The two-story section sets a timber drop ceiling inside the deeper roof structure. Outside, white metal mesh screens the glazed fa\u00e7ade, and a separate rack carries the photovoltaic panels above the roof."
+        "Inclined structural frames repeat along the long elevations of Evan’s market. The two-story section sets a timber drop ceiling inside the deeper roof structure. Outside, white metal mesh screens the glazed façade, and a separate rack carries the photovoltaic panels above the roof."
       ],
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
@@ -336,7 +336,7 @@
           "id": "interior-door",
           "doorGroup": "evan-glazed-1",
           "doorLabel": "Glazed storefront doors",
-          "label": "Doors \u00b7 Glazed storefront doors",
+          "label": "Doors · Glazed storefront doors",
           "eye": [
             -47.57471,
             3.70291,
@@ -371,7 +371,7 @@
       "type": "Farmers market",
       "statement": [
         "Caleigh uses three sizes of timber bay to fit different rooms beneath a stepped roof. The smaller bays house support spaces below grade. Medium bays serve classrooms and offices, where a sawtooth in the roof admits light. A larger bay spans the event hall, and part of the administrative suite cantilevers into that volume.",
-        "The event-space fa\u00e7ade includes 31-gauge corrugated galvanized steel. The folded profile distinguishes these panels from the glazing and the adjacent opaque panels."
+        "The event-space façade includes 31-gauge corrugated galvanized steel. The folded profile distinguishes these panels from the glazing and the adjacent opaque panels."
       ],
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
@@ -518,8 +518,8 @@
         {
           "id": "interior-door",
           "doorGroup": "caleigh-leaf-18",
-          "doorLabel": "Second floor \u00b7 Stair access 18",
-          "label": "Interior doors \u00b7 Second floor \u00b7 Stair access 18",
+          "doorLabel": "Second floor · Stair access 18",
+          "label": "Interior doors · Second floor · Stair access 18",
           "eye": [
             -37.8829,
             6.5349,
@@ -534,7 +534,7 @@
         },
         {
           "id": "market-gate",
-          "label": "Market entrance \u00b7 overhead glass door",
+          "label": "Market entrance · overhead glass door",
           "eye": [
             -62.5109,
             -1.42,
@@ -549,7 +549,7 @@
         },
         {
           "id": "market-wicket",
-          "label": "Market entrance \u00b7 inset pedestrian door",
+          "label": "Market entrance · inset pedestrian door",
           "eye": [
             -58.6909,
             -1.42,
@@ -580,10 +580,10 @@
       "type": "Farmers market",
       "statement": [
         "Visitors descend a path from the west to a market divided between the front and side of the building. A canopy of pitched concrete slabs admits north light over the stalls. At the east end, an exterior stair links the upper event space and mezzanine directly to the side market.",
-        "Deep beams sit within the columns and support double-tee floors and roofs. Three-foot-wide copper panels fold open across the south fa\u00e7ade to filter direct sun. Broader north-facing windows bring diffuse light into the event spaces."
+        "Deep beams sit within the columns and support double-tee floors and roofs. Three-foot-wide copper panels fold open across the south façade to filter direct sun. Broader north-facing windows bring diffuse light into the event spaces."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Hannah Brown \u00b7 Adapted from the final boards",
+      "statementCredit": "Hannah Brown · Adapted from the final boards",
       "status": "Final review",
       "url": "./models/hannah-brown.glb.gz?v=c9e78b1855",
       "cover": "./models/hannah-brown.webp?v=7cf9f33429",
@@ -728,7 +728,7 @@
           "id": "interior-door",
           "doorGroup": "hannah-restroom-33dabb63",
           "doorLabel": "Restroom compartment door",
-          "label": "Interior doors \u00b7 Restroom compartment door",
+          "label": "Interior doors · Restroom compartment door",
           "eye": [
             -46.4499,
             1.7469,
@@ -762,7 +762,7 @@
         "Glulam A-frames carry the cantilevered hall above this route. Steel trusses span the clerestory, and a perforated aluminum screen softens the daylight inside. At night, light from the hall passes back through the screen."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Bryce Butler \u00b7 Adapted from the final boards",
+      "statementCredit": "Bryce Butler · Adapted from the final boards",
       "status": "Final review",
       "url": "./models/bryce-butler.glb.gz?v=dca4047ed5",
       "cover": "./models/bryce-butler.webp?v=71154be7ef",
@@ -906,8 +906,8 @@
         {
           "id": "classroom-door",
           "doorGroup": "bryce-p4-5",
-          "doorLabel": "Second floor \u00b7 Classroom corridor",
-          "label": "Interior doors \u00b7 Second floor \u00b7 Classroom corridor",
+          "doorLabel": "Second floor · Classroom corridor",
+          "label": "Interior doors · Second floor · Classroom corridor",
           "eye": [
             -76.6739,
             10.1124,
@@ -922,7 +922,7 @@
         },
         {
           "id": "west-stair",
-          "label": "Stair 1 \u00b7 Classroom wing",
+          "label": "Stair 1 · Classroom wing",
           "eye": [
             -71.88,
             3.842,
@@ -937,7 +937,7 @@
         },
         {
           "id": "east-stair",
-          "label": "Stair 2 \u00b7 Event halls",
+          "label": "Stair 2 · Event halls",
           "eye": [
             -42.006,
             4.072,
@@ -953,8 +953,8 @@
         {
           "id": "interior-door",
           "doorGroup": "bryce-stair-1-2",
-          "doorLabel": "Stair 1 \u00b7 Classroom lounge",
-          "label": "Classroom lounge \u00b7 Stair door",
+          "doorLabel": "Stair 1 · Classroom lounge",
+          "label": "Classroom lounge · Stair door",
           "eye": [
             -72.395,
             10.132,
@@ -990,7 +990,7 @@
         "The building itself also alters the natural daylighting allowed in the building by utilizing the terracotta panels to cover the windows in some places, as well as having skylights to allow for indirect sunlight into the event spaces and private suites."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Amelia Day \u00b7 Design statement from the final boards, sheet 1",
+      "statementCredit": "Amelia Day · Design statement from the final boards, sheet 1",
       "status": "Final review",
       "url": "./models/amelia-day.glb.gz?v=021e09faef",
       "cover": "./models/amelia-day.webp?v=f8d624825b",
@@ -1028,7 +1028,7 @@
         },
         {
           "id": "amelia-day-interior",
-          "label": "Event hall \u00b7 Rear aisle",
+          "label": "Event hall · Rear aisle",
           "eye": [
             -46.46371,
             4.64515,
@@ -1043,7 +1043,7 @@
         },
         {
           "id": "wave-lights",
-          "label": "Large event hall \u00b7 Acoustic waves",
+          "label": "Large event hall · Acoustic waves",
           "eye": [
             -36.97,
             4.67,
@@ -1058,7 +1058,7 @@
         },
         {
           "id": "halo-lights",
-          "label": "Small event room \u00b7 Pendant rings",
+          "label": "Small event room · Pendant rings",
           "eye": [
             -73.78,
             8.2,
@@ -1073,7 +1073,7 @@
         },
         {
           "id": "atrium-lights",
-          "label": "Atrium \u00b7 Suspended lights",
+          "label": "Atrium · Suspended lights",
           "eye": [
             -65.06,
             11.75,
@@ -1088,7 +1088,7 @@
         },
         {
           "id": "cafe-ceiling",
-          "label": "Caf\u00e9 \u00b7 White oak and acoustic ceiling",
+          "label": "Café · White oak and acoustic ceiling",
           "eye": [
             -68.27,
             1.94,
@@ -1103,7 +1103,7 @@
         },
         {
           "id": "facade-detail",
-          "label": "Fa\u00e7ade \u00b7 Terracotta seats and transoms",
+          "label": "Façade · Terracotta seats and transoms",
           "eye": [
             -71.29272,
             10.3632,
@@ -1118,7 +1118,7 @@
         },
         {
           "id": "elevator",
-          "label": "First floor \u00b7 Elevator landing",
+          "label": "First floor · Elevator landing",
           "eye": [
             -53.9496,
             4.63296,
@@ -1133,7 +1133,7 @@
         },
         {
           "id": "atrium-guard",
-          "label": "Third floor \u00b7 Atrium guard",
+          "label": "Third floor · Atrium guard",
           "eye": [
             -65.8368,
             11.71956,
@@ -1148,7 +1148,7 @@
         },
         {
           "id": "west-cafe",
-          "label": "Caf\u00e9 \u00b7 Fourth Avenue entrance",
+          "label": "Café · Fourth Avenue entrance",
           "eye": [
             -68.2752,
             1.93853,
@@ -1163,7 +1163,7 @@
         },
         {
           "id": "event-seating",
-          "label": "Large event hall \u00b7 Seating",
+          "label": "Large event hall · Seating",
           "eye": [
             -36.97224,
             4.63296,
@@ -1178,7 +1178,7 @@
         },
         {
           "id": "design-studio",
-          "label": "Design studio \u00b7 Models and worktables",
+          "label": "Design studio · Models and worktables",
           "eye": [
             -56.26608,
             8.18693,
@@ -1193,7 +1193,7 @@
         },
         {
           "id": "education",
-          "label": "Fourth floor \u00b7 Classrooms and lounge",
+          "label": "Fourth floor · Classrooms and lounge",
           "eye": [
             -48.49368,
             16.07515,
@@ -1208,7 +1208,7 @@
         },
         {
           "id": "admin",
-          "label": "Fourth floor \u00b7 Administrative offices",
+          "label": "Fourth floor · Administrative offices",
           "eye": [
             -36.51504,
             16.07515,
@@ -1238,7 +1238,7 @@
         },
         {
           "id": "west-entry",
-          "label": "Fourth Avenue \u00b7 Glass entrance doors",
+          "label": "Fourth Avenue · Glass entrance doors",
           "eye": [
             -76.76388,
             1.93243,
@@ -1253,7 +1253,7 @@
         },
         {
           "id": "north-stair",
-          "label": "North stair \u00b7 Landing and handrails",
+          "label": "North stair · Landing and handrails",
           "eye": [
             -54.2544,
             6.4008,
@@ -1268,7 +1268,7 @@
         },
         {
           "id": "canopy-detail",
-          "label": "Market canopy \u00b7 Steel connections",
+          "label": "Market canopy · Steel connections",
           "eye": [
             -77.1144,
             2.30124,
@@ -1283,7 +1283,7 @@
         },
         {
           "id": "third-floor",
-          "label": "Third floor \u00b7 West platform and atrium",
+          "label": "Third floor · West platform and atrium",
           "eye": [
             -77.4192,
             11.7158,
@@ -1298,7 +1298,7 @@
         },
         {
           "id": "steel-frame",
-          "label": "Event hall \u00b7 Steel framing",
+          "label": "Event hall · Steel framing",
           "eye": [
             -47.197,
             4.629,
@@ -1420,7 +1420,7 @@
           "id": "interior-door",
           "doorGroup": "amel-l4-5",
           "doorLabel": "Fourth-floor classroom",
-          "label": "Fourth floor \u00b7 Classroom door",
+          "label": "Fourth floor · Classroom door",
           "eye": [
             -44.43802,
             16.0475,
@@ -1440,8 +1440,142 @@
         0.82,
         1.04
       ],
-      "sitePlacementNote": "The market steps rise 8 ft 9 in from the lower plaza to the event hall entrances. The building, canopy, steps and planting beds follow the site coordinates in Amelia Day\u2019s revised Rhino model.",
+      "sitePlacementNote": "The market steps rise 8 ft 9 in from the lower plaza to the event hall entrances. The building, canopy, steps and planting beds follow the site coordinates in Amelia Day’s revised Rhino model.",
       "floorFinish": "./models/floors/amelia-day.json.gz?v=f2619deafc"
+    },
+    {
+      "key": "aaron-freeman",
+      "number": "07",
+      "title": "SOLFOLD",
+      "author": "Aaron Freeman",
+      "material": "Glulam, CLT and folded photovoltaic canopies",
+      "type": "Farmers market",
+      "status": "Final review",
+      "frameLabel": "Isolate mass timber structure",
+      "perspectiveDirection": [
+        0.292,
+        0.445,
+        0.956
+      ],
+      "statementLabel": "Design statement",
+      "statementCredit": "Aaron Freeman · Student design statement, final boards",
+      "statement": [
+        "SOLFOLD reimagines the Ann Arbor Farmers Market as a civic destination where commerce, education, community, and environmental performance intersect. The proposal connects a permanent public institution with an open-air market through a shared architectural language of exposed mass timber, folded geometry, and solar-responsive roof systems.",
+        "The openness of the outdoor market extends into the building itself, creating a continuous spatial experience between interior and exterior environments. Expansive glazing, open floor plans, and interconnected multi-height spaces establish visual and physical connections throughout the project, allowing the building to function as an extension of the market rather than a separate institution.",
+        "A series of folded canopies provides sheltered gathering spaces for local vendors and visitors while integrating photovoltaic panels that transform the roof surfaces into productive energy infrastructure. The building’s sawtooth roof geometry introduces natural daylight through clerestory glazing, reinforcing the relationship between architectural form and environmental performance.",
+        "Exposed mass timber framing, diagonal structural members, and long-span trusses establish a consistent visual rhythm across both the building and market."
+      ],
+      "viewpoints": [
+        {
+          "id": "aaron-entry",
+          "label": "From the market through the glazed lobby doors",
+          "eye": [
+            -46.206,
+            3.785,
+            24.232
+          ],
+          "target": [
+            -46.152,
+            4.267,
+            14.707
+          ],
+          "fov": 64.0
+        },
+        {
+          "id": "aaron-street",
+          "label": "The market frontage from Fourth Avenue",
+          "eye": [
+            -98.019,
+            1.778,
+            32.169
+          ],
+          "target": [
+            -69.532,
+            7.493,
+            16.866
+          ],
+          "fov": 57.5
+        },
+        {
+          "id": "aaron-canopy",
+          "label": "Beneath the folded market canopies",
+          "eye": [
+            -40.411,
+            3.67,
+            25.184
+          ],
+          "target": [
+            -60.452,
+            4.623,
+            25.044
+          ],
+          "fov": 60.0
+        },
+        {
+          "id": "aaron-lobby",
+          "label": "Along the braced lobby and café",
+          "eye": [
+            -54.623,
+            4.089,
+            19.202
+          ],
+          "target": [
+            -34.48,
+            4.648,
+            17.475
+          ],
+          "fov": 59.0
+        },
+        {
+          "id": "aaron-large-event",
+          "label": "Across the triple-height event hall",
+          "eye": [
+            -76.632,
+            4.089,
+            7.849
+          ],
+          "target": [
+            -61.265,
+            6.629,
+            18.25
+          ],
+          "fov": 63.0
+        },
+        {
+          "id": "aaron-small-event",
+          "label": "The upper event room and its triangulated windows",
+          "eye": [
+            -38.849,
+            9.068,
+            7.112
+          ],
+          "target": [
+            -28.143,
+            10.046,
+            5.207
+          ],
+          "fov": 63.0
+        },
+        {
+          "id": "aaron-aerial",
+          "label": "The folded roofscape above the market",
+          "eye": [
+            -20.951,
+            44.544,
+            100.284
+          ],
+          "target": [
+            -44.831,
+            8.179,
+            22.174
+          ],
+          "fov": 38
+        }
+      ],
+      "url": "./models/aaron-freeman.glb.gz?v=81f2f6e5ac",
+      "lightVolume": "./models/aaron-freeman.light.gz?v=2e4ca23ce8",
+      "floorFinish": "./models/floors/aaron-freeman.json.gz?v=4fa03c4434",
+      "cover": "./models/aaron-freeman.webp?v=7770761bc8"
     },
     {
       "key": "ayden-key",
@@ -1457,7 +1591,7 @@
         "The interior and covered exterior spaces can work together or independently, adapting to the needs of the occupants. The building expands the market not by replacing its community character, but by creating more ways for people to take part in it."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Ayden Key \u00b7 Design statement from the final boards, sheet 1",
+      "statementCredit": "Ayden Key · Design statement from the final boards, sheet 1",
       "status": "Final review",
       "url": "./models/ayden-key.glb.gz?v=6e4b0d84e2",
       "cover": "./models/ayden-key.webp?v=18f11c03af",
@@ -1510,7 +1644,7 @@
         },
         {
           "id": "event-hall",
-          "label": "Ground floor \u00b7 Large event space",
+          "label": "Ground floor · Large event space",
           "eye": [
             -44.4487,
             4.0894,
@@ -1525,7 +1659,7 @@
         },
         {
           "id": "lobby",
-          "label": "Ground floor \u00b7 Lobby and caf\u00e9",
+          "label": "Ground floor · Lobby and café",
           "eye": [
             -35.46775,
             4.064,
@@ -1540,7 +1674,7 @@
         },
         {
           "id": "upper-hall",
-          "label": "Second floor \u00b7 Small event space",
+          "label": "Second floor · Small event space",
           "eye": [
             -40.56791,
             8.0137,
@@ -1555,7 +1689,7 @@
         },
         {
           "id": "upper-gallery",
-          "label": "Third floor \u00b7 Upper gallery",
+          "label": "Third floor · Upper gallery",
           "eye": [
             -40.21001,
             12.1285,
@@ -1570,7 +1704,7 @@
         },
         {
           "id": "basement",
-          "label": "Basement \u00b7 General storage",
+          "label": "Basement · General storage",
           "eye": [
             -34.53761,
             -0.2286,
@@ -1677,7 +1811,7 @@
           "id": "interior-door",
           "doorGroup": "ayden-copper-5da69e50",
           "doorLabel": "Copper-clad terrace door",
-          "label": "Interior doors \u00b7 Copper-clad terrace door",
+          "label": "Interior doors · Copper-clad terrace door",
           "eye": [
             -68.9181,
             12.2369,
@@ -1708,11 +1842,11 @@
       "type": "Farmers market",
       "statement": [
         "The Ridge is designed as a public institution that brings people together through movement, light, and shared experiences. Inspired by the form of a ridge, the building uses a series of pitched roofs to create a silhouette that guides visitors toward the site and reflects rhythm. The extended canopy follows the parameters of the site, shaping the exterior market spaces while creating an open courtyard in the center that acts as a gathering point and connects the building to its surroundings.",
-        "As visitors approach, the building\u2019s patterned aluminum facade creates a textured surface that gives the institution a sense of permanence, while the large glazed entrance reveals the activity inside. The enclosure transitions from a more solid exterior to a lighter, open interior, creating a balance between protection and transparency. Steel framing and exposed trusses allow for large open spans, while the crossing structural members create a repeating visual rhythm that expresses the building\u2019s structural system.",
+        "As visitors approach, the building’s patterned aluminum facade creates a textured surface that gives the institution a sense of permanence, while the large glazed entrance reveals the activity inside. The enclosure transitions from a more solid exterior to a lighter, open interior, creating a balance between protection and transparency. Steel framing and exposed trusses allow for large open spans, while the crossing structural members create a repeating visual rhythm that expresses the building’s structural system.",
         "Inside, visitors move between event spaces, educational areas, and public gathering spaces without relying on traditional enclosed corridors. Natural light enters through glazing and roof openings, highlighting the structure and creating changing atmospheres throughout the day. The combination of open spaces, framed views, and varied roof heights encourages exploration, interaction, and gathering, making The Ridge a place for the community to connect beyond just the market itself."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Eva Kola \u00b7 Design statement from the final boards",
+      "statementCredit": "Eva Kola · Design statement from the final boards",
       "status": "Final review",
       "url": "./models/eva-kola.glb.gz?v=7f6083c465",
       "cover": "./models/eva-kola.webp?v=7964d50050",
@@ -1992,7 +2126,7 @@
           "id": "interior-door",
           "doorGroup": "ridge-plan-3-17",
           "doorLabel": "NE Classroom",
-          "label": "Interior doors \u00b7 NE Classroom",
+          "label": "Interior doors · NE Classroom",
           "eye": [
             -39.57295487719849,
             8.923020000000003,
@@ -2007,7 +2141,7 @@
         },
         {
           "id": "event-stair-door",
-          "label": "Small event hall \u00b7 stair door at +10 ft",
+          "label": "Small event hall · stair door at +10 ft",
           "eye": [
             -25.295465,
             7.342693,
@@ -2022,7 +2156,7 @@
         },
         {
           "id": "north-stair-door",
-          "label": "Large event hall \u00b7 north stair door",
+          "label": "Large event hall · north stair door",
           "eye": [
             -47.217328,
             4.276405,
@@ -2037,7 +2171,7 @@
         },
         {
           "id": "washroom",
-          "label": "Washroom \u00b7 operable cubicle doors",
+          "label": "Washroom · operable cubicle doors",
           "eye": [
             -22.903692,
             4.227637,
@@ -2052,7 +2186,7 @@
         },
         {
           "id": "lobby-lights",
-          "label": "Lobby \u00b7 linear pendant lights",
+          "label": "Lobby · linear pendant lights",
           "eye": [
             -29.513781,
             4.343461,
@@ -2072,7 +2206,7 @@
         0.82,
         1.04
       ],
-      "sitePlacementNote": "The model\u2019s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface.",
+      "sitePlacementNote": "The model’s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface.",
       "floorFinish": "./models/floors/eva-kola.json.gz?v=2a9365a09b"
     },
     {
@@ -2084,10 +2218,10 @@
       "type": "Farmers market",
       "statement": [
         "Two spiral stairs rise through a tall central room, linking the market floor to the rooms and galleries above. A sloping roof lifts on one side to admit daylight through a high band of glass.",
-        "The timber frame extends beyond the enclosed rooms to shelter an outdoor market platform. Dark horizontal metal panels screen portions of the fa\u00e7ade, leaving openings between the timber posts. Photovoltaic modules follow the slope of the roof."
+        "The timber frame extends beyond the enclosed rooms to shelter an outdoor market platform. Dark horizontal metal panels screen portions of the façade, leaving openings between the timber posts. Photovoltaic modules follow the slope of the roof."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Madison Pounall \u00b7 Adapted from the final boards",
+      "statementCredit": "Madison Pounall · Adapted from the final boards",
       "status": "Final review",
       "url": "./models/madison-pounall.glb.gz?v=a2118d3e81",
       "cover": "./models/madison-pounall.webp?v=5e4478c8bd",
@@ -2184,19 +2318,19 @@
           "fov": 54
         },
         {
-          "id": "madison-pounall-circulation",
-          "label": "Stairs and landings",
+          "id": "madison-pounall-courtyard",
+          "label": "Courtyard glazing and timber bays",
           "eye": [
-            -63.859,
-            2.555,
-            12.776
+            -82.35,
+            3.12,
+            38.6
           ],
           "target": [
-            -59.374000549316406,
-            12.178999900817871,
-            27.031999588012695
+            -63.2,
+            8.1,
+            29.4
           ],
-          "fov": 62
+          "fov": 64
         },
         {
           "id": "madison-pounall-louvers",
@@ -2231,8 +2365,8 @@
         {
           "id": "interior-door",
           "doorGroup": "mad-ground-accessible",
-          "doorLabel": "Accessible restroom \u00b7 First floor",
-          "label": "Interior doors \u00b7 Accessible restroom \u00b7 First floor",
+          "doorLabel": "Accessible restroom · First floor",
+          "label": "Interior doors · Accessible restroom · First floor",
           "eye": [
             -67.8415,
             2.5748,
@@ -2269,12 +2403,12 @@
         1.04
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "James Skinner \u00b7 Student design statement, Fall 2026",
+      "statementCredit": "James Skinner · Student design statement, Fall 2026",
       "statement": [
         "A proposed structure to accommodate an already active space in Ann Arbor, i.e., the Farmer's Market. The structure is made with Glu-lam timbers and clad with a varied wooden slat system, which provides a warm and inviting atmosphere for vendors.",
-        "The structural logic of this building is based heavily off of 2 precedents: OSU\u2019s Peavy Hall in Corvallis, Oregon and Library Ludothek in Spiez, Switzerland.",
+        "The structural logic of this building is based heavily off of 2 precedents: OSU’s Peavy Hall in Corvallis, Oregon and Library Ludothek in Spiez, Switzerland.",
         "The way, in which, M.tI.mber was designed was linear. The project began by taking the tectonic logic of the library and the college hall to create a plausible vertical space, and only after it was viable as a skeletal frame did it then morph into a space for the people of Ann Arbor. As such, there are unique structural elements from each precedent that give the building a distinct and cohesive stature.",
-        "In order to provide function to form, a large \u201cspreading\u201d canopy covers the building with an array of PV panels that achieve well over the goal of 500,000kWh/Year. The strength of the proposal is in its plasticity; its genesis was in structure, and the variety of program spaces combined with a multi-purpose event space, provides an excellent gathering space for lovers of the Farmer\u2019s Market."
+        "In order to provide function to form, a large “spreading” canopy covers the building with an array of PV panels that achieve well over the goal of 500,000kWh/Year. The strength of the proposal is in its plasticity; its genesis was in structure, and the variety of program spaces combined with a multi-purpose event space, provides an excellent gathering space for lovers of the Farmer’s Market."
       ],
       "viewpoints": [
         {
@@ -2444,7 +2578,7 @@
         },
         {
           "id": "interior-door",
-          "label": "Interior doors \u00b7 public meeting room",
+          "label": "Interior doors · public meeting room",
           "eye": [
             -65.09073,
             2.73533,
@@ -2460,7 +2594,7 @@
         },
         {
           "id": "entry",
-          "label": "West entrance \u00b7 timber doors",
+          "label": "West entrance · timber doors",
           "eye": [
             -71.74553,
             2.7432,
@@ -2544,7 +2678,7 @@
         },
         {
           "id": "madi-north-hall",
-          "label": "North auditorium \u00b7 triple-height space",
+          "label": "North auditorium · triple-height space",
           "eye": [
             -77.4,
             2.96,
@@ -2574,7 +2708,7 @@
         },
         {
           "id": "madi-upper-hall",
-          "label": "Second-floor auditorium \u00b7 double-height space",
+          "label": "Second-floor auditorium · double-height space",
           "eye": [
             -59.9,
             6.78,
@@ -2589,7 +2723,7 @@
         },
         {
           "id": "madi-upper-bridge",
-          "label": "Third floor \u00b7 office bridge",
+          "label": "Third floor · office bridge",
           "eye": [
             -69,
             11.59,
@@ -2604,7 +2738,7 @@
         },
         {
           "id": "madi-basement",
-          "label": "Basement \u00b7 storage and preparation level",
+          "label": "Basement · storage and preparation level",
           "eye": [
             -63,
             -0.52,
@@ -2649,7 +2783,7 @@
         },
         {
           "id": "madi-market-aisle",
-          "label": "Market \u00b7 shopper aisle",
+          "label": "Market · shopper aisle",
           "eye": [
             -52.0659,
             2.7678,
@@ -2679,7 +2813,7 @@
         },
         {
           "id": "madi-market-entry",
-          "label": "Market \u00b7 approach to the institute doors",
+          "label": "Market · approach to the institute doors",
           "eye": [
             -38.1,
             2.7371,
@@ -2694,7 +2828,7 @@
         },
         {
           "id": "madi-market-service",
-          "label": "Market \u00b7 behind the counters",
+          "label": "Market · behind the counters",
           "eye": [
             -34.1986,
             2.7678,
@@ -2710,8 +2844,8 @@
         {
           "id": "interior-door",
           "doorGroup": "madi-frame-1060",
-          "doorLabel": "Ground floor \u00b7 paired doors",
-          "label": "Doors \u00b7 Ground floor \u00b7 paired doors",
+          "doorLabel": "Ground floor · paired doors",
+          "label": "Doors · Ground floor · paired doors",
           "eye": [
             -65.06474,
             2.942,
@@ -2727,7 +2861,7 @@
       ],
       "lightVolume": "./models/madi-vue.light.gz?v=d9948bbabd",
       "statement": [
-        "A stepped timber canopy brings the market down to the scale of the sidewalk. From the caf\u00e9 and lobby, the structural grid leads into a triple-height auditorium at the north end. Classrooms and a smaller hall occupy the second floor, and a skylit bridge carries the offices above.",
+        "A stepped timber canopy brings the market down to the scale of the sidewalk. From the café and lobby, the structural grid leads into a triple-height auditorium at the north end. Classrooms and a smaller hall occupy the second floor, and a skylit bridge carries the offices above.",
         "Translucent glazing and vertical louvers sit behind the timber columns and diagonal braces. The depth of the frame shades the enclosure. A folded roof admits daylight above the upper galleries and carries photovoltaic panels over the market."
       ],
       "layerGroups": [
@@ -2754,23 +2888,23 @@
       ],
       "studies": [
         {
-          "label": "West skylight \u00b7 glazing and timber support",
+          "label": "West skylight · glazing and timber support",
           "alt": "Before and after views of the west skylight, with axonometrics of the timber rafters and a glazing support connection.",
           "src": "./models/madi-vue-skylight-detail.png?v=9a93f38b39"
         },
         {
-          "label": "Interior furniture plans \u00b7 four levels",
+          "label": "Interior furniture plans · four levels",
           "alt": "Interior furniture layouts for the basement, ground floor, second floor and third floor.",
           "src": "./models/madi-vue-interior-furniture-plans.png?v=5700707841"
         },
         {
-          "label": "Timber structure \u00b7 framing and load paths. Trace the CLT roof panels through glulam purlins to the main roof trusses or canopy headers. An exploded canopy bay and a braced elevation distinguish vertical load transfer from lateral resistance.",
+          "label": "Timber structure · framing and load paths. Trace the CLT roof panels through glulam purlins to the main roof trusses or canopy headers. An exploded canopy bay and a braced elevation distinguish vertical load transfer from lateral resistance.",
           "alt": "Timber-frame axonometric locating one transverse roof truss and one canopy bay. The bay is exploded into CLT panels, purlins, headers and supports beside an elevation of the facade braces.",
           "src": "./models/madi-vue-timber-structure.png?v=ff8b96ad09"
         }
       ],
       "floorFinish": "./models/floors/madi-vue.json.gz?v=358a16e8c6",
-      "statementCredit": "Madi Vue \u00b7 Adapted from the final boards",
+      "statementCredit": "Madi Vue · Adapted from the final boards",
       "statementLabel": "Design statement"
     },
     {
@@ -2788,12 +2922,12 @@
         1.04
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Donovan Yousif \u00b7 Adapted from the final boards",
+      "statementCredit": "Donovan Yousif · Adapted from the final boards",
       "statement": [
-        "Two offset bars follow a 12-foot precast grid. The south bar stacks a smaller hall above a column-free event hall. Across the plaza, the north bar arranges a caf\u00e9, gallery, offices and classrooms around a slot and a third-floor courtyard.",
-        "Along Detroit Street, sloping canopies shelter the market. Six-foot aluminum hexagonal frames hold insulated infill and glazing along the long fa\u00e7ades. Vertical fins shade the glass, solid precast panels close the west end, and photovoltaic arrays cover the roofs and canopies."
+        "Two offset bars follow a 12-foot precast grid. The south bar stacks a smaller hall above a column-free event hall. Across the plaza, the north bar arranges a café, gallery, offices and classrooms around a slot and a third-floor courtyard.",
+        "Along Detroit Street, sloping canopies shelter the market. Six-foot aluminum hexagonal frames hold insulated infill and glazing along the long façades. Vertical fins shade the glass, solid precast panels close the west end, and photovoltaic arrays cover the roofs and canopies."
       ],
-      "modelNote": "The submitted Rhino model places 968 individual PV modules. The 1,169-panel energy estimate in Donovan\u2019s statement describes the design target.",
+      "modelNote": "The submitted Rhino model places 968 individual PV modules. The 1,169-panel energy estimate in Donovan’s statement describes the design target.",
       "viewpoints": [
         {
           "id": "donovan-yousif-overview",
@@ -2933,8 +3067,8 @@
         {
           "id": "interior-door",
           "doorGroup": "don-l3-11",
-          "doorLabel": "Classroom \u00b7 L3",
-          "label": "Interior doors \u00b7 Classroom \u00b7 L3",
+          "doorLabel": "Classroom · L3",
+          "label": "Interior doors · Classroom · L3",
           "eye": [
             -25.5913,
             16.7658,
@@ -2966,15 +3100,5 @@
       "lightVolume": "./models/market-switchback.light.gz?v=8e5527cd62"
     }
   ],
-  "boardProjects": [
-    {
-      "author": "Aaron Freeman",
-      "title": "SOLFOLD",
-      "number": "07",
-      "statement": [
-        "Folded canopies shelter the outdoor market and carry photovoltaic panels. The same roof geometry continues into a permanent civic building, where sawtooth clerestories light a triple-height event hall.",
-        "Exposed mass timber, diagonal braces and long-span trusses give the stalls and indoor rooms a common rhythm. Glazed walls keep the market in view from the lobby, with teaching and office spaces overlooking the public floors."
-      ]
-    }
-  ]
+  "boardProjects": []
 }

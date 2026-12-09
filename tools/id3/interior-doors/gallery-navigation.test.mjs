@@ -68,7 +68,8 @@ function floorLandings(root,surfaces){
 }
 for(const project of catalog.projects){
  const key=project.key;
- if(!routes[key]||(process.argv.length>2&&!process.argv.slice(2).includes(key)))continue;
+ if(process.argv.length>2&&!process.argv.slice(2).includes(key))continue;
+ assert(routes[key]?.length,key+' has no measured navigation routes');
  let data=bytes(key+'.glb.gz');
  if(project.doorDetails)data=withDoorDetails(data,bytes(project.doorDetails.file));
  const root=(await new GLTFLoader().parseAsync(data,'')).scene;

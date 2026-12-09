@@ -8,7 +8,7 @@ import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e';
 import {applyProposalEnvironment,loadProposalEnvironment,proposalSkyTexture} from './proposal-environment.js?v=ef6f9f286a';
 import {applyProjectLightVolume,loadProjectLightVolume} from './project-light-volume.js?v=20cde4c284';
 import {CameraClearance} from './camera-clearance.js?v=8e7f14c4d0';
-import {addFloorFinishes,updateAccentLightPool} from './floor-finishes.js?v=f7953bcc08';
+import {addFloorFinishes,updateAccentLightPool} from './floor-finishes.js?v=604dafdbb5';
 import {optimizeSpatialDraws} from './spatial-draws.js?v=2053961059';
 import {WalkDoors} from './walk-doors.js?v=8ae4363458';
 import {OrbitControls} from './lib/controls/OrbitControls.js';

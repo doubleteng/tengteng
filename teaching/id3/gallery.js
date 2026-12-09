@@ -1,6 +1,6 @@
 import {bindSectionControls} from './section-controls.js?v=d3dbcc92e1';
 import {bindSunlight} from './sun-controls.js?v=cc5100ed77';
-import {showCaleighReferences} from './render-references.js?v=79dd4d985d';
+import {hasRenderReferences,showRenderReferences} from './render-references.js?v=2c2ca1ea77';
 const originalCity='./models/ann-arbor.glb';
 const overview={key:'site',title:'Ann Arbor Farmers Market',type:'Urban context',overview:true,cover:'./models/ann-arbor.webp'};
 const $=id=>document.getElementById(id);
@@ -128,7 +128,7 @@ async function startTour(launcher){
  if(launcher===fullscreenPlay)expandScreen();
  syncTourControls();
  try{
-  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=71be3ce16b');
+  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=6a5da74a78');
   if(requested!==walkthroughRequest||current!==project)return;
   if(!hasWalkthrough(project.key))throw Error('No walkthrough for this project');
   status('');
@@ -151,7 +151,7 @@ playButton.onclick=()=>startTour(playButton);
 fullscreenPlay.onclick=()=>startTour(fullscreenPlay);
 $('tour-enlarge').onclick=()=>{expandScreen();tourToggle.focus({preventScroll:true});};
 tourToggle.onclick=()=>{if(tourStarted)stopTour();else startTour(tourToggle);};
-$('show-render').onclick=()=>showCaleighReferences($('info'),$('info-content'));
+$('show-render').onclick=()=>showRenderReferences(current.key,$('info'),$('info-content'));
 const sectionControls=bindSectionControls(()=>viewer,closeLens);
 const dollyButton=$('dolly-toggle'),dollyPanel=$('dolly-panel'),lens=$('dolly-lens');
 function closeLens(){
@@ -177,7 +177,7 @@ const status=(s)=>{const el=$('viewer-message');el.textContent=s;el.hidden=!s;};
 let viewerReady;
 function getViewer(){
  if(!viewerReady){
-  viewerReady=Promise.all([import('./viewer.js?v=c30fece086'),import('./annotations.js?v=3ded1c6517')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
+  viewerReady=Promise.all([import('./viewer.js?v=92b52e9dbc'),import('./annotations.js?v=3ded1c6517')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
    viewer=new AtlasViewer($('canvas-box'));
    viewer.sunControls=sunControls;
    viewer.annotations=new SiteAnnotations(viewer,layerRow);
@@ -290,7 +290,7 @@ async function selectModel(x,initialView='perspective'){
  $('film-link').hidden=!filmEligible;
  playButton.hidden=!filmEligible;playButton.disabled=true;
  syncTourControls();
- $('show-render').hidden=x.key!=='caleigh-bovensiep';
+ $('show-render').hidden=!hasRenderReferences(x.key);
  $('case-frame').hidden=!(x.caseStudy||x.frameLabel);$('case-frame').setAttribute('aria-pressed','false');$('case-frame').textContent=frameLabel(x);
  setProjectViews(x);
  $('case-cameras').disabled=$('case-cameras').hidden=!x.caseStudy;expanded=false;status('Loading 3D model…');

@@ -1,7 +1,7 @@
 // First-person navigation uses the actual displayed triangles, in metres.
 // Grid entries reference the orbit camera's existing triangle runs.
 import {Box3,Vector3} from './lib/three.module.min.js';
-import {doorWorldBounds} from './walk-doors.js?v=da22c302c9';
+import {doorWorldBounds} from './walk-doors.js?v=8ae4363458';
 import {indexMesh} from './camera-clearance.js?v=8e7f14c4d0';
 
 const epsilon=1e-6;
@@ -9,6 +9,7 @@ const minNormalY=.70;
 const bodyRadius=.22;
 const bodyHeight=1.78;
 const stepHeight=.26;
+const stairTransition=.48; // Measured imported spiral treads rise up to 0.46 m.
 
 function visible(object){
  for(let node=object;node;node=node.parent)if(!node.visible)return false;
@@ -19,6 +20,10 @@ function floorRole(mesh,isDistrict) {
  // Authored floor/roof skins can face either direction in Rhino. The GLB
  // tags identify contact geometry separately from its display material.
  if(!isDistrict&&mesh.userData.walkSurface===true)return 3;
+ // This original Rhino batch contains steps, landings and stair-enclosure
+ // walls together. Only horizontal tread/landing faces below the wall caps qualify.
+ if(!isDistrict&&(mesh.userData.stairFlightGeometry||
+    mesh.userData.layer==='Circulation / Ciculation Spaces'&&mesh.userData.walkable===false))return 4;
  if(typeof mesh.userData.walkable==='boolean')return mesh.userData.walkable?1:0;
  if(mesh.userData.groundSurface)return 1;
  const path=(mesh.userData.atlasPath||mesh.userData.layer||mesh.name||'').toLowerCase();
@@ -43,6 +48,7 @@ function walkFace(entry,a,b,c,physicalSupport=false) {
  const y=upward(a,b,c);
  // A registered floor, canopy skin or solar laminate may be an open sheet
  // with a reversed normal. Only its actual footprint supports the walker.
+ if(entry.role===4)return y*entry.winding>.98&&Math.max(a.y,b.y,c.y)<5.35;
  if(entry.role===3)return Math.abs(y)>=.40;
  return y*entry.winding>=minNormalY;
 }
@@ -149,7 +155,7 @@ class RunGrid {
 
 export class WalkSurfaces {
  constructor(roots,{clearance=null,doors=null}={}) {
-  this.entries=[];this.grid=new RunGrid();this.supportGrid=new RunGrid();this.doors=doors;this.lowestSupport=Infinity;
+  this.entries=[];this.grid=new RunGrid();this.supportGrid=new RunGrid();this.stairGrid=new RunGrid();this.doors=doors;this.lowestSupport=Infinity;
   this.box=new Box3();this.a=new Vector3();this.b=new Vector3();this.c=new Vector3();
   this.rayPoint=new Vector3();this.footprintPoint=new Vector3();this.clipIn=new Float64Array(24);this.clipOut=new Float64Array(24);
   const reuse=new Map((clearance?.meshes||[]).map(r=>[r.mesh,r]));
@@ -173,11 +179,13 @@ export class WalkSurfaces {
         (which>0&&mesh.userData.contextBuildingColor))role=-1;
     }
     if(role)this.lowestSupport=Math.min(this.lowestSupport,data.bounds.min.y);
+    const stair=role>0&&(role===4||/stair|tread|steps|vertical circulation|ciculation/i.test(mesh.userData.layer||mesh.name));
     const entry={...data,role,winding:mesh.matrixWorld.determinant()<0?-1:1};
     this.entries.push(entry);
     for(const block of entry.blocks)for(const run of block.runs){
      this.grid.insert(entry,run);
      if(role)this.supportGrid.insert(entry,run);
+     if(stair)this.stairGrid.insert(entry,run);
     }
    });
   });
@@ -317,16 +325,19 @@ export class WalkSurfaces {
   // The controller substeps movement. Ankle clearance admits ordinary risers;
   // floorAt separately limits how far that substep can rise.
   if(this.streetContacts?.blocks(from,to,radius,height,contactNormal))return false;
-  const lo=Math.max(from.y,to.y)+step+epsilon,hi=Math.max(from.y,to.y)+height-epsilon;
+  const foot=Math.max(from.y,to.y),lo=foot+Math.min(step,stepHeight)+epsilon,hi=foot+height-epsilon;
   const box=this.box,p=this.clipIn,q=this.clipOut;
   box.min.set(Math.min(from.x,to.x)-radius,lo,Math.min(from.z,to.z)-radius);
   box.max.set(Math.max(from.x,to.x)+radius,hi,Math.max(from.z,to.z)+radius);
-  const blocked=this.eachNearby(box,(_entry,_i,a,b,c)=>{
-   if(Math.max(a.y,b.y,c.y)<lo||Math.min(a.y,b.y,c.y)>hi||
+  const blocked=this.eachNearby(box,(entry,_i,a,b,c)=>{
+   // The taller riser allowance applies to contact geometry only. Walls,
+   // rails, furniture and operable doors retain ordinary obstacle clearance.
+   const ankle=entry.role>0?foot+step+epsilon:lo;
+   if(Math.max(a.y,b.y,c.y)<ankle||Math.min(a.y,b.y,c.y)>hi||
       Math.max(a.x,b.x,c.x)<box.min.x||Math.min(a.x,b.x,c.x)>box.max.x||
       Math.max(a.z,b.z,c.z)<box.min.z||Math.min(a.z,b.z,c.z)>box.max.z)return false;
    a.toArray(p,0);b.toArray(p,3);c.toArray(p,6);
-   const count=clipY(p,3,q,lo,true);
+   const count=clipY(p,3,q,ankle,true);
    if(!count)return false;
    const n=clipY(q,count,p,hi,false);
    if(!n||!touched(p,n,from,to,radius))return false;
@@ -345,5 +356,34 @@ export class WalkSurfaces {
   });
   return !blocked;
  }
- canStand(point,radius=bodyRadius,height=bodyHeight){return this.canMove(point,point,radius,height);}
+ // Check the foot's current contact before allowing a taller last riser. The
+ // extra tolerance cannot lift a visitor onto furniture or across an opening.
+ stepHeightAt(x,y,z){
+  const box=this.box,p=this.clipIn;
+  box.min.set(x-bodyRadius,y-stairTransition,z-bodyRadius);box.max.set(x+bodyRadius,y+stairTransition,z+bodyRadius);
+  const onStair=this.stairGrid.query(box,(entry,run)=>this.staticCandidates(entry,run,box,(_entry,_i,a,b,c)=>{
+   if(!walkFace(entry,a,b,c)||Math.abs(upward(a,b,c))<.97)return false;
+   a.toArray(p,0);b.toArray(p,3);c.toArray(p,6);
+   return footprintDistance(p,3,x,z,this.footprintPoint)<=bodyRadius*bodyRadius;
+  }));
+  return onStair?stairTransition:stepHeight;
+ }
+ // On steep spiral flights the outer edge of a higher tread can meet the
+ // shoulder before the foot center reaches the narrow intermediate nosing.
+ // Plant the leading foot only on a measured tread in the direction of travel.
+ leadingTread(x,z,feet,dx,dz,maximum){
+  const box=this.box,p=this.clipIn,near=this.footprintPoint,min=feet+stepHeight;
+  box.min.set(x-bodyRadius,min,z-bodyRadius);box.max.set(x+bodyRadius,feet+maximum,z+bodyRadius);
+  let highest=null;
+  this.stairGrid.query(box,(entry,run)=>this.staticCandidates(entry,run,box,(_entry,_i,a,b,c)=>{
+   if(!walkFace(entry,a,b,c)||Math.abs(upward(a,b,c))<.97)return false;
+   a.toArray(p,0);b.toArray(p,3);c.toArray(p,6);
+   if(footprintDistance(p,3,x,z,near)>bodyRadius**2||(near.x-x)*dx+(near.z-z)*dz<0)return false;
+   const y=planeHeight(a,b,c,near.x,near.z);
+   if(y!==null&&y>min&&y<=feet+maximum&&(highest===null||y>highest))highest=y;
+   return false;
+  }));
+  return highest;
+ }
+ canStand(point,radius=bodyRadius,height=bodyHeight){return this.canMove(point,point,radius,height,this.stepHeightAt(point.x,point.y,point.z));}
 }

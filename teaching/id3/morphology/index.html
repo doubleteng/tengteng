@@ -25511,6 +25511,14 @@ const navNames={about:'About Studio',morphology:'Morphology',enclosure:'Enclosur
 function courseScreen(k){
  const c=window.COURSE[k];const notes=k==='work'?'<section class="below"><div class="sectionhead"><h2>Student projects and cases</h2></div><div class="casegrid">'+window.COURSE.projects.map(p=>'<article class="casecard projectcard"><a href="'+h(p.url)+'" target="_blank" rel="noopener"><img src="'+h(p.image)+'" alt="'+h(p.alt)+'" loading="lazy"></a><div class="casebody"><small>'+h(p.status)+'</small><h3>'+h(p.name)+'</h3><strong>'+h(p.author)+'</strong><p>'+h(p.description)+'</p><div class="reviewlinks"><a href="'+h(p.url)+'" target="_blank" rel="noopener">Open model</a>'+(p.film?'<a href="'+h(p.film)+'" target="_blank" rel="noopener">Film studio</a>':'')+'</div></div></article>').join('')+'</div></section>':'';
  $('#coursePage').innerHTML='<section class="courseintro"><p class="crumb">ARC 3114 <span>/</span> Integrated Design III</p><h1>'+h(k==='synthesis'?navNames.synthesis:c.title)+'</h1><p class="lede">'+h(c.intro)+'</p></section><div class="coursebody '+(!c.image?'noimg':'')+'"><div><p>'+h(c.body)+'</p><div class="courseactions">'+(k==='about'?'<a class="outline" href="#morphology">Open Morphology</a>':'')+c.links.map(a=>'<a class="outline" href="'+h(a.url)+'" target="_blank" rel="noopener">'+h(a.label)+' '+icon('external')+'</a>').join('')+'</div></div>'+(c.image?'<img src="'+h(c.image)+'" alt="'+h(c.alt)+'">':'')+'</div>'+notes;
+ if(k==='programsite'){
+  const site=document.createElement('iframe');
+  site.id='districtStudy';
+  site.title='Kerrytown site analysis';
+  site.src='site-analysis.html?v=2eda13ced7';
+  site.style.cssText='display:block;width:100%;height:620px;border:0;margin:24px 0';
+  $('#coursePage .courseintro').after(site);
+ }
 }
 const morphMenu=$('#morphMenu'),morphTrigger=$('#morphTrigger'),morphOptions=$('#morphOptions');
 let openedByHover=false;
@@ -25582,6 +25590,7 @@ function route() {
  foot.textContent='Structure handbook';
  foot.target='_self';
  if (key==='morphology') {
+  $('#districtStudy')?.remove();
   const known=['structure','morphology','structure-lectures','program-organization','program-boxes','atlas','model-review'];
   window.AtlasUI.show(match||known.includes(hash)?hash:'structure');
  } else {

@@ -2,6 +2,8 @@
 // It modulates indirect light only. The sun and its shadow map stay fully dynamic.
 import * as T from './lib/three.module.min.js';
 
+import {readGeometry} from './door-details.js?v=8160cc6bcc';
+
 async function readBake(url) {
  const response = await fetch(url);
  if (!response.ok) throw Error('District light data unavailable');
@@ -27,8 +29,12 @@ async function readBake(url) {
 }
 
 export async function loadDistrict(loader, url) {
+ const source=new URL(url,document.baseURI);
+ const geometry=source.pathname.endsWith('.gz')
+  ? readGeometry(source).then(bytes=>loader.parseAsync(bytes,new URL('.',source).href))
+  : loader.loadAsync(url);
  const [asset, entries] = await Promise.all([
-  loader.loadAsync(url), readBake(url.replace(/\.glb(?=\?|$)/, '.ambient.gz')).catch(() => null)
+  geometry, readBake(url.replace(/\.glb(?:\.gz)?(?=\?|$)/, '.ambient.gz')).catch(() => null)
  ]);
  if (entries) asset.scene.traverse(node => {
   if (!node.isMesh) return;

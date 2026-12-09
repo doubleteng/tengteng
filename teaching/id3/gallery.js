@@ -1,5 +1,6 @@
 import {bindSectionControls} from './section-controls.js?v=d3dbcc92e1';
 import {bindSunlight} from './sun-controls.js?v=cc5100ed77';
+import {showCaleighReferences} from './render-references.js?v=79dd4d985d';
 const originalCity='./models/ann-arbor.glb';
 const overview={key:'site',title:'Ann Arbor Farmers Market',type:'Urban context',overview:true,cover:'./models/ann-arbor.webp'};
 const $=id=>document.getElementById(id);
@@ -10,7 +11,44 @@ const defaults=['Structure','Enclosure','Site','Interior'];
 const colorSet={'Design site':'#c6815c',Structure:'#b67249',Enclosure:'#7d897b',Site:'#9fa581',Interior:'#b1a185','Urban context':'#b7b9af'};
 let cases=[],caseHidden=null;
 let actual=[],cityRecord=null,items=[],current,viewer,version=0,expanded=false;
-let activeLoad;
+let activeLoad, walkthrough, walkthroughRequest=0;
+const playButton=$('walkthrough-play');
+function unlockWalkthrough(){
+ walkthrough=null;
+ $('viewport').inert=false;
+ document.querySelector('#gallery .inspector').inert=false;
+ playButton.textContent='Play walkthrough';
+ if(current?.url)playButton.disabled=false;
+}
+function leaveWalkthrough(){
+ walkthroughRequest++;
+ walkthrough?.cancel();
+ unlockWalkthrough();
+}
+playButton.onclick=async()=>{
+ if(walkthrough||playButton.disabled)return;
+ const requested=++walkthroughRequest,project=current;
+ playButton.disabled=true;
+ try{
+  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=b67bd14ed7');
+  if(requested!==walkthroughRequest||current!==project)return;
+  if(!hasWalkthrough(project.key))throw Error('No walkthrough for this project');
+  status('');
+  $('viewport').inert=true;
+  document.querySelector('#gallery .inspector').inert=true;
+  playButton.textContent='Playing walkthrough…';
+  walkthrough=playWalkthrough(viewer,project.key,{onEnd:()=>{
+   if(requested!==walkthroughRequest)return;
+   unlockWalkthrough();
+   playButton.focus({preventScroll:true});
+  }});
+  if(!walkthrough)throw Error('The selected model has no camera route');
+ }catch(error){
+  if(requested===walkthroughRequest){unlockWalkthrough();status('The walkthrough could not start. Select Play walkthrough to retry.');}
+  console.error(error);
+ }
+};
+$('show-render').onclick=()=>showCaleighReferences($('info'),$('info-content'));
 const sectionControls=bindSectionControls(()=>viewer,closeLens);
 const dollyButton=$('dolly-toggle'),dollyPanel=$('dolly-panel'),lens=$('dolly-lens');
 function closeLens(){
@@ -36,7 +74,7 @@ const status=(s)=>{const el=$('viewer-message');el.textContent=s;el.hidden=!s;};
 let viewerReady;
 function getViewer(){
  if(!viewerReady){
-  viewerReady=Promise.all([import('./viewer.js?v=10eccafeb7'),import('./annotations.js')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
+  viewerReady=Promise.all([import('./viewer.js?v=c30fece086'),import('./annotations.js?v=3ded1c6517')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
    viewer=new AtlasViewer($('canvas-box'));
    viewer.sunControls=sunControls;
    viewer.annotations=new SiteAnnotations(viewer,layerRow);
@@ -141,16 +179,22 @@ function saveViewLink(){
  history.replaceState(null,'','#model-'+current.key+preset);
 }
 async function selectModel(x,initialView='perspective'){
+ leaveWalkthrough();
  sectionControls.reset();$('street-start').disabled=true;const seq=++version;current=x;caseHidden=null;closeLens();dollyButton.disabled=true;
  const filmEligible=actual.some(p=>p.key===x.key && p.url);
  $('case-actions').hidden=!(filmEligible||x.caseStudy||x.frameLabel||x.statement?.length);$('student-statement').hidden=!x.statement?.length;$('student-studies').hidden=!x.studies?.length;$('case-notes').hidden=!x.caseStudy;
  $('student-statement').textContent=x.statementLabel||'Design statement';
  $('film-link').hidden=!filmEligible;
+ playButton.hidden=!filmEligible;playButton.disabled=true;
+ $('show-render').hidden=x.key!=='caleigh-bovensiep';
  $('case-frame').hidden=!(x.caseStudy||x.frameLabel);$('case-frame').setAttribute('aria-pressed','false');$('case-frame').textContent=frameLabel(x);
  setProjectViews(x);
  $('case-cameras').disabled=$('case-cameras').hidden=!x.caseStudy;expanded=false;status('Loading 3D model…');
  $('model-title').textContent=x.title;$('model-kind').textContent=x.overview?'SHARED URBAN MODEL':x.caseStudy?'ID3 TEACHING CASE':x.demo?'DEMONSTRATION MODEL':['STUDIO PROJECT '+(x.number||x.key),x.status].filter(Boolean).join(' · ');
  $('model-author').textContent=x.overview?'Kerrytown / Ann Arbor, Michigan':x.caseStudy?x.material+' · Market and public institution':x.demo?x.material+' / '+x.type:x.author+' · '+x.material;
+ const cover=$('model-loading-cover');
+ if(x.cover)cover.src=x.cover;
+ cover.hidden=!x.cover;
  $('camera').disabled=true;$('camera').value='perspective';$('viewport').setAttribute('aria-busy','true');
  const city=cityRecord?.url || originalCity;
  $('context-cameras').disabled=$('context-cameras').hidden=city!==originalCity;
@@ -170,7 +214,7 @@ async function selectModel(x,initialView='perspective'){
   syncLens();
   // Show the requested camera's first completed frame, including the worker path.
   view.draw();await new Promise(requestAnimationFrame);await view.renderer.wait?.();
-  if(seq===version){$('street-start').disabled=false;sectionControls.ready();}
+  if(seq===version){playButton.disabled=!filmEligible;$('street-start').disabled=false;sectionControls.ready();}
   if(seq===version)status(result.cityError?'The urban model could not load. Reload to try again.':'');
  }catch(e){if(seq===version)status('Interactive view unavailable. '+(e.message?.includes('WebGL')?'Enable WebGL in your browser to orbit the model.':'Reload to try again.'));}
  finally{if(seq===version){$('camera').disabled=false;$('viewport').setAttribute('aria-busy','false');}}
@@ -345,7 +389,7 @@ async function route(scroll=true){
   }else if(location.hash==='#top')window.scrollTo(0,0);
  }
  if(current!==item)await selectModel(item,view);
- else if(modelLink&&viewer?.project&&$('camera').value!==view){
+ else if(!walkthrough&&modelLink&&viewer?.project&&$('camera').value!==view){
   const option=[...$('camera').options].find(o=>o.value===view&&!o.parentElement.disabled);
   if(option){$('camera').value=view;viewer.view(view,false);syncLens();}
  }

@@ -5,7 +5,7 @@
 <meta name="description" content="Explore student proposals for the Ann Arbor Farmers Market, their structural bays and building assemblies, and the shared Kerrytown site in Teng Teng’s Integrated Design III studio.">
 <link rel="icon" href="./exhibition/ltu-favicon.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="./globals.css"><link rel="stylesheet" href="./exhibition.css?v=fa02a44ce8">
-<link rel="stylesheet" href="./viewer-tools.css?v=0e6ce2011a">
+<link rel="stylesheet" href="./viewer-tools.css?v=72ca5414a0">
 <link rel="stylesheet" href="./exhibition/course-nav.css">
 <script defer src="./exhibition/course-nav.js"></script>
 </head><body>
@@ -37,7 +37,7 @@
     <figure class="ex-site-figure" id="model-site">
       <div id="site-stage"><section id="gallery" class="viewer-frame site-only" aria-label="Interactive architectural exhibition">
 <div class="viewport" id="viewport" tabindex="0" aria-label="Architectural model. Drag to orbit. Double-click a walkable surface to explore at eye level. Press Enter to walk at the center of the view.">
-<div id="canvas-box"></div><svg id="annotation-map" aria-hidden="true"></svg>
+<img id="model-loading-cover" hidden alt="" decoding="async"><div id="canvas-box"></div><svg id="annotation-map" aria-hidden="true"></svg>
 <div class="view-top"><div class="sun-widget" id="sun-widget" role="group" aria-label="Sunlight">
  <button type="button" id="sun-settings" aria-expanded="false" aria-controls="sun-options"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"/></svg><span>Sunlight</span><kbd class="sun-key">T</kbd><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
  <div class="sun-dials" id="sun-dials">
@@ -96,7 +96,7 @@
   </div><div class="view-tools"><button id="zout" title="Zoom out" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button id="zin" title="Zoom in" aria-label="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg></button><button id="fit" title="Fit project" aria-label="Fit project"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="2.7"/></svg></button></div></div>
 <div id="viewer-message" role="status" hidden></div></div>
 <aside class="inspector" hidden>
-<div class="project-heading"><p class="kicker"><i></i><span id="model-kind">SHARED URBAN MODEL</span></p><h2 id="model-title">Ann Arbor Farmers Market</h2><div id="model-author">Kerrytown <span> / </span> Ann Arbor, MI</div><div id="case-actions" hidden><button id="case-notes" type="button">Design studies</button><button id="student-statement" type="button" aria-haspopup="dialog" hidden>Design statement</button><button id="student-studies" type="button" aria-haspopup="dialog" hidden>Study drawings</button><button type="button" id="film-link" hidden>Film</button><button id="case-frame" type="button" aria-pressed="false">Isolate timber frame</button></div></div>
+<div class="project-heading"><p class="kicker"><i></i><span id="model-kind">SHARED URBAN MODEL</span></p><h2 id="model-title">Ann Arbor Farmers Market</h2><div id="model-author">Kerrytown <span> / </span> Ann Arbor, MI</div><div id="case-actions" hidden><button id="case-notes" type="button">Design studies</button><button id="student-statement" type="button" aria-haspopup="dialog" hidden>Design statement</button><button id="student-studies" type="button" aria-haspopup="dialog" hidden>Study drawings</button><button type="button" id="walkthrough-play" hidden disabled>Play walkthrough</button><button type="button" id="show-render" aria-haspopup="dialog" hidden>Show render</button><button type="button" id="film-link" hidden>Film</button><button id="case-frame" type="button" aria-pressed="false">Isolate timber frame</button></div></div>
 <div class="tabs" role="tablist" aria-label="Model settings"><button role="tab" aria-selected="true" aria-controls="layer-panel" id="tab-layers"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5-9 5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg>Layers</button><button role="tab" aria-selected="false" aria-controls="annotations-panel" id="tab-annotations">Annotations</button></div>
 <div id="layer-panel" class="panel" role="tabpanel"><div class="panel-head"><span>Model layers</span><button type="button" id="details-btn">Expand</button></div><div id="layer-list"></div><label class="display-select">Display<select id="material-mode"><option value="material">Original materials</option><option value="clay">White model</option></select></label><button type="button" hidden id="material-references" class="sources-button">Material references</button></div>
 <div id="annotations-panel" class="panel" hidden role="tabpanel" aria-labelledby="tab-annotations">
@@ -204,5 +204,5 @@
 
 <dialog id="info"><div class="dialog-body"><button class="close" data-close aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button><div id="info-content"></div></div></dialog>
 
-<script type="module" src="./exhibition/navigation.js"></script><script type="module" src="./gallery.js?v=f281c18adb"></script>
+<script type="module" src="./exhibition/navigation.js"></script><script type="module" src="./gallery.js?v=60bf287e92"></script>
 </body></html>

@@ -365,7 +365,7 @@
     {
       "key": "caleigh-bovensiep",
       "number": "03",
-      "title": "Farmers Market Proposal",
+      "title": "Kerrytown Timberline",
       "author": "Caleigh Bovensiep",
       "material": "Mass timber",
       "type": "Farmers market",
@@ -376,9 +376,9 @@
       "statementLabel": "Project note",
       "statementCredit": "Studio gallery",
       "status": "Studio submission",
-      "url": "./models/caleigh-bovensiep.glb.gz?v=dd67a16931",
+      "url": "./models/caleigh-bovensiep.glb.gz?v=b73e78ed18",
       "cover": "./models/caleigh-bovensiep.webp?v=8368a108e3",
-      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=949db50db0",
+      "lightVolume": "./models/caleigh-bovensiep.light.gz?v=9bb45b1261",
       "viewpoints": [
         {
           "id": "caleigh-bovensiep-overview",
@@ -531,6 +531,36 @@
             44.739
           ],
           "fov": 72
+        },
+        {
+          "id": "market-gate",
+          "label": "Market entrance \u00b7 overhead glass door",
+          "eye": [
+            -62.5109,
+            -1.42,
+            25.2032
+          ],
+          "target": [
+            -60.9791,
+            -1.42,
+            26.2757
+          ],
+          "fov": 75
+        },
+        {
+          "id": "market-wicket",
+          "label": "Market entrance \u00b7 inset pedestrian door",
+          "eye": [
+            -58.6909,
+            -1.42,
+            19.7476
+          ],
+          "target": [
+            -57.1591,
+            -1.42,
+            20.8202
+          ],
+          "fov": 75
         }
       ],
       "frameLabel": "Isolate timber structure",
@@ -539,7 +569,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/caleigh-bovensiep.json.gz?v=ab34baf5e5"
+      "floorFinish": "./models/floors/caleigh-bovensiep.json.gz?v=1f8e3d118b"
     },
     {
       "key": "hannah-brown",
@@ -734,9 +764,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Bryce Butler \u00b7 Adapted from the final boards",
       "status": "Final review",
-      "url": "./models/bryce-butler.glb.gz?v=542293b273",
+      "url": "./models/bryce-butler.glb.gz?v=dca4047ed5",
       "cover": "./models/bryce-butler.webp?v=71154be7ef",
-      "lightVolume": "./models/bryce-butler.light.gz?v=5820b01145",
+      "lightVolume": "./models/bryce-butler.light.gz?v=8ec2ee1904",
       "viewpoints": [
         {
           "id": "bryce-butler-overview",
@@ -944,7 +974,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/bryce-butler.json.gz?v=b8d2679d08"
+      "floorFinish": "./models/floors/bryce-butler.json.gz?v=59aa740f56"
     },
     {
       "key": "amelia-day",

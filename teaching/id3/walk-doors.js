@@ -57,18 +57,22 @@ function geometryBounds(object){
  return bounds;
 }
 
-// Rotate rigidly about a vertical line through an explicit point, retaining
+// Rotate rigidly about an explicit hinge, retaining
 // parent transforms and glTF node origins (including mirrored blocks).
-function swing(node,localHinge,angle){
+function swing(node,localHinge,angle,localAxis){
  const rest=node.matrix.clone(),auto=node.matrixAutoUpdate;
  const restWorld=node.matrixWorld.clone(),pivot=localHinge.clone().applyMatrix4(restWorld);
+ // Use the parent at bind time so a wicket can ride a moving carrier.
+ const parentInverse=node.parent.matrixWorld.clone().invert();
+ const axis=localAxis?.clone().transformDirection(restWorld);
  return function pose(open){
   if(open===0){node.matrix.copy(rest);node.matrixAutoUpdate=auto;}
   else{
-   rotation.makeRotationY(open*angle);
+   if(axis)rotation.makeRotationAxis(axis,open*angle);
+   else rotation.makeRotationY(open*angle);
    tmpMatrix.makeTranslation(pivot.x,pivot.y,pivot.z).multiply(rotation)
     .multiply(translation.makeTranslation(-pivot.x,-pivot.y,-pivot.z)).multiply(restWorld);
-   node.matrix.copy(inverse.copy(node.parent.matrixWorld).invert().multiply(tmpMatrix));
+   node.matrix.multiplyMatrices(parentInverse,tmpMatrix);
    node.matrixAutoUpdate=false;
   }
   node.matrixWorldNeedsUpdate=true;node.updateWorldMatrix(false,true);
@@ -200,8 +204,10 @@ function authoredDoors(root,doors){
  const claimed=new Set(), groups=new Map();
  root.traverse(o=>{
   if(o===root||!o.isMesh&&!o.isGroup&&!o.isObject3D)return;
-  for(let p=o.parent;p&&p!==root;p=p.parent)if(claimed.has(p))return;
   const tag=o.userData.walkDoor;
+  for(let p=o.parent;p&&p!==root;p=p.parent){
+   if(claimed.has(p)&&(!tag?.parentGroup||p.userData.walkDoor?.group!==tag.parentGroup))return;
+  }
   const name=(o.userData.name||o.name||'').replace(/_/g,' ');
   // Metadata allows multipart leaves, e.g. glTF extras
   // {walkDoor:{label:'Lobby',hinge:[localX,localY,localZ],angle:-90}}.
@@ -228,19 +234,23 @@ function authoredDoors(root,doors){
     o.matrix.elements[13]+=delta[1]*value;o.matrix.elements[14]+=delta[2]*value;
     o.matrixAutoUpdate=value===0?auto:false;o.updateWorldMatrix(false,true);
    };
-  }else motion=swing(o,hinge,T.MathUtils.degToRad(degrees));
+  }else{
+   const a=options.hingeAxis;
+   const axis=Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?vec(...a):null;
+   motion=swing(o,hinge,T.MathUtils.degToRad(degrees),axis?.lengthSq()>1e-8?axis:null);
+  }
   claimed.add(o);
   // Some submitted leaves are already swung open in the Rhino model. For those
   // leaves the supplied angle runs from the authored pose back to the jamb.
   const initial=options.authoredOpen===true?1:0;
   const key=options.group||o;
-  if(!groups.has(key))groups.set(key,{label:options.label||name||'Door',members:[],motions:[],initial});
+  if(!groups.has(key))groups.set(key,{label:options.label||name||'Door',members:[],motions:[],initial,parentGroup:options.parentGroup});
   const entry=groups.get(key);
   entry.members.push(...leaves);entry.motions.push(initial?value=>motion(1-value):motion);
  });
- for(const [key,{label,members,motions,initial}] of groups){
+ for(const [key,{label,members,motions,initial,parentGroup}] of groups){
   const record=doorRecord(label,members,value=>{for(const pose of motions)pose(value);},initial);
-  record.group=typeof key==='string'?key:null;doors.push(record);
+  record.group=typeof key==='string'?key:null;record.parentGroup=parentGroup;doors.push(record);
  }
 }
 
@@ -323,7 +333,12 @@ export class WalkDoors{
   this.entries=[];this.active=new Set();
   project.updateWorldMatrix(true,true);authoredDoors(project,this.entries);
   if(caseStudy){foldingScreens(project,this.entries);caseLeaves(project,this.entries);}
-  this.meshes=this.entries.flatMap(d=>d.meshes);
+  for(const door of this.entries){
+   if(!door.parentGroup)continue;
+   door.carrier=this.entries.find(p=>p.group===door.parentGroup);
+   if(door.carrier)(door.carrier.wickets??=[]).push(door);
+  }
+  this.meshes=[...new Set(this.entries.flatMap(d=>d.meshes))];
  }
  get moving(){return this.active.size>0;}
  target(eye,direction,blockDistance=WALK_REACH){
@@ -333,6 +348,8 @@ export class WalkDoors{
   pickUp.crossVectors(pickRight,targetRay.direction).normalize();
   let nearest=Math.min(WALK_REACH,blockDistance),candidate=null;
   for(const door of this.entries){
+   // A raised carrier owns the whole glazed opening, including its inset leaf.
+   if(door.carrier&&(door.carrier.value>0||door.carrier.open))continue;
    // Open leaves can also be reached by looking through the closed opening.
    if(door.bounds.distanceToPoint(eye)>nearest+.025 &&
       (!door.value||door.closedBounds.distanceToPoint(eye)>nearest+.025))continue;
@@ -346,7 +363,7 @@ export class WalkDoors{
   return candidate;
  }
  toggle(door,eye){
-  if(!door)return false;
+  if(!door||door.carrier&&(door.carrier.value>0||door.carrier.open))return false;
   // The open prompt is actionable even inside the swing arc. Only closing
   // needs a clear sweep, so a visitor in the doorway cannot be shut in.
   if(door.open&&eye){
@@ -357,7 +374,11 @@ export class WalkDoors{
    }
    door.pose(door.value);
   }
-  door.open=!door.open;this.active.add(door);return true;
+  door.open=!door.open;this.active.add(door);
+  if(door.open)for(const wicket of door.wickets||[]){
+   if(wicket.open){wicket.open=false;this.active.add(wicket);}
+  }
+  return true;
  }
  update(dt,eye){
   let changed=false;
@@ -366,7 +387,11 @@ export class WalkDoors{
    const next=d.open?Math.min(goal,d.value+step):Math.max(goal,d.value-step);
    d.pose(next);
    if(!d.open&&hitsBody(d,eye)){d.pose(d.value);this.active.delete(d);d.open=d.value>.5;continue;}
-   changed ||= d.value!==next;d.value=next;if(next===goal)this.active.delete(d);
+   changed ||= d.value!==next;d.value=next;
+   if(next===goal){
+    this.active.delete(d);
+    if(!next)for(const wicket of d.wickets||[])wicket.pose(wicket.value);
+   }
   }
   return changed;
  }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>Kerrytown site analysis</title>
+<link rel="stylesheet" href="./morphology/site-analysis.css?v=e0c4f81815">
+</head>
+<body>
+<main>
+  <h2>Kerrytown site analysis</h2>
+  <div class="study">
+    <div class="viewport">
+      <div id="canvas-box" role="region" aria-label="Interactive 3D site model"></div>
+      <svg id="annotation-map" aria-label="Mapped site features"></svg>
+      <div class="view-buttons" aria-label="Model views">
+        <button type="button" id="overview">Market axon</button>
+        <button type="button" id="district">District plan</button>
+      </div>
+      <p id="model-state" role="status">Loading the district model…</p>
+    </div>
+    <aside aria-label="Site analysis layers">
+      <h3>Analysis layers</h3>
+      <div id="annotation-controls"></div>
+      <ul id="parking-key" aria-label="Parking legend" hidden></ul>
+      <label class="field" id="lane-row" hidden>Total lanes
+        <select id="lane-filter">
+          <option value="">All lane counts</option><option value="1">1 lane</option>
+          <option value="2">2 lanes</option><option value="3">3 lanes</option><option value="4">4+ lanes</option>
+        </select>
+      </label>
+      <label class="field" id="feature-row" hidden>Inspect a feature<select id="annotation-feature"></select></label>
+      <div id="annotation-detail" aria-live="polite" hidden></div>
+      <p id="annotation-state" role="status"></p>
+    </aside>
+  </div>
+  <details class="sources"><summary>Map sources and access</summary>
+    <p>Road segments and lane counts come from the City of Ann Arbor. The four pedestrian paths follow the modeled sidewalks and crossings near the market.</p>
+    <p><a href="https://a2maps.a2gov.org/a2arcgis/rest/services/CachedBasemaps/BaseMap/MapServer/13" target="_blank" rel="noopener">City road centerlines</a> · <a href="https://www.a2dda.org/parking-map/" target="_blank" rel="noopener">DDA parking map</a> · <a href="https://www.theride.org/business/software-developers" target="_blank" rel="noopener">TheRide transit data</a></p>
+    <p id="walk-parking" hidden>Public parking includes garages, metered lots and facilities with limited access. Select a facility to read its recorded hours.</p>
+    <p id="curb-access" hidden>The curbside survey covers marked spaces along Detroit Street and North Fourth Avenue.</p>
+    <p id="walk-transit" hidden>Modeled stops and route numbers follow the November 15, 2026 to January 23, 2027 schedule.</p>
+    <p id="transit-credit" hidden>Transit scheduling, geographic, and real-time data provided by permission of AAATA/TheRide.</p>
+  </details>
+</main>
+<script type="module" src="./morphology/site-analysis.js?v=c4d69cbda2"></script>
+</body></html>

@@ -1,7 +1,7 @@
 import {Vector3,Raycaster,MathUtils} from './lib/three.module.min.js';
 import {randomLook} from './visitor-look.js?v=850b7c0e56';
 import {VisitorPresence} from './visitor-presence.js?v=f490dfb97e';
-import {WalkSurfaces} from './walk-surfaces.js?v=adb1838db8';
+import {WalkSurfaces} from './walk-surfaces.js?v=d8546239e2';
 
 const EYE=1.62, BODY=1.78, RADIUS=.22, STEP=.26;
 const GRAVITY=10.5, JUMP_SPEED=4.4, SUPER_LIFT=13, SUPER_TRAVEL=6.6;
@@ -38,11 +38,11 @@ export class Walker {
    if(this.launch.lengthSq()===0)this.launch.set(Math.sin(this.yaw),0,-Math.cos(this.yaw));
   }
  }
- supportAt(x,z,minY,maxY){
+ supportAt(x,z,minY,maxY,followTreads=false){
   // The center gives the tread elevation on slopes. At a seam, use the same
   // foot disk for walking and for the entire downward sweep of a landing.
   const center=this.surface.floorAt(x,z,minY,maxY,true);
-  if(center!==null&&center>=this.feet.y-.03)return center;
+  if(center!==null&&(followTreads||center>=this.feet.y-.03))return center;
   const rim=this.surface.rimFloorAt(x,z,minY,maxY,RADIUS);
   // A lower floor can be visible through a joint between two panels. Keep
   // the higher contact under the visitor's feet until the disk clears it.
@@ -58,15 +58,20 @@ export class Walker {
   this.contactNormal.set(0,0,0);
   const feet=this.feet,s=this.surface,x=feet.x+dx,z=feet.z+dz;
   this.next.set(x,feet.y,z);
+  const step=this.grounded?s.stepHeightAt(feet.x,feet.y,feet.z):.025;
   let floor=null;
   if(this.grounded){
-   floor=this.supportAt(x,z,feet.y-STEP,feet.y+STEP);
+   floor=this.supportAt(x,z,feet.y-step,feet.y+step,step>STEP);
+   if(step>STEP&&floor!==null&&floor<=feet.y+.03){
+    const tread=s.leadingTread(x,z,Math.min(feet.y,floor),dx,dz,step);
+    if(tread!==null)floor=Math.max(floor,tread);
+   }
    if(floor!==null)this.next.y=floor;
    // Leave an actual ledge over a lower level. At the unmodeled perimeter,
    // walking stops at the edge; a jump can still cross the intervening air.
-   else if(s.floorAt(x,z,-Infinity,feet.y-STEP,true)===null)return false;
+   else if(s.floorAt(x,z,-Infinity,feet.y-step,true)===null)return false;
   }
-  if(!s.canMove(feet,this.next,RADIUS,BODY,this.grounded?STEP:.025,this.contactNormal))return false;
+  if(!s.canMove(feet,this.next,RADIUS,BODY,step,this.contactNormal))return false;
   // Stepping up must not create a fresh overlap under a low soffit.
   if(this.next.y>feet.y&&!s.canStand(this.next,RADIUS,BODY)&&s.canStand(feet,RADIUS,BODY))return false;
   if(floor===null)this.grounded=false;

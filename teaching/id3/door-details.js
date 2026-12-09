@@ -3,10 +3,28 @@
 export async function readGeometry(url) {
  const response=await fetch(url);
  if(!response.ok)throw Error('The project model could not be downloaded.');
- const bytes=await response.arrayBuffer();
- const magic=new Uint8Array(bytes,0,2);
- if(magic[0]!==31||magic[1]!==139)return bytes;
- return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ // Peek at the actual payload: some hosts already decode a .gz response.
+ // Stream decompression overlaps the download, without retaining two complete buffers.
+ if(!response.body)return response.arrayBuffer();
+ const reader=response.body.getReader();
+ let prefix=new Uint8Array(0);
+ while(prefix.length<2){
+  const {value,done}=await reader.read();
+  if(done)throw Error('Incomplete project geometry');
+  if(!prefix.length){prefix=value;continue;}
+  const joined=new Uint8Array(prefix.length+value.length);
+  joined.set(prefix);joined.set(value,prefix.length);prefix=joined;
+ }
+ const gzip=prefix[0]===31&&prefix[1]===139;
+ const payload=new ReadableStream({
+  start(controller){controller.enqueue(prefix);},
+  async pull(controller){
+   const {value,done}=await reader.read();
+   if(done)controller.close();else controller.enqueue(value);
+  },
+  cancel(reason){return reader.cancel(reason);}
+ });
+ return new Response(gzip?payload.pipeThrough(new DecompressionStream('gzip')):payload).arrayBuffer();
 }
 
 export function withDoorDetails(base,detail) {

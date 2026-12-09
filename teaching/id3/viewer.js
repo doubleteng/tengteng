@@ -1,17 +1,20 @@
+import {closeDistrictGround} from './district-ground.js?v=44798d0ae7';
+import {completeDoorDetails} from './door-fittings.js?v=bd0d9ab271';
+import {openStairwells} from './stair-openings.js?v=80b66335cb';
 import {createIndoorProbe,renderWithDaylight} from './interior-daylight.js?v=5dd86e2ac1';
-import {projectGeometry} from './door-details.js?v=b0f6e6c3c5';
+import {projectGeometry} from './door-details.js?v=8160cc6bcc';
 import * as T from './lib/three.module.min.js';
 import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e';
 import {applyProposalEnvironment,loadProposalEnvironment,proposalSkyTexture} from './proposal-environment.js?v=ef6f9f286a';
 import {applyProjectLightVolume,loadProjectLightVolume} from './project-light-volume.js?v=20cde4c284';
 import {CameraClearance} from './camera-clearance.js?v=8e7f14c4d0';
-import {addFloorFinishes} from './floor-finishes.js?v=555d07afad';
+import {addFloorFinishes,updateAccentLightPool} from './floor-finishes.js?v=f7953bcc08';
 import {optimizeSpatialDraws} from './spatial-draws.js?v=2053961059';
-import {WalkDoors} from './walk-doors.js?v=da22c302c9';
+import {WalkDoors} from './walk-doors.js?v=8ae4363458';
 import {OrbitControls} from './lib/controls/OrbitControls.js';
 import {GLTFLoader} from './lib/loaders/GLTFLoader.js';
 import {siteFootprint,demoOrigin,siteCenter} from './site-model.js';
-import {applyDistrictLight,loadDistrict} from './district-light.js?v=48b2ff4d37';
+import {applyDistrictLight,loadDistrict} from './district-light.js?v=a6f9e4cc81';
 import {makeRenderer} from './software-view.js?v=b35b9d4b5e';
 import {StreetActivity} from './street-activity.js?v=4e327c8709';
 import {ProjectLines} from './project-lines.js?v=9a6f5c399a';
@@ -83,6 +86,7 @@ async function loadProject(model,renderer){
   root.traverse(object=>{if(object.isMesh)object.userData.projectSurface=true;});
   await applyProposalFinishes(root,{caseStudy:!!model.caseStudy,maxAnisotropy:renderer.capabilities?.getMaxAnisotropy?.()||1});
   await addFloorFinishes(root,model,renderer.capabilities?.getMaxAnisotropy?.()||1);
+  openStairwells(root,model.key);
   return root;
  });
  const [root,environment,lightVolume]=await Promise.all([modelReady,loadProposalEnvironment().catch(()=>null),volume]);
@@ -134,7 +138,7 @@ export class AtlasViewer{
    if(this.walkMode?.active||!this.project||area.getAttribute('aria-busy')==='true')return;
    const rect=canvas.getBoundingClientRect(),project=this.project,request=++this.walkRequest;
    const ndc=thirdPerson?null:{x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height};
-   this.walkModule??=import('./walk-mode.js?v=3fadb64128').catch(error=>{this.walkModule=null;throw error;});
+   this.walkModule??=import('./walk-mode.js?v=b9616d2ba5').catch(error=>{this.walkModule=null;throw error;});
    Promise.all([this.walkModule,thirdPerson?this.loadStreetMode():null]).then(([{WalkMode},street])=>{
     if(this.project!==project||this.walkRequest!==request||this.walkMode?.active)return;
     this.walkMode??=new WalkMode(this);
@@ -237,11 +241,13 @@ export class AtlasViewer{
   this.adaptMovingResolution(now);this.updateCameraRange();this.updateLightCoverage();this.updateBackdrop();
   this.lastFullDraw=now;this.activity?.update(now);
   const start=performance.now();
+  updateAccentLightPool(this.project,this.camera);
   renderWithDaylight(this.indoorProbe,this.camera,this.sun,this.sky,()=>this.renderer.render(this.scene,this.camera));
   this.lastRenderDuration=performance.now()-start;
   this.annotations?.draw(this.camera,this.viewportWidth,this.viewportHeight);
  }
  registerContext(root,leafTextures){
+  closeDistrictGround(root);
   this.prepare(root);
   root.traverse(o=>{if(o.geometry){
    if(!o.userData.contextSourceSupport&&!o.userData.initialHidden)this.cityPaths.add(o.userData.atlasPath);
@@ -442,7 +448,7 @@ export class AtlasViewer{
    this.wideLighting=false;this.cityURL=city;this.cityPaths=new Set();this.hiddenCity.clear();
    const request=Symbol();this.contextRequest=request;
    const urls=city==='./models/ann-arbor.glb'?[
-    './models/urban-core-materials.glb','./models/urban-near.glb?v=e72da9fc46','./models/urban-outer.glb?v=158d771d7c'
+    './models/urban-core-materials.glb.gz?v=bbe64e5865','./models/urban-near.glb.gz?v=89c3d384c0','./models/urban-outer.glb.gz?v=8032090212'
    ]:city?[city]:[];
    // Commit the three registered assets as one context, shared by all projects.
    this.pendingCity=Promise.allSettled(urls.map(url=>city==='./models/ann-arbor.glb'?loadDistrict(loader,url):loadGLB(url))).then(results=>{
@@ -467,7 +473,8 @@ export class AtlasViewer{
   this.projectDirection=model.perspectiveDirection||null;
   this.proposalVolume=res.value.lightVolume||null;this.renderer.proposalEnvironment=res.value.environment||null;
   this.project=res.value.root;if(model.demo)this.project.position.copy(demoOrigin);
-  this.walkDoors=new WalkDoors(this.project,{caseStudy:this.caseStudy});this.prepare(this.project);this.scene.add(this.project);
+  this.walkDoors=new WalkDoors(this.project,{caseStudy:this.caseStudy});
+  completeDoorDetails(this.project,this.walkDoors);this.prepare(this.project);this.scene.add(this.project);
   this.hidden.clear();this.paths=new Map();this.structuralPaths=new Set();
   this.project.traverse(o=>{
    if(!o.geometry)return;

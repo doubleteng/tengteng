@@ -5,7 +5,8 @@ const categories = [
  ['curbside', 'Curbside parking', '#74556c'], ['bike', 'Bike racks', '#2a6d88'],
  ['one', 'One-way traffic', '#ae491d'], ['two', 'Two-way traffic', '#2a667c']
 ];
-const colors = Object.fromEntries(categories.map(([key, , color]) => [key, color]));
+const pedestrianLayer = ['walk', 'Pedestrian routes', '#9b3f4d'];
+const colors = Object.fromEntries([pedestrianLayer, ...categories].map(([key, , color]) => [key, color]));
 const parkingTypes = {
  garage: ['Paid garage', '#36704d'], county: ['County after-hours', '#a63841'],
  school: ['School event parking', '#ae6816'], metered: ['Metered lot', '#555c6a']
@@ -19,6 +20,7 @@ function node(tag, attrs = {}, contents) {
  return el;
 }
 function description(f) {
+ if (f.kind === 'walk') return f.detail;
  if (f.kind === 'bus') return 'TheRide · Routes ' + f.routes.join(', ');
  if (f.kind === 'curbside') return (f.orientation==='angled'?'Angled':'Parallel')+' parking · '+f.street+' · '+f.side;
  if (f.kind === 'parking') return [f.facility, f.location, f.access].filter(Boolean).join(' · ');
@@ -29,11 +31,13 @@ function description(f) {
  return parts.join(' · ');
 }
 export class SiteAnnotations {
- constructor(viewer, makeRow) {
+ constructor(viewer, makeRow, walks = []) {
+  this.walks = walks;
   this.viewer = viewer; this.enabled = new Set(); this.features = []; this.visible = [];
   this.groups = new Map(); this.matrix = new Matrix4(); this.vector = new Vector4(); this.selection = '';
   this.map = byId('annotation-map');
-  for (const [key, name, color] of categories) {
+  const layers = walks.length ? [pedestrianLayer, ...categories] : categories;
+  for (const [key, name, color] of layers) {
    byId('annotation-controls').append(makeRow(name, false, color, async on => {
     if (on) this.enabled.add(key); else this.enabled.delete(key);
     this.viewer.activate(); this.filter();
@@ -52,7 +56,7 @@ export class SiteAnnotations {
   if (this.loading) return this.loading;
   this.loading = fetch('./models/district-annotations.json').then(async response => {
    if (!response.ok) throw Error();
-   this.features = await response.json(); this.loaded = true; this.filter();
+   this.features = [...await response.json(), ...this.walks]; this.loaded = true; this.filter();
   }).catch(() => { byId('annotation-state').textContent = 'Map data could not load. Toggle a layer to retry.'; })
   .finally(() => { this.loading = null; });
   return this.loading;
@@ -117,7 +121,9 @@ export class SiteAnnotations {
    marker.append(glyph); parts.arrow=glyph;
   } else {
    marker.append(node('path',{d:'M0 0L-4 -5Q-9 -7 -9 -13A9 9 0 0 1 9 -13Q9 -7 4 -5Z',fill:color,stroke:'#fffef6','stroke-width':1.5}));
-   if (f.kind==='bus') {
+   if (f.kind==='walk') {
+    marker.append(node('circle',{cx:1.2,cy:-17,r:1.45,fill:'#fffef6'}),node('path',{d:'M-3.6 -12l2.7-3 1.8 1.1 1.3 2.7H5M0 -14l-1.6 4 3 2.9M-1.4 -10L-4 -7',fill:'none',stroke:'#fffef6','stroke-width':1.3,'stroke-linecap':'round','stroke-linejoin':'round'}));
+   } else if (f.kind==='bus') {
     marker.append(node('rect',{x:-4.4,y:-17.7,width:8.8,height:8.6,rx:1.6,fill:'#fffef6'}),node('rect',{x:-3.1,y:-16.1,width:6.2,height:3.5,rx:.5,fill:color}));
     for(const x of [-2.6,2.6]) marker.append(node('circle',{cx:x,cy:-10.8,r:.85,fill:color}));
    } else if (f.kind==='bike') {

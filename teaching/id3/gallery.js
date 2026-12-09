@@ -13,13 +13,72 @@ let cases=[],caseHidden=null;
 let actual=[],cityRecord=null,items=[],current,viewer,version=0,expanded=false;
 let activeLoad, walkthrough, walkthroughRequest=0;
 const playButton=$('walkthrough-play');
+const fullscreenPlay=$('walkthrough-fullscreen'), screen=$('model-screen'), tourToggle=$('tour-toggle');
+let tourStarted=false,tourLauncher=playButton,wasNativeFullscreen=false;
+let focusAfterNativeExit;
+const nativeFullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const screenExpanded=()=>screen.classList.contains('is-fullscreen');
+function syncTourControls(){
+ const full=screenExpanded();
+ fullscreenPlay.hidden=playButton.hidden;
+ fullscreenPlay.disabled=playButton.disabled;
+ $('tour-bar').hidden=!tourStarted&&!(full&&!playButton.hidden&&!playButton.disabled);
+ $('tour-enlarge').hidden=!tourStarted||full;
+ tourToggle.textContent=tourStarted?'Stop walkthrough':'Play walkthrough';
+ const label=full?'Exit fullscreen':'Expand viewer';
+ $('full').title=label;
+ $('full').setAttribute('aria-label',label);
+}
+function setExpanded(full){
+ screen.classList.toggle('is-fullscreen',full);
+ document.documentElement.classList.toggle('model-fullscreen',full);
+ syncTourControls();
+}
+function exitNativeFullscreen(){
+ if(nativeFullscreen()!==screen)return;
+ const exit=document.exitFullscreen||document.webkitExitFullscreen;
+ if(exit)Promise.resolve(exit.call(document)).catch(()=>{});
+}
+function expandScreen(){
+ if(screenExpanded())return;
+ focusAfterNativeExit=null;
+ setExpanded(true);
+ const request=screen.requestFullscreen||screen.webkitRequestFullscreen;
+ // Keep the viewport-sized layout when native fullscreen is unavailable.
+ if(request)try{Promise.resolve(request.call(screen)).catch(()=>{});}catch{}
+}
+function collapseScreen(){
+ if(screenExpanded())setExpanded(false);
+ exitNativeFullscreen();
+}
+function fullscreenChanged(){
+ if(nativeFullscreen()===screen){
+  wasNativeFullscreen=true;
+  if(!screenExpanded())exitNativeFullscreen();
+ }else if(wasNativeFullscreen){
+  wasNativeFullscreen=false;
+  if(screenExpanded()){
+   if(tourStarted)stopTour();
+   else{setExpanded(false);$('full').focus({preventScroll:true});}
+  }
+  if(focusAfterNativeExit){
+   requestAnimationFrame(focusAfterNativeExit);
+   focusAfterNativeExit=null;
+  }
+ }
+}
+document.addEventListener('fullscreenchange',fullscreenChanged);
+document.addEventListener('webkitfullscreenchange',fullscreenChanged);
 function unlockWalkthrough(){
  document.removeEventListener('keydown',stopWalkthroughOnEscape,true);
  walkthrough=null;
+ tourStarted=false;
  $('viewport').inert=false;
  document.querySelector('#gallery .inspector').inert=false;
  playButton.textContent='Play walkthrough';
  if(current?.url)playButton.disabled=false;
+ collapseScreen();
+ syncTourControls();
 }
 function leaveWalkthrough(){
  walkthroughRequest++;
@@ -30,14 +89,44 @@ function stopWalkthroughOnEscape(event){
  if(event.key!=='Escape')return;
  event.preventDefault();
  event.stopImmediatePropagation();
- leaveWalkthrough();
- playButton.focus({preventScroll:true});
+ stopTour();
 }
-playButton.onclick=async()=>{
- if(walkthrough||playButton.disabled)return;
+function stopTour(){
+ leaveWalkthrough();
+ returnTourFocus();
+}
+function returnTourFocus(){
+ const requested=walkthroughRequest,button=tourLauncher;
+ const focus=()=>{
+  if(requested===walkthroughRequest&&!tourStarted&&!screenExpanded()&&nativeFullscreen()!==screen)
+   button.focus({preventScroll:true});
+ };
+ // Browsers may keep focus inside the fullscreen top layer until its exit event.
+ focusAfterNativeExit=focus;
+ focus();
+ requestAnimationFrame(focus);
+}
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Tab'||!screenExpanded())return;
+ const focusable=[...screen.querySelectorAll('button,input,select,a[href],[tabindex]')].filter(el=>
+  el.tabIndex>=0&&!el.disabled&&!el.closest('[inert],[hidden]')&&el.getClientRects().length
+ );
+ const first=focusable[0],last=focusable.at(-1),currentFocus=document.activeElement;
+ if(first&&(!focusable.includes(currentFocus)||currentFocus===(event.shiftKey?first:last))){
+  event.preventDefault();
+  (event.shiftKey?last:first).focus({preventScroll:true});
+ }
+},true);
+async function startTour(launcher){
+ if(tourStarted||playButton.disabled)return;
+ focusAfterNativeExit=null;
+ tourStarted=true;
+ tourLauncher=launcher===fullscreenPlay?fullscreenPlay:playButton;
  const requested=++walkthroughRequest,project=current;
  playButton.disabled=true;
  document.addEventListener('keydown',stopWalkthroughOnEscape,true);
+ if(launcher===fullscreenPlay)expandScreen();
+ syncTourControls();
  try{
   const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=71be3ce16b');
   if(requested!==walkthroughRequest||current!==project)return;
@@ -46,17 +135,22 @@ playButton.onclick=async()=>{
   $('viewport').inert=true;
   document.querySelector('#gallery .inspector').inert=true;
   playButton.textContent='Looping walkthrough · Esc to stop';
+  if(screenExpanded())tourToggle.focus({preventScroll:true});
   walkthrough=playWalkthrough(viewer,project.key,{onEnd:()=>{
    if(requested!==walkthroughRequest)return;
    unlockWalkthrough();
-   playButton.focus({preventScroll:true});
+   returnTourFocus();
   }});
   if(!walkthrough)throw Error('The selected model has no camera route');
  }catch(error){
   if(requested===walkthroughRequest){unlockWalkthrough();status('The walkthrough could not start. Select Play walkthrough to retry.');}
   console.error(error);
  }
-};
+}
+playButton.onclick=()=>startTour(playButton);
+fullscreenPlay.onclick=()=>startTour(fullscreenPlay);
+$('tour-enlarge').onclick=()=>{expandScreen();tourToggle.focus({preventScroll:true});};
+tourToggle.onclick=()=>{if(tourStarted)stopTour();else startTour(tourToggle);};
 $('show-render').onclick=()=>showCaleighReferences($('info'),$('info-content'));
 const sectionControls=bindSectionControls(()=>viewer,closeLens);
 const dollyButton=$('dolly-toggle'),dollyPanel=$('dolly-panel'),lens=$('dolly-lens');
@@ -195,6 +289,7 @@ async function selectModel(x,initialView='perspective'){
  $('student-statement').textContent=x.statementLabel||'Design statement';
  $('film-link').hidden=!filmEligible;
  playButton.hidden=!filmEligible;playButton.disabled=true;
+ syncTourControls();
  $('show-render').hidden=x.key!=='caleigh-bovensiep';
  $('case-frame').hidden=!(x.caseStudy||x.frameLabel);$('case-frame').setAttribute('aria-pressed','false');$('case-frame').textContent=frameLabel(x);
  setProjectViews(x);
@@ -223,7 +318,7 @@ async function selectModel(x,initialView='perspective'){
   syncLens();
   // Show the requested camera's first completed frame, including the worker path.
   view.draw();await new Promise(requestAnimationFrame);await view.renderer.wait?.();
-  if(seq===version){playButton.disabled=!filmEligible;$('street-start').disabled=false;sectionControls.ready();}
+  if(seq===version){playButton.disabled=!filmEligible;syncTourControls();$('street-start').disabled=false;sectionControls.ready();}
   if(seq===version)status(result.cityError?'The urban model could not load. Reload to try again.':'');
  }catch(e){if(seq===version)status('Interactive view unavailable. '+(e.message?.includes('WebGL')?'Enable WebGL in your browser to orbit the model.':'Reload to try again.'));}
  finally{if(seq===version){$('camera').disabled=false;$('viewport').setAttribute('aria-busy','false');}}
@@ -254,11 +349,16 @@ function updateReceivers(){
 $('shade-faces').onchange=$('shade-ground').onchange=updateReceivers;
 $('site-view').onclick=()=>{location.hash='model-site';};
 $('shadows').onchange=()=>withModel(v=>{v.setShadows($('shadows').checked);updateReceivers();});
-$('full').onclick=async()=>{const el=$('viewport');if(document.fullscreenElement){await document.exitFullscreen();return;}if(el.classList.contains('expanded')){el.classList.remove('expanded');return;}try{await el.requestFullscreen();}catch{el.classList.add('expanded');}};
+$('full').onclick=()=>{if(screenExpanded())collapseScreen();else expandScreen();};
 $('viewport').onkeydown=e=>{if(e.target!==$('viewport')||viewer?.walkMode?.active)return;
  const actions={ArrowLeft:v=>v.orbit(-.1,0),ArrowRight:v=>v.orbit(.1,0),ArrowUp:v=>v.orbit(0,-.08),ArrowDown:v=>v.orbit(0,.08),'+':v=>v.changeZoom(1.2),'=':v=>v.changeZoom(1.2),'-':v=>v.changeZoom(1/1.2),'0':fitProject};
- if(actions[e.key]){e.preventDefault();withModel(actions[e.key]);}if(e.key==='Escape')$('viewport').classList.remove('expanded');
+ if(actions[e.key]){e.preventDefault();withModel(actions[e.key]);}
 };
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&screenExpanded()&&!tourStarted&&!viewer?.walkMode?.active){
+  collapseScreen();$('full').focus({preventScroll:true});
+ }
+});
 $('viewport').addEventListener('pointerdown',e=>{if(!e.target.closest('button,select')&&!viewer?.project)status('Loading the 3D model…');});
 $('material-references').onclick=async()=>{
  const body=$('info-content');body.innerHTML='<p class="kicker"><i></i> URBAN CONTEXT</p><h2>Building materials</h2><p>Kerrytown District photographs document the street-facing windows, storefronts, porches and masonry shown below. The city’s 2026 aerial imagery locates the visible roof features. Open a building’s references to compare its model with the photographs.</p>';

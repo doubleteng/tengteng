@@ -734,9 +734,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Bryce Butler \u00b7 Adapted from the final boards",
       "status": "Final review",
-      "url": "./models/bryce-butler.glb.gz?v=4618a63a11",
-      "cover": "./models/bryce-butler.webp?v=24ba9eae06",
-      "lightVolume": "./models/bryce-butler.light.gz?v=3176bc1de4",
+      "url": "./models/bryce-butler.glb.gz?v=542293b273",
+      "cover": "./models/bryce-butler.webp?v=71154be7ef",
+      "lightVolume": "./models/bryce-butler.light.gz?v=5820b01145",
       "viewpoints": [
         {
           "id": "bryce-butler-overview",
@@ -944,7 +944,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/bryce-butler.json.gz?v=dc6ceeabe7"
+      "floorFinish": "./models/floors/bryce-butler.json.gz?v=b8d2679d08"
     },
     {
       "key": "amelia-day",
@@ -1684,9 +1684,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Eva Kola \u00b7 Design statement from the final boards",
       "status": "Final review",
-      "url": "./models/eva-kola.glb.gz?v=fc1bec8071",
-      "cover": "./models/eva-kola.webp?v=b6f632041d",
-      "lightVolume": "./models/eva-kola.light.gz?v=507db67aa1",
+      "url": "./models/eva-kola.glb.gz?v=7f6083c465",
+      "cover": "./models/eva-kola.webp?v=7964d50050",
+      "lightVolume": "./models/eva-kola.light.gz?v=f20b1f1224",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
@@ -1974,6 +1974,66 @@
             22.225031160679936
           ],
           "fov": 72
+        },
+        {
+          "id": "event-stair-door",
+          "label": "Small event hall \u00b7 stair door at +10 ft",
+          "eye": [
+            -25.295465,
+            7.342693,
+            19.36109
+          ],
+          "target": [
+            -26.114662,
+            6.919021,
+            22.099019
+          ],
+          "fov": 72
+        },
+        {
+          "id": "north-stair-door",
+          "label": "Large event hall \u00b7 north stair door",
+          "eye": [
+            -47.217328,
+            4.276405,
+            27.714713
+          ],
+          "target": [
+            -46.013626,
+            3.901501,
+            25.543632
+          ],
+          "fov": 71
+        },
+        {
+          "id": "washroom",
+          "label": "Washroom \u00b7 operable cubicle doors",
+          "eye": [
+            -22.903692,
+            4.227637,
+            25.165564
+          ],
+          "target": [
+            -26.244837,
+            3.672901,
+            27.254106
+          ],
+          "fov": 75
+        },
+        {
+          "id": "lobby-lights",
+          "label": "Lobby \u00b7 linear pendant lights",
+          "eye": [
+            -29.513781,
+            4.343461,
+            32.667434
+          ],
+          "target": [
+            -40.462683,
+            5.669341,
+            24.444051
+          ],
+          "fov": 74
         }
       ],
       "frameLabel": "Isolate steel structure",
@@ -1983,7 +2043,7 @@
         1.04
       ],
       "sitePlacementNote": "The model\u2019s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface.",
-      "floorFinish": "./models/floors/eva-kola.json.gz?v=0fa92acce2"
+      "floorFinish": "./models/floors/eva-kola.json.gz?v=2a9365a09b"
     },
     {
       "key": "madison-pounall",

@@ -188,12 +188,14 @@
   ],
   "eva-kola": [
     [
-      12,
-      "Structure / Floors | Concrete",
+      59,
+      "Structure / Floors / Concrete",
       {
-        "layer": "Structure / Floors",
         "walkable": true,
-        "walkSurface": true
+        "walkSurface": true,
+        "layer": "Structure / Floors",
+        "componentCount": 10,
+        "detailRole": "Floor slabs"
       }
     ]
   ],

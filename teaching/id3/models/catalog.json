@@ -1684,22 +1684,22 @@
       "statementLabel": "Design statement",
       "statementCredit": "Eva Kola \u00b7 Design statement from the final boards",
       "status": "Final review",
-      "url": "./models/eva-kola.glb.gz?v=4d5a39221d",
-      "cover": "./models/eva-kola.webp?v=50814a3e96",
-      "lightVolume": "./models/eva-kola.light.gz?v=b405b91724",
+      "url": "./models/eva-kola.glb.gz?v=fc1bec8071",
+      "cover": "./models/eva-kola.webp?v=b6f632041d",
+      "lightVolume": "./models/eva-kola.light.gz?v=507db67aa1",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
           "label": "Building and market site",
           "eye": [
-            -27.541,
-            47.902,
-            -40.452
+            -27.905301,
+            49.915461,
+            -39.292355
           ],
           "target": [
-            -46.06,
-            6.4,
-            28.664
+            -47.833225,
+            8.413461,
+            29.430659
           ],
           "fov": 48
         },
@@ -1707,14 +1707,14 @@
           "id": "eva-kola-frontage",
           "label": "Street-level facade",
           "eye": [
-            -63.926,
-            2.025,
-            17.736
+            -65.472114,
+            4.038461,
+            18.139745
           ],
           "target": [
-            -39.165000915527344,
-            5.9670000076293945,
-            27.993000030517578
+            -40.92595,
+            7.980461,
+            28.900739
           ],
           "fov": 63
         },
@@ -1722,14 +1722,14 @@
           "id": "event-hall",
           "label": "Large event space",
           "eye": [
-            -45.480596,
-            2.36048,
-            27.485308
+            -47.229848,
+            4.373941,
+            28.264057
           ],
           "target": [
-            -44.840585,
-            4.3112,
-            42.956996
+            -46.906226,
+            6.324661,
+            43.745594
           ],
           "fov": 76
         },
@@ -1737,14 +1737,14 @@
           "id": "small-event",
           "label": "Small event space",
           "eye": [
-            -26.744004,
-            5.40848,
-            4.450769
+            -28.026324,
+            7.421941,
+            5.617324
           ],
           "target": [
-            -26.346896,
-            6.62768,
-            15.356914
+            -27.852231,
+            8.641141,
+            16.529307
           ],
           "fov": 74
         },
@@ -1752,14 +1752,14 @@
           "id": "atrium",
           "label": "Public lobby",
           "eye": [
-            -27.145188,
-            2.36048,
-            31.332449
+            -28.97691,
+            4.373941,
+            32.485186
           ],
           "target": [
-            -37.278812,
-            3.5492,
-            26.743712
+            -39.014619,
+            5.562661,
+            27.690268
           ],
           "fov": 75
         },
@@ -1767,14 +1767,14 @@
           "id": "architecture-space",
           "label": "Architectural space",
           "eye": [
-            -36.321162,
-            9.99572,
-            14.910842
+            -37.815295,
+            12.009181,
+            15.879445
           ],
           "target": [
-            -35.334086,
-            11.1692,
-            26.579199
+            -37.066937,
+            13.182661,
+            27.565541
           ],
           "fov": 74
         },
@@ -1782,14 +1782,14 @@
           "id": "classroom",
           "label": "Northeast classroom",
           "eye": [
-            -36.531313,
-            6.94772,
-            14.40313
+            -35.03616819024034,
+            8.839260960000002,
+            16.746088369789657
           ],
           "target": [
-            -33.963866,
-            5.9876,
-            19.05866
+            -39.763144097658994,
+            7.9858209600000025,
+            18.6085621104592
           ],
           "fov": 78
         },
@@ -1797,44 +1797,74 @@
           "id": "reception",
           "label": "Reception and waiting",
           "eye": [
-            -27.101227,
-            2.37572,
-            8.98109
+            -28.476077,
+            4.389181,
+            10.139396
           ],
           "target": [
-            -32.679767,
-            1.8728,
-            12.214211
+            -34.119539,
+            3.886261,
+            13.257812
           ],
           "fov": 72
         },
         {
           "id": "stairs",
-          "label": "North public stair",
+          "label": "North stair enclosure",
           "eye": [
-            -38.244841,
-            2.369624,
-            20.519557
+            -46.08226119558272,
+            4.197156960000002,
+            25.030490520176023
           ],
           "target": [
-            -40.993186,
-            3.45776,
-            24.511691
+            -44.36291339409352,
+            3.6058449600000024,
+            22.680905713297534
           ],
-          "fov": 66
+          "fov": 75
+        },
+        {
+          "id": "south-stair",
+          "label": "South stair enclosure",
+          "eye": [
+            -30.132523496205604,
+            8.842308960000002,
+            24.569562238261707
+          ],
+          "target": [
+            -28.434388695698555,
+            8.443020960000002,
+            22.03769369489164
+          ],
+          "fov": 77
+        },
+        {
+          "id": "split-landing",
+          "label": "Original stepped slab and projecting landing",
+          "eye": [
+            -28.601303,
+            7.421941,
+            16.004885
+          ],
+          "target": [
+            -32.921405,
+            8.122981,
+            20.04978
+          ],
+          "fov": 75
         },
         {
           "id": "eva-kola-interior",
           "label": "Inside the structural bays",
           "eye": [
-            -46.453,
-            2.329,
-            46.375
+            -48.588172,
+            4.342461,
+            47.129925
           ],
           "target": [
-            -49.749,
-            3.596,
-            31.932
+            -51.588255,
+            5.609461,
+            32.62257
           ],
           "fov": 66
         },
@@ -1842,14 +1872,14 @@
           "id": "eva-kola-canopy",
           "label": "Beneath the market canopy",
           "eye": [
-            -71.953,
-            2.025,
-            39.575
+            -73.943845,
+            4.038461,
+            39.810103
           ],
           "target": [
-            -59.444,
-            2.453,
-            29.6
+            -61.233561,
+            4.466461,
+            30.092882
           ],
           "fov": 66
         },
@@ -1857,14 +1887,14 @@
           "id": "eva-kola-upper",
           "label": "Upper-level interior",
           "eye": [
-            -39.653,
-            9.948,
-            17.475
+            -41.19885,
+            11.961461,
+            18.374962
           ],
           "target": [
-            -25.056,
-            10.51,
-            17.475
+            -26.6049,
+            12.523461,
+            18.673338
           ],
           "fov": 66
         },
@@ -1872,14 +1902,14 @@
           "id": "eva-kola-roof",
           "label": "Roof and photovoltaic array",
           "eye": [
-            -22.633,
-            23.168,
-            60.049
+            -25.052657,
+            25.181461,
+            61.287971
           ],
           "target": [
-            -41.584999084472656,
-            11.380000114440918,
-            41.097999572753906
+            -43.613321,
+            13.393461,
+            41.953534
           ],
           "fov": 53
         },
@@ -1887,14 +1917,14 @@
           "id": "eva-kola-framing",
           "label": "Exterior structural frame",
           "eye": [
-            -48.149,
-            2.807,
-            -1.842
+            -49.298218,
+            4.820461,
+            -1.111668
           ],
           "target": [
-            -48.14899826049805,
-            6.76200008392334,
-            24.958999633789062
+            -49.846053,
+            8.775461,
+            25.683732
           ],
           "fov": 60
         },
@@ -1902,14 +1932,14 @@
           "id": "eva-kola-truss",
           "label": "Truss and supporting frame",
           "eye": [
-            -80.453,
-            2.025,
-            2.175
+            -81.67758,
+            4.038461,
+            2.24417
           ],
           "target": [
-            -73.64700317382812,
-            4.493000030517578,
-            0.14499999582767487
+            -74.83151,
+            6.506461,
+            0.353714
           ],
           "fov": 62
         },
@@ -1917,31 +1947,31 @@
           "id": "eva-kola-glazing",
           "label": "Glazing and enclosure",
           "eye": [
-            -34.553,
-            2.025,
-            0.475
+            -35.75242,
+            4.038461,
+            1.482762
           ],
           "target": [
-            -33.00400161743164,
-            2.563999891281128,
-            9.571000099182129
+            -34.389676,
+            4.577461,
+            10.608525
           ],
           "fov": 62
         },
         {
           "id": "interior-door",
-          "doorGroup": "eva-f4-ne-classroom",
+          "doorGroup": "ridge-plan-3-17",
           "doorLabel": "NE Classroom",
           "label": "Interior doors \u00b7 NE Classroom",
           "eye": [
-            -34.4322,
-            6.9203,
-            19.915
+            -39.57295487719849,
+            8.923020000000003,
+            23.17385585279986
           ],
           "target": [
-            -32.9856,
-            6.6203,
-            20.8999
+            -38.908687159163414,
+            8.410956000000004,
+            22.225031160679936
           ],
           "fov": 72
         }
@@ -1953,7 +1983,7 @@
         1.04
       ],
       "sitePlacementNote": "The model\u2019s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface.",
-      "floorFinish": "./models/floors/eva-kola.json.gz?v=e33e99d06d"
+      "floorFinish": "./models/floors/eva-kola.json.gz?v=0fa92acce2"
     },
     {
       "key": "madison-pounall",

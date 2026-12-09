@@ -39,7 +39,7 @@ playButton.onclick=async()=>{
  playButton.disabled=true;
  document.addEventListener('keydown',stopWalkthroughOnEscape,true);
  try{
-  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=17dadee71d');
+  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=71be3ce16b');
   if(requested!==walkthroughRequest||current!==project)return;
   if(!hasWalkthrough(project.key))throw Error('No walkthrough for this project');
   status('');

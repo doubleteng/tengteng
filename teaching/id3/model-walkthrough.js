@@ -1,4 +1,4 @@
-import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=a96cd3330d';
+import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=0d757d7af0';
 
 const shotDuration = 10_000;
 const orbitDuration = 20_000;
@@ -23,7 +23,7 @@ function orbitBuilding(camera, target, building, bearing, progress) {
   camera.fov = 46;
   // Fit a sphere around the building in the narrower viewport dimension.
   const halfAngle = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect));
-  const distance = (Math.hypot(...building.size) / 2 + 2) / Math.sin(halfAngle);
+  const distance = (building.radius + 2) / Math.sin(halfAngle);
   const radius = distance * Math.cos(orbitElevation);
   const angle = bearing + 2 * Math.PI * progress;
   camera.position.set(target.x + radius * Math.sin(angle),

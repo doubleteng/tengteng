@@ -175,34 +175,34 @@
   ],
   "eva-kola": [
     {
-      "elevation": -2.32,
-      "sourceArea": 614.95,
-      "finishArea": 614.95,
+      "elevation": -2.3197,
+      "sourceArea": 614.94,
+      "finishArea": 614.94,
       "triangles": 2
     },
     {
-      "elevation": 0.73,
-      "sourceArea": 1040.58,
-      "finishArea": 1031.44,
+      "elevation": 0.7298,
+      "sourceArea": 1025.94,
+      "finishArea": 1006.71,
       "triangles": 22
     },
     {
-      "elevation": 3.78,
-      "sourceArea": 207.02,
-      "finishArea": 207.02,
+      "elevation": 3.7763,
+      "sourceArea": 207.01,
+      "finishArea": 207.01,
       "triangles": 2
     },
     {
-      "elevation": 5.3,
-      "sourceArea": 292.11,
-      "finishArea": 292.11,
-      "triangles": 2
+      "elevation": 5.3003,
+      "sourceArea": 270.32,
+      "finishArea": 270.32,
+      "triangles": 14
     },
     {
-      "elevation": 8.35,
-      "sourceArea": 266.8,
-      "finishArea": 266.8,
-      "triangles": 4
+      "elevation": 8.3483,
+      "sourceArea": 239.31,
+      "finishArea": 206.5,
+      "triangles": 14
     }
   ],
   "evan-bergsma": [

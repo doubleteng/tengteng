@@ -1677,15 +1677,16 @@
       "material": "Steel trusses and patterned aluminum",
       "type": "Farmers market",
       "statement": [
-        "A sequence of pitched roofs marks the approach to the market. The canopy follows the site edges and leaves a courtyard at the center, where paths from the stalls meet the glazed entrance.",
-        "Inside, a tall public lobby connects the event halls to classrooms and gathering spaces. The small hall and classroom landing sit at different heights. Exposed steel trusses span the larger rooms, while staggered openings in the pale aluminum skin and roof bring daylight into the interior."
+        "The Ridge is designed as a public institution that brings people together through movement, light, and shared experiences. Inspired by the form of a ridge, the building uses a series of pitched roofs to create a silhouette that guides visitors toward the site and reflects rhythm. The extended canopy follows the parameters of the site, shaping the exterior market spaces while creating an open courtyard in the center that acts as a gathering point and connects the building to its surroundings.",
+        "As visitors approach, the building\u2019s patterned aluminum facade creates a textured surface that gives the institution a sense of permanence, while the large glazed entrance reveals the activity inside. The enclosure transitions from a more solid exterior to a lighter, open interior, creating a balance between protection and transparency. Steel framing and exposed trusses allow for large open spans, while the crossing structural members create a repeating visual rhythm that expresses the building\u2019s structural system.",
+        "Inside, visitors move between event spaces, educational areas, and public gathering spaces without relying on traditional enclosed corridors. Natural light enters through glazing and roof openings, highlighting the structure and creating changing atmospheres throughout the day. The combination of open spaces, framed views, and varied roof heights encourages exploration, interaction, and gathering, making The Ridge a place for the community to connect beyond just the market itself."
       ],
       "statementLabel": "Design statement",
-      "statementCredit": "Eva Kola \u00b7 Adapted from the final boards",
+      "statementCredit": "Eva Kola \u00b7 Design statement from the final boards",
       "status": "Final review",
-      "url": "./models/eva-kola.glb.gz?v=1300ca3f18",
-      "cover": "./models/eva-kola.webp?v=a75e9603a9",
-      "lightVolume": "./models/eva-kola.light.gz?v=fa034f9804",
+      "url": "./models/eva-kola.glb.gz?v=4d5a39221d",
+      "cover": "./models/eva-kola.webp?v=50814a3e96",
+      "lightVolume": "./models/eva-kola.light.gz?v=b405b91724",
       "viewpoints": [
         {
           "id": "eva-kola-overview",
@@ -1716,6 +1717,111 @@
             27.993000030517578
           ],
           "fov": 63
+        },
+        {
+          "id": "event-hall",
+          "label": "Large event space",
+          "eye": [
+            -45.480596,
+            2.36048,
+            27.485308
+          ],
+          "target": [
+            -44.840585,
+            4.3112,
+            42.956996
+          ],
+          "fov": 76
+        },
+        {
+          "id": "small-event",
+          "label": "Small event space",
+          "eye": [
+            -26.744004,
+            5.40848,
+            4.450769
+          ],
+          "target": [
+            -26.346896,
+            6.62768,
+            15.356914
+          ],
+          "fov": 74
+        },
+        {
+          "id": "atrium",
+          "label": "Public lobby",
+          "eye": [
+            -27.145188,
+            2.36048,
+            31.332449
+          ],
+          "target": [
+            -37.278812,
+            3.5492,
+            26.743712
+          ],
+          "fov": 75
+        },
+        {
+          "id": "architecture-space",
+          "label": "Architectural space",
+          "eye": [
+            -36.321162,
+            9.99572,
+            14.910842
+          ],
+          "target": [
+            -35.334086,
+            11.1692,
+            26.579199
+          ],
+          "fov": 74
+        },
+        {
+          "id": "classroom",
+          "label": "Northeast classroom",
+          "eye": [
+            -36.531313,
+            6.94772,
+            14.40313
+          ],
+          "target": [
+            -33.963866,
+            5.9876,
+            19.05866
+          ],
+          "fov": 78
+        },
+        {
+          "id": "reception",
+          "label": "Reception and waiting",
+          "eye": [
+            -27.101227,
+            2.37572,
+            8.98109
+          ],
+          "target": [
+            -32.679767,
+            1.8728,
+            12.214211
+          ],
+          "fov": 72
+        },
+        {
+          "id": "stairs",
+          "label": "North public stair",
+          "eye": [
+            -38.244841,
+            2.369624,
+            20.519557
+          ],
+          "target": [
+            -40.993186,
+            3.45776,
+            24.511691
+          ],
+          "fov": 66
         },
         {
           "id": "eva-kola-interior",
@@ -1847,7 +1953,7 @@
         1.04
       ],
       "sitePlacementNote": "The model\u2019s flat market surface meets the pedestrian approach from North Fourth Avenue. Along the higher Detroit Street edge, the shared sidewalk rises about 6 ft 7 in above the market surface.",
-      "floorFinish": "./models/floors/eva-kola.json.gz?v=ce61775621"
+      "floorFinish": "./models/floors/eva-kola.json.gz?v=e33e99d06d"
     },
     {
       "key": "madison-pounall",

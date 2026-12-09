@@ -17,12 +17,12 @@ export class ProjectLines{
   const byGeometry=new Map(),layers=new Map(),sources=[],instances=[],transfer=[];
   root.traverse(mesh=>{
    if(!mesh.isMesh||!mesh.geometry?.attributes.position||mesh.userData.renderProxy)return;
-   const path=mesh.userData.atlasPath,door=!!mesh.userData.walkDoor;
-   let bucket=door?undefined:layers.get(path);
+   const path=mesh.userData.atlasPath,ownParent=mesh.userData.walkDoor||mesh.userData.coveredByLayer;
+   let bucket=ownParent?undefined:layers.get(path);
    if(bucket===undefined){
-    bucket=this.buckets.length;const parent=door?mesh:root;
+    bucket=this.buckets.length;const parent=ownParent?mesh:root;
     this.buckets.push({parent,path,inverse:parent.matrixWorld.clone().invert()});
-    if(!door)layers.set(path,bucket);
+    if(!ownParent)layers.set(path,bucket);
    }
    const g=mesh.geometry;let geometry=byGeometry.get(g);
    if(geometry===undefined){

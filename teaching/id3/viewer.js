@@ -17,7 +17,7 @@ import {siteFootprint,demoOrigin,siteCenter} from './site-model.js';
 import {applyDistrictLight,loadDistrict} from './district-light.js?v=a6f9e4cc81';
 import {makeRenderer} from './software-view.js?v=b35b9d4b5e';
 import {StreetActivity} from './street-activity.js?v=4e327c8709';
-import {ProjectLines} from './project-lines.js?v=9a6f5c399a';
+import {ProjectLines} from './project-lines.js?v=7efbaaf12d';
 import {limitViewRange} from './view-ranges.js?v=ef004320a5';
 import {contextEdges,createInkMaterial} from './context-edges.js?v=4ff44f5d03';
 const v=(x,y,z)=>new T.Vector3(x,y,z);
@@ -631,6 +631,7 @@ export class AtlasViewer{
    if(o.userData.projectOutline||o.userData.panelJoint){o.visible=this.projectEdges&&!this.hidden.has(o.userData.atlasPath);return;}
    const path=o.userData.atlasPath;
    o.visible=root===this.project?!this.hidden.has(path):!this.hiddenCity.has(path)&&!o.userData.initialHidden;
+   if(o.userData.coveredByLayer&&!this.hidden.has(o.userData.coveredByLayer))o.visible=false;
    if(o.isMesh){
     const project=root===this.project;
     const display=o.userData.leafClay||(o.geometry.hasAttribute('normal')?

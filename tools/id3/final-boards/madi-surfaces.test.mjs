@@ -42,3 +42,18 @@ for(let k=0;k<index.count;k+=3){
 // The surveyed route outline encloses 23.3368 m². Stacking duplicate copies
 // previously made the summed triangle area exceed 218 m².
 assert(Math.abs(area-23.3368)<.003,'Vendor service route area '+area);
+
+// The hall lining meets the upper timber beam within two millimetres. The
+// concealed strip belongs to the structural layer when the lining is hidden.
+const beams=[];
+scene.traverse(mesh=>{
+ if(mesh.isMesh&&mesh.userData.layer==='Structure / Timber beams')beams.push(mesh);
+});
+const exposed=beams.filter(mesh=>!mesh.userData.coveredByLayer);
+const embedded=beams.filter(mesh=>mesh.userData.coveredByLayer==='Interior / Partitions');
+assert.equal(embedded.length,1);
+for(const [x,y] of [[-70,9.56],[-68,9.55],[-74,9.54]]){
+ const ray=new Raycaster(new Vector3(x,y,23.9),new Vector3(0,0,1),0,.17);
+ assert.equal(ray.intersectObjects(exposed,false).length,0,'Uncovered render includes concealed timber');
+ assert(ray.intersectObjects(embedded,false).length>0,'Missing timber when its lining is hidden');
+}

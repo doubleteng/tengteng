@@ -177,7 +177,7 @@ const status=(s)=>{const el=$('viewer-message');el.textContent=s;el.hidden=!s;};
 let viewerReady;
 function getViewer(){
  if(!viewerReady){
-  viewerReady=Promise.all([import('./viewer.js?v=1abe3c189e'),import('./annotations.js?v=3ded1c6517')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
+  viewerReady=Promise.all([import('./viewer.js?v=f87bc6e43a'),import('./annotations.js?v=3ded1c6517')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
    viewer=new AtlasViewer($('canvas-box'));
    viewer.sunControls=sunControls;
    viewer.annotations=new SiteAnnotations(viewer,layerRow);

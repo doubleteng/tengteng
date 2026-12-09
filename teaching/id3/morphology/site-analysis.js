@@ -1,4 +1,4 @@
-import { AtlasViewer } from '../viewer.js?v=1abe3c189e';
+import { AtlasViewer } from '../viewer.js?v=f87bc6e43a';
 import { SiteAnnotations } from '../annotations.js?v=3ded1c6517';
 import { pedestrianRoutes } from '../street-activity-routes.js';
 

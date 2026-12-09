@@ -2711,7 +2711,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=625c4787ba",
+      "url": "./models/madi-vue.glb.gz?v=4697fa5a79",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -3024,7 +3024,7 @@
           "fov": 72
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=40322e1c76",
+      "lightVolume": "./models/madi-vue.light.gz?v=e795aa4b80",
       "statement": [
         "A stepped timber canopy brings the market down to the scale of the sidewalk. From the café and lobby, the structural grid leads into a triple-height auditorium at the north end. Classrooms and a smaller hall occupy the second floor, and a skylit bridge carries the offices above.",
         "Translucent glazing and vertical louvers sit behind the timber columns and diagonal braces. The depth of the frame shades the enclosure. A folded roof admits daylight above the upper galleries and carries photovoltaic panels over the market."
@@ -3068,7 +3068,7 @@
           "src": "./models/madi-vue-timber-structure.png?v=ff8b96ad09"
         }
       ],
-      "floorFinish": "./models/floors/madi-vue.json.gz?v=e04b418c0a",
+      "floorFinish": "./models/floors/madi-vue.json.gz?v=feaaf03a87",
       "statementCredit": "Madi Vue · Adapted from the final boards",
       "statementLabel": "Design statement"
     },

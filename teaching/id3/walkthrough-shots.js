@@ -464,6 +464,7 @@ export const walkthroughShots = {
     },
     {
       name: "The open portal between the lobby and the market",
+      minHorizontalFov: 105,
       sun: [90, 9],
       from: { eye: [-58.34, 2.9, 25.65], look: [-50.8, 3.48, 38.8], fov: 74 },
       to: { eye: [-57.85, 2.9, 25.72], look: [-52.0, 3.6, 43.0], fov: 74 },

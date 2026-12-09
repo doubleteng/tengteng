@@ -586,7 +586,7 @@
       "statementCredit": "Hannah Brown · Adapted from the final boards",
       "status": "Final review",
       "url": "./models/hannah-brown.glb.gz?v=533904dce1",
-      "cover": "./models/hannah-brown.webp?v=7cf9f33429",
+      "cover": "./models/hannah-brown.webp?v=d8cc5f250b",
       "lightVolume": "./models/hannah-brown.light.gz?v=48a7536483",
       "viewpoints": [
         {
@@ -1650,7 +1650,7 @@
       "url": "./models/aaron-freeman.glb.gz?v=81f2f6e5ac",
       "lightVolume": "./models/aaron-freeman.light.gz?v=2e4ca23ce8",
       "floorFinish": "./models/floors/aaron-freeman.json.gz?v=4fa03c4434",
-      "cover": "./models/aaron-freeman.webp?v=7770761bc8"
+      "cover": "./models/aaron-freeman.webp?v=2b8a8f1e48"
     },
     {
       "key": "ayden-key",

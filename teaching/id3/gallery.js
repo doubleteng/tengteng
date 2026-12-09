@@ -128,7 +128,7 @@ async function startTour(launcher){
  if(launcher===fullscreenPlay)expandScreen();
  syncTourControls();
  try{
-  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=649ebd759b');
+  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=300c2986e8');
   if(requested!==walkthroughRequest||current!==project)return;
   if(!hasWalkthrough(project.key))throw Error('No walkthrough for this project');
   status('');

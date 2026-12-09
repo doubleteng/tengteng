@@ -120,3 +120,29 @@ test('six ten-second shots and a twenty-second orbit loop until cancellation res
     Object.defineProperty(globalThis, 'performance', { configurable: true, value: originalPerformance });
   }
 });
+
+test('Madi’s market doorway keeps the lobby and outdoor stalls visible in a narrow viewer', () => {
+  let next;
+  const raf = globalThis.requestAnimationFrame, cancel = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = callback => { next = callback; return 1; };
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    for (const aspect of [.75, 1.3, 16 / 9, 2.2]) {
+      const viewer = mockViewer();
+      viewer.perspectiveCamera.aspect = aspect;
+      const started = performance.now();
+      const tour = playWalkthrough(viewer, 'madi-vue');
+      next(started + 25_000);
+      const vertical = viewer.perspectiveCamera.fov;
+      const horizontal = 360 / Math.PI * Math.atan(Math.tan(vertical * Math.PI / 360) * aspect);
+      assert(horizontal >= 105 - 1e-7);
+      if (aspect >= 16 / 9) assert.equal(vertical, 74);
+      next(started + 34_000);
+      assert(viewer.perspectiveCamera.fov < 74);
+      tour.cancel();
+    }
+  } finally {
+    globalThis.requestAnimationFrame = raf;
+    globalThis.cancelAnimationFrame = cancel;
+  }
+});

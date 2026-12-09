@@ -1,4 +1,4 @@
-import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=1fdca015e7';
+import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=d524dbc196';
 
 const shotDuration = 10_000;
 const orbitDuration = 20_000;
@@ -157,6 +157,12 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
       blend(camera.position, shot.from.eye, shot.to.eye, easing);
       blend(controls.target, shot.from.look, shot.to.look, easing);
       camera.fov = shot.from.fov + (shot.to.fov - shot.from.fov) * easing;
+      // Keep both sides of a doorway in view when the inspector narrows the canvas.
+      if (shot.minHorizontalFov && camera.aspect > 0) {
+        const halfWidth = Math.tan(shot.minHorizontalFov * Math.PI / 360);
+        const requiredFov = 360 / Math.PI * Math.atan(halfWidth / camera.aspect);
+        camera.fov = Math.max(camera.fov, requiredFov);
+      }
     }
     camera.updateProjectionMatrix();
     camera.lookAt(controls.target);

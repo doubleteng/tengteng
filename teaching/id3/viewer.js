@@ -1,6 +1,6 @@
 import {closeDistrictGround} from './district-ground.js?v=44798d0ae7';
 import {completeDoorDetails} from './door-fittings.js?v=bd0d9ab271';
-import {openStairwells} from './stair-openings.js?v=80b66335cb';
+import {openStairwells} from './stair-openings.js?v=3b92465241';
 import {createIndoorProbe,renderWithDaylight} from './interior-daylight.js?v=5dd86e2ac1';
 import {projectGeometry} from './door-details.js?v=8160cc6bcc';
 import * as T from './lib/three.module.min.js';

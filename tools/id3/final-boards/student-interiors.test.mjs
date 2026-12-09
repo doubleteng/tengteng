@@ -22,8 +22,9 @@ function supportsPoint(level,x,z){
  }
  return false;
 }
-const models=JSON.parse(read('models/catalog.json')).projects.filter(p=>p.floorFinish);
-assert.equal(models.length,12);
+const models=JSON.parse(read('models/catalog.json')).projects;
+assert.ok(models.some(project=>project.key==='aaron-freeman'));
+assert.ok(models.every(project=>project.floorFinish),'Each exhibited student needs an indoor floor finish');
 let floorCount=0,pendants=0,modelledRooms=0;
 for(const model of models){
  const key=model.key,glb=gunzipSync(read(model.url));

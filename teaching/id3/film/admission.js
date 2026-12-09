@@ -94,7 +94,7 @@ async function explore(selected) {
   byId('review-return').hidden = byId('studio').hidden = false;
   byId('studio').classList.add('review-only');
   try {
-    const {openEditor} = await import('./editor.js?v=bcfcbe0fb9');
+    const {openEditor} = await import('./editor.js?v=c58d625d89');
     await openEditor('',await projectReady,{path:await getReview(),key:sequence.key,readOnly:true,selected});
     byId('stage').scrollIntoView({block:'nearest'});
   } catch {
@@ -121,7 +121,7 @@ byId('signin').onsubmit = async event => {
   byId('session').hidden = false;
   byId('studio').hidden = false;
   try {
-    const {openEditor} = await import('./editor.js?v=bcfcbe0fb9');
+    const {openEditor} = await import('./editor.js?v=c58d625d89');
     await openEditor(director, await projectReady, editingReview ? {path:await getReview(),key:sequence.key,readOnly:false} : null);
   } catch (error) {
     byId('status').textContent = 'The model could not load. Close the editor and try again.';

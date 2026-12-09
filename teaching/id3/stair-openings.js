@@ -94,7 +94,7 @@ export function openStairwells(root,key){
  root.traverse(mesh=>{
   if(!mesh.isMesh||mesh.userData.openedStairwell)return;
   if(key==='caleigh-bovensiep'&&mesh.userData.floorFinish)cutSheet(mesh,caleigh,true);
-  else if(key==='hannah-brown'&&mesh.userData.layer==='Site / grass')cutSheet(mesh,hannah,false);
+  else if(key==='hannah-brown'&&(mesh.userData.stairwellGround||mesh.userData.layer==='Site / grass'))cutSheet(mesh,hannah,false);
   else if(key==='madison-pounall'&&mesh.userData.layer==='Structure / Beams and Rafters'){
    cutSheet(mesh,[spiralBeam],false);headerMaterial=mesh.material;
   }else if(key==='madison-pounall'&&(mesh.userData.layer==='Structure / Floors'||mesh.userData.floorFinish))cutSheet(mesh,[spiralOpening],false);

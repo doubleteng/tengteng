@@ -585,9 +585,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Hannah Brown · Adapted from the final boards",
       "status": "Final review",
-      "url": "./models/hannah-brown.glb.gz?v=c9e78b1855",
+      "url": "./models/hannah-brown.glb.gz?v=533904dce1",
       "cover": "./models/hannah-brown.webp?v=7cf9f33429",
-      "lightVolume": "./models/hannah-brown.light.gz?v=cee3645bb7",
+      "lightVolume": "./models/hannah-brown.light.gz?v=48a7536483",
       "viewpoints": [
         {
           "id": "hannah-brown-overview",
@@ -603,6 +603,96 @@
             27.756
           ],
           "fov": 48
+        },
+        {
+          "id": "hannah-brown-entry",
+          "label": "Through the north market doors into the tall hall",
+          "eye": [
+            -76.48,
+            2.16,
+            11.07
+          ],
+          "target": [
+            -76.55,
+            2.45,
+            20.4
+          ],
+          "fov": 65.0
+        },
+        {
+          "id": "hannah-brown-market",
+          "label": "Along the market beneath the folded concrete roof",
+          "eye": [
+            -63.55,
+            2.54,
+            6.675
+          ],
+          "target": [
+            -77.75,
+            3.85,
+            12.1
+          ],
+          "fov": 63.5
+        },
+        {
+          "id": "hannah-brown-large-event",
+          "label": "The large event hall beneath its clerestories",
+          "eye": [
+            -59.1,
+            1.81,
+            23.3
+          ],
+          "target": [
+            -76.15,
+            5.525,
+            16.85
+          ],
+          "fov": 64.5
+        },
+        {
+          "id": "hannah-brown-overlook",
+          "label": "From the raised gallery across the event hall",
+          "eye": [
+            -54.645,
+            8.16,
+            23.65
+          ],
+          "target": [
+            -68.6,
+            3.175,
+            17.5
+          ],
+          "fov": 64.5
+        },
+        {
+          "id": "hannah-brown-small-event",
+          "label": "Folded copper shutters and the small event room",
+          "eye": [
+            -32.1,
+            7.99,
+            15.2
+          ],
+          "target": [
+            -25.55,
+            8.25,
+            23.95
+          ],
+          "fov": 64.0
+        },
+        {
+          "id": "hannah-brown-studio",
+          "label": "The architecture studio window overlooking Kerrytown",
+          "eye": [
+            -33.4,
+            14.2,
+            20.9
+          ],
+          "target": [
+            -23.65,
+            14.125,
+            14.125
+          ],
+          "fov": 60.0
         },
         {
           "id": "hannah-brown-frontage",
@@ -648,21 +738,6 @@
             30.109
           ],
           "fov": 66
-        },
-        {
-          "id": "hannah-brown-entry",
-          "label": "Approach to the entrance",
-          "eye": [
-            -84.56,
-            1.905,
-            34.744
-          ],
-          "target": [
-            -44.17100143432617,
-            1.9559999704360962,
-            34.74399948120117
-          ],
-          "fov": 63
         },
         {
           "id": "hannah-brown-roof",
@@ -748,7 +823,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/hannah-brown.json.gz?v=4d7b3d5ed6"
+      "floorFinish": "./models/floors/hannah-brown.json.gz?v=5cd4104f88"
     },
     {
       "key": "bryce-butler",
@@ -2223,9 +2298,9 @@
       "statementLabel": "Design statement",
       "statementCredit": "Madison Pounall · Adapted from the final boards",
       "status": "Final review",
-      "url": "./models/madison-pounall.glb.gz?v=a2118d3e81",
+      "url": "./models/madison-pounall.glb.gz?v=4ce5f27695",
       "cover": "./models/madison-pounall.webp?v=5e4478c8bd",
-      "lightVolume": "./models/madison-pounall.light.gz?v=0bdfbf6532",
+      "lightVolume": "./models/madison-pounall.light.gz?v=1787d81ef1",
       "viewpoints": [
         {
           "id": "madison-pounall-overview",
@@ -2386,7 +2461,7 @@
         0.82,
         1.04
       ],
-      "floorFinish": "./models/floors/madison-pounall.json.gz?v=9153f00e2f"
+      "floorFinish": "./models/floors/madison-pounall.json.gz?v=2b00dfd784"
     },
     {
       "key": "james-skinner",
@@ -2636,7 +2711,7 @@
       "material": "Timber frame",
       "type": "Farmers market and public institute",
       "status": "Fall 2026",
-      "url": "./models/madi-vue.glb.gz?v=eb0dca5689",
+      "url": "./models/madi-vue.glb.gz?v=625c4787ba",
       "frameLabel": "Isolate timber structure",
       "ownsSiteTerrain": true,
       "perspectiveDirection": [
@@ -2660,6 +2735,96 @@
             37
           ],
           "fov": 62
+        },
+        {
+          "id": "madi-walk-01",
+          "label": "From the street into the triple-height auditorium",
+          "eye": [
+            -83.85,
+            2.68,
+            3.75
+          ],
+          "target": [
+            -78.4,
+            4.55,
+            13.1
+          ],
+          "fov": 73.0
+        },
+        {
+          "id": "madi-walk-02",
+          "label": "A rising view along the clerestory and timber roof",
+          "eye": [
+            -75.722,
+            6.93,
+            13.802
+          ],
+          "target": [
+            -71.47,
+            13.977,
+            4.858
+          ],
+          "fov": 70.0
+        },
+        {
+          "id": "madi-walk-03",
+          "label": "The open portal between the lobby and the market",
+          "eye": [
+            -56.68,
+            2.9,
+            25.68
+          ],
+          "target": [
+            -52.7,
+            3.42,
+            38.8
+          ],
+          "fov": 74.0
+        },
+        {
+          "id": "madi-walk-04",
+          "label": "Under the market canopy",
+          "eye": [
+            -52.975,
+            2.93,
+            40.325
+          ],
+          "target": [
+            -45.3,
+            4.175,
+            22.925
+          ],
+          "fov": 67.0
+        },
+        {
+          "id": "madi-walk-05",
+          "label": "Through the event-room doors to the lounge and open stair",
+          "eye": [
+            -68.74,
+            6.79,
+            40.932
+          ],
+          "target": [
+            -75.42,
+            6.739,
+            39.28
+          ],
+          "fov": 70.0
+        },
+        {
+          "id": "madi-walk-06",
+          "label": "The lounge bridge above the open gallery",
+          "eye": [
+            -63.06,
+            11.56,
+            30.2
+          ],
+          "target": [
+            -70.1,
+            9.325,
+            41.15
+          ],
+          "fov": 69.5
         },
         {
           "id": "madi-enclosure",
@@ -2859,7 +3024,7 @@
           "fov": 72
         }
       ],
-      "lightVolume": "./models/madi-vue.light.gz?v=d9948bbabd",
+      "lightVolume": "./models/madi-vue.light.gz?v=40322e1c76",
       "statement": [
         "A stepped timber canopy brings the market down to the scale of the sidewalk. From the café and lobby, the structural grid leads into a triple-height auditorium at the north end. Classrooms and a smaller hall occupy the second floor, and a skylit bridge carries the offices above.",
         "Translucent glazing and vertical louvers sit behind the timber columns and diagonal braces. The depth of the frame shades the enclosure. A folded roof admits daylight above the upper galleries and carries photovoltaic panels over the market."
@@ -2903,7 +3068,7 @@
           "src": "./models/madi-vue-timber-structure.png?v=ff8b96ad09"
         }
       ],
-      "floorFinish": "./models/floors/madi-vue.json.gz?v=358a16e8c6",
+      "floorFinish": "./models/floors/madi-vue.json.gz?v=e04b418c0a",
       "statementCredit": "Madi Vue · Adapted from the final boards",
       "statementLabel": "Design statement"
     },

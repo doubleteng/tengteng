@@ -1,4 +1,4 @@
-import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=cedbda97ce';
+import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=1fdca015e7';
 
 const shotDuration = 10_000;
 const orbitDuration = 20_000;

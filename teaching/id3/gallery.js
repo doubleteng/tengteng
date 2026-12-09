@@ -14,6 +14,7 @@ let actual=[],cityRecord=null,items=[],current,viewer,version=0,expanded=false;
 let activeLoad, walkthrough, walkthroughRequest=0;
 const playButton=$('walkthrough-play');
 function unlockWalkthrough(){
+ document.removeEventListener('keydown',stopWalkthroughOnEscape,true);
  walkthrough=null;
  $('viewport').inert=false;
  document.querySelector('#gallery .inspector').inert=false;
@@ -25,18 +26,26 @@ function leaveWalkthrough(){
  walkthrough?.cancel();
  unlockWalkthrough();
 }
+function stopWalkthroughOnEscape(event){
+ if(event.key!=='Escape')return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ leaveWalkthrough();
+ playButton.focus({preventScroll:true});
+}
 playButton.onclick=async()=>{
  if(walkthrough||playButton.disabled)return;
  const requested=++walkthroughRequest,project=current;
  playButton.disabled=true;
+ document.addEventListener('keydown',stopWalkthroughOnEscape,true);
  try{
-  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=b67bd14ed7');
+  const {hasWalkthrough,playWalkthrough}=await import('./model-walkthrough.js?v=17dadee71d');
   if(requested!==walkthroughRequest||current!==project)return;
   if(!hasWalkthrough(project.key))throw Error('No walkthrough for this project');
   status('');
   $('viewport').inert=true;
   document.querySelector('#gallery .inspector').inert=true;
-  playButton.textContent='Playing walkthrough…';
+  playButton.textContent='Looping walkthrough · Esc to stop';
   walkthrough=playWalkthrough(viewer,project.key,{onEnd:()=>{
    if(requested!==walkthroughRequest)return;
    unlockWalkthrough();

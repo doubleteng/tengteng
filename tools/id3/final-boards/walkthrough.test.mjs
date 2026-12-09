@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, OrthographicCamera, Vector3 } from '../../../teaching/id3/lib/three.module.min.js';
-import { walkthroughShots } from '../../../teaching/id3/walkthrough-shots.js';
+import { walkthroughBuildings, walkthroughShots } from '../../../teaching/id3/walkthrough-shots.js';
 import { hasWalkthrough, playWalkthrough } from '../../../teaching/id3/model-walkthrough.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../../../teaching/id3/models/catalog.json', import.meta.url)));
 test('each exhibited student model has six individually authored camera and sunlight takes', () => {
   assert.deepEqual(Object.keys(walkthroughShots).sort(), catalog.projects.map(p => p.key).sort());
+  assert.deepEqual(Object.keys(walkthroughBuildings).sort(), Object.keys(walkthroughShots).sort());
   const poses = new Set();
   for (const [key, shots] of Object.entries(walkthroughShots)) {
     assert.ok(hasWalkthrough(key));
@@ -51,7 +52,7 @@ function mockViewer() {
   };
 }
 
-test('input, camera, sunlight and authored door pose are restored after 60 seconds or cancellation', () => {
+test('six ten-second shots and a twenty-second orbit loop until cancellation restores the viewer', () => {
   let next, now = 0;
   const originalPerformance = globalThis.performance;
   const originalFrame = globalThis.requestAnimationFrame, originalCancel = globalThis.cancelAnimationFrame;
@@ -76,7 +77,28 @@ test('input, camera, sunlight and authored door pose are restored after 60 secon
       else {
         for (now = 10_000; now < 60_000; now += 10_000) next(now);
         assert.deepEqual(shots, [0, 1, 2, 3, 4, 5]);
-        assert.equal(ended, 0); next(60_000);
+        next(60_000);
+        assert.deepEqual(shots, [0, 1, 2, 3, 4, 5, 6]);
+        const center = new Vector3().fromArray(walkthroughBuildings['james-skinner'].center);
+        const offset = viewer.camera.position.clone().sub(center);
+        for (let quarter = 1; quarter <= 3; quarter++) {
+          next(60_000 + quarter * 5000);
+          assert.deepEqual(viewer.controls.target.toArray(), center.toArray());
+          const expected = offset.clone().applyAxisAngle(new Vector3(0, 1, 0), quarter * Math.PI / 2);
+          assert.ok(viewer.camera.position.distanceTo(expected.add(center)) < 1e-8);
+          assert.ok(viewer.camera.position.y > center.y);
+        }
+        next(80_000);
+        assert.deepEqual(shots, [0, 1, 2, 3, 4, 5, 6, 0]);
+        assert.equal(door.value, 0);
+        next(82_500);
+        assert.equal(door.value, 1);
+        next(160_000);
+        assert.deepEqual(shots, [0, 1, 2, 3, 4, 5, 6, 0, 0]);
+        assert.equal(door.value, 0);
+        assert.equal(ended, 0);
+        assert.equal(viewer.controls.enabled, false);
+        assert.equal(canvas.dispatchEvent(new Event('wheel', { cancelable: true })), false);
       }
       playback.cancel();
       assert.equal(ended, 1);

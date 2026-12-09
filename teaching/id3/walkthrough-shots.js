@@ -1,5 +1,22 @@
 // Coordinates use the model viewer’s Y-up world space in metres.
-// Every shot is ten seconds; solar positions are azimuth and elevation in degrees.
+// The six ground and interior takes last ten seconds each. Solar angles are degrees.
+// Orbit targets are the centers of the occupied building footprints, halfway
+// from grade to roof. Sizes include the occupied plan and above-grade height.
+export const walkthroughBuildings = {
+  'ava-barbat': { center: [-52.50, 8.78, 21.71], size: [55.27, 15.05, 19.04] },
+  'evan-bergsma': { center: [-47.52, 12.19, 26.82], size: [63.30, 20.89, 51.17] },
+  'caleigh-bovensiep': { center: [-39.66, 7.62, 28.58], size: [51.74, 13.14, 49.45] },
+  'hannah-brown': { center: [-51.40, 10.36, 22.96], size: [58.90, 20.43, 26.37] },
+  'bryce-butler': { center: [-52.78, 11.29, 25.33], size: [57.65, 18.14, 26.09] },
+  'amelia-day': { center: [-52.20, 11.02, 14.07], size: [54.86, 21.41, 27.28] },
+  'ayden-key': { center: [-44.41, 11.61, 29.36], size: [60.71, 18.32, 58.33] },
+  'eva-kola': { center: [-40.51, 10.14, 29.48], size: [47.35, 14.76, 53.23] },
+  'madison-pounall': { center: [-55.98, 9.77, 21.23], size: [32.90, 17.61, 43.54] },
+  'james-skinner': { center: [-63.71, 9.70, 29.51], size: [19.88, 17.16, 54.93] },
+  'madi-vue': { center: [-67.87, 9.37, 29.57], size: [25.59, 16.10, 51.82] },
+  'donovan-yousif': { center: [-49.75, 13.23, 23.55], size: [65.83, 21.04, 47.09] }
+};
+
 export const walkthroughShots = {
   "ava-barbat": [
     {

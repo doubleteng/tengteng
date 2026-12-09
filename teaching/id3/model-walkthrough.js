@@ -1,6 +1,9 @@
-import { walkthroughShots } from './walkthrough-shots.js?v=338f4580cb';
+import { walkthroughBuildings, walkthroughShots } from './walkthrough-shots.js?v=a96cd3330d';
 
 const shotDuration = 10_000;
+const orbitDuration = 20_000;
+const orbitElevation = 43 * Math.PI / 180;
+const aerial = { name: 'Bird’s-eye orbit', sun: [215, 36] };
 const active = new WeakMap();
 
 export function hasWalkthrough(key) {
@@ -15,17 +18,34 @@ function blend(vector, a, b, amount) {
   );
 }
 
+function orbitBuilding(camera, target, building, bearing, progress) {
+  target.fromArray(building.center);
+  camera.fov = 46;
+  // Fit a sphere around the building in the narrower viewport dimension.
+  const halfAngle = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect));
+  const distance = (Math.hypot(...building.size) / 2 + 2) / Math.sin(halfAngle);
+  const radius = distance * Math.cos(orbitElevation);
+  const angle = bearing + 2 * Math.PI * progress;
+  camera.position.set(target.x + radius * Math.sin(angle),
+    target.y + distance * Math.sin(orbitElevation), target.z + radius * Math.cos(angle));
+}
+
 // Each pair of poses is a separate take. Cutting between takes keeps the
 // camera out of the walls separating different rooms and building levels.
 export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
   const shots = hasWalkthrough(key) && walkthroughShots[key];
-  if (!shots || !viewer.project) return null;
+  const building = walkthroughBuildings[key];
+  if (!shots || !building || !viewer.project) return null;
   active.get(viewer)?.cancel();
   viewer.walkRequest++;
   viewer.walkMode?.exit();
   const project = viewer.project;
   const camera = viewer.perspectiveCamera;
   const controls = viewer.controls;
+  const groundDuration = shots.length * shotDuration;
+  const cycleDuration = groundDuration + orbitDuration;
+  const direction = viewer.projectDirection ?? [1, 0, 1];
+  const bearing = Math.atan2(direction[0], direction[2]);
   const saved = {
     camera: viewer.camera, perspective: camera.clone(), target: controls.target.clone(),
     context: viewer.contextView, navigated: viewer.userNavigated, enabled: controls.enabled,
@@ -105,19 +125,19 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
     if (ended) return;
     if (viewer.project !== project) { finish(); return; }
     const elapsed = Math.max(0, now - start);
-    const index = Math.floor(elapsed / shotDuration);
-    if (index >= shots.length) { finish(); return; }
-    const shot = shots[index];
-    const progress = (elapsed % shotDuration) / shotDuration;
-    const easing = progress * progress * (3 - 2 * progress);
-    if (previous !== index) {
+    const time = elapsed % cycleDuration;
+    const index = Math.min(shots.length, Math.floor(time / shotDuration));
+    const take = Math.floor(elapsed / cycleDuration) * (shots.length + 1) + index;
+    const shot = shots[index] ?? aerial;
+    const progress = shot === aerial ? (time - groundDuration) / orbitDuration : (time % shotDuration) / shotDuration;
+    if (previous !== take) {
       restoreDoor();
       if (shot.door) {
         door = viewer.walkDoors?.entries.find(entry => entry.group === shot.door);
         if (door) { startPose = door.value; startOpen = door.open; }
       }
       viewer.setSun(...shot.sun, false);
-      previous = index;
+      previous = take;
       onShot?.(index, shot.name);
     }
     if (door) {
@@ -130,9 +150,14 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
         viewer.renderer.shadowMap.needsUpdate = true;
       }
     }
-    blend(camera.position, shot.from.eye, shot.to.eye, easing);
-    blend(controls.target, shot.from.look, shot.to.look, easing);
-    camera.fov = shot.from.fov + (shot.to.fov - shot.from.fov) * easing;
+    if (shot === aerial) {
+      orbitBuilding(camera, controls.target, building, bearing, progress);
+    } else {
+      const easing = progress * progress * (3 - 2 * progress);
+      blend(camera.position, shot.from.eye, shot.to.eye, easing);
+      blend(controls.target, shot.from.look, shot.to.look, easing);
+      camera.fov = shot.from.fov + (shot.to.fov - shot.from.fov) * easing;
+    }
     camera.updateProjectionMatrix();
     camera.lookAt(controls.target);
     camera.updateMatrixWorld();

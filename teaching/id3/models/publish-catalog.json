@@ -1,0 +1,8 @@
+---
+layout: none
+permalink: /teaching/id3/models/catalog.json
+---
+{%- capture catalog -%}{% include_relative catalog.json %}{%- endcapture -%}
+{%- assign revision = site.github.build_revision | default: 'main' -%}
+{%- capture model_url -%}"url": "https://raw.githubusercontent.com/doubleteng/tengteng/{{ revision }}/teaching/id3/models/{%- endcapture -%}
+{{- catalog | replace: '"url": "./models/', model_url -}}

@@ -5,7 +5,7 @@ from math import cos,sin,pi,atan2
 import numpy as np
 from geometry import Parts
 from connections import elem
-from calgary_pattern import add_elevation, panel_layers, W, H
+from calgary_pattern import add_elevation, panel_layers, W, H, R, STACK_Y
 # Indicative location for the independently drawn structural context.
 COUNT=44;K=17
 # Digitised from Snøhetta / DIALOG level 4. Both edges share the tapered end.
@@ -81,7 +81,7 @@ def supports(out,corner):
   model_group(unit,fix,'fixing','Slab-edge anchorage · representative adjustable seats')
   model_group(unit,steel,'primary','Perimeter steel supporting the floor edge')
   for n,e in enumerate(unit):
-   if e.role in ('fixing','primary'):unit[n]=e._replace(pos=(0,H/2-.16,0))
+   if e.role in ('fixing','primary'):unit[n]=e._replace(pos=(0,STACK_Y-.16,0))
   if corner:
    alpha=turn if returned else 0
    unit=[transform(e,-W*.5 if not returned else W*.5*cos(alpha),0 if not returned else -W*.5*sin(alpha),alpha,' · return' if returned else '') for e in unit]
@@ -97,10 +97,10 @@ def supports(out,corner):
   for r in (False,True):
    pts=[end(W,d,r),j(d),j(deep),end(W,deep,r)]
    if r:pts.reverse()
-   slab.prism('slab','b5b8af',[(x,H/2-.16,z) for x,z in pts],[(x,H/2-.35,z) for x,z in pts])
-  joint.box('joint','929c9d',-.02,0,.02,.06,H,.12)
+   slab.prism('slab','b5b8af',[(x,STACK_Y-.16,z) for x,z in pts],[(x,STACK_Y-.35,z) for x,z in pts])
+  joint.box('joint','929c9d',-.02,0,.02,.06,2*R,.12)
   model_group(out,joint,'joint','Tapered-end seam · closure profile schematic')
- else:slab.box('slab','b6b9b2',0,H/2-.264,-1.03,W*1.12,.21,1.52)
+ else:slab.box('slab','b6b9b2',0,STACK_Y-.264,-1.03,W*1.12,.21,1.52)
  model_group(out,slab,'slab','Concrete floor plate at the perimeter')
 def context(out):
  slab,prim,bridge,edge,tunnel=Parts(),Parts(),Parts(),Parts(),Parts()
@@ -145,7 +145,7 @@ def context(out):
  for e in unit:
   if e.role in ('slab','primary'):continue
   q=transform(e,x,z0+.14,angle,'');a,b,d=q.pos
-  out.append(q._replace(pos=(a,b+16.8-H/2+.16,d),move=(0,0,0)))
+  out.append(q._replace(pos=(a,b+16.8-STACK_Y+.16,d),move=(0,0,0)))
 def scene(c,n):
  out=[]
  if n<2:add_elevation(out,n==1)

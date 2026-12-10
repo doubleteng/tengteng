@@ -14,6 +14,7 @@ R=DATA['radius'];HALF=R*math.sqrt(3)/2;W=2*HALF;H=3*R
 GRID=np.array(DATA['grid']);ORIGIN=np.array(DATA['origin']);SEL=tuple(DATA['selected'])
 CORNERS=np.array([(0,-1),(1,-.5),(1,.5),(0,1),(-1,.5),(-1,-.5)],float)
 RING=np.empty((12,2));RING[::2]=CORNERS;RING[1::2]=(CORNERS+np.roll(CORNERS,-1,axis=0))*.5
+STACK_Y=(SEL[1]-6)*R  # The traced horizontal joint n=6 crosses the lower half of this motif.
 CHOSEN=next(a for a in DATA['cells'] if (a['k'],a['n'])==SEL)
 def fields(cell):
  rays=cell['rays']
@@ -104,6 +105,10 @@ def add_elevation(out,layout):
   centerline=.022*norm
   bar3(motif if chosen else pieces,'joint','a0aaa9' if glazed else 'adafa8',
        a+centerline,b+centerline,.035 if glazed else .016,.031 if glazed else .016)
+ if layout:
+  stack=Parts()
+  bar3(stack,'joint','76878a',(-HALF,STACK_Y,.27),(HALF,STACK_Y,.27),.047,.052)
+  meshgroup(out,stack,'stackJoint','Horizontal stack joint crossing the selected motif')
  if not layout:
   end=len(GRID)-1
   for k in range(end):
@@ -146,15 +151,21 @@ def panel_layers(glass_sample=False):
   model_group(out,part,role,title,move=(.05*travel,0,travel))
  for role,col,title,z,th,tr in [('front','e2e5df','Coated exterior aluminium skin · four-sided field',.162,.004,.93),('middle','80807c','Composite sheet core',.156,.006,.71),('sheathing','b2b6b2','Inner aluminium skin',.151,.004,.48),('insulation','cfb762','Wall insulation · indicative depth',.063,.110,.19),('back','aeb5b4','Metal backpan · indicative profile',-.010,.012,-.16)]:
   field(role,title,col,opaque,z,th,tr)
- if glass_sample:
-  for z,tr,label in [(.145,.82,'Outer'),(.103,.48,'Middle'),(.062,.13,'Inner')]:
-   field('glazing',label+' lite · five-sided glazed field','8baeb8',right,z,.008,tr)
-  for j,(z,tr) in enumerate([(.125,.63),(.083,.31)]):
-   ring=Parts()
-   for a,b in zip(right,np.roll(right,-1,axis=0)):ring.bar('spacer','707b7e',a,b,.021,(z,.03))
-   model_group(out,ring,'spacer','IGU perimeter spacer',move=(0,0,tr))
- else:field('glazing','Five-sided glazed field','6b7e89',right,.14,.04,0)
- field('glazing','Four-sided neighbouring field','526574',left,.14,.035,0)
+ def divided(poly):
+  for side in (1,-1):
+   # Leave clearance for the two sides of the stack profile.
+   xy=cut(poly,lambda a:side*(a[1]-STACK_Y)-.019)
+   if len(xy)>2:yield xy,('above' if side==1 else 'below')+' the horizontal joint'
+ for poly,position in divided(right):
+  if glass_sample:
+   for z,tr,label in [(.145,.82,'Outer'),(.103,.48,'Middle'),(.062,.13,'Inner')]:
+    field('glazing',label+' lite '+position,'8baeb8',poly,z,.008,tr)
+   for z,tr in [(.125,.63),(.083,.31)]:
+    ring=Parts()
+    for a,b in zip(poly,np.roll(poly,-1,axis=0)):ring.bar('spacer','707b7e',a,b,.019,(z,.03))
+    model_group(out,ring,'spacer','Sealed glazing perimeter '+position,move=(0,0,tr))
+  else:field('glazing','Glazed infill '+position,'6b7e89',poly,.14,.04,0)
+ for poly,position in divided(left):field('glazing','Neighbouring field '+position,'526574',poly,.14,.035,0)
  frame=Parts()
  def rail(a,b,w=.049,z=.036,th=.17):frame.bar('secondary','939d9e',a,b,w,(z,th))
  boundary=[(x*HALF,-y*R) for x,y in CORNERS]
@@ -163,7 +174,9 @@ def panel_layers(glass_sample=False):
   x,y=RING[i];rail((0,0),(x*HALF,-y*R))
  # The secondary frame transfers to jambs on the floor lines. The hex perimeter
  # describes the motif; the photo of a factory lift documents another boundary.
- for x in (-HALF,HALF):rail((x,-H/2),(x,H/2),.062,-.065,.19)
- for y in (-H/2,H/2):rail((-HALF,y),(HALF,y),.060,-.065,.19)
+ for x in (-HALF,HALF):
+  rail((x,-R),(x,STACK_Y-.018),.062,-.065,.19)
+  rail((x,STACK_Y+.018),(x,R),.062,-.065,.19)
+ for y in (STACK_Y-.018,STACK_Y+.018):rail((-HALF,y),(HALF,y),.027,.081,.17)
  model_group(out,frame,'secondary','Shaped glazing bars and floor-to-floor jambs',move=(0,0,-.32))
  return out

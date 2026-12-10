@@ -398,6 +398,10 @@ function actionsFor(i){
  if(i>=3)btn(traceIndex<0?'Trace load path':traceIndex===3?'Show full assembly':'Next load-path component',()=>traceStep(i));
  if(i===1&&study.patternStudy){
   const background=active?.children.find(n=>n.userData.role==='context');
+  const stackJoint=active?.children.find(n=>n.userData.role==='stackJoint');
+  if(stackJoint)btn(stackJoint.visible?'Hide horizontal joint':'Show horizontal joint',()=>{
+    stackJoint.visible=!stackJoint.visible;actionsFor(i);render();
+  });
   if(background)btn(background.visible?'Isolate the motif':'Show neighbouring motifs',()=>{
    background.visible=!background.visible;
    const v=homeView(i);
@@ -442,6 +446,7 @@ async function go(i,options={}){
    if(!manifest)manifest=study.manifest;
    const obj=await getSceneData(manifest.stages[i].file);if(req!==serial)return;
    const r=getRecord(i,obj);
+   if(study.patternStudy&&i===1)for(const group of r.model.children)if(group.userData.role==='stackJoint')group.visible=false;
    if(!active)stageReplay(r,true);else beginFlight(r,repeat);
  }catch(e){
    if(req!==serial)return;

@@ -78,8 +78,3 @@ exclude:
 - teaching/id3/models/madi-vue.glb.gz
 - teaching/id3/models/donovan-yousif.glb.gz
 - teaching/id3/models/evan-bergsma.doors.gz
-# Portfolio media is embedded from Google Drive. Project 3D geometry is published with the course.
-- assets/img/**/*.jpg
-- assets/img/**/*.webp
-- assets/media
-- assets/videos

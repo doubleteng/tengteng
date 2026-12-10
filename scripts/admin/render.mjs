@@ -4,7 +4,7 @@ import { parseSource, getAt } from './document.mjs';
 export const markdown = new MarkdownIt({ html: true, linkify: false });
 export const PAGE_FOR_DATA = { profile: 'about/index.html', site: 'index.html', home: 'index.html', research: 'research/index.html', teaching: 'teaching/index.html', portfolio: 'design/index.html', tools: 'tools/index.html', fine_art: 'fine-art/index.html', institutions: 'about/index.html', preview_media: 'gallery/index.html' };
 export function contextFromFiles(bundle) {
-  const site = { ...bundle.config, data: { portfolio_media: bundle.portfolioMedia || {} }, projects: [], publications: [], updates: [], time: new Date().toISOString() };
+  const site = { ...bundle.config, data: {}, projects: [], publications: [], updates: [], time: new Date().toISOString() };
   for (const [path, file] of Object.entries(bundle.files)) {
     const p = parseSource(file.source, path);
     if (path.startsWith('_data/')) site.data[path.slice(6, -4)] = p.data;
@@ -55,12 +55,7 @@ export function renderer(bundle) {
     return { html: content, page, data: draft.data, body: draft.body };
   };
 }
-export function driveMediaUrl(id, path = '') {
-  return path.endsWith('.mp4')
-    ? 'https://drive.google.com/file/d/' + id + '/preview'
-    : 'https://lh3.googleusercontent.com/d/' + id + '=s0';
-}
-export function decorate(document, file, data, body, uploads = [], portfolioMedia = {}) {
+export function decorate(document, file, data, body, uploads = []) {
   const tagged = new Set();
   function tag(el, path, kind = 'text') {
     if (!el || tagged.has(el)) return;
@@ -110,7 +105,7 @@ export function decorate(document, file, data, body, uploads = [], portfolioMedi
   for (const [value, path] of leaves) {
     if (counts.get(value) !== 1 || ['permalink', 'layout', 'type'].includes(String(path.at(-1)))) continue;
     for (const el of nodes) {
-      if (el.tagName === 'IMG' && el.getAttribute('src') === (portfolioMedia[value] ? driveMediaUrl(portfolioMedia[value]) : value)) tag(el, path, 'media');
+      if (el.tagName === 'IMG' && el.getAttribute('src') === value) tag(el, path, 'media');
       else if (el.textContent.trim() === value && !el.querySelector('p,li,dd,span,a,h1,h2,h3,img')) tag(el, path);
     }
   }

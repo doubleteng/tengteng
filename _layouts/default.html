@@ -12,7 +12,7 @@
   <meta property="og:description" content="{{ description | strip_html | escape }}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ page.url | absolute_url }}">
-  {% if page.cover and page.cover != '' %}<meta property="og:image" content="{% include portfolio-media-url.html path=page.cover absolute=true %}">{% endif %}
+  {% if page.cover and page.cover != '' %}<meta property="og:image" content="{{ page.cover | absolute_url }}">{% endif %}
   {% if page.noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}
   <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
   <link rel="preload" href="{{ '/assets/fonts/chivo/Chivo-Regular.woff' | relative_url }}" as="font" type="font/woff" crossorigin>

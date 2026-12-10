@@ -15,6 +15,12 @@ export function planPrism(polygon,ys){
   return [vertices,fs];
 }
 
+export function hollowJamb(g,name,x,z,bottom,top,width,depth,gauge,color){
+  const ring=(a,b)=>[[x-a,z-b],[x+a,z-b],[x+a,z+b],[x-a,z+b],[x-a,z-b]];
+  const outside=ring(width/2,depth/2),inside=ring(width/2-gauge,depth/2-gauge).reverse();
+  g.mesh(name,...planPrism([outside,inside],[bottom,top]),color);
+}
+
 // Strip boundaries used to draw shafts are construction lines, not joints in a cast floor.
 export function structuralPlates(receive){
   const groups=new Map();

@@ -8,7 +8,7 @@ const frame='https://continuingeducation.bnpmedia.com/architect/courses/the-stee
 const photo=drive('1VHz4S72VrmbVFxzTE7ihvkUvOM94uf43');
 const h=4.2672,W=12.05,startWindow=10.4,metal='#acb7bb',steel='#607077';
 const finish=spec('estimated','End-wall rectangular metal facing from photo. Panel width, 1.5 mm skin and 24 mm folded return are proportional; fabrication schedule unavailable.',photo);
-const zspec=spec('product','Slotted-Z FRP, 39 mm exterior flange. The modeled 102 mm depth is a catalog option. Hole pattern, back flange and 3 mm walls are simplified.',catalog);
+const zspec=spec('product','Slotted-Z FRP, 39 mm exterior flange. Typical stock length 3.048 m. The model uses a 10 mm movement gap per the specification. Field cut locations, slot shape, 102 mm depth and 3 mm walls are illustrative.',catalog);
 const skeleton=spec('estimated','Steel frame and 14 ft floor-to-floor height documented; column, girder profiles and end-wall offsets estimated from section and photograph.',frame);
 const wool=spec('product','Illustrative 80 mm continuous insulation board between horizontal girts. Project board thickness and composition are unresolved.',guide);
 const sub=spec('estimated','A product-guide steel stud and sheathed substrate; 150 mm stud depth, 1.5 mm wall and back-up wall spacing are representative.',guide);
@@ -39,7 +39,7 @@ function rail(z,x0,x1,y,key,sites){
  });
  z.part('fixing',key,'Girt-to-stud and cladding-to-girt fasteners',screws,g=>{
   for(const u of sites.filter(x=>x>=x0&&x<=x1))g.tube('Screw through back flange and sheathing into stud',[u,y-.018,-.063],[u,y-.018,-.021],.0032,steel);
-  const panelEdges=x1<=startWindow+.001?Array.from({length:8},(_,i)=>startWindow*i/7):[startWindow,W];
+  const panelEdges=[...Array.from({length:8},(_,i)=>startWindow*i/7),W];
   for(const x of panelEdges)for(const u of [x-.028,x+.028])if(u>x0+.008&&u<x1-.008)
    g.tube('Representative fixing behind the folded edge into girt flange',[u,y+.019,.068],[u,y+.019,.081],.003,steel);
  });
@@ -80,6 +80,7 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
    box(z,'backing','Floor '+v,'Rubber acoustic underlayment',fl,0,W,v-.0635,v-.0508,-1.55,-.24,'#505855');
    box(z,'backing','Floor '+v,'Concrete topping',fl,0,W,v-.0508,v,-1.55,-.24,'#a6a9a5');
   }
+  const girtRows=new Map();
   for(let row=0;row<2;row++){
    const y=h*row;
    for(let i=0;i<7;i++)sheet(z,'End / '+(row+1)+' / '+(i+1),startWindow*i/7,startWindow*(i+1)/7,y,y+h);
@@ -91,7 +92,7 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
      const left=u-.019,right=u+.019,back=-.195,face=-.045,t=.0015;
      const section=[[left,back],[right,back],[right,back+t],[left+t,back+t],
       [left+t,face-t],[right,face-t],[right,face],[left,face],[left,back]];
-     g.mesh('Cold-formed steel C-stud',...planPrism([section],[y,y+h]),steel);
+     g.mesh('Cold-formed steel C-stud',...planPrism([section],[y+.0195,y+h-.0265]),steel);
     });
    }
    for(const [b,t,l,r,key] of [[y,y+h,0,startWindow,'field'],[y,y+.62,startWindow,W,'sill'],[y+2.8,y+h,startWindow,W,'head']]){
@@ -101,11 +102,29 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
     const n=Math.max(1,Math.ceil((t-b)/.69));
     for(let m=0;m<=n;m++){
      const yy=b+.045+(t-b-.093)*m/n;
-     rail(z,l,r,yy,'Z-girt '+row+' / '+key+' / '+m,sites);
+     const level=yy.toFixed(6);
+     if(!girtRows.has(level))girtRows.set(level,[]);
+     girtRows.get(level).push([l,r]);
      if(m<n)box(z,'backing',id,'Continuous board insulation',wool,l+.005,r-.005,yy+.003,yy+(t-b-.093)/n,-.023,.056,'#c5b485');
     }
    }
-   for(const v of [y+.018,y+h-.045])box(z,'support','Track '+v.toFixed(2),'Stud track at slab edge · illustrative',sub,0,W,v,v+.026,-.245,-.045,steel);
+   for(const [edge,sign] of [[y+.018,1],[y+h-.019,-1]]){
+    z.part('support','Track '+edge.toFixed(3),'Stud track at slab edge · illustrative',sub,g=>{
+     const sheet=.0015,leg=.026,back=-.198,front=-.042;
+     const section=[[0,back],[leg,back],[leg,back+sheet],[sheet,back+sheet],[sheet,front-sheet],[leg,front-sheet],[leg,front],[0,front]];
+     g.plate('Folded steel stud track',section.map(([v,d])=>[0,edge+sign*v,d]),[W,0,0],steel);
+    });
+   }
+  }
+  for(const [level,fields] of girtRows){
+   const runs=[];
+   for(const [start,end] of fields.sort((a,b)=>a[0]-b[0])){
+    const prev=runs.at(-1);if(prev&&start<=prev[1]+1e-6)prev[1]=Math.max(end,prev[1]);else runs.push([start,end]);
+   }
+   for(const [start,end] of runs)for(let x=start;x<end-.02;x+=3.058){
+    const stop=Math.min(end,x+3.048);
+    rail(z,x,stop,Number(level),'Z-girt '+level+' / '+x.toFixed(3),sites);
+   }
   }
  }
 };

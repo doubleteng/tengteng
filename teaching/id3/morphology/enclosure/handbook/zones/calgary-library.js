@@ -1,3 +1,4 @@
+import {hollowJamb} from '../structural-plates.js';
 import polygons from '../vendor/polygon-clipping.js';
 import {calgaryFieldPoint,calgaryFieldPieces,hanger} from '../cases/calgary-library.js';
 const p0=calgaryFieldPoint(14,6),p1=calgaryFieldPoint(20,6),span=Math.hypot(p1[0]-p0[0],p1[2]-p0[2]);
@@ -106,8 +107,7 @@ export default {
    for(const k of [left+.018,right-.018]){
     compound('support',id,'Unitized jamb, hollow aluminum chamber',jamb,g=>{
      const base=plane([k<left+1?l[0]+.0299:r[0]-.0299,low],-.08),head=plane([base[0],high],-.08),x=base[0],h=head[1]-base[1],v=(head[1]+base[1])/2,d=base[2];
-     for(const dx of [-.014,.014])g.box('Jamb chamber side',[x+dx,v,d],[.0022,h,.145],'#7d9499');
-     for(const dz of [-.071,.071])g.box('Jamb chamber back or face',[x,v,d+dz],[.0258,h,.0022],'#70858b');
+     hollowJamb(g,'Hollow aluminum jamb chamber',x,d,v-h/2,v+h/2,.0302,.145,.0022,'#7d9499');
     });
    }
   }

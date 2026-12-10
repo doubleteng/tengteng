@@ -1,3 +1,4 @@
+import {assembleMembers} from './continuous-members.js';
 import {fittedPart} from './fitted-interfaces.js';
 import polygons from './vendor/polygon-clipping.js';
 import {planPrism,structuralPlates} from './structural-plates.js';
@@ -146,6 +147,7 @@ export class BuildingModel{
         for(const sig of raw)seen.add(sig);
       }
     }
+    assembleMembers(this,zone.memberContinuity,q=>local(zone,q));
     const [fu,fv]=zone.focus;
     const distance=p=>{
       const {lo,hi}=p.localBounds;

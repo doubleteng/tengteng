@@ -1,3 +1,4 @@
+import {memberContinuity} from './member-continuity.js';
 import {floorSections} from './floor-sections.js';
 import {readFittings} from './fitted-interfaces.js';
 import {projectRecords} from './project-records.js';
@@ -81,7 +82,7 @@ class CasePage{
       const zone={...zf.default,...zf.default.variants?.[v?.id]},study={...sf.default,...sf.default.variants?.[v?.id]};
       const key=id+(this.variant?'_'+this.variant:'');
       const packed=await import('./joinery/'+key+'.js');
-      [zone.fittings,zone.floorSections]=await Promise.all([readFittings(packed.default),floorSections[key]?readFittings(floorSections[key]):null]);
+      [zone.fittings,zone.floorSections,zone.memberContinuity]=await Promise.all([readFittings(packed.default),floorSections[key]?readFittings(floorSections[key]):null,memberContinuity[key]?readFittings(memberContinuity[key]):null]);
       if(ticket!==this.ticket)return;
       this.data={...main,...v};this.study=study;
       this.get('.study-variant').hidden=variants.length<2;const variantSelect=this.get('.study-variant select');
@@ -173,7 +174,7 @@ class CasePage{
   inspect(row){
     const div=this.get('.selected-part');div.hidden=!row;if(!row)return;
     const p=row.p,a=row.info||annotation(p,this.viewport.selection.family);this.get('.selected-part h3').textContent=p.name;
-    this.get('.material').textContent=a.material;this.get('.use').textContent=a.job;this.get('.size').textContent=p.spec?.size||'';
+    this.get('.material').textContent=a.material;this.get('.use').textContent=a.job;this.get('.size').textContent=[p.spec?.size,p.runNote].filter(Boolean).join(' ');
     const source=this.get('.source');source.replaceChildren();if(p.spec)source.append(link(p.spec.basis==='drawing'&&!p.verified?'Project record · some dimensions indicative':BASES[p.spec.basis],p.spec.source));
     if(this.stage===2)this.save?.();
   }

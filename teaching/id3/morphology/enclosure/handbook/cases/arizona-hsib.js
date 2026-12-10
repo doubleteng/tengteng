@@ -55,9 +55,9 @@ function primary(g){
       const outside=floor===6?level7:regularPorch;
       const rings=floor===9?[outside]:[outside,...eastShafts];
       piercedSlab(g,floor===6?'Level 7 east porch · balcony cut and three shaft openings':'East porch floor · persistent elevator and stair penetrations',rings,y-.32,.32,rc);
-      for(let i=1;i<eastMarks.length;i++)g.beam('East concrete edge beam linking girder seats',[eastMarks[i-1],y-.44,loft],[eastMarks[i],y-.44,loft],.41,.50,rc);
+      g.beam('East concrete edge beam linking girder seats',[eastMarks[0],y-.44,loft],[eastMarks.at(-1),y-.44,loft],.41,.50,rc);
     }
-    for(let i=1;i<westMarks.length;i++)g.beam('West concrete receiving beam across service cores',[westMarks[i-1],y-.43,0],[westMarks[i],y-.43,0],.46,.52,rc);
+    g.beam('West concrete receiving beam across service cores',[westMarks[0],y-.43,0],[westMarks.at(-1),y-.43,0],.46,.52,rc);
     for(const x of westMarks.slice(1,-1)){
       // The western seats establish position. The 90 ft girder spans to the
       // continuous concrete receiver at the porch, without posts in the loft.

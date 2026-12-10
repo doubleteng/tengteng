@@ -1,3 +1,4 @@
+import {hollowJamb} from '../structural-plates.js';
 import {p2,codes} from '../cases/arizona-hsib.js';
 const ft=.3048, pitch=5*ft, story=15*ft, depth=90*ft+12.1, wide=3*pitch;
 const design='https://coarchitects.com/news/p/the-making-of-an-undulating-terracotta-facade/';
@@ -77,8 +78,7 @@ export default {label:'East porch · six terracotta and glass curtain-wall units
    for(const yy of [r*story+.037,(r+1)*story-.037])b('joint',id,'IGU edge spacer',spacer,left+pitch/2,yy,-.111,pitch-.07,.010,.016,rail);
    for(const x of [left+.013,left+pitch-.013]){
     z.part('support',id,'Split aluminum jamb of unitized curtain wall',extrusion,g=>{
-     for(const xx of [x-.010,x+.010])g.box('Jamb chamber side',[xx,(r+.5)*story,-.182],[.0025,story,.150],rail);
-     for(const dd of [-.108,-.256])g.box('Jamb extrusion face',[x,(r+.5)*story,dd],[.0175,story,.0025],rail);
+     hollowJamb(g,'Hollow split-jamb extrusion',x,-.182,r*story,(r+1)*story,.0225,.150,.0025,rail);
     });
    }
    for(const yy of [r*story+.016,(r+1)*story-.016])b('joint',id,'Stack transom between prefabricated units',extrusion,left+pitch/2,yy,-.182,pitch-.0485,.032,.150,rail);

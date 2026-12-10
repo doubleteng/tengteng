@@ -24,6 +24,10 @@ function courseScreen(k){
  if(c.precedentGroups){
   $('#coursePage .courseintro').insertAdjacentHTML('afterend', enclosurePrecedents(c.precedentGroups));
  }
+ if(k==='enclosure'){
+  const host=$('#coursePage');
+  import('./enclosure/atlas/directory-80d7f77d5f.js').then(module=>{if(location.hash==='#enclosure')module.mount(host,c)}).catch(()=>{});
+ }
  if(k==='programsite'){
   const site=document.createElement('iframe');
   site.id='districtStudy';

@@ -10,30 +10,58 @@ const finArrays={
  south:{ox:39,oy:349,slope:-.42,w:54,h:105,p:[[44,355,16],[80,359,25],[50,365,25],[62,378,25],[71,389,20],[44,397,25],[80,401,34],[62,420,17],[50,424,25]]},
  north:{ox:567,oy:153,slope:.42,w:55,h:103,p:[[622,167,25],[580,169,25],[593,190,44],[605,200,20],[622,201,33],[586,213,16],[616,224,16]]}
 };
-function structure(g){
- const zgrid=[0,7.78,13.78,20.06,27.57,33.66,39.75,45.84,51.92,59.29].map(a=>a+.4);
- const xs=[.55,14.5,width-.52],cc='#5c7177';
- for(let k=0;k<zgrid.length;k++)for(const [i,x] of xs.entries()){
-  if(i===1&&k===1)continue;
-  const z=zgrid[k],h=27.4;
-  g.box('Main steel column · equipment hall',[x,h/2,z],[.21,h,.31],cc);
+// Register the architect's floor, roof and mezzanine plans independently to the four elevations.
+const gx=p=>.55+(p-149)*(width-1.07)/233;
+const gz=p=>.40+(p-145)*59.29/551;
+const zgrid=[145,217,273,331,401,458,515,572,629,696].map(gz);
+function perforatedDeck(g,name,y,thin,holes){
+ const xs=[...new Set([0,width,...holes.flatMap(h=>[h[0],h[1]])])].sort((a,b)=>a-b);
+ const zs=[...new Set([0,length,...holes.flatMap(h=>[h[2],h[3]])])].sort((a,b)=>a-b);
+ for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++){
+  const x=(xs[i-1]+xs[i])/2,z=(zs[j-1]+zs[j])/2;
+  if(!holes.some(([l,r,a,b])=>x>l&&x<r&&z>a&&z<b))deck(g,name,xs[i-1],xs[i],zs[j-1],zs[j],y,thin,'#b5b9b0');
  }
- for(const y of [8.9,18.08,27.20]){
-  for(const x of xs)g.beam('Longitudinal girder',[x,y,zgrid[0]],[x,y,zgrid.at(-1)],.29,.47,cc);
+}
+function structure(g){
+ const xs=[gx(149),gx(279),gx(382)],cc='#5c7177';
+ const missingRight=[1,3,5,7,8];
+ for(let k=0;k<zgrid.length;k++)for(const [i,x] of xs.entries()){
+  const z=zgrid[k];
+  if((i===1&&k===3)||(i===2&&missingRight.includes(k)))continue;
+  g.box('Galvanized steel column on plan symbol',[x,levels[3]/2,z],[.21,levels[3],.31],cc);
+ }
+ for(const [f,yPlate] of [[1,levels[1]],[2,levels[2]],[3,levels[3]]]){
+  const y=yPlate-.33;
+  for(const x of xs)g.beam('Continuous equipment-level longitudinal girder',[x,y,zgrid[0]],[x,y,zgrid.at(-1)],.29,.47,cc);
   for(const [i,z] of zgrid.entries()){
-   const x0=y===8.9&&i>2?14.5:.55;
-   g.beam('Transverse beam at equipment level',[x0,y,z],[width-.52,y,z],.24,.43,cc);
+   const x0=f===1&&i>2?xs[1]:xs[0];
+   g.beam('Equipment-level transverse steel framing',[x0,y,z],[xs[2],y,z],.24,.43,cc);
   }
  }
- deck(g,'Base deck',0,width,0,length,0,.28,'#c2c3b8');
- deck(g,'Mezzanine · electrical room at north end',0,width-4.1,0,13.8,9.14,.19,'#a1a8a0');
- deck(g,'Mezzanine · grated edge beside open chiller hall',14.55,width-4.1,13.8,length,9.14,.15,'#9aa69e');
- deck(g,'Mezzanine · east strip between stairs',width-4.1,width,8.9,51.9,9.14,.16,'#9aa69e');
- for(const y of [18.29,27.43]){
-  deck(g,'Upper equipment deck with stair cutouts',0,width-4.1,0,length,y,.22,'#b5b9b0');
-  deck(g,'Upper floor · edge between stairs',width-4.1,width,8.9,51.9,y,.22,'#b5b9b0');
+ deck(g,'Ground equipment slab',0,width,0,length,0,.28,'#c2c3b8');
+ const mezzOpen=[[0,gx(279),gz(273),length],[gx(349),gx(379),gz(146),gz(213)],[gx(349),gx(379),gz(632),gz(694)]];
+ perforatedDeck(g,'L-shaped mezzanine around chiller hall and two stairwells',levels[1],.18,mezzOpen);
+ // The third-floor plan shows a different stair outline and a central removable hoist area.
+ const thirdOpen=[[gx(269),gx(378),gz(145),gz(164)],[gx(350),gx(378),gz(164),gz(219)],[gx(269),gx(378),gz(678),gz(696)],[gx(350),gx(378),gz(621),gz(678)]];
+ perforatedDeck(g,'Third floor around two dogleg stair openings',levels[2],.20,thirdOpen);
+ const roofOpen=[[gx(271),gx(380),gz(145),gz(161)],[gx(271),gx(380),gz(681),gz(696)],[gx(227),gx(250),gz(675),gz(688)]];
+ perforatedDeck(g,'Cooling tower deck with two stair openings and roof hatch',levels[3],.23,roofOpen);
+ // The two upper sheets distinguish the heavy cooling-machine support grid from the perimeter screen frame.
+ const footprintX=[gx(158),gx(266),gx(373)],footprintZ=[176,256,338,421,503,585,665].map(gz);
+ for(const x of footprintX){
+  g.beam('Cooling tower curb / support line below equipment',[x,27.52,footprintZ[0]],[x,27.52,footprintZ.at(-1)],.25,.23,cc);
+  for(const z of footprintZ)g.box('Equipment support at roof-plan base point',[x,27.80,z],[.46,.46,.46],cc);
  }
- for(const x of [.9,width/2,width-.9])for(let k=0;k<=6;k++)g.box('Cooling tower support · upper screen frame',[x,32.75,2.9+k*8.95],[.22,10.65,.23],cc);
+ for(const z of footprintZ)g.beam('Cooling tower transverse base rail',[footprintX[0],27.60,z],[footprintX[2],27.60,z],.22,.26,cc);
+ const frameY=37.90;
+ for(const x of [xs[0],xs[2]]){
+  g.beam('Upper steel perimeter chord · open equipment crown',[x,frameY,zgrid[0]],[x,frameY,zgrid.at(-1)],.30,.38,cc);
+ }
+ for(const [i,z] of zgrid.entries()){
+  if(missingRight.includes(i))continue;
+  for(const x of [xs[0],xs[2]])g.box('Upper perimeter steel post from primary frame',[x,(levels[3]+frameY)/2,z],[.23,frameY-levels[3],.27],cc);
+  g.beam('Open upper portal · cross member visible in framing axonometric',[xs[0],frameY,z],[xs[2],frameY,z],.25,.36,cc);
+ }
 }
 function shell(g,zone){
  for(const [side,[a,b,cols]] of Object.entries(elevations)){
@@ -58,7 +86,38 @@ function shell(g,zone){
    }
   }
  }
- for(const x of [width*.26,width*.74])for(let i=0;i<6;i++)g.box('Cooling tower top · equipment visible beyond screen',[x,38.8,(i+.5)*length/6],[7.3,1.6,7.4],'#b7beb6');
+ // Six tower rows have two discharge cowls each on the two published elevations.
+ // Intermediate machinery is a bounded casing. Its internal coils and fan blades are unresolved.
+ const rows=[176,256,338,421,503,585,665].map(gz),cols=[158,266,373].map(gx);
+ for(let i=1;i<rows.length;i++)for(let j=1;j<cols.length;j++){
+  const x=(cols[j-1]+cols[j])/2,z=(rows[i-1]+rows[i])/2,dx=(cols[j]-cols[j-1])/2,dz=(rows[i]-rows[i-1])/2;
+  const top=38.26,base=28.03,skin=.06,steel='#9aa7a5',w=2*dx-.10,d=2*dz-.10;
+  for(const sign of [-1,1]){
+   g.box('Cooling tower · casing envelope, internal equipment unresolved',[x+sign*(w-skin)/2,(top+base)/2,z],[skin,top-base,d],steel);
+   g.box('Cooling tower · casing envelope, internal equipment unresolved',[x,(top+base)/2,z+sign*(d-skin)/2],[w-2*skin,top-base,skin],steel);
+  }
+  const sides=24,r0=3.20,r1=3.65,rim=.035,vertices=[],faces=[];
+  for(let n=0;n<sides;n++){
+   const a=2*Math.PI*n/sides,c=Math.cos(a),q=Math.sin(a);
+   // Stretch the square equipment top to the circular opening without filling the fan throat.
+   const outer=Math.min((w/2)/Math.max(1e-8,Math.abs(c)),(d/2)/Math.max(1e-8,Math.abs(q)));
+   vertices.push([x+outer*c,top,z+outer*q],[x+(r0-rim)*c,top,z+(r0-rim)*q],[x+outer*c,top-.12,z+outer*q],[x+(r0-rim)*c,top-.12,z+(r0-rim)*q]);
+  }
+  function annulusFaces(){
+   for(let n=0;n<sides;n++){
+    const a=n*4,b=(n+1)%sides*4;
+    faces.push([a,b,b+1,a+1],[a+2,a+3,b+3,b+2],[a,a+2,b+2,b],[a+1,b+1,b+3,a+3]);
+   }
+  }
+  annulusFaces();
+  g.mesh('Cooling tower deck around fan opening · casing outline proportional',vertices,faces,steel);
+  const ring=[];
+  for(let n=0;n<sides;n++){
+   const a=2*Math.PI*n/sides;
+   for(const [r,y] of [[r1,40.45],[r1-rim,40.45],[r0,top],[r0-rim,top]])ring.push([x+r*Math.cos(a),y,z+r*Math.sin(a)]);
+  }
+  g.mesh('Discharge cowl · six-by-two array in elevations, wall gauge estimated',ring,faces,'#b5bcba');
+ }
 }
 function fin(g,detailed,exploded){
  const panel='#cac7bb', ss='#7c8991';
@@ -89,9 +148,9 @@ export default {title:'Ohio State University South Campus Central Chiller Plant'
 sources:[{label:'Ross Barney Architects · project and photographs',url:'https://www.r-barc.com/work/ohio-state-university-south-campus-central-chiller-plant'},
  {label:'PCI · panel dimensions, notched edges and frame attachments',url:'https://pci.org/PCI/Project_Resources/Project_Profile/Project_Profile_Details.aspx?ID=23289'},
  drive('Architect · west elevation','1BG_NHD5qibB7oB9-KJ1eAvfoZAyfN57c'),drive('Architect · east elevation','1nrEjXVE2dMUPmJ72MeN7LQBAQvIpKNOb'),drive('Architect · south elevation','1dDorFSOJi_QkanCpfoBP0CHVcw5I7NGt'),drive('Architect · north elevation','1Kxa5GFsH4Z1K0BIh6vC-BcY8yARUBcqd'),drive('Architect · open hall and mezzanine plan','1YmjOpMoA3mVItF4b_tRu6tB-KXL0HxoH'),drive('Architect · exploded structural frame and four fin fields','1EtMYQnyxk28lfRfhBUg_ktYobxnh8HiX'),
- {label:'Goldray · laminated dichroic glass fabrication',url:'https://www.goldrayglass.com/portfolio/educational/ohio-state-university-chiller-plant/'},drive('Architect · fin clamp axonometric','1gPLLuYXRuzYZpewPxM5xK5jTf42iUbDz')],
+ {label:'Goldray · laminated dichroic glass fabrication',url:'https://www.goldrayglass.com/portfolio/educational/ohio-state-university-chiller-plant/'},drive('Architect · fin clamp axonometric','1gPLLuYXRuzYZpewPxM5xK5jTf42iUbDz'),drive('Architect · third-floor stairwells and hoist','1odv-IYOMo7aKAS-c4yWQ1IFJukud9BT-'),drive('Architect · roof equipment and openings','1z-n2PqvstetWae4_gU7poXjyAQpjDIo0'),{label:'Galvanizer · structural steel at the plant',url:'https://www.hotdipgalvanizing.com/projects/south-campus-central-chiller-plant-at-the-ohio-state-university'},{label:'Mechanical contractor · six installed chiller and cooling-tower systems',url:'https://kirkwilliamsco.com/?project=osu-south-campus-central-chiller-plant'}],
 views:[
- {title:'Steel frame and equipment decks',note:'The long chiller hall stays open beside an L-shaped mezzanine. Axes and deck extents follow the equipment plans and exploded steel-frame drawing. Member sections and foundations remain unresolved.',source:6},
+ {title:'Steel frame and equipment decks',note:'The long chiller hall stays open beside an L-shaped mezzanine. The upper floor has two dogleg stairwells. The roof plan locates a separate six-by-two machine base grid, while the exploded axonometric shows the open steel screen crown. Member sections, transfer details and foundations remain unresolved.',source:6},
  {title:'Four precast elevations',note:'Each elevation supplies its own opening profiles. The panel thickness is 1 ft typical in the architect’s axonometric. Fin sequences follow the exploded drawing proportionally. Through-depth tapers and the complete fabrication schedule are unresolved.',source:7},
  {title:'Cooling intake, equipment glazing and polished panels',note:'The upper intake sits behind the tall top units. Blue marks the lower openings, ochre the cooling level, and violet the fin arrays. The four elevations control the position of the cutouts.',source:2},
  {title:'Two notched precast edges and a fin',note:'The fin projects from a vertical joint. Notches in the precast edges make room for the steel clamp plates and panel movement. The enlarged joint is a local crop of the larger precast units.',source:1},

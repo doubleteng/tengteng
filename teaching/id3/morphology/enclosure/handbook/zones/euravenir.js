@@ -22,7 +22,7 @@ export default {
   5:"The screen fixes to metal U-sections at the bay edges. The model traces these carriers back to the perimeter beam through illustrative stand-offs; LAN’s section locates the beam without specifying the bracket."
  },
  build(z){
-  for(let i=0;i<levels.length;i++){
+  for(let i=0;i<levels.length-1;i++){
    const y=levels[i],id='floor-'+i;
    block(z,'primary',id,'Primary perimeter beam',spec('drawing','Position follows the lengthwise section; 210 × 350 mm section is proportional.',section),0,W,y-.405,y-.055,-.465,-.255,'#b9b9b0');
    block(z,'primary',id,'Floor slab behind crown',spec('drawing','The plate stops at the primary beam; 190 mm model depth.',section),0,W,y-.19,y,-.85,-.30,'#c4c4b9');
@@ -33,7 +33,7 @@ export default {
     const p=[[ua-.045,-.055],[ua+.045,-.055],[ua+.045,.005],[ua+.042,.005],[ua+.042,-.052],[ua-.042,-.052],[ua-.042,.005],[ua-.045,.005]];
     g.plate('Continuous U carrier',p.map(([w,d])=>[w,0,d]),[0,H,0],rail);
    });
-   levels.forEach(floor=>{
+   levels.slice(0,-1).forEach(floor=>{
     const y=floor-.125;
     z.part('secondary',id,'Crown receiver at floor edge',spec('estimated','200 mm stand-off from primary beam to U-section. End plates and reach illustrate the connection; the project detail is unavailable.',section),g=>{
      g.box('Plate at edge beam',[ua,y,-.254],[.087,.13,.007],rail);

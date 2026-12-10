@@ -1,7 +1,18 @@
 import {facade,deck,drive} from './drawing-geometry.js';
 const b=6.096,L=10*b,D=6*b;
 const levels=[0,3.82,7.60,11.40,15.21],stone='#c6c1b2',metal='#74767a',glass='#587581';
-function voidBay(i,j){return j>=2&&j<4&&((i>=1&&i<3)||(i>=5&&i<8));}
+const entrance=(i,j)=>j>=2&&j<4&&i>=1&&i<3;
+const library=(i,j)=>j>=2&&j<4&&i>=5&&i<8;
+const openAt=(floor,i,j)=>(floor>0&&entrance(i,j))||(floor>1&&library(i,j));
+function cutDeck(g,name,x0,x1,z0,z1,y,holes){
+ const within=(a,v,b)=>v>a&&v<b;
+ const xs=[x0,...new Set(holes.flatMap(h=>[h[0],h[1]]).filter(v=>within(x0,v,x1))),x1].sort((a,b)=>a-b);
+ const zs=[z0,...new Set(holes.flatMap(h=>[h[2],h[3]]).filter(v=>within(z0,v,z1))),z1].sort((a,b)=>a-b);
+ for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++){
+  const x=(xs[i-1]+xs[i])/2,z=(zs[j-1]+zs[j])/2;
+  if(!holes.some(h=>within(h[0],x,h[1])&&within(h[2],z,h[3])))deck(g,name,xs[i-1],xs[i],zs[j-1],zs[j],y,.22,stone);
+ }
+}
 function core(g){
  for(const y of [0,3.82,7.60,11.40]){
   for(const z of [2*b,3.55*b])for(const x of [4*b,4.95*b])g.box('Service core · concrete wall',[x,y+1.86,z+.22*b],[.24,3.72,.46*b],stone);
@@ -11,7 +22,7 @@ function core(g){
   const a=i*Math.PI/20,beta=(i+1)*Math.PI/20;
   if(i>=17&&i<=21)continue;
   const p=[cx+r*Math.cos(a),cz+r*Math.sin(a)],q=[cx+r*Math.cos(beta),cz+r*Math.sin(beta)];
-  const face=facade(g,p,q);face.rect('Library court · hollow concrete stair enclosure',0,face.length,0,11.42,0,.18,stone);
+  const face=facade(g,p,q);face.rect('Library court · hollow concrete stair enclosure',0,face.length,-3.76,14.4,0,.18,stone);
  }
 }
 const serviceRoof=(i,j)=>(i===4&&(j===2||j===3))||(i===9&&j===1)||(i===0&&j===5);
@@ -49,21 +60,46 @@ function roof(g,lights){
   const p=[[x+.11,y,z+.11],[x+b-.11,y,z+.11],[x+b-.11,y,z+b-.11],[x+.11,y,z+b-.11]];
   const q=[[x+inner,y+1.70,z+inner],[x+b-inner,y+1.70,z+inner],[x+b-inner,y+1.70,z+b-inner],[x+inner,y+1.70,z+b-inner]];
   for(let k=0;k<4;k++){const k2=(k+1)%4;g.plate('Roof coffer · sloping concrete V-beam face',[p[k],p[k2],q[k2],q[k]],[0,-.12,0],lights?'#afb0a8':stone);}
+  // A continuous metal closure bridges the square concrete curb to the four lower dome rims.
+  // The 1977 roof photographs fix the arrangement. The width and depth of the curb are proportional.
+  const strip=[inner,.33*b-.88,.33*b+.88,.67*b-.88,.67*b+.88,b-inner];
+  for(let a=0;a<5;a++)for(let c=0;c<5;c++)if(a%2===0||c%2===0)
+   deck(g,'Skylight curb and cross-frame · projected head widths',x+strip[a],x+strip[a+1],z+strip[c],z+strip[c+1],y+1.69,.10,'#818c87');
   if(lights)for(const u of [.33,.67])for(const v of [.33,.67])dome(g,x+b*u,z+b*v,y+1.69);
  }
 }
 function frame(g){
  deck(g,'Lower level · building footprint',0,L,0,D,-3.76,.28,stone);
- for(let f=0;f<4;f++)for(let i=0;i<10;i++)for(let j=0;j<6;j++){
-  if((f>0&&voidBay(i,j))||(f>0&&i===4&&j>=2&&j<=3))continue;
-  deck(g,'Cast concrete slab · level '+(f+1),i*b,(i+1)*b,j*b,(j+1)*b,levels[f],.22,stone);
+ // The lecture hall enters at ground level and slopes down to its basement stage.
+ const lecture=[6.56*b,9.44*b,2.02*b,3.98*b], shaftA=[4.02*b,4.94*b,2.01*b,2.46*b],shaftB=[4.02*b,4.94*b,3.54*b,3.98*b];
+ const flightEnd=8.45*b;
+ g.plate('Lecture hall · raked floor visible in longitudinal section',[[lecture[0],0,lecture[2]],[flightEnd,-3.65,lecture[2]],[flightEnd,-3.65,lecture[3]],[lecture[0],0,lecture[3]]],[0,-.23,0],stone);
+ // The round stair is an actual opening through the library-court floor.
+ const cx=5.70*b,cz=3*b,rad=.46*b,square=[cx-rad,cx+rad,cz-rad,cz+rad];
+ for(let f=0;f<4;f++){
+  const holes=f===0?[lecture,shaftA,shaftB,square]:[shaftA,shaftB,square];
+  for(let i=0;i<10;i++)for(let j=0;j<6;j++){
+   if(openAt(f,i,j))continue;
+   cutDeck(g,'Cast concrete floor · '+(f+1),i*b,(i+1)*b,j*b,(j+1)*b,levels[f],holes);
+  }
+  if(f<2)for(let n=0;n<40;n++){
+   const contour=(k,outer)=>{const a=Math.PI*k/20,dx=Math.cos(a),dz=Math.sin(a),r=outer?rad/Math.max(Math.abs(dx),Math.abs(dz)):rad;return [cx+r*dx,levels[f],cz+r*dz];};
+   const ring=[contour(n,true),contour(n+1,true),contour(n+1,false),contour(n,false)].filter((pt,k,a)=>!a.slice(0,k).some(q=>Math.hypot(pt[0]-q[0],pt[2]-q[2])<1e-5));
+   if(ring.length>=3)g.plate('Court floor around circular stair opening',ring,[0,-.22,0],stone);
+  }
  }
- for(let f=0;f<4;f++)for(let i=0;i<=10;i++)for(let j=0;j<=6;j++){
-  const x=i===0?.15:i===10?L-.15:i*b,z=j===0?.15:j===6?D-.15:j*b,y=levels[f],high=levels[f+1],h=high-y;
-  const courtyardPost=(j===3&&(i===2||i===6||i===7));
-  if(!courtyardPost)g.box('Exposed cast-in-place concrete column',[x,y+h/2,z],[.30,h,.30],stone);
-  if(i<10&&(f===3||!((j===3)&&voidBay(i,2))))g.box('Concrete beam · east–west',[(i+.5)*b,high-.19,z],[b,.38,.30],stone);
-  if(j<6&&(f===3||!(j>=2&&j<4&&(i===2||i===6||i===7))))g.box('Concrete beam · north–south',[x,high-.19,(j+.5)*b],[.30,.38,b],stone);
+ for(let f=-1;f<4;f++)for(let i=0;i<=10;i++)for(let j=0;j<=6;j++){
+  const x=i===0?.15:i===10?L-.15:i*b,z=j===0?.15:j===6?D-.15:j*b,y=f<0?-3.76:levels[f],high=levels[f+1],h=high-y;
+  const entrancePost=j===3&&i===2,libraryPost=j===3&&(i===6||i===7);
+  const inAuditorium=(i===7||i===8||i===9)&&j===3;
+  if(!(entrancePost&&f>=0)&&!(libraryPost&&f>=1)&&!(inAuditorium&&f<1)){
+   const atCourt=(j===2||j===4)&&i>=1&&i<=3,section=atCourt?.30+Math.max(0,3-f)*.045:.30;
+   g.box(atCourt?'Entrance court column · stepped section, proportional':'Cast-in-place concrete column',[x,y+h/2,z],[section,h,section],stone);
+  }
+  const openEW=f<3&&j===3&&(openAt(f+1,i,2)||(f===-1&&i>=7&&i<9));
+  const openNS=f<3&&j>=2&&j<4&&((i===2&&f>=0)||((i===6||i===7)&&f>=1)||(f===-1&&(i===7||i===8||i===9)));
+  if(i<10&&!openEW)g.box('Concrete beam · east–west',[(i+.5)*b,high-.19,z],[b,.38,.30],stone);
+  if(j<6&&!openNS)g.box('Concrete beam · north–south',[x,high-.19,(j+.5)*b],[.30,.38,b],stone);
  }
  core(g);roof(g,false);
 }
@@ -153,9 +189,9 @@ function detail(g,v){
 const yaleCase={title:'Yale Center for British Art',architect:'Louis I. Kahn',system:'Exposed concrete bay, folded stainless-steel infill and insulating glass',
 sources:[drive('Architectural section and plans · two courts','1VisDooZM6E8bBevYEDAifsA7RXr1vUyW'),drive('Chapel Street and end elevations · Archweb study','1uv-6bst0UyQZjXCL37oTjjDIOTpV3tpk'),drive('Construction photograph · cast frame','14kEJ8c2WUX4PoX5vimj0ohvs-4p2_GoR'),{label:'Progressive Architecture, February 1978 · typical wall panel detail',url:'https://www.usmodernist.org/PA/PA-1978-02.pdf#page=70'},drive('Aerial photograph · skylight and service positions','1ASZ3OBrGncKEyClL6dU32kBjF9YrLMzN'),{label:'Yale · 224 skylights in groups of four',url:'https://news.yale.edu/2023/02/16/yale-center-british-art-close-public-exterior-renovations'},drive('Photograph · panel and window allocation, street frontage','1WED0HJjGMRlyQIOQAI3ST2gldDpncrfo'),
  {label:'Knight · gallery wall retrofit and conservation',url:'https://www.docomomo.pt/wp-content/uploads/2019/04/DocomomoJournal58_2018_GKnight.pdf'},
- {label:'Yale · original acrylic domes and 2025 polycarbonate replacements',url:'https://britishart.yale.edu/news-and-press/yale-center-british-art-reopen-march-2025'}],
+ {label:'Yale · original acrylic domes and 2025 polycarbonate replacements',url:'https://britishart.yale.edu/news-and-press/yale-center-british-art-reopen-march-2025'},{label:'Contemporary plans and section · two court elevations',url:'https://www.usmodernist.org/C/C-1977-07.pdf#page=55'},{label:'Yale · original entrance and library courts',url:'https://britishart.yale.edu/stories/building-conservation-project'}],
 views:[
- {title:'Twenty-foot frame around two courts',note:'Ten by six bays organize the exhibition floors and square concrete roof coffers. The two courts interrupt the slabs, and the circular stair rises in the library court. Member profiles and foundation geometry are unresolved.',source:0},
+ {title:'Twenty-foot frame around two courts',note:'Ten by six bays organize the exhibition floors and square concrete roof coffers. The entrance court opens at grade. The library court begins one floor higher above the raked auditorium. Split service wells retain the landing between them. The basement and roof grid follow the published section. Exact column sizes, library mezzanine edges and foundations are unresolved.',source:0},
  {title:'Metal and glass set into the frame',note:'The two independently drawn facades retain different window patterns. Grey fields mark perimeter bays whose sheet schedules are unresolved. The 56 four-dome roof bays and four service cells follow the aerial image. Original acrylic domes are modeled with an estimated 4 mm shell. Yale replaced them with polycarbonate in 2025.',source:1},
  {title:'Street, gallery and roof zones',note:'Blue identifies documented windows, ochre the stainless panels, and light concrete the exposed bay outlines. The ground-floor entry recess follows the plan. Grey bays have no assigned infill schedule.',source:6},
  {title:'Folded sheets across a bay',note:'Adjacent stainless faces turn back at the sheet edges. Their narrow joint remains distinct from the larger joint against concrete. The horizontal cut resolves the return concept. Individual clip and sealant schedules remain unresolved.',source:3},

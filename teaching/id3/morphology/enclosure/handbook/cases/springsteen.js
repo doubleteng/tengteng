@@ -6,21 +6,60 @@ const local=(x,z)=>[(x-278)*length/540,(z-150)*width/198];
 function planPanel(g,n,points,y,t,c){plate(g,n,points.map(([x,z])=>local(x,z)),y,t,c);}
 function frame(g){
  box(g,'Ground floor',0,length,-.24,0,0,width,deck);
- planPanel(g,'Upper CLT floor · archive and gallery',[[548,150],[818,150],[818,348],[548,348]],floor-.24,.24,clt);
- planPanel(g,'Upper bridge · central double-height hall',[[494,234],[548,234],[548,264],[494,264]],floor-.24,.24,clt);
- planPanel(g,'Upper service core',[[424,150],[494,150],[494,348],[424,348]],floor-.24,.24,deck);
+ // The central stair and adjoining freight lift share a clear-cut floor well.
+ // The narrow egress stair is a separate opening in the theater service core.
+ const floorRect=(name,x0,x1,z0,z1,c)=>planPanel(g,name,[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],floor-.24,.24,c);
+ for(const [x0,x1,z0,z1] of [[548,818,150,264],[548,818,299,348],[614,818,264,299]])
+  floorRect('Upper CLT floor · opening at monumental stair and freight lift',x0,x1,z0,z1,clt);
+ floorRect('Upper CLT bridge at central double-height hall',494,548,234,264,clt);
+ for(const [x0,x1,z0,z1] of [[424,494,150,320],[424,494,334,348],[424,436,320,334],[474,494,320,334]])
+  floorRect('Upper floor at theater service and egress stair',x0,x1,z0,z1,deck);
  planPanel(g,'Upper theater gallery · open to below',[[334,150],[424,150],[424,226],[414,226],[414,272],[424,272],[424,347],[333,347],[333,325],[340,317],[393,317],[395,312],[395,183],[389,178],[340,178],[334,174]],floor-.24,.24,deck);
- const [aud]=local(424,150);
- for(const z of [0,width]){box(g,'Auditorium masonry / steel perimeter',0,aud,0,height,z-.11,z+.11,'#b4aea3');g.beam('Theater steel perimeter girder',[0,height,z],[aud,height,z],.26,.48,steel);}
- for(const x of [0,aud])g.beam('Steel header spanning between theater walls',[x,height,0],[x,height,width],.28,.51,steel);
- box(g,'Composite steel and concrete theater roof',0,aud,height,height+.18,0,width,deck);
+ const [aud]=local(494,150);
+ // The steel and masonry theater zone ends at the double-height entry hall.
+ // Clear structural span is 70 ft; the bearing depth and beam spacing are
+ // reconstructed from the overall width and are not a published steel schedule.
+ const clear=70*.3048,start=(width-clear)/2,stop=width-start;
+ const horizontal=(name,x,y,z0,z1,w,h)=>{
+  for(const yy of [y-h/2,y+h/2-.015])box(g,name+' flange',x-w/2,x+w/2,yy,yy+.015,z0,z1,steel);
+  box(g,name+' web',x-.006,x+.006,y-h/2+.015,y+h/2-.015,z0,z1,steel);
+ };
+ for(const z of [0,width]){
+  const l=length*.16,r=length*.262;
+  box(g,'Theater perimeter masonry below the side-window opening',0,aud,0,height/3,z-.11,z+.11,'#b4aea3');
+  for(const [a,b] of [[0,l],[r,aud]])box(g,'Theater perimeter masonry beside the side-window opening',a,b,height/3,height,z-.11,z+.11,'#b4aea3');
+  g.beam('Theater longitudinal steel perimeter girder',[0,height-.26,z],[aud,height-.26,z],.26,.48,steel);
+ }
+ for(let i=0;i<=6;i++){
+  const x=aud*i/6;
+  horizontal('Clear-span steel theater roof beam',x,height-.32,start,stop,.29,.62);
+  for(const z of [0,stop])horizontal('Steel bearing extension at theater perimeter',x,height-.32,z,z+start,.29,.62);
+ }
+ box(g,'Concrete topping on shallow composite metal theater roof deck',0,aud,height+.048,height+.15,0,width,deck);
+ box(g,'Steel sheet of the shallow composite theater roof',0,aud,height+.046,height+.048,0,width,steel);
+ // Sample the underside profile in a single roof bay; profile dimensions are indicative.
+ for(let x=.18;x<aud/6;x+=.30)box(g,'Composite deck underside flute · sample bay',x,x+.09,height,height+.046,0,width,steel);
+ const j=.83,step=(width-2*j)/20;
+ for(let k=0;k<=20;k++){
+  const u=j+k*step;
+  g.plate('Two-storey structural steel knife plate',[[.355,0,width-u+.013],[.355,0,width-u-.013],[.355,height,width-u-.013],[.355,height,width-u+.013]],[-.30,0,0],steel);
+ }
  const inner=[617,669,728].map(x=>local(x,198));
  for(const [x,z] of inner){box(g,'Gallery glulam column · upper plan',x-.19,x+.19,0,height,z-.19,z+.19,timber);g.beam('Glulam girder across gallery',[x,height,0],[x,height,width],.24,.62,timber);}
  for(const [px,pz] of [[494,198],[548,198],[494,264],[548,264],[617,264],[669,264],[728,264],[617,302],[669,302],[728,302]]){
    const [x,z]=local(px,pz);
    box(g,'Column on the upper gallery or hall grid',x-.17,x+.17,0,height,z-.17,z+.17,timber);
  }
- for(const pz of [198,264]){const [x,z]=local(494,pz);g.beam('Longitudinal gallery girder',[x,height,z],[inner[2][0],height,z],.27,.57,timber);}
+ for(const pz of [198,264]){
+   const [x,z]=local(494,pz),[gallery]=local(548,pz),[east]=local(818,pz);
+   g.beam('Longitudinal glulam gallery roof girder',[x,height-.29,z],[east,height-.29,z],.27,.57,timber);
+   g.beam('Glulam girder below occupied upper gallery',[gallery,floor-.52,z],[east,floor-.52,z],.27,.56,timber);
+  }
+  for(const px of [617,669,728]){
+   const [x]=local(px,150);
+   for(const [a,b] of [[0,local(0,198)[1]],[local(0,198)[1],local(0,264)[1]],[local(0,264)[1],width]])
+    g.beam('Glulam floor beam below CLT panels',[x,floor-.49,a],[x,floor-.49,b],.23,.50,timber);
+  }
  for(const z of [.36,width-.36]){
    for(const [px] of [[494],[548],[617],[669],[728],[818]]){
     const [x]=local(px,150);
@@ -29,7 +68,7 @@ function frame(g){
    for(const y of [floor,height])g.beam('Gallery steel edge beam',[aud,y,z],[length,y,z],.27,.52,steel);
  }
  box(g,'Gallery and hall CLT roof plane',aud,length,height,height+.16,0,width,clt);
- for(const [p,q] of [[[592,266],[614,266]],[[592,298],[614,298]],[[592,266],[592,298]]]){
+ for(const [p,q] of [[[587,264],[614,264]],[[587,299],[614,299]],[[614,264],[614,299]]]){
    const a=local(...p),b=local(...q);g.plate('Lift shaft at central stair',[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],height,b[1]],[a[0],height,a[1]]],a[0]===b[0]?[.15,0,0]:[0,0,.15],'#a39e94');
  }
 }
@@ -129,7 +168,7 @@ const project={
  {label:'Innovation Glass · theater façade, glazing thickness and VS1-A100 system',url:'https://innovationglass-v2.squarespace.com/vs1-projects/bruce-springsteen-center-for-american-music'},
  {label:'Course photographs · adjacent sheet edges and timber / steel junction',url:'https://drive.google.com/drive/folders/1gcvzFNJa71-CHsDHRLfbZnvnlgNcGQT8'}],
  views:[
- view('A steel theater beside a mass-timber gallery','The upper plan sets the gallery footprint, bridge, open hall, supports and U-shaped auditorium gallery. Steel and masonry enclose the double-height theater. Deck thicknesses and member sections are proportional. Perimeter beam and column lines correspond to the erection photograph. The secondary framing plan is unavailable.',0),
+ view('A steel theater beside a mass-timber gallery','The gallery and its CLT bridge flank the double-height hall. The upper slab is cut at the central stair, freight lift and service stair. Steel roof beams clear-span 70 ft across the theater, and 21 vertical knife plates support the glazed north end. Secondary spacing, exact deck profile and beam sizes are proportional.',0),
  view('Three metal elevations and a glazed theater end','The 206 by 74 ft plan encloses a theater glazed at its north end. Both floor plans locate separate strips of screened windows, service openings, the entrance hall and the archive end-wall window. Three registers of metal follow the exterior photograph. Steel panel widths are proportional.',0),
  view('Flat steel, folds, projecting fins and glazing','Metal panels change section along the horizontal bands. Blue glazing marks the stage backdrop and the entry hall. Narrow steel fins screen separate openings on the two long walls. The second-floor plan sets their extents. Fold depths and individual panel widths remain unresolved.',2),
  view('Folded and flat metal courses','The photograph records a projecting angled course immediately below a flatter series. The two sloping faces of each fold cast different shadows. Reveal widths, folded returns and crease angles are proportional.',4),

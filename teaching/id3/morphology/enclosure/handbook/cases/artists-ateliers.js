@@ -1,4 +1,4 @@
-import {drive, elevation, rectangle} from './five-wall.js';
+import {drive, elevation, rectangle, openDeck} from './five-wall.js';
 
 const glass='#597b87', concrete='#adb1b1', frame='#41535b';
 const levels=[0,4.2,8.4,12.6,18.6];
@@ -33,18 +33,63 @@ export const d4={
  ],
  stair:[1.8,10.6,21.4,1.9],core:[8.8,17.9,2.2,7.6]
 };
-function structure(g,p) {
- const {W,D,core:[l,r,f,b]}=p;
- for(const [i,y] of levels.entries()){
-  const bays=i===0?[[0,W,0,D]]:[[0,W,0,f],[0,W,b,D],[0,l,f,b],[r,W,f,b]];
-  for(const [x0,x1,z0,z1] of bays)rectangle(g,'Reinforced-concrete floor '+(i+1),Math.max(x0,.245),Math.min(x1,W-.245),y-.26,y,Math.max(z0,.245),Math.min(z1,D-.245),concrete);
+// Coordinates traced on each first-floor plan, with the stair elevation at z=0.
+function cores(p){
+ const silver=p.id==='a1',bottom=silver?300:328;
+ const xyz=(x,z)=>[p.W*(747-x)/745,p.D*(bottom-z)/(bottom-3)];
+ const rect=([x0,x1,z0,z1])=>{const lo=xyz(x1,z1),hi=xyz(x0,z0);return [lo[0],hi[0],lo[1],hi[1]];};
+ const stair=rect(silver?[419,480,120,228]:[425,495,121,245]);
+ const lift=rect(silver?[315,359,121,169]:[306,358,122,177]);
+ const roof=rect(silver?[272,412,120,228]:[254,419,121,245]);
+ return {stair,lift,roof};
+}
+function slab(g,p,y,holes,name,t,c){
+ const k=.245;
+ openDeck(g,name,[[k,k],[p.W-k,k],[p.W-k,p.D-k],[k,p.D-k]],holes,y-t,t,c);
+}
+function shaftWalls(g,box,y0,y1,doorSide,door){
+ const [l,r,f,b]=box,t=.19;
+ rectangle(g,'Reinforced-concrete shaft return',l-t,r+t,y0,y1,f-t,f,'#909795');
+ rectangle(g,'Reinforced-concrete shaft return',l-t,r+t,y0,y1,b,b+t,'#909795');
+ for(const [side,x0,x1] of [['left',l-t,l],['right',r,r+t]]){
+  if(side!==doorSide){rectangle(g,'Continuous concrete shaft wall',x0,x1,y0,y1,f,b,'#909795');continue;}
+  const z0=b-door-.12,z1=b-.12;
+  rectangle(g,'Concrete entry jamb',x0,x1,y0,y1,f,z0,'#909795');
+  rectangle(g,'Concrete entry jamb',x0,x1,y0,y1,z1,b,'#909795');
+  rectangle(g,'Concrete lintel over core doorway',x0,x1,y0+2.12,y1,z0,z1,'#909795');
  }
- const colx=[.088,.363,.637,.912].map(t=>W*t),front=D*.198,rear=D*.802;
+}
+function stairFlights(g,hole,low,rise){
+ const [l,r,f,b]=hole,landing=.88,m=(l+r)/2;
+ rectangle(g,'Stair-floor landing',l,r,low-.18,low,b-landing,b,'#a2aaa7');
+ rectangle(g,'Half-storey stair landing',l,r,low+rise/2-.18,low+rise/2,f,f+landing,'#a2aaa7');
+ const n=Math.ceil(rise/.36);
+ for(let j=0;j<n;j++){
+  const a=(b-f-2*landing)/n,step=rise/(2*n),yy=low+(j+1)*step;
+  rectangle(g,'First flight of return stair',l,m-.035,yy-.17,yy,b-landing-(j+1)*a,b-landing-j*a,'#acb0a8');
+  rectangle(g,'Second flight of return stair',m+.035,r,yy+rise/2-.17,yy+rise/2,f+landing+j*a,f+landing+(j+1)*a,'#acb0a8');
+ }
+}
+function structure(g,p) {
+ const {stair,lift,roof}=cores(p);
+ for(const [i,y] of levels.entries()){
+  const roofLevel=i===levels.length-1;
+  slab(g,p,y,roofLevel?[roof]:i?[stair,lift]:[],'RC '+(roofLevel?'roof with service well':'floor '+i),.26,concrete);
+  if(i===0||roofLevel)continue;
+  stairFlights(g,stair,levels[i-1],y-levels[i-1]);
+ }
+ const [l,r,f,b]=roof;
+ rectangle(g,'Recessed roof over service core',l,r,15.52,15.78,f,b,concrete);
+ for(const y of levels.slice(0,4)){
+  const high=y===12.6?18.6:y+4.2;
+  shaftWalls(g,stair,y,high,'right',.96);
+  shaftWalls(g,lift,y,Math.min(high,15.78),'left',.86);
+ }
+ const [sl,sr,sf,sb]=stair;
+ rectangle(g,'Upper stair landing',sl,sr,12.42,12.6,sb-.88,sb,concrete);
+ const colx=[.088,.363,.637,.912].map(t=>p.W*t),front=p.D*.198,rear=p.D*.802;
  for(const [x,z] of [...colx.map(x=>[x,rear]),[colx[0],front],[colx[3],front]])
   g.box('250 × 600 mm concrete column',[x,9.3,z],[.60,18.6,.25],'#9c9f9a');
- const walls=[[l,l+.23,f,b],[r-.23,r,f,b],[l,l+3.65,f,f+.23],[l+5.4,r,f,f+.23],
-  [l,l+3.65,b-.23,b],[l+5.4,r,b-.23,b],[l+2.78,l+3.02,f,b],[r-2.9,r-2.67,f,b]];
- for(const [x0,x1,z0,z1] of walls)rectangle(g,'Concrete stair and service core',x0,x1,0,18.6,z0,z1,'#888e8c');
 }
 function cladSide(g,p,from,to,index,zones) {
  const side=elevation(g,from,to),openings=p.faces[index].map(([l,r,f])=>[l,r,levels[f],levels[f]+(f===3?5.4:3.6)]);
@@ -93,7 +138,7 @@ function enclosure(g,p,zones){
  const {W,D}=p;
  const sides=[[[0,D],[W,D]],[[W,0],[0,0]],[[W,D],[W,0]],[[0,0],[0,D]]];
  sides.forEach(([from,to],i)=>cladSide(g,p,from,to,i,zones));
- rectangle(g,'Roof at parapet',.06,W-.06,18.58,18.62,.06,D-.06,zones?'#998b9a':'#818b8c');
+ slab(g,p,18.62,[cores(p).roof],'Roof surrounding recessed service well',.04,zones?'#998b9a':'#818b8c');
  stair(g,p);
 }
 function rivet(g,x,y,z){
@@ -123,7 +168,7 @@ function variant(p){
   {label:id+' · longitudinal section',url:drive(p.section)},
   ...p.sheets.map((key,i)=>({label:id+' · '+['long elevation','external stair elevation','short elevation with second-floor corner glazing','short elevation with first-floor corner glazing'][i],url:drive(key)})),{label:'PCS Aluminium · installed A1 mirror composite sheet',url:'https://pcsaluminium.com/case-studies/greenwich-design-london/'}];
  const views=[
-  {title:id+' · Concrete atelier',note:'The central core and six 250 × 600 mm columns support four floors. The section sets levels at 0, 4.2, 8.4 and 12.6 m and the parapet at 19 m. Floor and core-wall thicknesses are proportional.',source:2},
+  {title:id+' · Concrete atelier',note:'The central core and six 250 × 600 mm columns support four floors. The section sets levels at 0, 4.2, 8.4 and 12.6 m and the parapet at 19 m. The stair and lift have separate slab openings; the service well drops below the upper roof. Thicknesses and internal stair risers are proportional.',source:2},
   {title:id+' · '+p.finish,note:'All four elevations register glazing against the 900 mm cladding module. The external stair reaches the first floor. Roof services, guards and small opening profiles are simplified.',source:4},
   {title:id+' · Sheet, glass and stair',note:'The orange field identifies the aluminium rainscreen. Glazed studio openings cross cladding courses and wrap selected corners. The entrance occupies the space beneath the external landing.',source:5},
   {title:id+' · Two adjacent sheets',note:'The architect specifies 900 × 4,000 mm sheets, a 5 mm open joint and steel face rivets. Rivet spacing and sheet gauge are illustrative.',source:0},

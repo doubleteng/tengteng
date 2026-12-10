@@ -1,3 +1,4 @@
+import {insidePlan} from './surveyed-framing.js';
 import {wall,piercedSlab,blend} from './facade-solid-helpers.js';
 import {developedElevation} from './calgary-developed-elevation.js';
 const tones={vision:'#6c969f',frit:'#acc6c9',pale:'#e0dfd3'},ztones={vision:'#38829a',frit:'#83acb8',pale:'#d5ad7e'};
@@ -26,25 +27,83 @@ function lowerMap(rec,p){
   const [x,z,u,v]=rec.ref;
   return [(679-31)*M+(p[0]-x)*rec.width,(139-330)*M+(p[1]-z)*(289-139)*M/(v-z)];
 }
+// Level 3 drawing trace aligned on the north pointed end and southeast corner.
+const level3Point=([u,v])=>[(u-40)*(648*.202)/835,(v-427)*(191*.202)/248];
+const shafts=[
+ [[234,404],[297,423],[290,466],[216,447]],
+ [[492,428],[532,420],[539,465],[494,475]],
+ [[679,195],[724,195],[725,245],[679,245]]
+].map(r=>r.map(level3Point));
+const footprintMarks=[[66,424],[139,368],[142,460],[211,484],[282,501],[355,511],[429,513],[645,476],[714,449],[779,417],[298,381],[362,365],[427,356],[492,354],[556,361],[619,369],[348,289],[421,279],[494,277],[419,259],[486,235],[549,218],[613,206],[752,195],[808,195],[867,200],[752,297],[808,297],[865,245]];
 function primary(g){
-  for(const floor of lower)for(const ring of floor.outlines)piercedSlab(g,floor.title+' · one of two plan footprints',[ring.map(p=>lowerMap(floor,p))],floor.alt-.22,.22,slab);
-  for(const [i,rec] of floorData.entries()){
-    const xy=align(rec);
-    piercedSlab(g,'Level '+rec.level+' slab and central atrium opening',[rec.perimeter.map(xy),rec.atrium.map(xy)],levels[i]-.23,.23,slab);
+  const lowerRings=lower.map(rec=>rec.outlines.map(ring=>ring.map(p=>lowerMap(rec,p))));
+  const present=(ring,shaft)=>shaft.every(([x,z])=>insidePlan([ring],x,z));
+  for(const [i,floor] of lower.entries())for(const ring of lowerRings[i]){
+    const cuts=shafts.filter(s=>present(ring,s));
+    piercedSlab(g,floor.title+' · separate polygon around transit corridor',[ring,...cuts],floor.alt-.22,.22,slab);
   }
-  const top=floorData[2],map=align(top);
-  piercedSlab(g,'Roof plate · outer profile and approximate skylight opening',[top.perimeter.map(map),top.atrium.map(map)],roofY,.18,'#c6c4b5');
-  const mid=floorData[1];
-  for(const [i,col] of mid.columnFootprints.entries())piercedSlab(g,'Registered column footprint '+(i+1),[col.map(align(mid))],levels[0]-.2,roofY-levels[0]+.20,edge);
+  for(const [i,rec] of floorData.entries()){
+    const xy=align(rec),outline=rec.perimeter.map(xy),atrium=rec.atrium.map(xy);
+    piercedSlab(g,'Level '+rec.level+' · atrium and service-core openings',[outline,atrium,...shafts.filter(s=>present(outline,s))],levels[i]-.23,.23,slab);
+  }
+  const top=floorData[2],map=align(top),outer=top.perimeter.map(map),eye=top.atrium.map(map);
+  piercedSlab(g,'Roof plate · outside edge and skylight opening',[outer,eye],roofY,.18,'#c6c4b5');
+  for(const [k,ring] of shafts.entries()){
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length];
+      if(i===2){
+       wall(g,'Concrete core '+(k+1)+' · doorway return',a,blend(a,b,.25),0,roofY,.25,'#748b8a');
+       wall(g,'Concrete core '+(k+1)+' · doorway return',blend(a,b,.72),b,0,roofY,.25,'#748b8a');
+      }else wall(g,'Concrete core '+(k+1)+' · traced stair/lift bank',a,b,0,roofY,.25,'#748b8a');
+    }
+  }
+  const mid=floorData[1],m=align(mid);
+  const marks=mid.columnFootprints.map(r=>r.map(m)),locations=marks.map(centre);
+  for(const p of footprintMarks){
+    const c=level3Point(p);if(locations.some(q=>Math.hypot(q[0]-c[0],q[1]-c[1])<1.15))continue;
+    marks.push([[-.32,-.32],[.32,-.32],[.32,.32],[-.32,.32]].map(a=>[c[0]+a[0],c[1]+a[1]]));locations.push(c);
+  }
+  for(const [i,ring] of marks.entries()){
+    const [x,z]=locations[i];
+    if(shafts.some(r=>insidePlan([r],x,z,.01)))continue;
+    const first=lowerRings.findIndex(rr=>rr.some(r=>insidePlan([r],x,z,.12)));
+    const lo=first>=0?lower[first].alt:levels[0]-.23;
+    piercedSlab(g,'Plan-marked column '+(i+1)+' · lower bearings from occupied footprint',[ring],lo,roofY-lo,edge);
+  }
   const course=[[108,366],[145,337],[190,311],[240,289],[293,275],[344,269],[388,269],[438,275],[484,286],[532,302],[577,318]];
   const below=[[134,430],[173,401],[213,378],[258,360],[301,345],[345,337],[390,335],[432,342],[474,351],[522,365],[567,378]];
-  const rec=lower[0];
-  for(let i=1;i<course.length;i++){
-    const a=lowerMap(rec,course[i-1]),b=lowerMap(rec,course[i]),c=lowerMap(rec,below[i]),d=lowerMap(rec,below[i-1]);
-    g.plate('Curved reinforced-concrete LRT enclosure · transfer deck',[a,b,c,d].map(([x,z])=>[x,4.45,z]),[0,.34,0],'#8e9a98');
-    wall(g,'Transit enclosure wall',a,b,-.8,4.45,.30,'#8e9a98');
-    wall(g,'Transit enclosure wall',d,c,-.8,4.45,.30,'#8e9a98');
+  const left=course.map(p=>lowerMap(lower[0],p)),right=below.map(p=>lowerMap(lower[0],p));
+  for(const r of [left,right])for(let i=1;i<r.length;i++)wall(g,'Concrete sidewall · curved LRT encapsulation',r[i-1],r[i],-.8,4.45,.30,'#8e9a98');
+  for(let i=0;i<53;i++){
+    const l=pointOn(left,i/53),r=pointOn(right,i/53),L=pointOn(left,(i+1)/53),R=pointOn(right,(i+1)/53);
+    const p=(q,y)=>[q[0],y,q[1]];
+    g.plate('Precast double-tee flange '+(i+1)+' · graded curved transfer deck',[l,r,R,L].map(q=>p(q,4.45)),[0,.13,0],'#a1aeaa');
+    for(const t of [.27,.73]){
+      const a=blend(l,L,t),b=blend(r,R,t);
+      g.beam('Precast double-tee stem · clear span across the tracks',p(a,4.23),p(b,4.23),.16,.44,'#839593');
+    }
   }
+  // Source identifies the 55 m curved and 30 m supporting-span relationship;
+  // panel stations follow the three-storey depth and the plan’s exterior curvature.
+  const perimeter=mid.perimeter.map(m);
+  const street=[perimeter[0],...perimeter.slice(23).reverse()],far=perimeter.slice(0,24);
+  const len=p=>p.slice(1).reduce((s,v,i)=>s+Math.hypot(v[0]-p[i][0],v[1]-p[i][1]),0);
+  const truss=(name,nodes)=>{
+    const lo=roofY-15,hi=roofY-.13,p=(v,y)=>[v[0],y,v[1]];
+    for(let j=0;j+1<nodes.length;j++){
+      const a=nodes[j],b=nodes[j+1];
+      for(const h of [lo,hi])g.beam(name+' · continuous chord',p(a,h),p(b,h),.40,.52,'#586f75');
+      g.beam(name+' · diagonal web, stations proportional',p(a,j%2?hi:lo),p(b,j%2?lo:hi),.28,.38,'#71898d');
+    }
+  };
+  const stations=[0,10,21,33,44,55];
+  const a=stations.map(v=>pointOn(street,v/len(street))),b=stations.map(v=>pointOn(far,v/len(far)));
+  truss('Curved steel transfer truss · nominal 55 m',a);
+  truss('Opposite entrance truss line · extent proportional',b);
+  const t=a[4],u=b[4],d=Math.hypot(t[0]-u[0],t[1]-u[1]);
+  const end=blend(t,u,Math.min(1,30/d));
+  truss('Transverse truss · 30 m reported span, plan registration approximate',[t,blend(t,end,.33),blend(t,end,.67),end]);
+  for(const ref of [a[1],b[1]])g.beam('North overhang bearing line · 10 m behind the tip',[ref[0],4.58,ref[1]],[ref[0],roofY-15,ref[1]],.48,.52,'#677e7e');
 }
 function pointOn(path,t){
   const lengths=[];let length=0;
@@ -200,8 +259,8 @@ export function hanger(g){
 }
 function detail(g,v){if(v===3)units(g);else if(v===4)layers(g);else hanger(g);}
 const project={title:'Calgary Central Library',architect:'Snøhetta and DIALOG',system:'Oversized unitized curtain wall with asymmetric hexagonal infill',
-sources:[{label:'Snøhetta + DIALOG · floor plans from level 0 to 4 and three sections',url:plans},{label:'Project drawing · developed joints and infill',url:sourceDrawing},{label:'Ferguson · fabricated units, curved frame and individual connections',url:'https://ferguson.ca/projects/new-central-library/'},{label:'CMLC · first unit lift, sizes and transport weights',url:'https://www.calgarymlc.ca/articles/new-central-library-curtain-wall-installation-begins'},{label:'Vitro · three glass lites and centre-lite specification',url:'https://projects.vitroglazings.com/project-assets/files/879/Vitro-Calgary%20Central%20Library-Case%20Study-Concierge.pdf'},{label:'Entuitive · 12 m clear-span curved LRT enclosure',url:'https://www.entuitive.com/projects/calgary-new-central-library'},{label:'Canam · erection images of five multistorey trusses',url:'https://www.canam.com/en/project/calgary-central-library/'},{label:'HUECK · Calgary project confirms Trigon Unit L',url:'https://hueck.com/alu-sys/de/en/home/reference/elementfassade_bildungsbau/central_library_calgary_id_2336743f-037a-4b06-a32e-bf96256d6c44'},{label:'HUECK unit suspension · paired plan and section, sheets 113–114',url:'https://hueck.blaetterkatalog.de/app_documents/catalogs/Katalog_Trigon_Unit_L/pdf/complete.pdf#page=113'},{label:'Street photograph · facade repeat and infill',url:'https://www.travelgumbo.com/calgarys-central-library-where-gumbo-was-346/'}],
-views:[{title:'Six floor plans above and around the railway',source:0,note:'The level 0, 1 and mezzanine plans split around the curved rail enclosure. Levels 2–4 surround the atrium and share 12 traceable column footprints. Roof skylight and deck depths are proportional. The five steel trusses still lack registered fabrication drawings.'},{title:'Curved enclosure and lower entrance volumes',source:9,direction:[.08,.2,1],note:'The street photograph supplies the asymmetric branching seams and infill types on the curved frontage. Registration to the floor plan is proportional. Neutral faces lack a mapped infill schedule. The cedar entrance soffit remains unresolved.'},{title:'Vision, frit and pale infill',source:1,direction:[.08,.2,1],note:'The architect’s colored drawing records daylight and opaque fields. The long face is positioned proportionally. Color boundaries are infill edges; a hexagonal motif can span factory cassette boundaries.'},{title:'Cassette boundaries across the motif',source:3,direction:[.13,.12,1],note:'Six adjacent cassette envelopes split the photographed asymmetric motifs at the stack lines. The highlighted frame is pulled forward. CMLC gives factory sizes ranging from 1.2 × 3.7 to 2.7 × 9.1 m. Individual shop boundaries are proportional.'},{title:'Triple-glazed infill and cropped parent frame',source:4,direction:[1.2,.35,1],note:'The three glass plies follow the same cut shape inside the highlighted cassette. A Starphire Ultra-Clear centre lite sits between Solarban 60 and Solarban 72 glass. Component spacing is exploded. Project thicknesses, spacer widths, coating orientation and perimeter seals are unresolved.'},{title:'Trigon Unit L suspension at the floor edge',source:8,direction:[1.15,.75,-.90],note:'HUECK identifies Trigon Unit L on Calgary. Its system drawing shows two hanger cheeks, bolted backplates, vertical adjustment and a slab-edge angle. Ferguson engineered individual seats for the curved building. The selected cassette’s final anchor arrangement remains unresolved.'}],
+sources:[{label:'Snøhetta + DIALOG · floor plans from level 0 to 4 and three sections',url:plans},{label:'Project drawing · developed joints and infill',url:sourceDrawing},{label:'Ferguson · fabricated units, curved frame and individual connections',url:'https://ferguson.ca/projects/new-central-library/'},{label:'CMLC · first unit lift, sizes and transport weights',url:'https://www.calgarymlc.ca/articles/new-central-library-curtain-wall-installation-begins'},{label:'Vitro · three glass lites and centre-lite specification',url:'https://projects.vitroglazings.com/project-assets/files/879/Vitro-Calgary%20Central%20Library-Case%20Study-Concierge.pdf'},{label:'Entuitive · 12 m clear-span curved LRT enclosure',url:'https://www.entuitive.com/projects/calgary-new-central-library'},{label:'Canam · erection images of five multistorey trusses',url:'https://www.canam.com/en/project/calgary-central-library/'},{label:'HUECK · Calgary project confirms Trigon Unit L',url:'https://hueck.com/alu-sys/de/en/home/reference/elementfassade_bildungsbau/central_library_calgary_id_2336743f-037a-4b06-a32e-bf96256d6c44'},{label:'HUECK unit suspension · paired plan and section, sheets 113–114',url:'https://hueck.blaetterkatalog.de/app_documents/catalogs/Katalog_Trigon_Unit_L/pdf/complete.pdf#page=113'},{label:'Street photograph · facade repeat and infill',url:'https://www.travelgumbo.com/calgarys-central-library-where-gumbo-was-346/'},{label:'Construction interview · 53 precast double tees and three-storey trusses',url:'https://media.acm.s3.amazonaws.com/2016/ACM_160301TS.pdf#page=43'},{label:'CMLC · three completed concrete cores',url:'https://www.calgarymlc.ca/articles/another-major-milestone-reached-at-new-central-library-site'},{label:'Engineering award · 55 m, 30 m and north cantilever',url:'https://www.canadianconsultingengineer.com/wp-content/uploads/2019/10/CCE_OctNov-2019_Digital-Edition.pdf#page=34'}],
+views:[{title:'Six floor plans above and around the railway',source:0,note:'The level 0, 1 and mezzanine plans split around the curved rail enclosure. Levels 2–4 surround the atrium; three surveyed core banks pass through separate floor cuts. The 53 double tees span the curved railway. Three truss lines follow the reported depth and span, with approximate web stations; the full five-truss fabrication layout is unavailable.'},{title:'Curved enclosure and lower entrance volumes',source:9,direction:[.08,.2,1],note:'The street photograph supplies the asymmetric branching seams and infill types on the curved frontage. Registration to the floor plan is proportional. Neutral faces lack a mapped infill schedule. The cedar entrance soffit remains unresolved.'},{title:'Vision, frit and pale infill',source:1,direction:[.08,.2,1],note:'The architect’s colored drawing records daylight and opaque fields. The long face is positioned proportionally. Color boundaries are infill edges; a hexagonal motif can span factory cassette boundaries.'},{title:'Cassette boundaries across the motif',source:3,direction:[.13,.12,1],note:'Six adjacent cassette envelopes split the photographed asymmetric motifs at the stack lines. The highlighted frame is pulled forward. CMLC gives factory sizes ranging from 1.2 × 3.7 to 2.7 × 9.1 m. Individual shop boundaries are proportional.'},{title:'Triple-glazed infill and cropped parent frame',source:4,direction:[1.2,.35,1],note:'The three glass plies follow the same cut shape inside the highlighted cassette. A Starphire Ultra-Clear centre lite sits between Solarban 60 and Solarban 72 glass. Component spacing is exploded. Project thicknesses, spacer widths, coating orientation and perimeter seals are unresolved.'},{title:'Trigon Unit L suspension at the floor edge',source:8,direction:[1.15,.75,-.90],note:'HUECK identifies Trigon Unit L on Calgary. Its system drawing shows two hanger cheeks, bolted backplates, vertical adjustment and a slab-edge angle. Ferguson engineered individual seats for the curved building. The selected cassette’s final anchor arrangement remains unresolved.'}],
 build(g,v){if(v===0)primary(g);else if(v<3)belt(g,v===2);else detail(g,v);}
 };
 

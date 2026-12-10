@@ -1,4 +1,4 @@
-import {facade,deck,iBeam,drive} from './drawing-geometry.js';
+import {facade,deck,slab,iBeam,drive} from './drawing-geometry.js';
 const colors={r:'#ac8073',s:'#d9bc91',w:'#d7d4c8',g:'#92969b',v:'#62818c',m:'#4e5558'};
 const L=38.10,D=13.61,H=14.22;
 // Boundaries digitized independently from the three architect's elevation drawings.
@@ -29,21 +29,47 @@ function field(f,rows,bounds,zones,face){
   } else if(a===203){f.rect('Panel lift joint',x0+.02,x1-.02,(y1+y0)/2-.014,(y1+y0)/2+.014,.002,.005,'#706d66');}
  }
 }
+function sectionPlate(g,name,runs,y,t,c){
+ for(const [x0,x1,z0,z1] of runs)if(x1>x0&&z1>z0)deck(g,name,x0,x1,z0,z1,y,t,c);
+}
+function courtRoofs(g,skin){
+ const color=skin?'#b6b8aa':'#b1afa3',w=(x)=>(x-100)*L/729,d=z=>D-(866-z)*D/260;
+ const west=[[103,661],[148,661],[148,606],[260,606],[260,716],[263,716],[263,866],[103,866]];
+ const east=[[645,607],[809,607],[809,654],[827,654],[829,866],[645,866]];
+ for(const [name,ring,y] of [['West rooftop play court',west,9.70],['East side-room roof',east,9.95]])
+  slab(g,name,ring.map(([x,z])=>[w(x),d(z)]),y,skin?.08:.32,color);
+ deck(g,'Raised gym roof',8.17,28.5,.15,D-.15,13.91,skin?.10:.18,color);
+}
 function frame(g){
- const c='#afada3', steel='#56676d', ys=[0,3.02,6.25];
- for(const [i,y] of ys.entries()){
-  // West and east stair wells are cropped out of the deck.
-  deck(g,'Level '+(i+1)+' · long street edge',.29,L-.29,3.3,D-.30,y,.20,c);
-  for(const [x,u] of [[.29,2.9],[4.9,31.2],[37.3,L-.29]])deck(g,'Level '+(i+1)+' · deck beside stairs',x,u,.29,3.3,y,.20,c);
-  for(const [x,u] of [[2.9,4.9],[31.2,37.3]])deck(g,'Landing beside stair void',x,u,2.7,3.3,y,.20,c);
- }
- deck(g,'Upper west playground support',0,8.17,0,D,9.7,.32,c);deck(g,'Upper east side room roof',28.50,L,0,D,9.95,.32,c);
- deck(g,'Roof over double-height gym',8.17,28.5,0,D,13.9,.18,c);
+ const c='#afada3',steel='#56676d',back=.29,front=D-.30;
+ // The 125-foot street edge and corners register the independent floor drawings.
+ sectionPlate(g,'Ground slab and recessed street entry',[[.29,2.9,3.55,front],[2.9,L-.29,back,front]],0,.20,c);
+ // The white, unhatched area on the second-floor plan is the open entry volume.
+ sectionPlate(g,'Second floor around open entrance and east stair',[
+  [.29,2.48,6.07,front],[2.48,7.42,back,3.04],[2.48,4.90,5.70,6.07],
+  [7.42,30.4,back,front],[30.4,36.93,back,2.60],[30.4,36.93,5.75,front],[36.93,L-.29,back,front]
+ ],3.02,.20,c);
+ // Gym-floor trace follows the re-entrant corners at the adjoining school and the two circulation holes.
+ const wx=x=>(x-75)*L/750,wz=z=>(z-657)*D/273;
+ const tiles=[[78,126,720,927],[126,133,659,927],[133,171,659,670],[133,171,712,927],
+  [171,635,659,927],[635,698,660,928],[698,806,660,718],[698,809,762,928],[809,824,712,928],[806,809,712,718]];
+ sectionPlate(g,'Gym floor and side rooms around two stair and lift openings',tiles.map(([x,u,z,v])=>[Math.max(back,wx(x)),Math.min(L-.29,wx(u)),Math.max(back,wz(z)),Math.min(front,wz(v))]),6.25,.20,c);
+ courtRoofs(g,false);
  for(const x of [.15,8.17,18.35,28.5,L-.15])for(const z of [.46,D-.46]){
-  const ht=(x===18.35?6.25:(x===8.17||x===28.5)?13.85:9.75);
-  g.box('Steel frame support · longitudinal section',[x,ht/2,z],[.21,ht,.21],steel);}
- for(const z of [.46,D-.46])for(const y of [2.67,5.9])iBeam(g,'Steel floor-edge beam',.2,L-.2,y,z,.29,.16);
- for(const z of [.46,D-.46])iBeam(g,'Deep beam at raised gym roof',8.17,28.5,12.78,z,1.1,.24);
+  const ht=x===18.35?6.25:(x===8.17||x===28.5)?13.85:9.75;
+  g.box('Steel frame support · longitudinal section',[x,ht/2,z],[.21,ht,.21],steel);
+ }
+ for(const z of [.46,D-.46]){
+  for(const y of [2.67,5.9])iBeam(g,'Steel floor-edge beam',.2,L-.2,y,z,.29,.16);
+  iBeam(g,'Deep girder at raised gym roof',8.17,28.5,12.64,z,1.1,.24);
+  for(const [a,b,y] of [[.15,8.17,9.70],[28.5,L-.15,9.95]])iBeam(g,'Court floor or side-room roof edge girder',a,b,y-.69,z,.37,.18);
+ }
+ for(const y of [3.02,6.25])for(const x of [8.17,18.35,28.5])
+  g.beam('Cross beam between drawn framing lines · section estimated',[x,y-.35,.46],[x,y-.35,D-.46],.17,.30,steel);
+ for(let j=0;j<=8;j++){
+  const x=8.17+(28.50-8.17)*j/8;
+  g.beam('Gym roof · transverse roof framing above the clear court, spacing proportional',[x,13.62,.46],[x,13.62,D-.46],.14,.22,steel);
+ }
 }
 function seam(g){
  const f=facade(g,[0,0],[6,0]);
@@ -70,14 +96,12 @@ sources:[
  drive('Architect · third floor and gym plan','1O-i-MaSEaXI8p95E9RsgS4nhmdTE8kki'),
  drive('Architect · front elevation','1O_O-ShQ6FcdZaWsh-cUE1pKguHc_sakC'),drive('Architect · rear elevation','10qwXDR6xLVffibPfgZAER0En4jN37ru0'),
  drive('Construction photograph · T-joint','11hvQy3XmfY6yEgh4dTa_BASz68BWEUcw'),
- {label:'Architectural Record · structural framing and windows',url:'https://www.architecturalrecord.com/articles/7286-erie-elementary-charter-school'}],
+ {label:'Architectural Record · structural framing and windows',url:'https://www.architecturalrecord.com/articles/7286-erie-elementary-charter-school'},drive('Architect · second floor over entry','1mjzsiUbFzWvAy-x6qRvQnKTIe52aF1gk'),drive('Architect · ground-floor plan','1I1ux3hHGZTBxk4BT7XIi1ojCp4TxHAtH'),drive('Photograph · gym roof framing','19GHSHmwRJnZm1UC11_elzTXJ3gHxIIHq'),drive('Architect · roof court and side-room roofs','1111dBlrBj-mnBmwJVTrCdcup_T4fttIi')],
 views:[
- {title:'Gym over classroom floors',note:'The longitudinal section locates two lower decks, the raised central gym roof and two lower roof levels. The steel brace frame is documented. Brace elevations and concealed framing are unresolved.',source:3},
+ {title:'Gym over classroom floors',note:'The longitudinal section locates the double-height west entry, raised central gym and lower roof levels. The plans set stair openings and roof setbacks. Roof framing orientation follows the gym photograph. Steel sections, brace elevations and foundations remain unresolved.',source:3},
  {title:'Three exposed elevations',note:'The long elevation and the two returns use separate panel schedules. Recessed glazing and the upper play-court screens interrupt the stack. The two lower roof planes flank the raised gym. The fourth side meets the existing school.',source:1},
  {title:'Opaque panels, glass and open court',note:'Sand marks opaque concrete, blue marks low-e glazing, and orange marks mesh-protected openings at the roof court. The joint layout follows the addition elevations.',source:1},
  {title:'Three panels at a staggered joint',note:'Two lower panels meet below a continuous upper unit. The recess follows the joint photograph. Sealant, bearing pads and their internal profiles are unresolved.',source:7},
  {title:'Precast head and recessed window',note:'The section separates the polished concrete head, its stepped return and the recessed low-e window. Glazing is displaced for inspection. Concrete reinforcement and opaque insulation specifications remain unresolved.',source:2},
  {title:'Window and panel at the steel edge',note:'The drawn cut locates the glazing head below the precast return and the steel section beside the floor. The concealed plate or insert connecting concrete to steel is unresolved.',source:2}],
-build(g,v){if(v===0)return frame(g);if(v===1||v===2){field(facade(g,[L,D],[0,D],true),street,[72,696,70,313],v===2,'long elevation');field(facade(g,[0,D],[0,0],true),main,[538,713,58,297],v===2,'front return');field(facade(g,[L,0],[L,D],true),rear,[65,230,74,292],v===2,'back return');deck(g,'Raised gym roof',8.17,28.5,0,D,13.91,.17,'#b6b8aa');
-deck(g,'Rooftop playground surface',0,8.17,0,D,9.71,.08,'#b2af9c');
-deck(g,'Lower east roof',28.5,L,0,D,9.96,.08,'#aaafa3');return;}if(v===3)return seam(g);opening(g,v===4);}}
+build(g,v){if(v===0)return frame(g);if(v===1||v===2){field(facade(g,[L,D],[0,D],true),street,[72,696,70,313],v===2,'long elevation');field(facade(g,[0,D],[0,0],true),main,[538,713,58,297],v===2,'front return');field(facade(g,[L,0],[L,D],true),rear,[65,230,74,292],v===2,'back return');courtRoofs(g,true);return;}if(v===3)return seam(g);opening(g,v===4);}}

@@ -1,9 +1,10 @@
-import {boundary,edge,face,floor,rect,vNote} from './panel-geometry-four.js';
+import {boundary,edge,face,floor,rect,slabWithVoids,vNote} from './panel-geometry-four.js';
 
 const scale=.131;
 const point=([x,z])=>[(x-450)*scale,(z-280)*scale];
 const plan=points=>points.map(point);
 const perimeter=plan([[83,103],[453,103],[453,309],[674,309],[749,116],[821,144],[701,444],[373,444],[373,239],[223,239],[223,444],[83,444]]);
+const liftVoids=[plan(rect(426,188,11,11)),plan(rect(426,205,11,11))];
 const warehouse=plan([[482,102],[683,102],[637,252],[482,252]]);
 // The inner lines of the trellis in the roof plan define the two upper setbacks.
 const roofs=[
@@ -26,23 +27,64 @@ function xyz(p,y){return [p[0],y,p[1]];}
 function mix(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
 function ground(g){
  const centers=[[72,132],[121,132],[159,132],[224,132],[436,132],[451,147],[72,204],[120,204],[159,204],[451,191],[72,255],[120,255],[159,255],[451,264],[72,307],[120,307],[159,307],[391,307],[437,307],[451,291],[72,358],[120,358],[159,358],[437,336],[451,350],[504,350],[518,336],[555,350],[569,336],[621,336],[72,409],[120,409],[159,409],[503,401],[555,401],[606,401],[72,465],[120,465],[159,465],[452,451],[467,465],[489,465],[504,451],[540,465],[555,451],[591,465],[606,451],[733,138],[764,151],[784,214],[725,246],[765,262],[706,294],[746,310],[686,342],[728,358],[668,389],[709,406],[657,452],[688,457]];
- centers.forEach(([x,z],i)=>{let a=point([x,z-23]);const lean=[0,8,55].includes(i);g.beam(lean?'Inclined support at grade':'Ground-floor column from plan',xyz([a[0]+(lean?1.4:0),a[1]],0),xyz(a,L[1]),.39,.48,base);});
+ centers.forEach(([x,z])=>{
+  const foot=point([x,z-23]);
+  let inside=false,nearest=foot,dist=Infinity;
+  for(let i=0;i<perimeter.length;i++){
+   const a=perimeter[i],b=perimeter[(i+1)%perimeter.length],dx=b[0]-a[0],dz=b[1]-a[1];
+   if((a[1]>foot[1])!==(b[1]>foot[1])&&foot[0]<a[0]+(foot[1]-a[1])*dx/dz)inside=!inside;
+   const t=Math.max(0,Math.min(1,((foot[0]-a[0])*dx+(foot[1]-a[1])*dz)/(dx*dx+dz*dz)));
+   const q=[a[0]+t*dx,a[1]+t*dz],d=Math.hypot(foot[0]-q[0],foot[1]-q[1]);
+   if(d<dist){nearest=q;dist=d;}
+  }
+  // Register the foot to level one and carry an outlying support just inside the upper plate.
+  const head=inside||dist<.001?foot:nearest.map((v,i)=>v+.16*(v-foot[i])/dist);
+  g.beam(inside?'Ground-floor concrete column from plan':'Inclined concrete support · head registration indicative',xyz(foot,0),xyz(head,L[1]-.10),.39,.48,base);
+ });
 }
 function shellWall(g,a,b,lo,hi,col,name){
  let e=edge(point(a),point(b));face(g,name,e,0,e.length,lo,hi,.18,col);
 }
 function frame(g){
  ground(g);
- for(let k=1;k<=5;k++)floor(g,'Residential floor plate · level '+(k+1),perimeter,L[k]-.19,.19,base);
+ for(let k=1;k<=5;k++)slabWithVoids(g,'Residential floor plate with twin lift wells · level '+(k+1),perimeter,liftVoids,L[k]-.19,.19,base);
  for(let k=6;k<8;k++){
-  roofs.forEach((p,i)=>floor(g,'Upper setback · wing '+(i+1),p,L[k]-.2,.2,base));
+  roofs.forEach((p,i)=>{
+   if(i===2&&k===6)slabWithVoids(g,'Upper setback with lift wells',p,liftVoids,L[k]-.2,.2,base);
+   else floor(g,'Upper setback · wing '+(i+1),p,L[k]-.2,.2,base);
+  });
   if(k===6)slopes.forEach(([a,b,c,d])=>floor(g,'Upper terrace-room footprint',[mix(a,d,.5),mix(b,c,.5),c,d],L[k]-.2,.2,base));
  }
+ for(const r of liftVoids)boundary(r,(e,i)=>{
+  if(i!==3){face(g,'Concrete lift shaft wall · registered to level-three plan',e,0,e.length,0,L[7]-.2,.15,base);return;}
+  for(let j=0;j<L.length-1;j++)face(g,'Lift entrance lintel',e,0,e.length,L[j]+2.12,L[j+1]-.17,.15,base);
+ });
  // The hatched cross-walls and spine are taken from the level-three plan.
- for(const [a,b] of [[[149,168],[447,168]],[[148,174],[148,442]],[[445,172],[445,379]],[[447,379],[681,379]],[[681,378],[776,138]]])shellWall(g,a,b,L[1],L[5],base,'Corridor spine · position from level three');
- for(const q of [[[200,104],[200,169]],[[251,104],[251,171]],[[302,104],[302,173]],[[356,104],[356,174]],[[402,104],[402,174]],[[83,240],[148,240]],[[83,303],[148,303]],[[83,376],[148,376]],[[503,309],[503,379]],[[559,309],[559,379]],[[612,309],[612,379]]])shellWall(g,q[0],q[1],L[1],L[5],base,'Cross-wall at residential bay');
- for(let k=1;k<=4;k++)floor(g,'Retained warehouse floor line',warehouse,k*3.49-.2,.2,'#ae8569');
- boundary(warehouse,e=>{for(const u of [0,e.length/2])face(g,'Existing warehouse masonry pier',e,u,u+.63,0,14,.58,brick);});
+ for(const [a,b] of [[[149,168],[447,168]],[[148,174],[148,442]],[[445,172],[445,379]],[[447,379],[681,379]],[[681,378],[776,138]]])shellWall(g,a,b,L[1],L[5],base,'Corridor wall line · load-bearing designation unverified');
+ for(const q of [[[200,104],[200,169]],[[251,104],[251,171]],[[302,104],[302,173]],[[356,104],[356,174]],[[402,104],[402,174]],[[83,240],[148,240]],[[83,303],[148,303]],[[83,376],[148,376]],[[503,309],[503,379]],[[559,309],[559,379]],[[612,309],[612,379]]])shellWall(g,q[0],q[1],L[1],L[5],base,'Residential cross-wall line · load-bearing designation unverified');
+ // Historic city survey records solid masonry, rubble footings and heavy mill construction.
+ const timber='#9b7754',planks='#bc9b72';
+ boundary(warehouse,(e,idx)=>{
+  face(g,'Warehouse rubblestone foundation wall',e,0,e.length,-1.9,.62,.51,'#a99c89',-.51);
+  const n=[6,5,5,5][idx],bay=e.length/n;
+  for(let k=0;k<4;k++){
+   face(g,'Load-bearing brick spandrel at plank floor',e,0,e.length,k*3.5,k*3.5+1,.33,brick,-.33);
+   for(let j=0;j<n;j++)face(g,'Historic brick pier at window bay',e,j*bay,(j+.32)*bay,k*3.5+1,(k+1)*3.5,.33,brick,-.33);
+  }
+ });
+ const [nw,ne,se,sw]=warehouse;
+ for(let k=0;k<=4;k++){
+  floor(g,k===4?'Historic timber roof deck':'Heavy plank mill floor',warehouse,k*3.5-.09,.09,planks);
+  if(k===0)continue;
+  for(const f of [.32,.68]){
+   const a=mix(nw,sw,f),b=mix(ne,se,f);
+   g.beam('Square timber girder · reconstructed bay line',xyz(a,k*3.5-.24),xyz(b,k*3.5-.24),.30,.30,timber);
+   for(const u of [.2,.4,.6,.8]){
+    const at=mix(a,b,u);
+    g.beam('Historic timber post · indicative spacing',xyz(at,(k-1)*3.5),xyz(at,k*3.5-.39),.28,.28,timber);
+   }
+  }
+ }
 }
 const flashingGauge=.000607, glassBuild=.024,flashProjection=.2032;
 function solidFaces(g,name,panels,color){
@@ -90,11 +132,12 @@ function enclosure(g,zone){
   }
  }));
  boundary(perimeter,(e,idx)=>{
-  const bays=Math.max(1,Math.round(e.length/3.65)),w=e.length/bays;
+  const stock=88*.0254,bays=Math.ceil(e.length/stock),end=(e.length-(bays-2)*stock)/2;
+  const cuts=bays===1?[0,e.length]:[0,...Array.from({length:bays-1},(_,i)=>end+i*stock),e.length];
   for(let k=1;k<=4;k++){
    const slats=[],glassPanels=[];
    for(let j=0;j<bays;j++){
-    const u=j*w,v=(j+1)*w;const punched=idx!==4 && ((j+k)%2===0);
+    const u=cuts[j],v=cuts[j+1];const punched=idx!==4 && ((j+k)%2===0);
     if(punched){
      const pane=z=>[e.p(u+.03,L[k]+.56,z),e.p(v-.03,L[k]+.56,z),e.p(v-.03,L[k+1]-.26,z),e.p(u+.03,L[k+1]-.26,z)];
      glassPanels.push([pane(-.11),pane(-.11-glassBuild)]);
@@ -155,9 +198,9 @@ function detail(g,v){
 }
 export default {
  title:'90/100 Alexander',architect:'5468796 Architecture',system:'Finger-jointed brake-formed metal',
- sources:[{label:'5468796 · project and street elevations',url:'https://5468796.ca/about/?pro_no=0258'},{label:'Architect’s cladding schematic · A–H',url:'https://drive.google.com/open?id=1otvjrTcL1TItTiS76k-9BiKLmc1Whv-s'},{label:'Project plans, sections and roof plan',url:'https://drive.google.com/drive/folders/1kT377qZWdZN5TLkbpT1Ww0_jnc9pXuKZ'},{label:'Archinect · architect’s construction drawings and completed photographs',url:'https://archinect.com/firms/project/77818/90-100-mixed-use-development/150557629'}],
+ sources:[{label:'5468796 · project and street elevations',url:'https://5468796.ca/about/?pro_no=0258'},{label:'Architect’s cladding schematic · A–H',url:'https://drive.google.com/open?id=1otvjrTcL1TItTiS76k-9BiKLmc1Whv-s'},{label:'Project plans, sections and roof plan',url:'https://drive.google.com/drive/folders/1kT377qZWdZN5TLkbpT1Ww0_jnc9pXuKZ'},{label:'City of Winnipeg · warehouse structural survey and historic drawings',url:'https://www.winnipeg.ca/ppd/Documents/Heritage/HeritageResourcesReports/Alexander-90-long.pdf'},{label:'Architectural Record · canted concrete columns and 7 ft 4 in steel blanks',url:'https://www.architecturalrecord.com/articles/18289-the-bend-wraps-an-adapted-winnipeg-warehouse-adding-apartments-and-defining-public-space'},{label:'Archinect · architect’s construction drawings and completed photographs',url:'https://archinect.com/firms/project/77818/90-100-mixed-use-development/150557629'}],
  views:[
- vNote('Courts, plates and setbacks','Level 01 fixes the exposed column positions. Level 03 and the roof plan locate the courts and wings. The two building sections control the upper setbacks. Floor thicknesses and the warehouse interior framing are unresolved.',2),
+ vNote('Courts, plates and setbacks','Level 01 fixes the exposed column positions. Level 03 and the roof plan locate the courts and wings. The two building sections control the upper setbacks. The historic mill has plank floors on square timber posts and girders, brick perimeter walls and rubble foundations. Member sizes, post spacing and load-bearing roles of new residential partitions remain unverified.',2),
  vNote('New wings and retained warehouse','The new residential wings fold around two open courts. The freestanding, four-storey masonry warehouse occupies the street court. The 8 in flashing projection is published. The 24 gauge (0.61 mm) sheet and 24 mm glazing here are indicative. Window bays and terrace strips are proportional.',0),
  vNote('Screen, checkerboard and roof trellis','The cladding drawing separates low-level screens, middle-floor checkerboards and sloping roof screens on a galvanized frame. The street-end face remains opaque while residential bays open in the longer fields.',1),
  vNote('Finger-jointed neighbouring modules','The architect’s 17-part example uses alternating flashing ends to interleave two separately serviceable modules. The colour change identifies the adjacent module. Joint clearances and plate gauge are diagrammatic.',1),

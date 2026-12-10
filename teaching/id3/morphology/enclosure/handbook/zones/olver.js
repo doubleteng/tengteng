@@ -94,10 +94,11 @@ export default {
   faceRow(z,0);faceRow(z,1);
   for(const x of [0,width])z.part('primary','West glulam grid '+x,'Glulam perimeter column',spec('estimated','S102 locates the column. Estimated 350 × 410 mm section.',plan),g=>bx(g,'Glulam perimeter column',x-.205,x+.205,-.22,8.68,-.631,-.281,grain));
   for(const y of [0,4.25,8.45]){
-   z.part('primary','Beam '+y,'Glulam floor-edge beam',spec('estimated','S102 locates the framing. Estimated 280 × 530 mm edge member.',plan),g=>bx(g,'Glulam edge member',.205,width-.205,y-.70,y-.17,-.596,-.316,grain));
-   z.part('secondary','Floor '+y,'Timber–concrete composite floor edge',spec('estimated','Composite slab is documented. Estimated 90 mm concrete and 110 mm timber shown at the perimeter.',assembly),g=>{
-    bx(g,'Composite slab · concrete topping',0,width,y-.09,y,-1.31,-.2521,'#b8b6ab');
-    bx(g,'Composite slab · timber panel',0,width,y-.20,y-.09,-1.31,-.2521,'#c8a179');
+   z.part('primary','Beam '+y,'Glulam floor-edge beam',spec('estimated','S102 locates the framing. Estimated 280 × 530 mm edge member.',plan),g=>bx(g,'Glulam edge member',.205,width-.205,y-.831625,y-.301625,-.596,-.316,grain));
+   z.part('secondary','Floor '+y,'Timber–concrete composite floor edge',spec('drawing','WoodWorks records 4 in concrete, 1 in rigid acoustic insulation and 6⅞ in five-ply CLT.',assembly.replace('#page=10','#page=7')),g=>{
+    bx(g,'Composite slab · concrete topping',0,width,y-.1016,y,-1.31,-.2521,'#b8b6ab');
+    bx(g,'Rigid acoustic insulation between timber and concrete',0,width,y-.127,y-.1016,-1.31,-.2521,'#bbaa84');
+    bx(g,'Composite slab · five-ply CLT',0,width,y-.301625,y-.127,-1.31,-.2521,'#c8a179');
    });
   }
  }

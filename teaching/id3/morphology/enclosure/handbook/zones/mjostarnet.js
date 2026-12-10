@@ -19,6 +19,7 @@ function cassette(z,row){
  const y=yp(bottom)-base+.014,t=yp(top)-base-.014,lo=yp(sill)-base,hi=yp(head)-base;
  const [a,b]=span,id='RVT-'+(row+1),spec=(size,source=wall)=>s('estimated',size,source);
  const solid=(g,n,x,r,d0,d1,c)=>{
+  if(!openings.some(([l,h])=>h>x&&l<r)){bx(g,n,x,r,y,t,d0,d1,c);return;}
   bx(g,n,x,r,y,lo,d0,d1,c);bx(g,n,x,r,hi,t,d0,d1,c);
   let left=x;
   for(const [l,h] of openings){
@@ -27,18 +28,27 @@ function cassette(z,row){
   }
   bx(g,n,left,r,lo,hi,d0,d1,c);
  };
- z.part('finish',id,'Thermowood-D vertical boards',spec('Woodify supplied WFX-impregnated Thermowood-D. Nominal 122 mm board pitch and 19–25 mm thickness are estimates.',finish),g=>{
-  let i=0;for(let x=a;x<b;x+=.122){solid(g,'Vertical cladding board',x,Math.min(x+.118,b),.096,i%3===0?.121:.115,i++%3===0?'#906347':pine);}
- });
- z.part('fixing',id,'Visible board heads at batten lines',spec('Fixing heads and horizontal battens are visible at the open corner. The model samples two fixing lines and uses 5 mm heads. Concealed shank type and spacing are unconfirmed.',cornerPhoto),g=>{
-  for(let j=0,x=a+.061;x<b;j++,x+=.122){
-   const face=j%3===0?.121:.115;
-   for(const v of [y+.12,y+.12+Math.floor((t-y-.23)/.64)*.64]){
-    if(v>lo&&v<hi&&openings.some(([l,r])=>x>l&&x<r))continue;
-    g.tube('Visible head of facing attachment',[x,v,face-.0005],[x,v,face+.0007],.0025,'#615a4e');
-   }
+ const boardSpec=spec('Woodify supplied WFX-impregnated Thermowood-D. Nominal 122 mm board pitch and 19–25 mm thickness are estimates.',finish);
+ const screwSpec=spec('Visible heads at two sampled batten lines. Estimated 5 mm head; the shank type is unresolved.',cornerPhoto);
+ for(let i=0,x=a;x<b;i++,x=a+.122*i){
+  const r=Math.min(x+.118,b),face=i%3===0?.121:.115,col=i%3===0?'#906347':pine;
+  const aperture=openings.find(([l,h])=>x>=l&&r<=h);
+  const pieces=aperture?[['sill',y,lo],['head',hi,t]]:[['board',y,t]];
+  for(const [suffix,bottom,top] of pieces){
+   const boardId=id+'/board-'+i+'-'+suffix;
+   z.part('finish',boardId,'Thermowood-D facing board',boardSpec,g=>{
+    if(aperture)bx(g,'Vertical cladding board',x,r,bottom,top,.096,face,col);
+    else solid(g,'Vertical cladding board',x,r,.096,face,col);
+   });
+   z.part('fixing',boardId,'Visible board heads at batten lines',screwSpec,g=>{
+    const cx=(x+r)/2;
+    for(const v of [y+.12,y+.12+Math.floor((t-y-.23)/.64)*.64]){
+     if(v<bottom||v>top||(v>lo&&v<hi&&openings.some(([l,h])=>cx>l&&cx<h)))continue;
+     g.tube('Visible head of facing attachment',[cx,v,face-.0005],[cx,v,face+.0007],.0025,'#615a4e');
+    }
+   });
   }
- });
+ }
  z.part('support',id,'Timber battens in the ventilated zone',spec('Ventilated space is recorded. The 19 mm counterbatten and 22 mm face batten and their spacing are estimated.'),g=>{
   for(let x=a;x<b;x+=.6)solid(g,'Vertical counterbatten',x,Math.min(x+.045,b),.055,.074,wood);
   for(let at=y+.1;at<t;at+=.64){
@@ -58,11 +68,9 @@ function cassette(z,row){
  });
  z.part('backing',id,'Interior vapour and air control membrane',spec('Membrane recorded on warm side. Displayed thickness 0.20 mm.'),g=>solid(g,'Air and vapour control layer',a,b,-.1152,-.115,'#6b9389'));
  z.part('finish',id,'Inner plasterboard lining',spec('Plasterboard identified in wall report. Model thickness estimated at 12.5 mm.'),g=>solid(g,'Interior gypsum',a,b,-.1277,-.1152,'#ded8c8'));
- z.part('panel',id,'Four factory-installed windows',spec('Sizes taken proportionally from end A. Frame profiles and 28 mm glazing depth are approximate.',elevation),g=>{
-  for(const [x,r] of openings){
-   ring(g,'Prefitted window frame',x,r,lo,hi,.065,-.047,.083,'#646b68');
-   bx(g,'Factory-fitted glass unit',x+.065,r-.065,lo+.065,hi-.065,.034,.062,'#8dacb3');
-  }
+ for(const [i,[x,r]] of openings.entries())z.part('panel',id+'/window-'+i,'Factory-installed window',spec('Sizes follow end elevation A. The 65 mm frame sightline and 28 mm glazing depth are approximate.',elevation),g=>{
+  ring(g,'Prefitted window frame',x,r,lo,hi,.065,-.047,.083,'#646b68');
+  bx(g,'Factory-fitted glass unit',x+.065,r-.065,lo+.065,hi-.065,.034,.062,'#8dacb3');
  });
  z.part('joint',id,'Horizontal joint between wall elements',spec('Acid-resistant fittings between floors are recorded. The 1 mm folded flashing and its splayed drip are proportional. Its fastening is unresolved.',report),g=>{
   bx(g,'Folded metal sill over the cassette below',a,b,y-.008,y-.007,-.004,.122,'#89918b');
@@ -88,7 +96,7 @@ export default {
    z.part('secondary','deck-'+i,'Trä8 floor edge and cantilevered top flange',s('drawing','439 mm total, 31 mm LVL-C top flange, 66 × 360 mm joists at 600 mm centres. Cut shows 1.25 m depth.',wcte),g=>{
     bx(g,'LVL top flange seated on glulam beam',.74,14.56,y-.031,y,-1.98,-.44,'#d1ad7d');
     for(let u=.8;u<14.56;u+=.6)bx(g,'Glulam floor joist',u,u+.066,y-.391,y-.031,-1.98,-.713,wood);
-    bx(g,'Timber bottom flange',.74,14.56,y-.439,y-.391,-1.98,-.713,'#d6b583');
+    for(let u=.8;u<14.56;u+=.6)bx(g,'148 × 48 mm timber lower flange',u-.041,u+.107,y-.439,y-.391,-1.98,-.713,'#d6b583');
    });
   }
  }

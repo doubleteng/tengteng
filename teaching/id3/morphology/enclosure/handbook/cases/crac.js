@@ -7,15 +7,38 @@ function annexRoof(g){
 }
 function frame(g) {
   annexRoof(g);
+  const openings=[[217,112,245,163],[276,139,304,168],[363,169,392,193]];
+  const cx=x=>(x-127)*bay,cz=z=>(z-109)*bay;
   for(let n=0;n<=7;n++){
-    const boxes=n===0||n===7?[[127,109,394,254]]:[
-      [127,109,218,254],[218,109,245,111],[218,173,245,254],[245,109,276,254],
-      [276,109,302,137],[276,168,302,254],[302,109,394,254]];
-    for(const [x,z,u,v] of boxes)
-      g.box(n===7?'Concrete roof slab':'Office floor slab with stair and lift openings',[(x+u-254)*bay/2,n*story,(z+v-218)*bay/2],[(u-x)*bay,.15,(v-z)*bay],concrete);
+    const holes=n===0?[]:n===7?[openings[1]]:openings;
+    const ys=[109,...new Set(holes.flatMap(r=>[r[1],r[3]])),254].sort((a,b)=>a-b);
+    for(let k=1;k<ys.length;k++){
+      const z0=ys[k-1],z1=ys[k],z=(z0+z1)/2;
+      const cuts=holes.filter(r=>r[1]<z&&r[3]>z).sort((a,b)=>a[0]-b[0]);
+      let start=127;
+      for(const [end,next] of [...cuts.map(r=>[r[0],r[2]]),[394,394]]){
+        if(end>start)g.box(n===7?'Concrete roof slab with lift overrun opening':'Concrete floor around two stairs and lift shaft',[cx((start+end)/2),n*story,cz(z)],[(end-start)*bay,.15,(z1-z0)*bay],concrete);
+        start=next;
+      }
+    }
+    if(n<6)for(const [x,z,dx,dz] of [[217,112,28,51],[363,169,29,24]]){
+      const y=n*story,split=x+dx/2,end=z+dz*.77,far=z+dz;
+      const flight=(name,xl,xr,z0,z1,low,high)=>g.plate(name,[[cx(xl),low,cz(z0)],[cx(xr),low,cz(z0)],[cx(xr),high,cz(z1)],[cx(xl),high,cz(z1)]],[0,-.09,0],concrete);
+      flight('Concrete stair waist · first half flight',x,split-.25,z,end,y,y+story/2);
+      flight('Concrete half landing',x,x+dx,end,far,y+story/2,y+story/2);
+      flight('Concrete stair waist · return flight',split+.25,x+dx,end,z,y+story/2,y+story);
+    }
   }
-  for(const z of [113,249]) for(const x of [158,187,216,246,275,304,334,363])
-    g.box('Concrete post on existing balcony line',[(x-127)*bay,3.5*story,(z-109)*bay],[2.4*bay,7*story,6*bay],'#858b84');
+  for(const z of [113,167,196,249])for(const x of [158,187,216,246,275,304,334,363]){
+    // Two posts on the northern corridor line are integrated in the circulation enclosures.
+    if(z===167&&(x===246||x===275))continue;
+    g.box(z===113||z===249?'Existing balcony-line concrete post':'Existing office/corridor concrete post',[cx(x),3.5*story,cz(z)],[2.4*bay,7*story,6*bay],'#858b84');
+  }
+  for(const x of [276,290,304])g.box('Lift shaft wall around the paired wells',[cx(x),3.5*story,cz(153.5)],[.13,7*story,29*bay],concrete);
+  g.box('Lift shaft back wall',[cx(290),3.5*story,cz(139)],[28*bay,7*story,.13],concrete);
+  for(const [xl,xr,zl,zr] of [[.55,.57,.12,.61],[.93,.95,.12,.61],[.57,.93,.12,.14],[.57,.93,.59,.61]])
+    g.box('Rooftop headhouse wall · envelope proportional to sections',[(xl+xr)*len/2,7*story+.63,(zl+zr)*dep/2],[(xr-xl)*len,1.26,(zr-zl)*dep],concrete);
+  g.box('Headhouse roof',[.75*len,7*story+1.32,.365*dep],[.40*len,.14,.49*dep],concrete);
   for(const x of [-.09,len+.07]) for(const [a,b] of [[-4,62],[82,148]])
     g.box('Existing concrete end wall',[x,3.5*story,(a+b)*bay/2],[.28,7*story,(b-a)*bay],concrete);
 }
@@ -86,9 +109,10 @@ export default {
   {label:'Architect · cassette jamb and folded profile, sheet 06',url:'https://drive.google.com/open?id=1pGtyzqI4ML9_Ud0l_fY3yswgX1_c3Qxi'},
   {label:'MBS · factory-built cassettes and installation',url:'https://machielsbuildingsolutions.be/fr/project/namur-renovation-immeuble-de-bureaux-crac/'},
   {label:'Architect · transverse section',url:'https://drive.google.com/open?id=1d5MtU4RZ12OosIzvmEexXB7TcLEA_jsW'},
-  {label:'Architect · installation sequence',url:'https://drive.google.com/open?id=1_7asm_2qz3RSrINVEhhMsEXLGSsC43Yk'}],
+  {label:'Architect · installation sequence',url:'https://drive.google.com/open?id=1_7asm_2qz3RSrINVEhhMsEXLGSsC43Yk'},
+  {label:'Infosteel · existing concrete structure and engineer EURECA',url:'https://www.infosteel.eu/fr/projet-acier/208-magazines/4277-nieuwe-gevels-voor-het-crac-in-jambes'}],
  views:[
- {title:'Existing concrete office block',direction:[0.78,0.55,-1.6],note:'The typical plan records two lines of eight perimeter posts, end walls and two floor openings. Storey heights follow the transverse section. The section locates the entrance-wing roof. Interior beams, foundations and annex supports remain unresolved.',source:0},
+ {title:'Existing concrete office block',direction:[0.78,0.55,-1.6],note:'The typical plan resolves four principal rows of concrete posts, paired lift wells and two stairs. The roof headhouse and entrance-wing roof follow the sections. Beam sizes, foundations and annex supports remain unresolved.',source:0},
  {title:'A new perimeter outside the balconies',direction:[0.78,0.55,-1.6],note:'All four tower faces follow the elevation sheet. Window positions at the rear and the entrance wing depth are proportional to the small drawing. Cassette boundaries behind continuous metal are unresolved.',source:1},
  {title:'Solid wall, windows and solar control',direction:[0.78,0.55,-1.6],note:'Ochre marks insulated wall fields, blue marks glazing, and yellow marks site-installed window fins and the entrance. Dark spandrels interrupt the glazing at each storey.',source:1},
  {title:'Adjacent folded sheets',direction:[0.74,0.44,1.3],note:'The asymmetric 50 mm-deep ribs repeat at 700 mm of effective cover. The end folds overlap on a horizontal batten. The larger transportable timber cassette carries several of these sheets.',source:2},

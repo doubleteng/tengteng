@@ -4,21 +4,41 @@ const view=(title,note,source)=>({title,note,source,...(source===5?{direction:[-
 const perimeter=[[30,1],[102,1],[102,38],[270,38],[270,123],[174,123],[174,110],[148,110],[148,124],[126,124],[126,86],[101,86],[101,62],[78,62],[78,85],[54,85],[54,62],[30,62]];
 const point=(p,y)=>[(p[0]-30)*pitch/24,y,(p[1]-1)*pitch/24];
 function umbrella(g,frame){
- const x0=-.20,z0=-.18;
- for(let side=0;side<2;side++){
-   const x=x0+12*side;
-   const eaves=side===0?8.85:6.55, center=side===0?6.55:8.85;
-   const corners=[[x,eaves,z0],[x+12,eaves,z0],[x+12,eaves,z0+12],[x,eaves,z0+12]],tip=[x+6,center,z0+6];
-   for(let k=0;k<4;k++){
-     const a=corners[k],b=corners[(k+1)%4];
-     if(frame){g.beam('Folded canopy edge',a,b,.11,.16,steel);g.beam('Canopy fold',a,tip,.12,.17,steel);}
-     else g.plate('Independent folded roof canopy',[a,b,tip],[0,-.09,0],side===0?'#747b78':'#626d6d');
-   }
+ // Each canopy is four planar quadrants. Folds alternate between ridge and
+ // valley. A separate link bridges the 2.3 m interval between their edges.
+ const x0=-2.45,z0=-.1,centres=[x0+6,x0+20.3],base=8.37;
+ const roof=(j,x,z)=>[x,base+(j?-1:1)*.80*(Math.abs(x-centres[j])/6-Math.abs(z-z0-6)/6),z];
+ function rib(n,a,b,height,endheight=height){
+  const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz);
+  const peak=9.19;
+  g.plate(n,[a,b,[b[0],Math.min(peak,b[1]+endheight),b[2]],[a[0],Math.min(peak,a[1]+height),a[2]]],[dz/l*.006,0,-dx/l*.006],steel);
  }
- // Nine independent canopy supports; the two central support elevations follow the canopy cross-section.
- for(const x of [x0+.14,x0+12,x0+23.86])for(const z of [z0+.14,z0+6,z0+11.86]){
-   const y=x<x0+12?8.78:6.55;
-   g.tube('Independent canopy post',[x,0,z],[x,y,z],.095,steel);
+ for(let j=0;j<2;j++){
+  const x=centres[j],r=(u,v)=>roof(j,x+u,z0+6+v);
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const center=r(0,0),side=r(6*sx,0),corner=r(6*sx,6*sz),end=r(0,6*sz);
+   g.plate('Welded folded canopy · 5 mm steel plate',[center,side,corner,end],[0,-.005,0],j?'#65716f':'#77807c');
+   rib('Canopy triangular edge plate girder',side,corner,1.6,.04);
+   rib('Canopy triangular edge plate girder',corner,end,.04,1.6);
+   rib('Upright welded stiffener · diagonal blade',center,corner,.32,.04);
+   rib('Upright welded stiffener · secondary blade',side,end,.20,.20);
+  }
+  // The outer half of each square is carried at mid-edge. Three round
+  // posts meet the high tips and three hollow 420 × 2260 mm walls the low tips.
+  for(const [u,v] of [[j?6:-6,0],[0,-6],[0,6]]){
+   const [gx,y,gz]=r(u,v);
+   if(y>base)g.tube('Round steel canopy support · high point',[gx,0,gz],[gx,y,gz],.11,steel);
+   else g.box('420 × 2260 mm hollow steel canopy wall · low point',[gx,y/2,gz],u?[.42,y,2.26]:[2.26,y,.42],steel);
+  }
+ }
+ const left=x0+12,right=left+2.3;
+ for(const [v,w] of [[0,6],[6,12]]){
+  const a=roof(0,left,z0+v),b=roof(1,right,z0+v),c=roof(1,right,z0+w),d=roof(0,left,z0+w);
+  for(const tri of [[a,b,c],[a,c,d]])g.plate('2.3 m central canopy link',tri,[0,-.006,0],'#707977');
+ }
+ for(const v of [0,6,12]){
+  const y=(roof(0,left,z0+v)[1]+roof(1,right,z0+v)[1])/2;
+  g.box('Hollow steel canopy wall at linking bay',[(left+right)/2,y/2,z0+v],[2.26,y,.42],steel);
  }
 }
 // Course sheet "images (1).jpg" combines all four straight-on elevations with
@@ -53,9 +73,49 @@ function schedule(name){
  }
  return out;
 }
+// The orthogonal plan is partitioned along its actual edges and the stair
+// well, so that each floor cell can be triangulated without leaking into it.
+function deckCells(g,name,ring,y,h,holes,c){
+ const xx=[...new Set([...ring.map(p=>p[0]),...holes.flatMap(b=>[b[0],b[1]])])].sort((a,b)=>a-b);
+ const zz=[...new Set([...ring.map(p=>p[2]),...holes.flatMap(b=>[b[2],b[3]])])].sort((a,b)=>a-b);
+ for(let i=1;i<xx.length;i++)for(let j=1;j<zz.length;j++){
+  const x=(xx[i]+xx[i-1])/2,z=(zz[j]+zz[j-1])/2;
+  if(holes.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d))continue;
+  let inside=false;
+  for(const [k,a] of ring.entries()){
+   const b=ring[(k+1)%ring.length];
+   if((a[2]>z)!==(b[2]>z)&&x<(b[0]-a[0])*(z-a[2])/(b[2]-a[2])+a[0])inside=!inside;
+  }
+  if(inside)g.box(name,[x,y-h/2,z],[xx[i]-xx[i-1],h,zz[j]-zz[j-1]],c);
+ }
+}
+function basement(g){
+ const q=(x,z)=>[(x-82)*23.8/359,-2.68,(z-68)*23.8/359];
+ const outline=[[64,68],[355,68],[355,104],[438,104],[438,240],[269,240],[269,357],[230,357],[230,240],[146,240],[146,202],[64,202]].map(p=>q(...p));
+ g.plate('Reinforced-concrete basement slab',outline,[0,-.20,0],'#aead9f');
+ for(const [i,a] of outline.entries()){
+  const b=outline[(i+1)%outline.length],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz);
+  g.plate('Basement concrete retaining wall',[a,b,[b[0],0,b[2]],[a[0],0,a[2]]],[.18*dz/l,0,-.18*dx/l],'#b3afa3');
+ }
+}
 function zones(g,mode){
  const frames=mode===0;const body=floors.map(r=>r.map(p=>point(p,0)));
- g.plate('Concrete podium · entrance floor plan',body[0],[0,-.25,0],'#b7b4ab');
+ const stair=[16.55,18.92,6.56,8.40];
+ deckCells(g,'Ground deck above concrete basement',body[0],0,.20,[stair],'#b7b4ab');
+ if(frames){
+  basement(g);
+  for(const [low,high] of [[-2.68,0],[0,pitch],[pitch,2*pitch]]){
+   const [x0,x1,z0,z1]=stair,cx=(x0+x1)/2,mid=(low+high)/2;
+   for(let j=0;j<8;j++){
+    const v0=z0+(z1-z0)*j/9,v1=z0+(z1-z0)*(j+1)/9;
+    for(const [l,r,y] of [[x0,cx,low+(mid-low)*(j+1)/8],[cx,x1,high-(high-mid)*j/8]])
+     g.box('Two-flight internal stair · indicative tread',[.5*(l+r),y-.0225,.5*(v0+v1)],[r-l,.045,v1-v0],steel);
+   }
+   g.box('Landing at half storey',[cx,mid-.035,z1-(z1-z0)/18],[x1-x0,.07,(z1-z0)/9],steel);
+  }
+  deckCells(g,'Upper gallery floor · sheet-steel cassette deck',body[1],pitch,.12,[stair,[1.18,6.01,1.18,5.88]],'#909a98');
+ }
+ deckCells(g,'Roof terrace · supported cassette deck',body[1],2*pitch,.12,[stair],'#a3ada9');
  for(const [k,ring] of body.entries()){
    const h=k*pitch;
    for(const [i,a] of ring.entries()){
@@ -85,9 +145,12 @@ function zones(g,mode){
    for(const x of [712,790,867])for(const z of x===712?[121,201]:[121,201,277,355]){
       const c=point([x*280/900,z*280/900],0);g.beam('Entrance-plan support',c,[c[0],4.76,c[2]],.12,.12,steel);
    }
- }else g.plate('Terrace deck',body[1].map(([x,y,z])=>[x,4.76,z]),[0,.10,0],'#b0b1a9');
- const a=point([126,124],0),b=point([148,124],0);
- g.plate('Concrete access ramp · cut',[[a[0],0,a[2]+8],[b[0],0,b[2]+8],[b[0],2.38,b[2]],[a[0],2.38,a[2]]],[0,-.16,0],'#aaa9a2');
+ }
+ const a=point([126,124],0),b=point([148,124],0),x=(a[0]+b[0])/2;
+ const near=a[2],far=near+7.85;
+ g.plate('Reinforced-concrete ramp · first flight',[[a[0],0,near],[x,0,near],[x,pitch,far],[a[0],pitch,far]],[0,-.14,0],'#aaa9a2');
+ g.plate('Reinforced-concrete ramp · return flight',[[x,pitch,far],[b[0],pitch,far],[b[0],2*pitch,near],[x,2*pitch,near]],[0,-.14,0],'#aaa9a2');
+ g.box('Ramp half landing',[x,pitch-.07,far+.42],[b[0]-a[0],.14,.84],'#aaa9a2');
  umbrella(g,frames);
 }
 function frameRing(g,name,w,h,z,t,c,x=0,y=0){
@@ -128,9 +191,10 @@ export default{
  {label:'City of Zürich · enamel-panel and insulated-glass build-ups, p. 15',url:doc+'#page=15'},
  {label:'City of Zürich · four façade surveys, pp. 54–57',url:doc+'#page=54'},
  {label:'Course drawings and photographs · entrance plan and two panel intersections',url:'https://drive.google.com/drive/folders/1LZboPeHIq5C4v2Fwgxkw7Gvzl_E9GOb1'},
- {label:'City of Zürich · completed conservation work',url:'https://www.stadt-zuerich.ch/de/planen-und-bauen/portfolio/bauten-anlagen/kulturbauten/pavillon-le-corbusier.html'},{label:'Four coloured elevations and floor plans · course drawing',url:'https://drive.google.com/file/d/1QetZQm09jq5GJAja4Qmk8ub1EFt550Ui/view'}],
+ {label:'City of Zürich · completed conservation work',url:'https://www.stadt-zuerich.ch/de/planen-und-bauen/portfolio/bauten-anlagen/kulturbauten/pavillon-le-corbusier.html'},{label:'Four coloured elevations and floor plans · course drawing',url:'https://drive.google.com/file/d/1QetZQm09jq5GJAja4Qmk8ub1EFt550Ui/view'},
+ {label:'TEC21 · canopy steel, roof link and intermediate steel cassette floor',url:'https://www.espazium.ch/de/aktuelles/schirm-und-skelett'}],
  views:[
- view('Two independent steel structures','Square frames use 2.38 m centres and 2.26 m clear modules. A separately welded canopy bears on nine columns. The entrance and upper outlines are traced separately. The basement, ramp profile, exact canopy post sections and detailed folds remain unresolved.',0),
+ view('Two independent steel structures','Square frames use 2.38 m centres and 2.26 m clear modules. A reinforced-concrete basement and two ramp flights support access to the steel pavilion. The upper gallery and terrace leave a stair opening. Two 12 m folded canopies are connected by a 2.3 m link and supported on three round posts and six hollow steel wall piers. Studio void extent, exact roof elevations and concealed bearings remain approximate.',0),
  view('Coloured infill below two roof canopies','Both floor outlines come from the plans. Coloured enamel and glazed subdivisions are projected from the four published elevations onto their respective wall runs. Registrations at recessed returns and canopy fold depths are proportional.',5),
  view('Enamel panels, glazing and external canopy','The four elevations distinguish opaque enamel trays from glazed infill. The stepped entrance aligns several parallel glazing planes beneath a separate roof. Orange groups the enamel panels and blue marks glass. The exposed ramp end is grey.',5),
  view('Four cassettes meet at one modular joint','The measured 120 mm steel member sits between panels with 2.26 m clear dimensions. View the central upright edge-on to see the four folded angles. The colour arrangement identifies the adjacent panels for this joint study.',0),

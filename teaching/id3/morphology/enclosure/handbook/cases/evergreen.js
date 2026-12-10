@@ -2,11 +2,12 @@ import {drive,elevation,rectangle} from './five-wall.js';
 const steel='#555d61', wood='#b67b49', clt='#d7b37d', glass='#53808b', metal='#b7bfc3';
 const floor=4.2672, mainX=32, mainW=23.1648, L=42, top=floor*4;
 const xRight=mainX+mainW;
+const cafeSpan=48*.3048,cafeLeft=19.45-cafeSpan/2,cafeRight=19.45+cafeSpan/2;
 function deck(g,name,x0,x1,y,z0,z1,thick=.20,colour=clt){
  rectangle(g,name,x0,x1,y-thick,y,z0,(z1===L&&name.includes('CLT'))?L-.24:z1,colour);
 }
 function canopy(g,skin) {
- const start=mainX+.16,end=xRight-.16;
+ const start=mainX,end=xRight;
  for(let z=1;z<L;z+=8){
   for(const x of [start,end])g.box('Steel canopy post',[x,top+2.34,z],[.15,4.68,.15],steel);
   const y=top+4.65;
@@ -19,7 +20,8 @@ function canopy(g,skin) {
   }
  }
  for(let i=0;i<9;i++){
-  const x=start+(end-start)*i/8;g.beam('Douglas-fir pergola beam',[x,top+4.86,.4],[x,top+4.86,L-.4],.16,.29,wood);
+  const x=start+(end-start)*i/8;
+  for(let z=1;z<L-1;z+=8)g.beam('Douglas-fir pergola beam between steel trusses',[x,top+4.86,z],[x,top+4.86,Math.min(z+8,L-1)],.16,.29,wood);
  }
  if(skin)for(let i=0;i<8;i++)for(let j=0;j<7;j++) {
   const w=(end-start)/8,l=(L-1)/7;
@@ -27,19 +29,28 @@ function canopy(g,skin) {
  }
 }
 function truss(g,z){
- const a=15.9,b=27.5,y=top-.25;
+ const a=cafeLeft,b=cafeRight,y=top-.25;
  g.beam('Cafeteria glulam bottom chord',[a,y-1.45,z],[b,y-1.45,z],.21,.25,wood);
  g.beam('Cafeteria glulam top chord',[a,y,z],[b,y,z],.21,.27,wood);
  for(let i=0;i<6;i++)g.beam('Roof truss diagonal',[a+i*(b-a)/6,y-(i%2?1.45:0),z],[a+(i+1)*(b-a)/6,y-(i%2?0:1.45),z],.15,.19,wood);
 }
 function structure(g){
  deck(g,'Lower-level slab',0,xRight,-floor,0,L,.30,'#9ea4a4');
- deck(g,'Entrance floor · double-height gym opening',0,mainX,0,0,L,.24,'#aaaead');
- deck(g,'Roof garden / first upper floor',0,xRight,floor,0,24);
+ deck(g,'Ground floor outside the double-height gym',0,mainX,0,0,L,.24,'#aaaead');
+ deck(g,'Gym viewing gallery beside west wall',mainX,mainX+3.65,0,0,L,.24,'#aaaead');
+ deck(g,'Gym viewing gallery over east bleachers',xRight-3.30,xRight,0,0,L,.24,'#aaaead');
+ deck(g,'Low roof garden and podium',0,11.4,floor,0,24);
+ for(const [l,r] of [[11.4,13.75],[16.8,27.5],[27.5,xRight]])deck(g,'First upper floor beside planted stair opening',l,r,floor,0,24);
+ deck(g,'First floor at end of stair opening',13.75,16.8,floor,0,4.6);
+ deck(g,'First floor at end of stair opening',13.75,16.8,floor,20.4,24);
  deck(g,'Teaching wing over gym',mainX,xRight,floor,24,L);
  for(const y of [2*floor,3*floor,top]){
   deck(g,'Classroom wing · CLT deck',mainX,xRight,y,0,L);
-  deck(g,'Cafeteria wing · CLT deck',11.4,27.5,y,0,24);
+  if(y===top)deck(g,'Cafeteria roof · CLT deck',11.4,27.5,y,0,24);
+  else{
+   for(const [l,r] of [[11.4,13.75],[16.8,27.5]])deck(g,'Cafeteria wing · CLT deck at planted stair',l,r,y,0,24);
+   for(const [a,b] of [[0,4.6],[20.4,24]])deck(g,'Cafeteria wing · CLT around stair opening',13.75,16.8,y,a,b);
+  }
   deck(g,'North connection',27.5,mainX,y,0,7);
  }
  for(const z of [0.4,10.55,21,31.45,L-.4]) {
@@ -50,7 +61,23 @@ function structure(g){
  }
  for(const z of [1,8.3,15.6,23]) {
   truss(g,z);
-  for(const x of [15.9,27.5])g.box('Cafeteria glulam column',[x,3.5*floor,z],[.32,floor,.32],wood);
+  for(const x of [cafeLeft,cafeRight])g.box('Cafeteria glulam column',[x,3.5*floor,z],[.32,floor,.32],wood);
+ }
+ // The classroom floor beams return to girders; the gym remains clear below the transfer level.
+ for(const x of [mainX+.25,mainX+10.05,mainX+13.3,xRight-.25])for(const y of [floor,2*floor,3*floor,top])
+  g.beam('Longitudinal classroom girder · proportional', [x,y-.25,.4],[x,y-.25,L-.4],.23,.36,steel);
+ for(const x of [cafeLeft,cafeRight])for(const y of [floor,2*floor,3*floor])
+  g.beam('Cafeteria wing edge girder · proportional',[x,y-.25,.5],[x,y-.25,23.5],.23,.37,steel);
+ for(const x of [cafeLeft,cafeRight])for(const z of [1,8.3,15.6,23])
+  g.box('Lower frame under cafeteria truss line',[x,1.5*floor,z],[.25,3*floor,.25],steel);
+ for(const y of [0,floor,2*floor]){
+  const z0=5.2,z1=12.5;
+  for(let i=0;i<12;i++){
+   const a=(z1-z0)/12,r=floor/24;
+   rectangle(g,'Stair beside planted wall',13.80,15.15,y+(i+1)*r-.13,y+(i+1)*r,z0+i*a,z0+(i+1)*a,steel);
+   rectangle(g,'Return stair beside planted wall',15.22,16.72,y+floor/2+(i+1)*r-.13,y+floor/2+(i+1)*r,z1-(i+1)*a,z1-i*a,steel);
+  }
+  rectangle(g,'Planted stair half landing',13.80,16.72,y+floor/2-.15,y+floor/2,z1,z1+1.16,steel);
  }
  canopy(g,false);
 }
@@ -153,9 +180,9 @@ function section(g,v){
 }
 export default{
  title:'Evergreen Charter School',architect:'Martin Hopp Architect',system:'Metal-clad insulated walls, slotted subframing and timber shading',
- sources:[{label:'Design team · section, axonometric and built aerial, pp. 6–8',url:drive('1aXMfFYkYFHe0YhN97hppjuhHAUFbU_wN')},{label:'Architect and contractor · hybrid frame, floors and 76-foot pergola',url:'https://continuingeducation.bnpmedia.com/architect/courses/the-steel-institute-of-new-york/timber-steel-hybrid-buildings/2/'},{label:'End-wall hood and adjoining tall fins · construction photograph',url:drive('1VHz4S72VrmbVFxzTE7ihvkUvOM94uf43')},{label:'Entuitive · enclosure consultant',url:'https://www.entuitive.com/post/building-the-future-sustainable-design-at-evergreen-charter-school'},{label:'Cladiator · Evergreen installation photographs, p. 7',url:'https://cladiator.com/wp-content/uploads/2024/06/SlottedZ_RebrandedBrochure_V3.4-1.pdf#page=7'},{label:'Cladiator · slotted FRP girt and substrate fastening',url:'https://cladiator.com/wp-content/uploads/2025/08/Slotted-Z-Installation-Instructions-Guide.pdf'}],
+ sources:[{label:'Design team · section, axonometric and built aerial, pp. 6–8',url:drive('1aXMfFYkYFHe0YhN97hppjuhHAUFbU_wN')},{label:'Architect and contractor · hybrid frame, floors and 76-foot pergola',url:'https://continuingeducation.bnpmedia.com/architect/courses/the-steel-institute-of-new-york/timber-steel-hybrid-buildings/2/'},{label:'End-wall hood and adjoining tall fins · construction photograph',url:drive('1VHz4S72VrmbVFxzTE7ihvkUvOM94uf43')},{label:'Entuitive · enclosure consultant',url:'https://www.entuitive.com/post/building-the-future-sustainable-design-at-evergreen-charter-school'},{label:'Cladiator · Evergreen installation photographs, p. 7',url:'https://cladiator.com/wp-content/uploads/2024/06/SlottedZ_RebrandedBrochure_V3.4-1.pdf#page=7'},{label:'Cladiator · slotted FRP girt and substrate fastening',url:'https://cladiator.com/wp-content/uploads/2025/08/Slotted-Z-Installation-Instructions-Guide.pdf'},{label:'WoodWorks / Odeh · 48 ft cafeteria glulam trusses',url:'https://www.woodworks.org/wp-content/uploads/presentation_slides_Scarlett_Tall_Wood_Mass_Timber_Schools_11.2025.pdf#page=162'},{label:'Architect · transverse section through planted communication stair and cafeteria',url:drive('15MckJevfoWtC5-yLuYF7YdcLdwxuwWYx')}],
  views:[
- {title:'CLT floors and hybrid frame',note:'A steel podium clears the double-height gym. Classroom floors have a 14-foot floor-to-floor height; glulam trusses span the upper cafeteria. The pergola spans 76 feet. Longitudinal bays and member sizes are proportional.',source:1},
+ {title:'CLT floors and hybrid frame',note:'A steel podium clears the double-height gym. Classroom floors have a 14-foot floor-to-floor height; 48 ft glulam trusses cross the upper cafeteria and the steel pergola spans 76 ft. The gym is open between its side galleries; upper cafeteria decks stop at the planted stair. Longitudinal bays and member sizes are proportional.',source:1},
  {title:'School wings and roof gardens',note:'The south-facing court separates the stepped cafeteria wing from the classroom wing and its rooftop pitch. The end face, timber shades and courtyard follow the built photographs; the north return is generalized.',source:0},
  {title:'Shade by orientation',note:'Vertical Douglas-fir blades screen east and west classroom glazing. Horizontal shades protect south-facing windows. Individual hoods project from the end wall.',source:0},
  {title:'End-wall joints at a window',note:'Vertical and horizontal joints divide the opaque end wall alongside a hooded window. The photograph records the joint lines and slatted hood. Facing edges and seal geometry are unresolved.',source:2},

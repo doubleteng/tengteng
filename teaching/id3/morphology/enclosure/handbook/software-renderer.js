@@ -1,6 +1,6 @@
 import {Matrix4,Vector3} from '../../../lib/three.module.min.js';
 
-// Orthographic depth-buffer renderer for classrooms where WebGL is disabled.
+// Depth-buffer renderer for orthographic and perspective views in classrooms where WebGL is disabled.
 // It reads the same triangle meshes and section plane used by the GPU viewport.
 export class SoftwareRenderer {
   constructor(){
@@ -31,18 +31,22 @@ export class SoftwareRenderer {
     const w=this.w,h=this.h;this.depth.fill(Infinity);this.pixels.fill(0);
     scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);camera.getWorldDirection(this.viewDir);
     this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    const m=this.projection.elements;
-    const matrix=[m[0]*w/2,m[4]*w/2,m[8]*w/2,(m[12]+1)*w/2,-m[1]*h/2,-m[5]*h/2,-m[9]*h/2,(1-m[13])*h/2,m[2],m[6],m[10],m[14]];
+    const matrix=obj=>{
+      const m=new Matrix4().multiplyMatrices(this.projection,obj.matrixWorld).elements;
+      return [(m[0]+m[3])*w/2,(m[4]+m[7])*w/2,(m[8]+m[11])*w/2,(m[12]+m[15])*w/2,
+        (m[3]-m[1])*h/2,(m[7]-m[5])*h/2,(m[11]-m[9])*h/2,(m[15]-m[13])*h/2,
+        m[2],m[6],m[10],m[14],m[3],m[7],m[11],m[15]];
+    };
     const solid=[],ghost=[],edges=[];
     scene.traverseVisible(obj=>{
       if(!obj.visible||!obj.geometry)return;
       if(obj.isMesh)(obj.material.transparent?ghost:solid).push(obj);
       if(obj.isLineSegments)edges.push(obj);
     });
-    for(const obj of solid)this.drawMesh(obj,matrix,false);
+    for(const obj of solid)this.drawMesh(obj,matrix(obj),false);
     if(ghost.length){
       this.ghostDepth.fill(Infinity);this.ghost.fill(0);
-      for(const obj of ghost)this.drawMesh(obj,matrix,true);
+      for(const obj of ghost)this.drawMesh(obj,matrix(obj),true);
       for(let i=0;i<this.ghost.length;i++){
         if(!this.ghost[i])continue;
         const p=this.pixels[i],q=this.ghost[i];
@@ -53,7 +57,7 @@ export class SoftwareRenderer {
           (((((p>>16)&255)*.75+((q>>16)&255)*.25)|0)<<16);
       }
     }
-    for(const obj of edges)this.drawEdges(obj,matrix);
+    for(const obj of edges)this.drawEdges(obj,matrix(obj));
     this.ctx.putImageData(this.image,0,0);
   }
   drawMesh(obj,m,ghost){
@@ -69,9 +73,11 @@ export class SoftwareRenderer {
       const x=a[i],y=a[i+1],z=a[i+2], bx=a[j],by=a[j+1],bz=a[j+2],cx=a[t],cy=a[t+1],cz=a[t+2];
       const qa=distance(x,y,z),qb=distance(bx,by,bz),qc=distance(cx,cy,cz);
       if(qa<0&&qb<0&&qc<0)continue;
-      const u=m[0]*x+m[1]*y+m[2]*z+m[3],v=m[4]*x+m[5]*y+m[6]*z+m[7],d=m[8]*x+m[9]*y+m[10]*z+m[11]+bias;
-      const ub=m[0]*bx+m[1]*by+m[2]*bz+m[3],vb=m[4]*bx+m[5]*by+m[6]*bz+m[7],db=m[8]*bx+m[9]*by+m[10]*bz+m[11]+bias;
-      const uc=m[0]*cx+m[1]*cy+m[2]*cz+m[3],vc=m[4]*cx+m[5]*cy+m[6]*cz+m[7],dc=m[8]*cx+m[9]*cy+m[10]*cz+m[11]+bias;
+      const W=(x,y,z)=>m[12]*x+m[13]*y+m[14]*z+m[15];
+      const wa=W(x,y,z),wb=W(bx,by,bz),wc=W(cx,cy,cz);if(Math.min(wa,wb,wc)<=.0001)continue;
+      const u=(m[0]*x+m[1]*y+m[2]*z+m[3])/wa,v=(m[4]*x+m[5]*y+m[6]*z+m[7])/wa,d=(m[8]*x+m[9]*y+m[10]*z+m[11])/wa+bias;
+      const ub=(m[0]*bx+m[1]*by+m[2]*bz+m[3])/wb,vb=(m[4]*bx+m[5]*by+m[6]*bz+m[7])/wb,db=(m[8]*bx+m[9]*by+m[10]*bz+m[11])/wb+bias;
+      const uc=(m[0]*cx+m[1]*cy+m[2]*cz+m[3])/wc,vc=(m[4]*cx+m[5]*cy+m[6]*cz+m[7])/wc,dc=(m[8]*cx+m[9]*cy+m[10]*cz+m[11])/wc+bias;
       const denom=(ub-u)*(vc-v)-(uc-u)*(vb-v);
       if(Math.abs(denom)<.01)continue;
       const minX=Math.max(0,Math.floor(Math.min(u,ub,uc))),maxX=Math.min(w-1,Math.ceil(Math.max(u,ub,uc)));
@@ -101,11 +107,12 @@ export class SoftwareRenderer {
       const qa=plane?plane.normal.x*x+plane.normal.y*y+plane.normal.z*z+plane.constant:1;
       const qb=plane?plane.normal.x*X+plane.normal.y*Y+plane.normal.z*Z+plane.constant:1;
       if(qa<0&&qb<0)continue;
-      const u=m[0]*x+m[1]*y+m[2]*z+m[3],v=m[4]*x+m[5]*y+m[6]*z+m[7],d=m[8]*x+m[9]*y+m[10]*z+m[11];
-      const du=m[0]*(X-x)+m[1]*(Y-y)+m[2]*(Z-z),dv=m[4]*(X-x)+m[5]*(Y-y)+m[6]*(Z-z),dd=m[8]*(X-x)+m[9]*(Y-y)+m[10]*(Z-z);
+      const wa=m[12]*x+m[13]*y+m[14]*z+m[15],wb=m[12]*X+m[13]*Y+m[14]*Z+m[15];if(wa<=.0001||wb<=.0001)continue;
+      const u=(m[0]*x+m[1]*y+m[2]*z+m[3])/wa,v=(m[4]*x+m[5]*y+m[6]*z+m[7])/wa,d=(m[8]*x+m[9]*y+m[10]*z+m[11])/wa;
+      const du=(m[0]*X+m[1]*Y+m[2]*Z+m[3])/wb-u,dv=(m[4]*X+m[5]*Y+m[6]*Z+m[7])/wb-v,dd=(m[8]*X+m[9]*Y+m[10]*Z+m[11])/wb-d;
       const steps=Math.ceil(Math.max(Math.abs(du),Math.abs(dv)));
       if(!steps||Math.max(u,u+du)<0||Math.max(v,v+dv)<0||Math.min(u,u+du)>=w||Math.min(v,v+dv)>=h)continue;
-      const opacity=top?.98:faint?.13:.32;
+      const opacity=top?.98:Math.min(.85,obj.material.opacity??.5);
       for(let j=0;j<=steps;j++){
         const t=j/steps,px=Math.floor(u+t*du),py=Math.floor(v+t*dv);
         if(px<0||px>=w||py<0||py>=h||(plane&&qa+t*(qb-qa)<0))continue;

@@ -28,12 +28,26 @@ export default {label:'Curved street front · six adjoining factory cassettes',o
   for(let col=0;col<3;col++)for(let row=0;row<2;row++){
    const left=14+2*col,right=left+2,top=3*row,bot=top+3;
    const id='Cassette '+(col+1)+' / '+(2-row);
+   let infillUnit='';
    function glassPlate(part,name,th,d,color,sp,layer){
     const p=part.polygon,m=p.reduce((s,a)=>[s[0]+a[0]/p.length,s[1]+a[1]/p.length],[0,0]);
     const points=p.map(a=>loc(m[0]+(a[0]-m[0])*.992,m[1]+(a[1]-m[1])*.992,d));
-    compound(layer,id,name,sp,g=>g.plate(name,points,[0,0,-th],color));
+    compound(layer,infillUnit,name,sp,g=>g.plate(name,points,[0,0,-th],color));
    }
-   for(const part of calgaryFieldPieces(left,right,top,bot)){
+   for(const [i,part] of calgaryFieldPieces(left,right,top,bot).entries()){
+    infillUnit=id+' · '+(part.mat==='light'?'Metal infill':part.mat==='frit'?'Fritted IGU':'Vision IGU')+' '+(i+1);
+    const p=part.polygon,mid=p.reduce((s,a)=>[s[0]+a[0]/p.length,s[1]+a[1]/p.length],[0,0]);
+    const shifted=(a,delta)=>loc(mid[0]+(a[0]-mid[0])*.992,mid[1]+(a[1]-mid[1])*.992,delta);
+    for(let e=0;e<p.length;e++){
+     const a=p[e],b=p[(e+1)%p.length];
+     if(Math.hypot(b[0]-a[0],b[1]-a[1])<.035)continue;
+     if(part.mat!=='light')for(const depth of [-.013,-.033]){
+      const label='IGU peripheral spacer · '+part.cell;
+      compound('joint',infillUnit,label,spec('estimated','A separate spacer closes each cavity; 9 mm sightline and 14 mm depth are indicative.',glass),g=>g.beam(label,shifted(a,depth),shifted(b,depth),.009,.014,'#667c7e'));
+     }
+     const id2='Field receiver '+col+'/'+row+'/'+i+'/'+e;
+     compound('support',id2,'Glazing or metal-infill rebate at Y-pattern boundary',spec('estimated','30 mm nominal aluminum receiving rail. The visible joint follows the street photograph; exact extrusion and rubber profile are unresolved.',project),g=>g.beam('Infill receiving rebate',shifted(a,-.065),shifted(b,-.065),.037,.030,'#778d8e'));
+    }
     if(part.mat==='light'){
      const sp=spec('estimated','Insulating metal panel documented; exterior 1.5 mm, core 48 mm, liner 0.8 mm indicative.',metal);
      glassPlate(part,'Iridescent aluminum outer skin · '+part.cell,.0015,.0,'#d8dad1',sp,'finish');

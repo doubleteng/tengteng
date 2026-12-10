@@ -1,4 +1,4 @@
-import {boundary,edge,face,floor,innerRing,rect,steel,vNote} from './panel-geometry-four.js';
+import {boundary,edge,face,floor,innerRing,rect,slabWithVoids,steel,vNote} from './panel-geometry-four.js';
 
 const s=275*.3048/622;
 const pt=([x,z])=>[(x-470)*s,(z-190)*s];
@@ -19,22 +19,59 @@ function lightFrame(g){
   g.beam('Light-box lower chord',section(176,lower),section(767,lower),.28,.37,steel);
   for(const [a,lo,b,up] of [[184,lower,267,upper],[455,upper,535,lower],[536,lower,619,upper],[678,upper,756,lower],[536,upper,536,lower]])g.beam('Steel web · longitudinal canopy section',section(a,lo),section(b,up),.30,.32,steel);
  }
+ const at=(x,z,y)=>V(pt([x,z]),y),roofY=17.18;
+ for(const u of [184,267,455,536,619,678,756]){
+  const x=736-(u-176)*622/591;
+  g.beam('Cross tie at light-box truss panel station',at(x,135,roofY),at(x,229,roofY),.18,.305,steel);
+ }
+ // The engineering study identifies W12x26 perimeter beams, W12x40 inner
+ // beams and cross-bracing at the non-composite cantilever. Widths and rail
+ // spacing are proportional because it gives no fabrication diagram.
+ const westEnd=114,root=244,braceY=roofY-.22;
+ for(const [outer,inner] of [[135,145],[229,219]]){
+  for(const [z,width,shape] of [[outer,.165,'W12×26'],[inner,.204,'W12×40']]){
+   for(const y of [braceY-.146,braceY+.146])g.beam(shape+' cantilever beam flange',at(westEnd,z,y),at(root,z,y),width,.013,steel);
+   g.beam(shape+' cantilever beam web',at(westEnd,z,braceY),at(root,z,braceY),.008,.279,steel);
+  }
+  for(const [a,b] of [[westEnd,179],[179,root]]){
+   g.beam('Cantilever cross-brace between edge and inner beam',at(a,outer,braceY),at(b,inner,braceY),.07,.08,steel);
+   g.beam('Cantilever cross-brace between edge and inner beam',at(b,outer,braceY),at(a,inner,braceY),.07,.08,steel);
+  }
+ }
 }
 function frame(g){
  floor(g,'Lower-level concrete floor',basement,-4.4,.30,concrete);
  boundary(basement,e=>face(g,'Below-grade perimeter wall',e,0,e.length,-4.4,0,.24,concrete));
- for(let y of [0,4.9,top-.35]){
-  floor(g,'Exposed concrete pavilion slab',innerRing(pavilion,.22),y-.23,.23,concrete);
-  floor(g,'Gallery slab on steel',gallery,y-.18,.18,'#cbcbc1');
+ // The upper-floor plan shows a double-height central salon, a gallery garden and two stairs.
+ const garden=ring(rect(615,250,38,76)),stairs=[ring(rect(246,250,18,78)),ring(rect(702,250,17,78))];
+ const salon=ring([[424,290],[433,281],[536,281],[545,291],[545,326],[535,338],[434,338],[424,328]]);
+ const inner=innerRing(pavilion,.22);
+ floor(g,'Pavilion floor above lower level',inner,-.3556,.3556,concrete);
+ floor(g,'Light Court · exposed cast-in-place floor above lower level',ring(rect(246,130,490,104)),-.4572,.4572,concrete);
+ for(const y of [4.9,top-.12]){
+  floor(g,'Pavilion · western concrete plate',ring(rect(201.7,34.7,533.9,93.6)),y-.23,.23,concrete);
+  floor(g,'East wing · 24 in voided concrete slab envelope',ring(rect(735.6,34.7,93.7,228.6)),y-.6096,.6096,concrete);
  }
+ floor(g,'Gallery ground floor',gallery,-.254,.254,'#cbcbc1');
+ slabWithVoids(g,'Gallery balcony floor around salon, garden and stairs',gallery,[salon,garden,...stairs],4.72,.18,'#cbcbc1');
+ slabWithVoids(g,'Gallery roof around open garden',gallery,[garden],top-.47,.18,'#cbcbc1');
  boundary(gallery,e=>{for(let y of [4.65,top-.42])g.beam('Perimeter gallery steel beam',e.p(0,y),e.p(e.length,y),.19,.38,steel);});
  const lines=[244,267,350,418,453,530,615,696,722];
  for(let x of lines){
   for(let z of [236,344])g.beam('Gallery support at wall line',V(pt([x,z]),0),V(pt([x,z]),top-.29),.22,.23,steel);
-  for(let y of [4.66,top-.40])g.beam('Gallery beam across room depth',V(pt([x,235]),y),V(pt([x,344]),y),.19,.42,steel);
+  for(let y of [4.66,top-.40]){
+   const stop=(y<5&&x>=424&&x<=545)?280:(x===615?249:344);
+   g.beam('Gallery beam along room wall',V(pt([x,235]),y),V(pt([x,stop]),y),.19,.42,steel);
+   if(stop===249)g.beam('Gallery beam beyond garden',V(pt([x,327]),y),V(pt([x,344]),y),.19,.42,steel);
+  }
  }
  const columns=[[201,33],[200,129],[255,129],[350,129],[401,129],[454,129],[506,129],[559,129],[611,129],[663,129],[714,129],[735,150],[735,194],[735,231],[735,263],[830,264],[830,35]];
  for(const p of columns)g.box('Pavilion / court-edge concrete support',V(pt([p[0],Math.max(p[1],36.6)]),top/2),[.5,top,.48],concrete);
+ // B–B shows a full-depth vertical at the truss support over the court.
+ for(const z of [135,229]){
+  const x=736-(536-176)*622/591;
+  g.beam('Light-box support at the court line',V(pt([x,z]),0),V(pt([x,z]),9.4),.27,.34,steel);
+ }
  lightFrame(g);
 }
 // Elevation coordinates are retained so openings and changing super-panel widths stay registered.
@@ -82,7 +119,8 @@ function field(g,e,idx,side,zone){
 function envelope(g,zone){
  for(const [name,r] of [['gallery',gallery],['pavilion',pavilion]]){
   boundary(r,(e,i)=>field(g,e,i,name,zone));
-  floor(g,name==='gallery'?'Gallery roof':'Pavilion planted roof',r,top-.08,.12,name==='gallery'?'#aaa9a0':'#8c927b');
+  if(name==='gallery')slabWithVoids(g,'Gallery roof around open garden',r,[ring(rect(615,250,38,76))],top-.08,.12,'#aaa9a0');
+  else floor(g,'Pavilion planted roof',r,top-.08,.12,'#8c927b');
  }
  boundary(light,(e,i)=>{
   let rows=2,bays=Math.round(e.length/1.76);
@@ -123,9 +161,10 @@ export default {
  {label:'PICCO · custom stone anchors and structural struts',url:'https://www.piccoengineering.com/stone/barnes-foundation'},
  {label:'Lowe / Robbins · independent wall-section study, p. 3',url:'https://www.marybethrobbins.com/uploads/1/0/9/2/109214257/lowe_robbins_barnesfoundation.pdf#page=3'},
  {label:'Floor plans, east-west section and both long elevations',url:'https://drive.google.com/drive/folders/1FHa2YroXgxT658ofDQ4NXjghhKFwo2gi'},
+ {label:'Penn State project study · composite framing and 24 in east-wing slabs',url:'https://www.engr.psu.edu/ae/thesis/portfolios/2015/jmb6168/buildstat.html'},
  {label:'Light-box dimensions · Lighting Quotient project sheet',url:'https://www.thelightingquotient.com/files/LiQ_BarnesFoundation_F308.pdf#page=1'}],
  views:[
- vNote('Steel gallery, concrete pavilion and light court','The plan locates the lower level, collection wing and L-shaped pavilion. The building engineer identifies the concrete slabs, gallery steel and 25 ft deep canopy trusses. The canopy webs follow section B–B. Gallery beams indicate wall lines; concealed framing sizes remain unresolved.',1),
+ vNote('Steel gallery, concrete pavilion and light court','The plan locates the lower level, collection wing and L-shaped pavilion. The building engineer identifies the concrete slabs, gallery steel and 25 ft deep canopy trusses. The court sits over the basement. The gallery balcony stops at the central salon, gallery garden and stairwells. The 24 in east-wing slabs are modelled to their overall depth; their void formers and concealed framing sizes remain unresolved.',1),
  vNote('Stone wings and cantilevered light box','Three stone courses wrap the two wings beside the translucent light box. The two long elevations control panel breaks and window positions on those faces. End-wall panel widths are proportional. The light-box supplier reports a 275 ft length.',4),
  vNote('Collection gallery, pavilion and daylight enclosure','The south collection façade, north pavilion and glazed light box are independent enclosure zones. The canopy projects beyond the western end of the light court.',4),
  vNote('Two super-panels at an open reveal','Each 12 ft high assembly contains several 3 in thick stones. The museum records individual stones ranging from 3 × 5 ft to 4 × 8 ft and an average assembled weight of 4,800 lb. Stone subdivisions are illustrative; the stainless reveal recedes behind the open edges.',0),

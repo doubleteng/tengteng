@@ -1,5 +1,5 @@
 import {a1,d4} from '../cases/artists-ateliers.js';
-import {drive,spec,rectangle,zoneBox as box} from '../cases/five-wall.js';
+import {drive,spec,rectangle,glazingSpacer,zoneBox as box} from '../cases/five-wall.js';
 
 const article='https://www.iuav.it/sites/default/files/2024-10/VesperNo.5_Moby-Dick_WEB_5_Barozzi-Trinari.pdf#page=7';
 const pcs='https://pcsaluminium.com/case-studies/greenwich-design-london/';
@@ -45,6 +45,7 @@ function variant(p){
    const ref=unit+' / lite '+(i+1)+'-'+(j+1);
    box(z,'panel',ref,'Outer glass pane',win,a,bb,c,dd,-.092,-.086,'#74969e');
    box(z,'panel',ref,'Inner glass pane',win,a,bb,c,dd,-.114,-.108,'#7ca1a4');
+   glazingSpacer(z,ref,win,a,bb,c,dd,-.108,-.092);
   }
   for(let i=0;i<=n;i++){const x=l+(r-l)*i/n;box(z,'joint',unit,'Reynaers curtain-wall mullion',win,x-.025,x+.025,b,t,-.16,-.061,steel);}
   for(let j=0;j<=rows;j++){const y=b+(t-b)*j/rows;box(z,'joint',unit,'Reynaers transom',win,l,r,y-.025,y+.025,-.155,-.06,steel);}

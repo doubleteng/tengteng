@@ -17,24 +17,54 @@ function part(g,s,name,x0,x1,y0,y1,d0,d1,col){
  g.plate(name,f,a.map((v,i)=>v-b[i]),col);
 }
 function slab(g,points,y,name){g.plate(name,points.map(([x,z])=>[x,y,z]),[0,-.32,0],concrete)}
+// Cut the circulation wells out of the irregular plate using non-overlapping trapezoids.
+function openSlab(g,outline,y,voids,name){
+ const rings=[outline,...voids.map(r=>r.map(plan))];
+ const edges=rings.flatMap(r=>r.map((p,i)=>[p,r[(i+1)%r.length]]));
+ const xs=[...new Set(rings.flat().map(p=>p[0]))].sort((a,b)=>a-b);
+ const at=(e,x)=>e[0][1]+(x-e[0][0])*(e[1][1]-e[0][1])/(e[1][0]-e[0][0]);
+ for(let i=1;i<xs.length;i++){
+   const l=xs[i-1],r=xs[i],mid=(l+r)/2;
+   const cross=edges.filter(([a,b])=>Math.min(a[0],b[0])<mid&&mid<Math.max(a[0],b[0])).sort((a,b)=>at(a,mid)-at(b,mid));
+   for(let j=1;j<cross.length;j+=2){
+    const low=cross[j-1],high=cross[j];
+    const q=[[l,at(low,l)],[r,at(low,r)],[r,at(high,r)],[l,at(high,l)]];
+    const distinct=q.filter((p,k)=>Math.hypot(p[0]-q[(k+3)%4][0],p[1]-q[(k+3)%4][1])>.00001);
+    if(distinct.length>=3)slab(g,distinct,y,name);
+   }
+ }
+}
+const floorWells=[
+ [[206,131],[226,131],[226,184],[206,184]],
+ [[193,249],[218,249],[218,269],[193,269]],
+ [[727,302],[752,302],[752,322],[727,322]],
+ [[798,269],[852,293],[865,303],[860,312],[807,294],[807,328],[798,328]]
+];
+// The circulation cuts follow the architectural plan. The small rectangle is the lift well.
 function shellFrame(g){
- slab(g,outer,0,'Ground-floor footprint');
- slab(g,outer,base,'Ground-to-upper floor transition');
- slab(g,upper,base+H,'Upper floor · northern inset');
- slab(g,upper,base+2*H,'Upper floor · northern inset');
+ const below=-3.30;
+ slab(g,outer,below,'Basement floor · section-proportional datum');
+ openSlab(g,outer,0,floorWells.slice(0,3),'Ground-floor plate over basement');
+ openSlab(g,outer,base,floorWells,'Concrete floor over open ground storey');
+ openSlab(g,upper,base+H,floorWells,'Setback upper floor with open circulation wells');
+ openSlab(g,upper,base+2*H,floorWells,'Upper floor with circulation openings');
  slab(g,upper,base+3*H,'Roof over stepped courthouse');
+ for(let i=0;i<outer.length;i++){
+   const e=face(outer[i],outer[(i+1)%outer.length]);
+   part(g,e,'Basement concrete perimeter · section envelope',0,e.len,below,0,-.30,-.05,concrete);
+ }
  for(const [a,b] of [[[139,96],[120,242]],[[256,119],[256,177]],[[203,106],[203,216]],[[157,254],[157,338]],[[713,236],[713,340]],[[757,247],[757,338]],[[724,299],[753,299]]]){
-   const edge=face(plan(a),plan(b));part(g,edge,'Concrete circulation wall · plan trace',0,edge.len,0,base+3*H,-.10,.10,concrete);
+   const edge=face(plan(a),plan(b));part(g,edge,'Concrete circulation wall · plan trace',0,edge.len,below,base+3*H,-.10,.10,concrete);
  }
  // Primary inner skin is drawn interrupted by the window bays.
  for(let i=0;i<outer.length;i++){
   const s=face(outer[i],outer[(i+1)%outer.length]);
   if(i===4){
-   for(let j=0;j<17;j++){
+   for(let j=5;j<=14;j++){
     const x=firstSouth+j*pitch;
     for(let l=0;l<3;l++){
       const u=l%2 ? x+1.99 : x;
-      part(g,s,'Concrete pier behind south GRC panel',u,u+.99,base+l*H,base+(l+1)*H,-.46,-.25,concrete);
+      part(g,s,'Concrete pier behind south GRC panel',u,u+.99,base+l*H,base+(l+1)*H,-.545,-.335,concrete);
     }
    }
   }else if(i<4){part(g,s,'Interior concrete skin at perimeter · envelope extent',0,s.len,0,base+H,-.3,-.10,concrete)}
@@ -144,13 +174,15 @@ export default {
  {label:'Project · south facade photograph',url:'https://drive.google.com/open?id=1zls91j2EBy34_eCZDkubkwwWQHwEippq'},
  {label:'Architect · GRC elevations, horizontal sections and dimensions',url:'https://drive.google.com/open?id=1YNY1wfvmG7iZQ4yBqi0iyvZ7plyVt-wX'},
  {label:'Architect · constructed facade section and material key',url:'https://drive.google.com/open?id=1B6Tb3eTxgTK6kf5pWJwzIeTZfUatHzO1'},
- {label:'Camps and Felip · project and material',url:'https://doi.org/10.5821/palimpsesto.19.8533'}],
+ {label:'Camps and Felip · project and material',url:'https://doi.org/10.5821/palimpsesto.19.8533'},
+ {label:'Architects’ construction monograph · floor plans, sections and wall specification',url:'https://www.elmaterialdeloconstruido.com/sites/elmaterialdeloconstruido.com/files/libros-download/2024-08/06-%20Olga%20Felip-Josep%20Camps.pdf#page=48'},
+ {label:'Arquitecturia · structural designer Manuel Arguijo y Asociados',url:'https://lacasadelaarquitectura.es/en/resource/edificio-judicial-de-tortosa/b9d0fb69-2e48-4a9d-ae56-7bad5845d79f'}],
  views:[
- {title:'Stepped courthouse structure',direction:[1.2,0.7,1.7],note:'Plans establish the tapered footprint, northern setback and vertical circulation walls. The section identifies 320 mm concrete waffle floors, shown by their outside depth. Individual ribs, floor voids and foundations are unresolved.',source:0},
+ {title:'Stepped courthouse structure',direction:[1.2,0.7,1.7],note:'The tapered plan and section locate the basement, northern setback, circulation openings and concrete inner walls. The 320 mm floor depth follows the waffle-slab key. Rib spacing, lower-storey wall thicknesses and the exact outline of the top setback remain unresolved.',source:0},
  {title:'Two concrete skins',direction:[0.82,0.58,1.4],note:'The street plinth carries three courses of upper facade. South-facing reveals alternate with fluted units. The sloping north street has an open screen. Panel runs away from the photographed bay are proportional.',source:2},
  {title:'Plinth, screen and window reveals',direction:[0.82,0.58,1.4],note:'Trace the smooth ground-storey wall around the entrance, the recessed windows on the long south side and the screened portions of the north elevation. Full as-built unit addresses are unavailable.',source:1},
  {title:'GRC unit family',direction:[0.9,0.45,-1.65],note:'The shop-type drawing dimensions a 0.99 m fluted panel, a 1.12 m five-fin screen a 1.99 m splayed window unit and a 0.60 × 1.22 m L corner. All four stand at the documented 3.48 m height. Joint clearance is illustrative.',source:3},
  {title:'GRC shade and insulated window',direction:[1.05,0.66,-1.45],note:'The slats form an exterior shading screen. The FE.01 window behind it has laminated 5+5 mm and 4+4 mm lites separated by a 12 mm cavity in an aluminium frame. Display separation is enlarged.',source:4},
- {title:'GRC coping to concrete upstand',direction:[1.4,0.7,-1.25],note:'Detail C.03 calls out a metal fixing into the roof-edge upstand. The model locates that fixing between coping and concrete, with the 320 mm slab below. Hardware shape and intermediate panel anchors are unresolved.',source:4}],
+ {title:'GRC coping to concrete upstand',direction:[1.4,0.7,-1.25],note:'Detail C.03 calls out a metal fixing into the roof-edge upstand. The model locates that fixing between coping and concrete, with the 320 mm slab below. The architects’ wall key identifies stainless-steel supports at the intermediate panels. Fixing dimensions and anchor schedules remain unresolved.',source:4}],
  build(g,v){if(v===0)return shellFrame(g);if(v<3)return buildingSkin(g,v===2);closeUp(g,v)}
 };

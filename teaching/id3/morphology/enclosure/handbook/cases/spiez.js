@@ -1,3 +1,4 @@
+import {frameSpans,insidePlan} from './surveyed-framing.js';
 import {piercedSlab,wall,blend} from './facade-solid-helpers.js';
 const ground=[[222,194],[550,111],[552,193],[389,251],[349,335],[400,401],[375,457],[240,442]];
 const upper=[[205,202],[529,121],[534,200],[370,257],[331,341],[382,407],[356,463],[224,449]];
@@ -8,25 +9,69 @@ const concrete='#adb5b0', timber='#bb966c', slate='#657a7e', glazing='#91b7c0';
 const section='https://bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Detail_2016.pdf#page=4';
 const lignum='https://www.bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Holzbulletin_Lignum_2015.pdf';
 function frame(g){
-  const core=plan(stairs,true);
-  piercedSlab(g,'Reinforced concrete ground slab · 200 mm',[plan(ground,false)],-.20,.20,concrete);
-  piercedSlab(g,'Upper floor · hollow timber boxes, opening for stair',[plan(upper,true),core],level-.532,.387,timber);
-  piercedSlab(g,'Roof · 27 / 280 / 27 mm timber box deck',[plan(upper,true)],roof-.334,.334,'#cbb08e');
-  for(const [a,b] of [[0,3],[3,2],[2,1]])wall(g,'Cast concrete stair core',core[a],core[b],0,roof-.334,.23,concrete);
+  // Lignum 2652: real stair footprint. The adjacent technical/heating room 12 is floored.
+  const fromPaper=([u,v])=>[(u-39)*.0567,(v-255)*.0567];
+  const core=[[219,582],[292,578],[301,664],[225,669]].map(fromPaper);
+  const upperRing=plan(upper,true),groundRing=plan(ground,false);
+  piercedSlab(g,'Reinforced concrete ground slab · 200 mm',[groundRing],-.20,.20,concrete);
+  const hollowDeck=(name,ring,opening,bottom,skin0,rib,skin1)=>{
+    const rings=opening?[ring,opening]:[ring];
+    piercedSlab(g,name+' · lower three-ply skin '+Math.round(skin0*1000)+' mm',rings,bottom,skin0,timber);
+    piercedSlab(g,name+' · upper three-ply skin '+Math.round(skin1*1000)+' mm',rings,bottom+skin0+rib,skin1,'#cbb08e');
+    const wings=[[ring[0],ring[1],ring[2],ring[3]],[ring[0],...ring.slice(3)]];
+    for(const [i,wing] of wings.entries()){
+      const a=ring[0],b=i===0?ring[1]:ring[7],d=Math.hypot(b[0]-a[0],b[1]-a[1]),e=[(b[0]-a[0])/d,(b[1]-a[1])/d],n=[-e[1],e[0]];
+      const local=p=>[(p[0]-a[0])*e[0]+(p[1]-a[1])*e[1],(p[0]-a[0])*n[0]+(p[1]-a[1])*n[1]];
+      const world=(x,z,y)=>[a[0]+e[0]*x+n[0]*z,y,a[1]+e[1]*x+n[1]*z];
+      const shapes=[wing.map(local)];if(opening&&i===1)shapes.push(opening.map(local));
+      const extent=shapes[0].map(p=>p[0]);
+      for(let x=Math.min(...extent)+.32;x<Math.max(...extent);x+=.68)for(const [lo,hi] of frameSpans(shapes,0,x)){
+        g.beam(name+' · timber box rib, pitch indicative',world(x,lo,bottom+skin0+rib/2),world(x,hi,bottom+skin0+rib/2),.08,rib,'#ac825c');
+      }
+    }
+    for(let e=0;e<ring.length;e++){
+      const a=ring[e],b=ring[(e+1)%ring.length];
+      wall(g,name+' · perimeter closing rib',a,b,bottom+skin0,bottom+skin0+rib,.08,'#a27a54',-.08);
+    }
+  };
+  const floorBottom=level-.532,roofBottom=roof-.334;
+  hollowDeck('Intermediate floor box',upperRing,core,floorBottom,.040,.320,.027);
+  hollowDeck('Roof box',upperRing,null,roofBottom,.027,.280,.027);
+  for(const [a,b] of [[0,3],[3,2],[2,1]])wall(g,'Cast concrete stair core',core[a],core[b],0,roofBottom,.23,concrete);
+  // The central service strip and its returns bound the internal bearing lines.
+  // Other office partition walls shown in the ground and upper plans are non-bearing.
+  const surveyedLines=[
+    [[201,351],[210,489],[219,581],[225,667]],
+    [[276,348],[283,488],[292,579],[300,663],[309,793]],
+    [[642,269],[721,246],[811,218]]
+  ];
   for(let tier=0;tier<2;tier++){
-    const ring=plan(tier?upper:ground,!!tier);
-    const low=tier?level-.145:0, bearing=tier?roof-.334:level-.532;
+    const low=tier?level-.145:0,bearing=tier?roofBottom:floorBottom;
+    for(const line of surveyedLines){
+      const axis=line.map(fromPaper);
+      for(const [i,p] of axis.entries()){
+        if(i)g.beam('Interior glulam girder · service-spine bearing line',[axis[i-1][0],bearing-.15,axis[i-1][1]],[p[0],bearing-.15,p[1]],.20,.30,'#a57d50');
+        if(!insidePlan([core],p[0],p[1],.08))g.box('Visible glulam post · location proportional to plan/frame line',[p[0],(low+bearing-.30)/2,p[1]],[.20,bearing-.30-low,.20],'#ae8557');
+      }
+    }
+    const ring=tier?upperRing:groundRing;
     for(let e=0;e<8;e++){
-      const a=ring[e],b=ring[(e+1)%8],point=t=>blend(b,a,t);
+      const a=ring[e],b=ring[(e+1)%8],point=t=>blend(b,a,t),len=Math.hypot(b[0]-a[0],b[1]-a[1]);
       const openings=records[e]?.levels[tier].windows??courtWindows[tier][e-2]??[];
       const blocked=e===1&&!tier?[[.23,.91]]:[];
-      const stops=[...new Set([0,1,...openings.flat(),...blocked.flat()])].sort((p,q)=>p-q);
-      for(let k=1;k<stops.length;k++){
-        const left=stops[k-1],right=stops[k],middle=(left+right)/2;
-        if(blocked.some(([p,q])=>middle>p&&middle<q))continue;
-        const isOpen=openings.some(([p,q])=>middle>p&&middle<q);
-        if(!isOpen)wall(g,'Exterior 280 mm load-bearing timber wall · occupied length in plan',point(right),point(left),low,bearing-.23,.28,timber,-.28);
-        wall(g,'LVL perimeter bearing / lintel · depth proportional',point(right),point(left),bearing-.23,bearing,.28,'#a9845b',-.28);
+      const bounds=[...new Set([0,1,...openings.flat(),...blocked.flat()])].sort((j,k)=>j-k);
+      for(let k=1;k<bounds.length;k++){
+        const l=bounds[k-1],r=bounds[k],t=(l+r)/2;
+        if(blocked.some(([x,y])=>t>x&&t<y))continue;
+        const isOpen=openings.some(([x,y])=>t>x&&t<y);
+        if(!isOpen){
+          const count=Math.max(1,Math.round((r-l)*len/.64));
+          for(let j=0;j<=count;j++){
+            const ctr=l+(r-l)*j/count,w=(j===0||j===count?.065:.040)/len;
+            wall(g,j===0||j===count?'Facade glulam jamb post':'Stud in opaque prefabricated wall · pitch indicative',point(Math.min(1,ctr+w)),point(Math.max(0,ctr-w)),low,bearing-.23,.28,timber,-.28);
+          }
+        }
+        wall(g,'LVL perimeter bearing / lintel · continuous over glazing',point(r),point(l),bearing-.23,bearing,.28,'#a9845b',-.28);
       }
     }
   }
@@ -89,7 +134,7 @@ function layered(g,detail){
 }
 export default {title:'Library and Toy Library, Spiez',architect:'bauzeit architekten',system:'Timber screen, ventilated boarding and hollow-box floors',
 sources:[{label:'Lignum · structural description, plans, sections and wall cut',url:lignum},{label:'bauzeit · project photographs, sections and elevations',url:'https://bauzeit.com/de/projekte/bibliothek-ludothek-verwaltung-13'},{label:'DETAIL · measured facade section',url:section}],
-views:[{title:'Timber decks and concrete stair',source:0,note:'Two floor outlines are registered on the scale bars. The stair stabilizes the timber structure. Opaque stretches of the two plans locate the 280 mm exterior bearing wall. LVL headers bridge window openings directly below the box decks. The internal glulam column schedule and individual floor-box seams remain unresolved.'},{title:'Timber screen around the courtyard',source:1,note:'Four elevations determine the outer-face slat positions. Courtyard opening widths are sampled independently from the two Lignum plans. The courtyard screen pitch is approximate. The lower east entrance structure lacks its detail drawing.'},{title:'Screen over glass and opaque walls',source:1,note:'Blue marks glazing. Ochre marks the insulated wall. The same 100 mm square members shade windows and form guards in front of openings.'},{title:'Individually spaced screen members',source:0,note:'Each solid timber member bears on separate plastic spacers. The boarded layer continues behind the visible joints; spacers leave a drying gap.'},{title:'Opaque wall layers',source:0,note:'Lignum p. 2655 gives the dimensions. The exploded cut separates the cross-battens, wind barrier, insulation and airtight OSB. The hidden fixing schedule is unpublished.'},{title:'Screen to floor edge',source:0,note:'The battens carry the outer boarding back to the 280 mm timber wall. The three-layer box skins and 320 mm rib show the floor meeting the wall. The source does not size individual fasteners.'}],
+views:[{title:'Timber decks and concrete stair',source:0,note:'Two floor outlines are registered on the scale bars. The stair stabilizes the timber structure. Opaque stretches of the two plans locate the 280 mm exterior bearing wall. LVL headers bridge window openings directly below the box decks. The 320 mm floor ribs and 280 mm roof ribs sit between separately modeled three-ply skins. The stair opening follows the plan; the adjoining technical room remains floored. Internal support and rib spacings are proportional.'},{title:'Timber screen around the courtyard',source:1,note:'Four elevations determine the outer-face slat positions. Courtyard opening widths are sampled independently from the two Lignum plans. The courtyard screen pitch is approximate. The lower east entrance structure lacks its detail drawing.'},{title:'Screen over glass and opaque walls',source:1,note:'Blue marks glazing. Ochre marks the insulated wall. The same 100 mm square members shade windows and form guards in front of openings.'},{title:'Individually spaced screen members',source:0,note:'Each solid timber member bears on separate plastic spacers. The boarded layer continues behind the visible joints; spacers leave a drying gap.'},{title:'Opaque wall layers',source:0,note:'Lignum p. 2655 gives the dimensions. The exploded cut separates the cross-battens, wind barrier, insulation and airtight OSB. The hidden fixing schedule is unpublished.'},{title:'Screen to floor edge',source:0,note:'The battens carry the outer boarding back to the 280 mm timber wall. The three-layer box skins and 320 mm rib show the floor meeting the wall. The source does not size individual fasteners.'}],
 build(g,view){if(view===0)frame(g);else if(view<3)facade(g,view===2);else layered(g,view);}
 };
 

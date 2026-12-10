@@ -70,7 +70,7 @@ export default {captions:{
  note:'Two middle-course precast units end at the steel framing levels. Each 3 × 5 ft fin has three clamp locations in cast edge recesses. The west elevation sets the zone pitch. The fabricator describes panel-to-frame connections; the displayed bearing seats and lateral restraints are explicitly estimated.',
  build(z){
  const frame=spec('estimated','Position from the equipment frame and plans. Wide-flange dimensions proportional; the section designation is unavailable.',axon);
- const col=60.1-12*pitch-(20.06+.4);
+ const col=60.1-12*pitch-(.40+(331-145)*59.29/551);
  z.part('primary','West grid column','Main wide-flange column',frame,g=>{
   box(g,'Column web',col-.013,col+.013,-.22,H+.17,-.68,-.42,steel);
   for(const d of [-.68,-.42])box(g,'Column flange',col-.13,col+.13,-.22,H+.17,d-.012,d+.012,steel);

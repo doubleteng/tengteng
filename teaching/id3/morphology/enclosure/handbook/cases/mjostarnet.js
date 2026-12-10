@@ -6,35 +6,86 @@ const rectangle=(g,label,x0,x1,y0,y1,z0,z1,c)=>g.box(label,[(x0+x1)/2,(y0+y1)/2,
 function crown(g){
  // Joined elevations A / B: the terrace edge is at +196.55 m. The end profile is
  // tied to the tall upright, intermediate post and low outer upright.
- const base=68.8,low=73.5,mid=79.5,high=85.4;
- for(const x of [0,7.5,28.4,35.9]){
-   for(const [z,y] of [[0,high],[7.65,mid],[15.3,low]])g.beam('Open pergola upright',[x,base,z],[x,y,z],.52,.55,timber);
-   g.beam('Sloping top chord · end elevation A',[x,high,0],[x,low,15.3],.52,.55,timber);
-   g.beam('Mid-height crown tie',[x,mid,0],[x,mid,7.65],.52,.5,timber);
-   g.beam('Low crown tie',[x,low,0],[x,low,15.3],.52,.5,timber);
-   if(x===0||x===35.9)g.beam('Crown end diagonal',[x,low,7.65],[x,base,13.8],.49,.5,timber);
+ // Fig. 7 gives the 90 mm walls and the 140 mm outer corner radius.
+ function hollow(n,a,b,w,h,c){
+  const delta=b.map((v,i)=>v-a[i]),mag=Math.hypot(...delta),v=delta.map(q=>q/mag);
+  const axis=Math.abs(v[1])>.9?[1,0,0]:[0,1,0];
+  const cross=(j,k)=>[j[1]*k[2]-j[2]*k[1],j[2]*k[0]-j[0]*k[2],j[0]*k[1]-j[1]*k[0]];
+  const raw=cross(v,axis),u=raw.map(q=>q/Math.hypot(...raw)),t=cross(v,u);
+  const outer=[],inner=[],rr=.14,th=.09;
+  for(let corner=0;corner<4;corner++){
+   const sx=corner===0||corner===3?1:-1,sy=corner<2?1:-1;
+   for(let j=0;j<4;j++){
+    const alpha=Math.PI*(corner/2+j/6),x=sx*(w/2-rr)+rr*Math.cos(alpha),y=sy*(h/2-rr)+rr*Math.sin(alpha);
+    outer.push([x,y]);const f=1/Math.max(Math.abs(x)/(w/2-th),Math.abs(y)/(h/2-th));inner.push([x*f,y*f]);
+   }
+  }
+  const ring=(center,poly)=>poly.map(([x,y])=>center.map((q,i)=>q+u[i]*x+t[i]*y));
+  const N=outer.length,verts=[...ring(a,outer),...ring(b,outer),...ring(a,inner),...ring(b,inner)],faces=[];
+  for(let i=0;i<N;i++){const j=(i+1)%N;faces.push([i,j,N+j,N+i],[N*2+i,N*3+i,N*3+j,N*2+j],[j,i,N*2+i,N*2+j],[N+i,N+j,N*3+j,N*3+i]);}
+  g.mesh(n+' · hollow glulam',verts,faces,c);
  }
- for(const [z,y] of [[0,high],[0,mid],[15.3,low]])g.beam('Longitudinal crown chord',[0,y,z],[35.9,y,z],.55,.55,timber);
- for(const z of [0,15.3])for(const [a,b] of [[0,5.8],[35.9,30.1]])g.beam('Outer bay knee brace',[a,low,z],[b,base,z],.45,.48,timber);
+ const base=68.8,low=73.5,mid=79.5,high=85.125;
+ for(const x of [0,7.5,28.4,35.9]){
+   for(const [z,y] of [[0,high],[7.65,mid],[15.3,low]])hollow('Open pergola upright',[x,base,z],[x,y,z],.52,.55,timber);
+   hollow('Sloping top chord · end elevation A',[x,high,0],[x,low,15.3],.52,.55,timber);
+   hollow('Mid-height crown tie',[x,mid,0],[x,mid,7.65],.52,.5,timber);
+   hollow('Low crown tie',[x,low,0],[x,low,15.3],.52,.5,timber);
+   if(x===0||x===35.9)hollow('Crown end diagonal',[x,low,7.65],[x,base,13.8],.49,.5,timber);
+ }
+ for(const [z,y] of [[0,high],[0,mid],[15.3,low]])hollow('Longitudinal crown chord',[0,y,z],[35.9,y,z],.55,.55,timber);
+ for(const z of [0,15.3])for(const [a,b] of [[0,5.8],[35.9,30.1]])hollow('Outer bay knee brace',[a,low,z],[b,base,z],.45,.48,timber);
 }
-function decks(g,y,top,index){
- const thick=index<11?.439:.3,c=index<11?clt:concrete, name=index<11?'Trä8 timber floor cassettes':'Precast concrete deck';
- const rows=[[0,11.25,0,15.3],[11.25,24.65,0,10.9],[24.65,35.9,0,15.3]];
- for(const [x0,x1,z0,z1] of rows)rectangle(g,name,x0,x1,y-thick,y,z0,z1,c);
- for(const x of [0,35.9])for(const [a,b] of [[.7425,7.335],[7.965,14.5575]])rectangle(g,'B1 glulam end-wall beam',x-.3125,x+.3125,y-(index<11?.470:.585),y-(index<11?.031:0),a,b,timber);
- for(const x of axisX.slice(1,-1)) g.beam('Glulam beam below deck',[x,y-.35,0],[x,y-.35,15.3],.4,.58,timber);
+// Shaft returns are traced on WCTE figure 5. The shallow middle recess leaves
+// floor between the lift return and the two stair returns.
+const shafts={outer:[11.33,24.56],stairs:[15.12,20.89],front:11.30,lifts:12.24};
+function deckZones(){
+ const {outer:[x1,x4],stairs:[x2,x3],front,lifts}=shafts;
+ return [[0,35.9,0,front],[0,x1,front,15.3],[x2,x3,front,lifts],[x4,35.9,front,15.3]];
+}
+function decks(g,y,index){
+ const woodFloor=index<=10,{outer:[x1,x4],stairs:[x2,x3],front,lifts}=shafts;
+ for(const [l,r,a,b] of deckZones())rectangle(g,woodFloor?'31 mm LVL-C top flange of Trä8 deck':'300 mm upper concrete floor',l,r,y-(woodFloor?.031:.3),y,a,b,woodFloor?clt:concrete);
+ if(woodFloor){
+  // One representative level exposes the joist-by-joist anatomy. The other
+  // nine timber levels retain the top flange and the actual underside depth.
+  for(let j=0,z=.20;z<15.3;j++,z=.2+j*.60){
+   const ranges=z<front?[[0,35.9]]:z<lifts?[[0,x1],[x2,x3],[x4,35.9]]:[[0,x1],[x4,35.9]];
+   for(const [l,r] of ranges){
+    const bounds=[l,...axisX.filter(x=>x>l+.01&&x<r-.01),r];
+    for(let i=1;i<bounds.length;i++){
+     const x=bounds[i-1]+.20,right=bounds[i]-.20;
+     if(index===1)rectangle(g,'66 × 360 mm Trä8 joist',x,right,y-.391,y-.031,z-.033,z+.033,timber);
+     if(index===1||j%4===0)rectangle(g,'148 × 48 mm lower timber flange',x,right,y-.439,y-.391,z-.074,z+.074,clt);
+    }
+   }
+  }
+ }
+ const top=y-(woodFloor?.031:0);
+ for(const x of [0,35.9])for(const [a,b] of [[.7425,7.335],[7.965,14.5575]])rectangle(g,'B1 glulam end-wall beam',x-.3125,x+.3125,top-(woodFloor?.439:.585),top,a,b,timber);
+ for(const x of axisX.slice(1,-1))for(const [z0,z1,center] of [[.3125,4.085,false],[4.715,10.585,true],[11.215,14.9875,false]]){
+   const w=woodFloor?.395:.625,d=center?(woodFloor?.675:.720):.585;
+   rectangle(g,center?'B3 central-span glulam beam':'B2 outer-span glulam beam',x-w/2,x+w/2,top-d,top,z0,z1,timber);
+ }
 }
 function structure(g){
  for(const [i,x] of axisX.entries()){
    const end=i===0||i===5;
    for(const z of end?[0,7.65,15.3]:axisZ){
-     const corner=end&&z!==7.65,small=!end&&(i===2||i===3)&&z===15.3;
-     g.box(corner?'C1 corner column':small?'C5 shaft-side column':'Glulam gravity column',[x,34.4,z],[small?.215:.625,68.8,corner?1.485:.625],timber);
+     const side=z===0||z===15.3,small=!end&&(i===2||i===3)&&z===15.3;
+     const c=end?(side?'C1':'C2'):small?'C5':side?'C4':i===1||i===4?'C3':'C2';
+     if(c==='C3'){
+      g.box('C3 lower glulam column',[x,16.5,z],[.725,33,.810],timber);
+      g.box('C3 upper glulam column',[x,(33+68.8)/2,z],[.625,68.8-33,.630],timber);
+     }else g.box(c+' glulam column',[x,34.4,z],[small?.215:.625,68.8,c==='C1'?1.485:c==='C2'?.630:.625],timber);
    }
  }
- for(const [i,y] of levels.entries())if(i)decks(g,y,68.2,i);
- for(const x of [11.25,14.95,16.7,18.5,20.95,24.65])rectangle(g,'CLT stair or lift shaft wall',x-.085,x+.085,0,70, x===11.25||x===24.65?10.9:11.9,15.3,clt);
- for(const [x0,x1,z] of [[11.25,14.95,10.9],[14.95,20.95,11.9],[20.95,24.65,10.9]])rectangle(g,'CLT shaft return',x0,x1,0,70,z-.08,z+.08,clt);
+ for(const [i,y] of levels.entries())if(i)decks(g,y,i);
+ const {outer:[a,f],stairs:[b,e],front,lifts}=shafts;
+ for(const [x,w,z] of [[a,.220,front],[b,.180,front],[17.02,.160,lifts],[18.93,.160,lifts],[e,.180,front],[f,.220,front]]){
+   rectangle(g,(w===.220?'W1':w===.180?'W2':'W3')+' CLT shaft wall',x-w/2,x+w/2,0,70,z,15.3,clt);
+ }
+ for(const [x0,x1,z] of [[a,b,front],[b,e,lifts],[e,f,front]])rectangle(g,'W4 CLT shaft return',x0,x1,0,70,z-.07,z+.07,clt);
  const nodes=[0,17.2,33,48,68.8];
  for(const x of [0,35.9])for(let i=0;i<nodes.length-1;i++)g.beam('D1 short-side wind truss',[x,nodes[i],i%2?15.3:0],[x,nodes[i+1],i%2?0:15.3],.625,.99,brace);
  for(const z of [0,15.3])for(let i=0;i<nodes.length-1;i++)g.beam('D2 long-side wind truss',[i%2?28.4:7.5,nodes[i],z],[i%2?7.5:28.4,nodes[i+1],z],.625,.495,brace);
@@ -149,7 +200,7 @@ export default {
  {label:'Long A · photographed window groups and stair glazing',url:'https://drive.google.com/file/d/1vkH_e4Sy8_hhUYJpi_sbilpzdWUrWFIh/view'},
  {label:'End B · less certain photo-based apertures',url:'https://drive.google.com/file/d/1eSpFvMaBOK1MNm2m5HJK78N0o0d9BXxs/view'}],
  views:[
- view('Four trusses around a timber tower','The 22 column positions follow figure 5. The seven upper decks are concrete and the ten decks below use Trä8 cassettes. The shaft walls enclose the stairs and lifts. Brace node heights, slab cutouts and roof frame are proportional reconstructions.',0),
+ view('Four trusses around a timber tower','The 22 column positions follow figure 5. The seven upper decks are concrete and the ten decks below use Trä8 cassettes. The shaft walls enclose the stairs and lifts. W1–W4 shaft walls and B1–B3 glulam beams follow the engineer’s plan. One timber floor shows all 600 mm joist centres. Upper concrete slabs are 300 mm thick. The C3 transition height and crown member envelope remain estimated.',0),
  view('Tower, balconies and open pergola','Long B and end A follow drawn window groups and individual balcony bays. On long A, the vertical stair glazing follows a frontal photograph. End B is traced proportionally from a distant photograph. Occluded base zones are grey. The pergola is registered to the terrace.',4),
  view('Glazed base, repeated windows and balcony floors','The double-height base, office ribbons, punched hotel openings and apartment balconies each have distinct window groups. Grey marks ground-level areas hidden in the photographs. Storey lines alone do not establish cassette boundaries.',4),
  view('Two factory-built units at a horizontal joint','The construction photograph places several prefitted windows in each storey-high wall element. This cropped pair isolates the panel edges. The dark reveal shows the joint position. Concealed seals and their profiles are undocumented.',2),

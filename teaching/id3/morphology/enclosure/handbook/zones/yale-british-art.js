@@ -32,9 +32,9 @@ function glass(z,id,x0,x1,y0,y1){
 }
 function bayFrame(z,i){
  const base=i*bay+.15,end=(i+1)*bay-.15,mid=(base+end)/2;
- const windowSide=i===0?0:1;
+ const windowSide=i===0?1:0;
  for(let j=0;j<2;j++){
-  const a=(j?mid:base)+.009,b=(j?end:mid)-.009,tag='Bay '+(i+1)+' / '+(j?'right':'left');
+  const a=(j?mid:base)+.009,b=(j?end:mid)-.009,tag='Bay '+(i+2)+' / '+(j?'right':'left');
   if(j===windowSide){
    const sill=.942;
    foldedSheet(z,tag+' spandrel',a,b,.026,sill-.036);
@@ -43,30 +43,30 @@ function bayFrame(z,i){
    for(let row=0;row<3;row++){const low=.026+(head-.052)*row/3,hi=.026+(head-.052)*(row+1)/3;foldedSheet(z,tag+' / sheet '+(row+1),a,b,low+.005,hi-.005);}
   }
  }
- block(z,'joint','Bay '+(i+1),'Sheet joint · compressible filler at base',spec('Compressible filler / mastic shown at lower folded return; model width proportional.',detailSource,'estimated'),base,end,.015,.026,face-.057,face-.028,'#3f4746');
- z.part('support','Bay '+(i+1),'Continuous steel structural tee at sill',spec('3 × 2½ in structural tee, 6.1 lb/ft, as called out. Rolled fillets simplified.'),g=>{
+ block(z,'joint','Bay '+(i+2),'Sheet joint · compressible filler at base',spec('Compressible filler / mastic shown at lower folded return; model width proportional.',detailSource,'estimated'),base,end,.015,.026,face-.057,face-.028,'#3f4746');
+ z.part('support','Bay '+(i+2),'Continuous steel structural tee at sill',spec('3 × 2½ in structural tee, 6.1 lb/ft, as called out. Rolled fillets simplified.'),g=>{
   const x=(base+end)/2,w=end-base,d=face-.056;
   g.box('Tee flange',[x,.014,d-.036],[w,.010,.0762],steel);
   g.box('Tee web',[x,-.019,d-.033],[w,.0635,.007],steel);
  });
- z.part('secondary','Bay '+(i+1),'Continuous lower steel angle against concrete',spec('Continuous angle in original sill section. Leg dimensions proportional.',detailSource,'estimated'),g=>{
+ z.part('secondary','Bay '+(i+2),'Continuous lower steel angle against concrete',spec('Continuous angle in original sill section. Leg dimensions proportional.',detailSource,'estimated'),g=>{
   const x=(base+end)/2,w=end-base,d=face-.038;
   g.box('Horizontal angle leg',[x,-.049,d-.041],[w,.006,.082],steel);
   g.box('Upright leg',[x,-.021,d-.079],[w,.061,.006],steel);
  });
- z.part('secondary','Bay '+(i+1),'Continuous 3/16-in angle at concrete head',spec('3/16 in steel angle in original head detail. Leg widths proportional.'),g=>{
+ z.part('secondary','Bay '+(i+2),'Continuous 3/16-in angle at concrete head',spec('3/16 in steel angle in original head detail. Leg widths proportional.'),g=>{
   const x=(base+end)/2,w=end-base,d=face-.075,t=.00476;
   g.box('Head angle horizontal leg',[x,head+.001,d-.041],[w,t,.086],steel);
   g.box('Head angle vertical leg',[x,head-.032,d],[w,.067,t],steel);
  });
- z.part('support','Bay '+(i+1),'1/8-in channel stiffener at head',spec('1/8 in steel channel stiffener as called out. Proportional web depth.'),g=>{
+ z.part('support','Bay '+(i+2),'1/8-in channel stiffener at head',spec('1/8 in steel channel stiffener as called out. Proportional web depth.'),g=>{
   const x=(base+end)/2,w=end-base,t=.00318;
   g.box('Channel web',[x,head-.031,face-.047],[w,.072,t],steel);
   for(const y of [head+.003,head-.066])g.box('Channel flange',[x,y,face-.064],[w,t,.037],steel);
  });
  const boltSpec=spec('Horizontal bolts in the published head and sill cuts. Diameter and location along the bay are estimated; longitudinal spacing unresolved.',detailSource,'estimated');
  const x=(base+end)/2;
- z.part('fixing','Bay '+(i+1),'Bolts in the two drawn connection sections',boltSpec,g=>{
+ z.part('fixing','Bay '+(i+2),'Bolts in the two drawn connection sections',boltSpec,g=>{
   for(const [y,near,far] of [[-.021,-.136,-.188],[head-.025,-.099,-.144]]){
    g.tube('Bolt through steel legs',[x,y,far],[x,y,near],.006,steel);
    g.tube('Bolt head on outer steel face',[x,y,near-.003],[x,y,near+.005],.011,steel);
@@ -80,11 +80,11 @@ export default {captions:{
   4:"The opaque cut shows 12-gauge stainless steel, rigid insulation, marine plywood and a galvanized backing. At the opening, the folded surround receives a one-inch insulating glass unit.",
   5:"At the sill, the returned sheet meets a structural tee and continuous angle at the concrete floor edge. The 1978 cut shows the bolt through the steel, with its diameter and spacing along the bay unresolved."
  },
- label:'Two Chapel Street gallery bays at the concrete frame',origin:[0,3.82,0],along:[1,0],outward:[0,-1],
+ label:'Two Chapel Street gallery bays at the concrete frame',origin:[bay,3.82,0],along:[1,0],outward:[0,-1],
 extent:[0,2*bay,0,level],skin:[-.166,0],focus:[bay/2,.944],detail:[2.18,1.75],source:detailSource,
 note:'Two 20 ft bays share a concrete column. The Chapel Street elevation sets the two window positions. The original 1978 section sets the sheet, insulated glass, tee and angle arrangement. The lower tee and head stiffener meet the concrete edge. Conservation later changed the wall behind the stainless skin.',
 build(z){
- for(const x of [.15,bay,2*bay])block(z,'primary','Column '+x.toFixed(2),'Cast-in-place perimeter column',spec('20 ft structural grid. Visible member width is scaled from the elevation.',structure),x-.15,x+.15,-.18,level+.18,-.30,0,concrete);
+ for(const x of [0,bay,2*bay])block(z,'primary','Column '+x.toFixed(2),'Cast-in-place perimeter column',spec('20 ft structural grid. Visible member width is scaled from the elevation.',structure,'estimated'),x-.15,x+.15,-.18,level+.18,-.30,0,concrete);
  for(const y of [0,level]){
   block(z,'primary','Floor '+y,'Concrete perimeter beam',spec('Beam and slab are continuous with the column. Edge depth proportional to the project section.',structure,'estimated'),0,2*bay,y-.25,y,-.52,0,concrete);
   block(z,'primary','Floor '+y,'Concrete gallery floor',spec('Cut depth of floor shown for reading the receiver. Slab thickness proportional.',structure,'estimated'),0,2*bay,y-.19,y,-.96,-.52,concrete);

@@ -2,11 +2,13 @@ const copper=['#a6654a','#aa6d50','#915a49','#ae7758','#975c40'], steel='#515955
 const unit=6.096/46, H=5.29;
 const coords=(x,z)=>[(x-222)*unit,(z-96)*unit];
 const ground=[[334,96],[554,96],[554,170],[628,170],[628,244],[554,244],[554,317],[591,317],[591,527],[480,527],[480,465],[443,465],[443,427],[370,427],[370,465],[295,465],[295,427],[258,427],[258,390],[222,390],[222,317],[258,317],[258,244],[222,244],[222,170],[258,170],[258,132],[334,132]];
-const upper=[[222,96],[591,96],[591,170],[628,170],[628,244],[591,244],[591,465],[443,465],[443,390],[370,390],[370,465],[205,465],[205,428],[222,428]];
-const wells=[[296,170,332,206],[477,207,515,244],[296,332,332,369],[458,354,496,391]];
-const stairs=[[222,245,333,316],[480,245,591,316],[370,356,443,390]];
+const upper=[[222,96],[591,96],[591,170],[628,170],[628,244],[591,244],[591,465],[443,465],[443,427],[370,427],[370,465],[205,465],[205,428],[222,428]];
+const singleStorey=[[480,465],[591,465],[591,527],[480,527]];
+const wells=[[296,170,332,206],[480,193,516,229],[296,332,332,369],[458,354,496,391]];
+// These grey stair wells sit beside occupied landings. The hatched entry shades have no floor.
+const stairs=[[222,244,259,317],[259,244,278,296],[307,299,333,317],[480,244,501,297],[481,298,554,317],[554,244,591,317],[370,355,390,395],[392,408,442,427]];
 const lanterns=[[296,170,369,244,4.7],[443,170,516,244,4.7],[296,318,369,391,2.7],[443,318,516,391,2.7],[369,244,443,318,2.5]];
-const roofOpenings=[...lanterns,[554,244,591,317],[222,244,259,317]];
+const roofOpenings=[...lanterns.slice(0,4),[554,244,591,317],[222,244,259,317]];
 function interior(x,z,poly){
  let yes=false;
  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -31,14 +33,44 @@ function rectDeck(g,name,outline,holes,h,depth,color){
   }
  }
 }
+function steelGrid(g,outline,openings,y){
+ const extent=[205,628,96,465];
+ const inside=(x,z)=>interior(x,z,outline)&&!openings.some(([a,b,c,d])=>a<x&&x<c&&b<z&&z<d);
+ function frameLine(horizontal,station,cut0,cut1,name){
+   const all=[cut0,cut1,...outline.map(p=>p[horizontal?0:1]),...openings.flatMap(r=>horizontal?[r[0],r[2]]:[r[1],r[3]])];
+   const stops=[...new Set(all.filter(v=>v>=cut0&&v<=cut1))].sort((a,b)=>a-b);
+   let start=null;
+   for(let i=1;i<stops.length;i++){
+    const mid=(stops[i-1]+stops[i])/2;
+    const solid=[-.14,.14].some(d=>horizontal?inside(mid,station+d):inside(station+d,mid));
+    if(solid&&start==null)start=stops[i-1];
+    if(start!=null&&(!solid||i===stops.length-1)){
+     const end=solid?stops[i]:stops[i-1];
+     const [a,b]=horizontal?coords(start,station):coords(station,start);
+     const [u,v]=horizontal?coords(end,station):coords(station,end);
+     if(end>start)g.beam(name,[a,y,b],[u,y,v],.18,.28,steel);
+     start=null;
+    }
+   }
+ }
+ for(const x of [222,296,370,443,517,591])frameLine(false,x,extent[2],extent[3],'Grid-line floor or roof girder · proportional steel section');
+ for(const z of [96,170,244,317,390,465])frameLine(true,z,extent[0],extent[1],'Transverse steel beam on recorded plan axis');
+ for(const [x0,z0,x1,z1] of openings){
+  for(const x of [x0,x1])if(![222,296,370,443,517,591].includes(x))frameLine(false,x,z0,z1,'Steel opening trimmer around stair or light well');
+  for(const z of [z0,z1])if(![96,170,244,317,390,465].includes(z))frameLine(true,z,x0,x1,'Steel opening header around stair or light well');
+ }
+}
 function framing(g){
  rectDeck(g,'Ground slab · stepped footprint',ground,[],0,.19,'#b7b6a9');
+ rectDeck(g,'Roof deck of the projecting one-storey hall',singleStorey,[],H,.24,roof);
  rectDeck(g,'Upper floor · stairs and light wells',upper,[...wells,...stairs],H,.27,'#b4b1a6');
- rectDeck(g,'Roof slab outline at five lanterns',upper,roofOpenings,2*H,.19,roof);
+ rectDeck(g,'Roof plate around four daylight wells and beneath central mechanical room',upper,roofOpenings,2*H,.19,roof);
+ steelGrid(g,upper,[...wells,...stairs],H-.23);
+ steelGrid(g,upper,roofOpenings,2*H-.20);
  for(const [x0,z0,x1,z1,extra] of lanterns){
    const [a,b]=coords(x0,z0),[u,v]=coords(x1,z1);
    const h=2*H+extra,w=u-a,d=v-b;
-   g.box('Roof of raised daylight monitor',[(u+a)/2,h,(b+v)/2],[w,.17,d],roof);
+   g.box(x0===369?'Opaque roof of central mechanical room':'Roof of raised daylight monitor',[(u+a)/2,h,(b+v)/2],[w,.17,d],roof);
    const corners=[[a,b],[u,b],[u,v],[a,v]];
    for(const [j,[x,z]] of corners.entries()){
      const [x2,z2]=corners[(j+1)%4];
@@ -46,7 +78,7 @@ function framing(g){
      g.beam('Monitor head framing beneath roof cap · section proportional',[x,h-.14,z],[x2,h-.14,z2],.13,.16,steel);
    }
  }
- for(const [x,z] of [[222,170],[222,244],[259,244],[370,244],[443,244],[517,244],[554,244],[222,317],[259,317],[370,317],[443,317],[517,317],[554,317],[517,96],[591,170],[591,317],[370,390],[443,390],[591,390],[591,465],[370,170],[443,170]]){
+ for(const [x,z] of [[296,170],[296,244],[296,317],[296,390],[517,170],[517,390],[443,96],[370,96],[296,96],[222,96],[222,390],[370,465],[517,465],[222,465],[222,170],[222,244],[259,244],[370,244],[443,244],[517,244],[554,244],[222,317],[259,317],[370,317],[443,317],[517,317],[554,317],[517,96],[591,170],[591,317],[370,390],[443,390],[591,390],[591,465],[370,170],[443,170]]){
    const [u,v]=coords(x,z);g.box('Steel support · plan axis, section unresolved',[u,H,v],[.24,H*2,.24],steel);
  }
 }
@@ -91,11 +123,14 @@ function ring(g,poly,low,high,zones,isUpper){
 }
 function envelope(g,zones){
  ring(g,ground,0,H,zones,false);ring(g,upper,H,2*H,zones,true);
+ rectDeck(g,'Low roof over the projecting hall',singleStorey,[],H+.10,.12,roof);
  rectDeck(g,'Roof between lanterns',upper,roofOpenings,2*H,.16,roof);
  for(const [a,b,c,d,extra] of lanterns){
    const points=[[a,b],[c,b],[c,d],[a,d]];
    for(let i=0;i<4;i++){
-     const p=points[i],q=points[(i+1)%4];skinBetween(g,p,q,2*H,2*H+extra,'Glazed daylight lantern',zones?'#74b7ba':'#a3c4bf');
+     const p=points[i],q=points[(i+1)%4];
+     if(a===369){skinBetween(g,p,q,2*H,2*H+extra,'Opaque wall of central rooftop mechanical room',zones?'#a98a64':'#a49a86');continue;}
+     skinBetween(g,p,q,2*H,2*H+extra,'Glazed daylight lantern',zones?'#74b7ba':'#a3c4bf');
      for(let j=0;j<8;j++){
        const t=j/8,v=(j+.08)/8;
        skinBetween(g,[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],[p[0]+(q[0]-p[0])*v,p[1]+(q[1]-p[1])*v],2*H,2*H+extra,'Monitor mullion',steel,.02);
@@ -138,8 +173,8 @@ export default{
  {label:'AIA/ALA award · bent-plank rainscreen',url:'https://www.archdaily.com/380125/2013-aia-ala-library-building-awards-announced'},
  {label:'Metal Architecture · steel frame and naturally ventilated skin',url:'https://www.metalarchitecture.com/articles/top-honors-an-architectural-oasis/'}],
  views:[
- {title:'Floor plates and roof monitors',direction:[1,0.8,1.22],note:'The two plans trace different floor outlines and the upper light wells. The roof plan and sections locate five lanterns. Steel supports indicate readable plan axes. Member sizes, lateral bracing and foundation drawings remain unresolved.',source:0},
- {title:'Copper shell and five lanterns',direction:[1,0.62,1.52],note:'The two-storey enclosure steps around opposing entries and projecting rooms. Five roof lanterns bring daylight into the centre. Individual plank widths are proportional to the elevation rhythm.',source:1},
+ {title:'Floor plates and roof monitors',direction:[1,0.8,1.22],note:'Four upper-floor wells and cutbacks around the stairs are traced from the plan. The sections distinguish four glazed monitors from the enclosed central rooftop mechanical room. Steel on the plan axes frames these openings. Beam sizes, bay-by-bay bracing and foundations remain unresolved.',source:0},
+ {title:'Copper shell, four lanterns and rooftop plant',direction:[1,0.62,1.52],note:'The two-storey enclosure steps around opposing entries and projecting rooms. Four glazed roof lanterns admit daylight around an opaque mechanical volume. Individual plank widths are proportional to the elevation rhythm.',source:1},
  {title:'Copper, recessed glass and lanterns',direction:[1,0.62,1.52],note:'Copper marks the screened or opaque perimeter, blue the recessed windows and entry glazing, and pale turquoise the monitor glazing. Field boundaries follow the paired elevation sheets.',source:3},
  {title:'Five bent copper planks',direction:[0.82,0.5,1.5],note:'Narrow and broad planks create different shadow lines at the photographed return. The model separates adjacent folds. Joint gaps and fold depths are proportional to the photograph.',source:4},
  {title:'Screen in front of a glazed field',direction:[1.22,0.67,1.4],note:'In the open portion of the facade, separate copper planks shade the glazing behind them. The model isolates this documented condition. Glass makeup, concealed backup and insulation thicknesses are unresolved.',source:4},

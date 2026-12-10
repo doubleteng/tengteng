@@ -81,14 +81,14 @@ export default {label:'East porch · six terracotta and glass curtain-wall units
    for(const yy of [r*story+.016,(r+1)*story-.016])b('joint',id,'Stack transom between prefabricated units',extrusion,left+pitch/2,yy,-.182,pitch,.032,.150,rail);
    for(let k=0;k<3;k++){
     const t=r*story+k*pitch+.005,h=pitch-.010,idTile=id+' · length '+(k+1);
-    for(let j=0;j<n;j++)z.part('finish',idTile,'Hollow ceramic fixed field '+(j+1),solid,g=>specimen(g,'Hollow P2 section · fixed field',left+j*ft,t,0,h,0,0));
+    for(let j=0;j<n;j++)z.part('finish',idTile+' · fixed '+(j+1),'Hollow ceramic fixed field '+(j+1),solid,g=>specimen(g,'Hollow P2 section · fixed field',left+j*ft,t,0,h,0,0));
     const asc=+code[1]>+code[0],a=asc?0:90,b=90-a;
-    z.part('panel',idTile,'Transition louver · one part of the 90° twist',sp,g=>specimen(g,'Hollow P2 cross-section along the transition',left+n*ft,t,.035,h,a+(b-a)*k/3,a+(b-a)*(k+1)/3));
+    z.part('panel',idTile+' · transition','Transition louver · one part of the 90° twist',sp,g=>specimen(g,'Hollow P2 cross-section along the transition',left+n*ft,t,.035,h,a+(b-a)*k/3,a+(b-a)*(k+1)/3));
     // The case study discloses a custom attachment to each prefabricated unit.
     // Use a bounded interface, without assigning an undocumented clip or bolt type.
     for(const xx of [left+.02,left+n*ft+.012]){
      const q=s('estimated','Solid bearing interface only; exact Kovach bracket, fastener and clearances unavailable.',product);
-     z.part('support',idTile,'Custom ceramic bearing interface · approximate extent',q,g=>{
+     z.part('support','Ceramic receiver '+idTile,'Custom ceramic bearing interface · approximate extent',q,g=>{
       g.box('Interface from ceramic rear to unit frame',[xx,t+.022,-.048],[.024,.038,.108],'#8a7a68');
       if(xx===left+.02)g.box('Receiving horizontal member in curtain-wall unit',[left+(n*ft)/2,t+.022,-.102],[n*ft,.03,.027],rail);
      });

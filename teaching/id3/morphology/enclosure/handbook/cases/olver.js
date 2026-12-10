@@ -1,6 +1,7 @@
 const wood='#c49666',copper='#ad7353',glass='#94b2b9',steel='#617079',deck='#c2c2b7';
 // All plan coordinates below use the same raster of structural drawing S102.
-const to=(p,y)=>[(p[0]-205)*.095,y,(p[1]-149)*.095];
+const xScale=7*3.6576/235,westSkin=205-.456/xScale;
+const to=(p,y)=>[(p[0]-205)*xScale,y,(p[1]-149)*.095];
 const north=[[205,149],[740,149],[718,217],[724,284],[205,284]];
 const west=[[205,284],[374,284],[374,419],[205,419]];
 const east=[[609,284],[724,284],[736,375],[609,414]];
@@ -20,26 +21,86 @@ function clipX(poly,x,left){
 function studioRoofPlates(g,poly,name,c){
  for(const flag of [false,true]){
   const part=clipX(poly,635,flag);
-  if(part.length>2)g.plate(name,part.map(p=>to(p,studioRoof(p))),[0,-.18,0],c);
+  if(part.length>2)g.plate(name,part.map(p=>to(p,studioRoof(p))),[0,-.244475,0],c);
  }
 }
 const view=(title,note,source)=>({title,note,source,...([4,6,7].includes(source)?{direction:[-1,.46,.64]}:{})});
 function floor(g,n,pts,y,c,t=.2){g.plate(n,pts.map(p=>to(p,y)),[0,-t,0],c);}
-function beam(g,n,a,b,y,w=.28,d=.53,c=wood){g.beam(n,to(a,y),to(b,y),w,d,c);}
+// S102 shows three stair shafts and a separate elevator opening.
+const cores=[[[311,217],[340,217],[340,284],[311,284]],[[374,257],[406,257],[406,284],[374,284]],[[611,165],[629,165],[629,233],[611,233]],[[680,392],[708,385],[716,460],[688,467]]];
+const side=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+function trim(poly,a,b,sign){
+ const out=[];
+ for(const [i,q] of poly.entries()){
+  const p=poly[(i+poly.length-1)%poly.length],v=side(a,b,p)*sign,w=side(a,b,q)*sign;
+  if((v<0)!==(w<0))out.push(blend(p,q,v/(v-w)));
+  if(w>=0)out.push(q);
+ }
+ return out;
+}
+function withoutCore(poly,core){
+ let inner=poly;const pieces=[];
+ for(const [i,a] of core.entries()){
+  const b=core[(i+1)%core.length],outer=trim(inner,a,b,-1);
+  if(outer.length>2)pieces.push(outer);
+  inner=trim(inner,a,b,1);
+  if(inner.length<3)return [poly];
+ }
+ return pieces.filter(pts=>Math.abs(pts.reduce((sum,a,i)=>{const b=pts[(i+1)%pts.length];return sum+a[0]*b[1]-a[1]*b[0];},0))>.1);
+}
+function occupiedFloor(g,n,outline,y){
+ let polygons=[outline];for(const core of cores)polygons=polygons.flatMap(poly=>withoutCore(poly,core));
+ for(const poly of polygons){
+  floor(g,n+' · reinforced concrete topping',poly,y,deck,.1016);
+  floor(g,n+' · rigid acoustic insulation',poly,y-.1016,'#bbaa84',.0254);
+  floor(g,n+' · five-ply CLT deck',poly,y-.127,wood,.174625);
+ }
+}
+function beam(g,n,a,b,y,w=.28,d=.53,c=wood){
+ const cuts=[0,1];
+ for(const core of cores)for(const [i,p] of core.entries()){
+  const q=core[(i+1)%core.length],u=side(p,q,a),v=side(p,q,b);
+  if(u*v<0)cuts.push(u/(u-v));
+ }
+ const valid=cuts.sort((a,b)=>a-b);
+ let begin;
+ for(let j=1;j<valid.length;j++){
+  const l=valid[j-1],r=valid[j];if(r-l<.00001)continue;
+  const p=blend(a,b,(l+r)/2),inside=cores.some(core=>core.every((q,i)=>side(q,core[(i+1)%4],p)>.01));
+  if(!inside&&begin===undefined)begin=l;
+  if(inside&&begin!==undefined){g.beam(n,to(blend(a,b,begin),y),to(blend(a,b,l),y),w,d,c);begin=undefined;}
+ }
+ if(begin!==undefined)g.beam(n,to(blend(a,b,begin),y),to(b,y),w,d,c);
+}
 function commonTrusses(g){
- const point=(j,side)=>{const f=j/7;return side?[374+235*f,480-66*f]:[374+235*f,302];};
- const yc=8.45;
- for(let j=0;j<=7;j++){
-  const a=point(j,0),b=point(j,1);beam(g,'Commons transverse glulam top chord',a,b,yc,.24,.53);
-  if(j===7)break;
-  const aa=point(j+1,0),bb=point(j+1,1),mid=[(a[0]+aa[0]+b[0]+bb[0])/4,(a[1]+aa[1]+b[1]+bb[1])/4];
-  for(const [l,p] of [a,aa,b,bb].entries()){
-    const top=[p[0]+(mid[0]-p[0])*.32,p[1]+(mid[1]-p[1])*.32];
-    g.beam('Splayed timber compression strut',to(mid,yc-1.45),to(top,yc-.03),.13,.17,woodColor);
-    g.tube('Steel tension rod',to(mid,yc-1.45),to(p,yc-.04),.023,steel);
+ const yc=8.45-.244475-.4572/2,step=3.6576/xScale;
+ const left=(374+609)/2-3.5*step,edge=(x,south)=>[x,south?480-66*(x-374)/235:302];
+ // The engineer’s plan shows eight transverse boundary lines around seven
+ // bullet nodes. The outboard member closes the final zipper cell.
+ for(let edgeIndex=0;edgeIndex<=7;edgeIndex++){
+  const x=left+edgeIndex*step,north=edge(x,false),south=edge(x,true);
+  beam(g,edgeIndex===7?'Transverse boundary member closing the seventh zipper bay':'18-inch glulam top chord of zipper truss',north,south,yc,.255,.4572);
+  for(const p of [north,south])g.box('Steel end cap',to(p,yc),[.26,.47,.09],steel);
+ }
+ for(let j=0;j<7;j++){
+  const x=left+(j+.5)*step,north=edge(x,false),south=edge(x,true);
+  const center=blend(north,south,.5),low=yc-(2.7432-(2.7432-2.1336)*j/6)+.23;
+  for(const end of [north,south]){
+    const skew=end===north?0:-66/235;
+    for(const sign of [-1,1]){
+     const dx=sign*step*.5,p=[end[0]+dx,end[1]+skew*dx],q=blend(p,edge(p[0],end===north),.27);
+     g.tube('9-inch circular glulam compression strut',to(center,low),to(q,yc),.1143,woodColor);
+     g.tube('Steel tension rod · diameter within 1–2 inch range',to(center,low),to(p,yc),.01905,steel);
+    }
   }
-  beam(g,'Steel longitudinal edge chord',a,aa,yc,.17,.21,steel);
-  beam(g,'Edge chord beside oblique wing',b,bb,yc,.17,.21,steel);
+  g.tube('Central steel bullet connector',to(center,low-.085),to(center,low+.075),.095,steel);
+ }
+ const l=edge(left,false),r=edge(left+7*step,false),top=yc+1.25;
+ beam(g,'Longitudinal steel transfer truss · bottom chord',l,r,yc,.20,.26,steel);
+ beam(g,'Longitudinal steel transfer truss · top chord',l,r,top,.20,.26,steel);
+ for(let j=0;j<7;j++){
+   const a=edge(left+j*step,false),b=edge(left+(j+1)*step,false);
+   g.beam('Steel transfer truss web · inferred panelization',to(a,j%2?yc:top),to(b,j%2?top:yc),.14,.14,steel);
  }
 }
 function framing(g){
@@ -47,35 +108,36 @@ function framing(g){
  const yRoof=12.65;
  for(const yy of [149,217,284,352,419]){
   const stop=yy>284?374:yy===149?740:yy===217?718:724;
-  const xs=(yy>284?[205,238,311,336,374]:[205,238,311,336,374,440,507,574,641,stop]);
+  const xs=yy>284?[205,238,311,336,374]:yy===149?[205,238,311,336,374,440,507,574,641,718]:yy===217?[205,238,374,440,507,574,641,718]:[205,238,311,374,440,507,574,641,724];
   for(const x of xs)register([x,yy],studioRoof([x,yy]));
-  for(const y of [4.2,8.45])beam(g,'S102 straight-wing glulam beam',[205,yy],[stop,yy],y);
-  beam(g,'Upper studio framing',[205,yy],[Math.min(stop,402),yy],12.65);
+  for(const y of [4.2,8.45])beam(g,'S102 straight-wing glulam beam',[205,yy],[stop,yy],y-.566625);
+  beam(g,'Upper studio framing',[205,yy],[Math.min(stop,402),yy],12.65-.566625);
   const pts=stop>635?[[205,yy],[635,yy],[stop,yy]]:[[205,yy],[stop,yy]];
-  for(let i=1;i<pts.length;i++)g.beam('Inclined studio roof girder',to(pts[i-1],studioRoof(pts[i-1])),to(pts[i],studioRoof(pts[i])),.28,.53,wood);
+  for(let i=1;i<pts.length;i++)g.beam('Inclined studio roof girder',to(pts[i-1],studioRoof(pts[i-1])-.509475),to(pts[i],studioRoof(pts[i])-.509475),.28,.53,wood);
  }
  for(const x of [205,311,374,440,507,574,641]){
    const stop=x<=374?419:284;
-   for(const y of [4.2,8.45,...(x<402?[12.65]:[]),studioRoof([x,149])])beam(g,'Transverse span',[x,149],[x,stop],y);
+   for(const y of [4.2,8.45,...(x<402?[12.65]:[]),studioRoof([x,149])])beam(g,'Transverse span',[x,149],[x,stop],y-(y===studioRoof([x,149])?.509475:.566625));
  }
  for(const y of levels.slice(1)){
-   for(const [a,b] of [[[273,509],[736,375]],[[302,566],[738,435]],[[330,617],[741,497]]])beam(g,'Glulam girder in oblique wing',a,b,y);
+   for(const [a,b] of [[[273,509],[736,375]],[[302,566],[738,435]],[[330,617],[741,497]]])beam(g,'Glulam girder in oblique wing',a,b,y-(y===12.65?.509475:.566625));
    for(const t of [0,.20,.39,.55,.72,.87,1]){
      const a=[273+463*t,509-134*t],b=[330+411*t,617-120*t];
-     beam(g,'Oblique-wing transverse glulam beam',a,b,y);register(a,yRoof);register(b,yRoof);
+     beam(g,'Oblique-wing transverse glulam beam',a,b,y-(y===12.65?.509475:.566625));register(a,yRoof);register(b,yRoof);
    }
  }
  for(const [p,h] of cols.values())g.beam('Glulam column at framing axis',to(p,0),to(p,h),.35,.41,wood);
  for(const [name,poly] of [['North wing',north],['West wing',west],['East return',east],['Oblique wing',south]]){
-  for(const y of [4.2,8.45])floor(g,name+' · composite floor plate',poly,y,deck);
+  for(const y of [4.2,8.45])occupiedFloor(g,name,poly,y);
   if(poly===north||poly===west){
    const upper=clipX(poly,402,true);
-   if(upper.length>2)floor(g,'Upper studio floor at the high end of the roof',upper,12.65,deck);
+   if(upper.length>2)occupiedFloor(g,'Upper studio floor',upper,12.65);
    studioRoofPlates(g,poly,name+' · pitched timber roof',wood);
-  }else floor(g,name+' · timber roof plate',poly,12.65,wood);
+  }else floor(g,name+' · seven-ply CLT roof',poly,12.65,wood,.244475);
  }
- for(const ring of [[[311,217],[340,217],[340,284],[311,284]],[[611,165],[629,165],[629,235],[611,235]],[[680,392],[707,385],[716,461],[689,467]]]){
+ for(const ring of cores){
   for(const [i,p] of ring.entries())if(i!==1){const q=ring[(i+1)%4],a=to(p,0),b=to(q,0),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz);g.plate('CLT shaft wall',[a,b,to(q,yRoof),to(p,yRoof)],[.16*dz/l,0,-.16*dx/l],'#bb9973');}}
+ floor(g,'CLT roof deck spanning zipper trusses over Commons',[[374,302],[609,302],[609,414],[374,480]],8.45,wood,.244475);
  commonTrusses(g);
 }
 function face(g,name,a,b,h1,h2,colour){
@@ -111,7 +173,7 @@ function windows(side,r){
  return ranges.sort((a,b)=>a[0]-b[0]);
 }
 function enclosure(g,zoning){
- const outer=[[200.2,149],[740,149],[718,217],[724,284],[736,375],[741,497],[330,617],[273,509],[374,480],[374,419],[200.2,419]];
+ const outer=[[westSkin,149],[740,149],[718,217],[724,284],[736,375],[741,497],[330,617],[273,509],[374,480],[374,419],[westSkin,419]];
  const metal=zoning?'#c17b52':copper,gl=zoning?'#6094a3':glass,unknown='#a8a59c';
  const eastEdges=[0,.202,.391,.653,1];
  for(let i=0;i<outer.length;i++){
@@ -163,11 +225,11 @@ function enclosure(g,zoning){
    pane('Window-head cladding',0,1,head,high,field);
   }
  }
- const westEave=poly=>poly.map(([x,y])=>[x===205?200.2:x,y]);
+ const westEave=poly=>poly.map(([x,y])=>[x===205?westSkin:x,y]);
  studioRoofPlates(g,westEave(north),'Rising studio roof · long wing','#a4a7a0');
  studioRoofPlates(g,westEave(west),'Rising studio roof · west return','#a4a7a0');
  for(const [name,p] of [['Workyard roof',east],['Oblique wing roof',south]])floor(g,name,p,12.65,'#a4a7a0',.13);
- floor(g,'Learning courtyard above the Commons',[[374,302],[609,302],[609,414],[374,480]],8.45,'#889573',.22);
+ floor(g,'Learning courtyard above the Commons',[[374,302],[609,302],[609,414],[374,480]],8.53,'#889573',.08);
 }
 function folds(g,which){
  const q=.03175/(352-263),draw=(name,profile,c)=>{
@@ -211,7 +273,7 @@ export default{
  {label:'East façade · two rows of staggered windows',url:'https://drive.google.com/file/d/1OLbBTF2P5nVZ2hFZ0fND6XTzotGAYC8q/view'},
  {label:'Architect longitudinal section · rising roof and partial upper studio floor',url:'https://drive.google.com/file/d/1j0KNYh1luh8kVwfmJ1A8xTB3c8SJesto/view'}],
  views:[
- view('Oblique wing and seven zipper truss bays','The straight wings and oblique southern wing follow S102. Seven unequal truss bays carry the courtyard over the Commons. Three shafts follow the framing plan. The longitudinal section sets the rising roof and partial upper studio level. Upper grids, levels and member sizes are proportional. The basement is unresolved.',0),
+ view('Oblique wing and seven zipper truss bays','The straight wings and oblique southern wing follow S102. Seven zipper assemblies at 12 ft centres span the tapering Commons and bear on a longitudinal steel truss. Floor plates leave four shaft openings. A five-ply CLT deck, acoustic insulation and concrete topping form the composite floors. The longitudinal section sets the rising roof and partial upper studio level. Upper grids, levels and member sizes are proportional. The basement is unresolved.',0),
  view('Copper skin, glazing and courtyard','The studio roof rises above the plaza. Separate photographs register the west, north, south and east windows row by row. The two glazed end walls frame the entrance. Depth correction and heights are approximate. Grey lower workyard surfaces mark areas concealed in the photographs.',6),
  view('Opaque cladding, recessed glass and roof garden','The upper copper fields, blue-grey entrance glazing, metal transom bands and planted roof occupy separate volumes. The north window group and its changing roof height follow the façade photograph. Grey fields identify obscured service or sloping-grade areas.',7),
  view('Two formed sheets at a horizontal joint','The returning edge of the upper sheet overlaps the adjacent cassette’s upstand. The section follows Dri-Design’s standard ½ in reveal detail. The exact reveal and edge variant installed on this building require a shop drawing.',2),

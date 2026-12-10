@@ -23,7 +23,9 @@ export default {
  build(z){
   const windowStart=us.at(-2),openingTop=9.9-2*H;
   block(z,'primary','roof-edge','Concrete roof edge and beam',spec('drawing','The wall section shows a cast-in-place concrete beam behind the stone hangers. 420 × 500 mm cut is proportional.',section),0,W,H-.62,H-.12,-.64,-.22,'#b8b7ab');
-  block(z,'primary','roof-slab','Pavilion concrete roof slab',spec('drawing','Exposed concrete pavilion framing with long-span voided slabs. Roof depth shown proportionally.',frame),0,W,H-.38,H-.12,-1.30,-.60,'#c8c5b8');
+  block(z,'primary','roof-slab','Pavilion concrete roof slab',spec('drawing','Exposed concrete pavilion framing with long-span voided slabs. The 24 in (610 mm) east-wing slab is documented in the Penn State project study. Void formers and west-wing roof thickness are unresolved.',frame),0,W,H-.35,H-.12,-1.30,-.60,'#c8c5b8');
+  const easternStart=(735.6-200)*s;
+  block(z,'primary','east-roof-slab','Lower depth of 24 in east-wing slab',spec('drawing','24 in upper concrete void slab in the east wing. Internal void locations are unresolved.','https://www.engr.psu.edu/ae/thesis/portfolios/2015/jmb6168/buildstat.html'),easternStart,W,H-.7296,H-.35,-1.30,-.60,'#c8c5b8');
   for(const [u0,u1,v0] of [[0,windowStart,0],[windowStart,W,openingTop]]){
    block(z,'backing','masonry-'+u0,'CMU backing',spec('drawing','CMU backup appears in the independent wall study. 190 mm nominal model thickness.',section),u0,u1,v0,H-.62,-.415,-.225,'#b8b29f');
    block(z,'backing','membrane-'+u0,'Continuous moisture-control layer',spec('drawing','Membrane position from the wall section; 2 mm model thickness.',section),u0,u1,v0,H-.12,-.225,-.223,'#6b7c79');
@@ -66,10 +68,18 @@ export default {
     });
    }
   }
-  block(z,'panel','north-ribbon-window','Glazed pavilion opening',spec('drawing','Opening limits from the published elevation. The low-transmission glass build-up is unscheduled here.',elevation),windowStart+.04,W-.04,.015,openingTop,-.144,-.120,'#88a5af');
+  // The terminal opening has two vertical lites on either side of the central mullion.
+  const mid=(windowStart+W)/2,transom=1.50;
+  for(const [side,lo,hi] of [['west',windowStart+.035,mid-.022],['east',mid+.022,W-.035]]){
+   for(const [row,low,high] of [['lower',.015,transom-.026],['upper',transom+.026,openingTop]]){
+    block(z,'panel','ribbon-'+row+'-'+side,'Pavilion window lite',spec('drawing','Two lites and a transom follow the terminal punched window in the elevation. The lower row continues below the study zone. 24 mm glazing build-up is indicative.',elevation),lo,hi,low,high,-.144,-.120,'#88a5af');
+   }
+  }
+  block(z,'joint','window-mullion','Timber mullion between ribbon lites',spec('estimated','The elevation shows the central mullion. A 44 mm face and 110 mm depth are indicative.',elevation),mid-.022,mid+.022,0,openingTop,-.19,-.08,'#886d55');
+  block(z,'joint','window-transom','Timber transom in punched opening',spec('estimated','Upper edge of the lower lites in the north elevation. Section is indicative.',elevation),windowStart,W,transom-.026,transom+.026,-.19,-.08,'#886d55');
   for(const x of [windowStart+.03,W-.03])block(z,'joint','window-jamb','Window frame at stone termination',spec('estimated','Jamb section is proportional; the facade consultant identifies high-performance timber windows.', 'https://www.lerchbates.com/projects/barnes-foundation/'),x-.03,x+.03,0,openingTop,-.18,-.07,'#886d55');
-  z.part('finish','stone-coping','Sloping stone parapet cap and drip',spec('drawing','The wall section shows a projecting sloping stone cap with a rain drip. Cap cuts are indicative and align with the visible assembly boundaries.',section),g=>{
-   for(let i=1;i<us.length;i++)sectionAlong(g,'Parapet coping segment',us[i-1]+.006,us[i]-.006,[[H,.11],[H,-.51],[H+.09,-.51],[H+.15,.11]],'#c3b8a4');
+  for(let i=1;i<us.length;i++)z.part('finish','stone-coping-'+i,'Sloping stone parapet cap and drip',spec('drawing','The wall section shows a projecting sloping stone cap with a rain drip. Cap cuts are indicative and align with the visible assembly boundaries.',section),g=>{
+   sectionAlong(g,'Parapet coping segment',us[i-1]+.006,us[i]-.006,[[H,.11],[H,-.51],[H+.09,-.51],[H+.15,.11]],'#c3b8a4');
   });
  }
 };

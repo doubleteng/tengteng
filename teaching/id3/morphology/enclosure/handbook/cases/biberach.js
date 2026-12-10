@@ -15,23 +15,71 @@ const coreWalls=[[[210,451],[245,439]],[[245,439],[251,481]],[[251,481],[266,479
  [[291,695],[325,691]],[[325,691],[325,741]],[[325,741],[298,747]],
  [[186,291],[217,278]],[[217,278],[230,311]],[[230,311],[199,324]]];
 function floor(g,n,p,y,t,c){slab(g,n,p.map(renderPt),y,t,c);}
+const schoolGallery={rim:[[103,245],[260,203],[394.3,451],[394.3,835],[255,835],[206,451]],holes:[[[187,253],[198,240],[206,241],[217,260],[216,270],[207,274],[193,276],[185,272],[181,263]],[[229,350],[241,338],[249,336],[257,341],[307,439],[306,449],[298,454],[279,453],[276,433],[275,415],[262,395],[241,371]],[[286,488],[295,473],[307,472],[317,478],[331,478],[337,486],[337,508],[327,517],[308,523],[311,535],[327,562],[330,575],[326,582],[315,580],[292,567],[289,559]],[[292,594],[297,587],[305,586],[323,597],[329,607],[329,656],[324,664],[294,664],[291,659],[303,646],[316,640],[317,632]],[[318,777],[322,765],[330,764],[334,770],[332,788],[329,794],[321,795],[318,789]]],surface:[[5,55,62],[56,55,5],[43,54,53],[5,27,42],[37,36,35],[31,30,29],[28,27,5],[5,0,15],[26,25,24],[16,15,0],[0,14,13],[6,14,0],[4,5,62],[57,56,5],[43,53,52],[5,42,41],[37,35,34],[29,28,5],[5,15,26],[26,24,23],[17,16,0],[0,13,12],[7,6,0],[4,62,61],[58,57,5],[38,37,34],[5,26,23],[17,0,12],[7,0,1],[3,4,61],[58,5,51],[43,52,51],[51,5,41],[38,34,33],[5,23,22],[18,17,12],[8,7,1],[3,61,60],[58,51,50],[43,51,41],[29,5,22],[18,12,11],[9,8,1],[3,60,59],[58,50,49],[44,43,41],[31,29,22],[18,11,10],[10,9,1],[2,3,59],[58,49,48],[45,44,41],[31,22,21],[18,10,1],[2,59,58],[58,48,47],[46,45,41],[31,21,20],[19,18,1],[2,58,47],[46,41,40],[31,20,19],[19,1,2],[2,47,46],[46,40,39],[32,31,19],[46,39,38],[32,19,2],[2,46,38],[33,32,2],[2,38,33]]};
+const northGallery={rim:[[3,53],[211,3],[267,137],[84,212]],holes:[[[95,101],[99,94],[107,91],[144,90],[153,95],[157,103],[153,114],[127,138],[116,141],[107,135],[100,120]]],surface:[[0,4,14],[5,4,0],[3,0,14],[6,5,0],[3,14,13],[7,6,0],[3,13,12],[7,0,1],[2,3,12],[8,7,1],[2,12,11],[9,8,1],[2,11,10],[10,9,1],[1,2,10]]};
+function gallery(g,name,profile,y,t,c){
+ const rings=[profile.rim,...profile.holes],coords=rings.flat().map(renderPt),n=coords.length;
+ const pts=[...coords.map(([x,z])=>[x,y,z]),...coords.map(([x,z])=>[x,y-t,z])],faces=[];
+ for(const tri of profile.surface)faces.push([...tri].reverse(),tri.map(i=>i+n));
+ let i=0;
+ for(const [r,ring] of rings.entries()){
+  const winding=ring.reduce((sum,a,k)=>{const b=ring[(k+1)%ring.length];return sum+a[0]*b[1]-b[0]*a[1];},0);
+  for(let j=0;j<ring.length;j++){const a=i+j,b=i+(j+1)%ring.length,face=[a,b,b+n,a+n];faces.push((winding>0)===(r===0)?face:face.reverse());}
+  i+=ring.length;
+ }
+ g.mesh(name,pts,faces,c);
+}
+const sportsDrawing='https://www.biberach-riss.de/media/custom/1516_2327_1.PDF#page=4';
+const westAt=z=>z<=863?527-14*(z-520)/343:513+24*(z-863)/55;
+const hallHigh=[[575,520],[781,520],[781,918],[575,918]];
+const hallLow=[[527,520],[575,520],[575,918],[537,918],[513,863]];
+function sports(g,structure){
+ const steel='#627276',concrete='#b7b6aa',point=(px,y,pz)=>{const [x,z]=renderPt([px,pz]);return [x,y,z];};
+ floor(g,'High steel-deck roof over courts',hallHigh,7.65,.16,'#9fa8a4');
+ floor(g,'Low roof over spectator concourse and ancillary rooms',hallLow,5.88,.16,'#a8afa8');
+ const fascia=facade(g,renderPt([575,520]),renderPt([575,918]));
+ fascia.rect('Roof step above spectator concourse',0,fascia.length,5.88,7.65,0,.16,steel);
+ if(!structure)return;
+ floor(g,'Piled concrete base below four sports courts',hall,-2.4,.32,concrete);
+ floor(g,'Upper spectator concourse beside the courts',hallLow,2.81,.24,concrete);
+ for(let k=0;k<=16;k++){
+  const z=521+k*396/16,l=575,r=779,top=7.48,bottom=5.48;
+  for(const x of [l,r])g.beam('Court roof bearing post',point(x,-2.4,z),point(x,bottom,z),.24,.30,steel);
+  g.beam('Steel truss · top chord',point(l,top,z),point(r,top,z),.19,.19,steel);
+  g.beam('Steel truss · bottom chord',point(l,bottom,z),point(r,bottom,z),.16,.16,steel);
+  for(let j=0;j<=10;j++){
+   const x=l+(r-l)*j/10;
+   g.beam('Truss panel upright',point(x,bottom,z),point(x,top,z),.100,.115,steel);
+   if(j<10)g.beam('Truss web diagonal · slopes reverse at midspan',point(x,j<5?top:bottom,z),point(x+(r-l)/10,j<5?bottom:top,z),.10,.11,steel);
+  }
+  const w=westAt(z)+1.1;
+  g.beam('Ancillary wing outside support',point(w,-2.4,z),point(w,5.77,z),.25,.28,concrete);
+  for(const [a,y] of [[2.81,.28],[5.88,.22]])
+   g.beam('Ancillary wing beam to tall court bearing line',point(w,a-y,z),point(l,a-y,z),.24,.31,steel);
+ }
+ // The municipal transverse section records these pile axes, not a complete pile plan.
+ const z=816;
+ for(const px of [156,254,277,322,354,421,489,556,626,669,717]){
+  const x=779+(px-717)*(575-779)/(275-717);
+  g.tube('Pile at municipal section · cropped below base, diameter indicative',point(x,-6.4,z),point(x,-2.69,z),.14,concrete);
+ }
+}
 function solid(g,v){
  const concrete='#c0bcb1', steel='#606a70';
  floor(g,'Ground plate · school and entrance',school,0,.28,concrete);floor(g,'Ground plate · aula and refectory',north,0,.28,concrete);floor(g,'Shared entrance foyer',foyer,0,.28,concrete);
- // The upper-level plan shows the east glazing in front of the slab edge.
- const deckParts=parts.map(p=>p.map(([x,z])=>[x===397&&z>=451?x-.386/.143:x,z]));
- for(let i=1;i<=3;i++)for(const p of deckParts)floor(g,'Teaching floor around central void · '+i,p,i*3.85,.27,concrete);
- for(let i=1;i<=2;i++){
-  const s=(u,v)=>[north[0][0]+(north[1][0]-north[0][0])*u+(north[3][0]-north[0][0])*v,north[0][1]+(north[1][1]-north[0][1])*u+(north[3][1]-north[0][1])*v];
-  for(const q of [[0,0,1,.35],[0,.35,.34,.71],[.66,.35,1,.71],[0,.71,1,1]]){const [a,b,c,d]=q;floor(g,'All-day wing floor around stair opening',[[a,b],[c,b],[c,d],[a,d]].map(p=>s(...p)),i*3.85,.27,concrete);}
+ // Each gallery is a continuous plate with separately traced apertures.
+ for(let i=1;i<=3;i++)gallery(g,'Teaching gallery around discrete stair and light wells',schoolGallery,i*3.85,.27,concrete);
+ for(let i=1;i<=2;i++)gallery(g,'Aula gallery around rounded central opening',northGallery,i*3.85,.27,concrete);
+ const gridRows=[[[37,112],[247,85]],[[60,164],[266,135]]];
+ for(const [a,b] of gridRows){
+  const [x,z]=renderPt(a),[u,v]=renderPt(b);
+  for(const y of [3.85,7.70])g.beam('Aula composite girder · span line indicative',[x,y-.50,z],[u,y-.50,v],.28,.55,steel);
  }
  for(const [a,b] of coreWalls){const f=facade(g,renderPt(a),renderPt(b));f.rect('Concrete core wall · traced plan cut',0,f.length,0,15.35,0,.23,concrete);}
  // Positions are visible column marks in the upper-level plan.
  const supports=[[106,247],[160,230],[205,217],[258,205],[136,302],[162,349],[187,401],[239,428],[279,387],[298,307],[326,355],[350,408],[374,422],[395,451],[215,501],[224,556],[231,611],[238,665],[247,720],[254,777],[257,830],[393,464],[393,517],[393,575],[393,629],[393,684],[393,740],[393,797],[393,831],[7,55],[58,43],[100,34],[158,19],[211,6],[37,112],[60,164],[84,208],[266,135],[247,85]];
  for(const p of supports){const [x,z]=renderPt(p),h=p[1]<215&&p[0]<268?11.45:15.31;g.box('Point support · flat slab',[x,h/2,z],[.34,h,.34],concrete);}
- floor(g,'Detached sports hall · hall floor',hall,-2.4,.3,concrete);
- // The steel hall spans the courts. Individual concealed truss profiles are not assigned.
- floor(g,'Detached sports hall · roof extent',hall,7.65,.17,steel);
+ sports(g,true);
  roofs(g);
 }
 function roofs(g){
@@ -69,8 +117,8 @@ function envelope(g,zones){
   }
  }
  const r=foyer.map(renderPt);for(let i=0;i<r.length;i++){const f=facade(g,r[i],r[(i+1)%r.length],true);f.rect('Shared entrance · ground floor glazing',0,f.length,0,3.73,-.03,.07,'#91b7bc');}
- const hr=hall.map(renderPt);for(let i=0;i<hr.length;i++){const f=facade(g,hr[i],hr[(i+1)%hr.length],true);f.rect('Detached sports hall · dark outer textile skin',0,f.length,-.18,7.7,0,.13,zones?'#967990':'#515b5d');}
- floor(g,'Sports hall roof',hall,7.65,.17,'#acb1a6');roofs(g);
+ for(const [wa,height,indices] of [[hallHigh,7.65,[0,1,2]],[hallLow,5.88,[0,2,3,4]]])for(const i of indices){const f=facade(g,renderPt(wa[i]),renderPt(wa[(i+1)%wa.length]),true);f.rect('Sports hall · textile elevation',0,f.length,-.18,height,0,.13,zones?'#967990':'#515b5d');}
+ sports(g,false);roofs(g);
 }
 function meshSheet(g,w,h,z){
  // Real open rhombi, clipped to a panel rectangle. Sheet relief varies across a strand.
@@ -99,9 +147,9 @@ export default {title:'Learning Centre Biberach',architect:'Lanz Schwager Archit
 sources:[drive('Architect · second upper floor','1P-bdXX5KTiGvELbQXNsxUB9XX5_cjIW3'),drive('Architect · ground level and sports hall','1IjsWAB-pXZLll7lC4so8I9aRtCQlx1EY'),drive('Architect · third upper floor','1l7QTLLbReqDm2C0n3-lJ3mif7_0MNu4j'),drive('Architect · longitudinal section','164yYRxbKmbQdXGl-iAzVmUujuKqz_6aM'),
  {label:'Fischer + Leisering · structural description, Dollinger Realschule',url:'https://www.fischer-leisering.de/projekte/detail/neubau-realschule-dollinger-ganztageszentrum-und-sporthalle/'},
  {label:'KuB · facade system and installation scope',url:'https://www.kub-fassadentechnik.at/referenzen/rbz-realschule-mit-bildungszentrum'},
- {label:'Metalltech · expanded-metal panels',url:'https://metalltech.nl/project/raumliches-bildungszentrum/'},drive('Photograph · blades, mesh and external blind','1CnhtrNuhil5xUS38YMSBtFyT7mm7hmXo')],
+ {label:'Metalltech · expanded-metal panels',url:'https://metalltech.nl/project/raumliches-bildungszentrum/'},drive('Photograph · blades, mesh and external blind','1CnhtrNuhil5xUS38YMSBtFyT7mm7hmXo'),{label:'Municipal hall plans and 1:100 structural cross-section',url:sportsDrawing}],
 views:[
- {title:'Concrete teaching wings and separate sports hall',note:'Upper plans locate the kink, teaching strips and stair voids. The school uses point-supported flat slabs. The outlines simplify curved galleries, and the sports hall steel framing schedule remains unresolved.',source:0},
+ {title:'Concrete teaching wings and separate sports hall',note:'Upper plans locate the kink, teaching strips and stair voids. The school uses point-supported flat slabs. The gallery slabs wrap discrete stair and light wells. The municipal hall section supplies the ten-panel truss, stepped roof and pile axes at one cut. Section sizes and longitudinal frame spacing are proportional.',source:0},
  {title:'The screen wraps two heights',note:'The four-storey school steps down to the three-storey all-day wing at the entrance. The detached hall has a dark textile facade. Screen spacing is proportional and omits the individual bay schedule.',source:1},
  {title:'Teaching bands, entrance and sports hall',note:'Green identifies the screened bands, blue the windows, ochre their projecting blades, and mauve the sports hall skin. Repetition follows the photographed rhythm.',source:5},
  {title:'Expanded metal beside a blind',note:'The narrow green sheet and wider glazed bay meet at an orange projecting blade. Dark external blinds move independently of the fixed sheet. Mesh and blind pitches are enlarged for reading.',source:7},

@@ -1,3 +1,4 @@
+import {frameSpans,insidePlan,ellipseXZ} from './surveyed-framing.js';
 import {piercedSlab} from './facade-solid-helpers.js';
 const ft=.3048, bay=27*ft, length=10*bay, width=70*ft, roof=44*ft;
 // Shared survey datums keep selected construction and the parent building coincident.
@@ -5,20 +6,65 @@ export const taubmanDatums={bay,roof,width,length,edge:.44,levels:[14*ft,28.5*ft
   panel:9*ft,course:3*ft,film:.00025,scrim:.4572,metalEnd:.961*length};
 const steel='#536b70', girt='#82989b', glass='#91b7c1', foil='#dbded3', face='#b7b4a4';
 function frame(g){
-  const levels=taubmanDatums.levels;
-  for(let i=0;i<=10;i++){
-    const x=i*bay;
-    for(const z of [.44,width*.52,width-.44]){
-      if(i<10)for(const h of levels)g.beam('Longitudinal steel edge or spine girder',[x,h,z],[x+bay,h,z],.23,.46,steel);
-      g.beam('Steel column · course axon grid',[x,i>0&&i<4&&z===width-.44?roof*.5:0,z],[x,roof,z],.28,.28,steel);
+  // Screen-coordinate traces of 2.1, 2.2 and 2.3 plan drawings, independently
+  // registered at the east curtain line, the far bar end and the spiral stair.
+  const groundOuter=[[305,50],[580,50],[580,143],[417,143],[416,156],[393,156],[393,121],[344,121],[344,163],[305,163]];
+  const labOuter=[[365,10],[687,10],[687,128],[661,128],[656,140],[534,140],[534,101],[413,101],[413,115],[372,115],[372,101],[365,101]];
+  const topOuter=[[179,13],[650,13],[650,141],[410,141],[400,132],[391,119],[380,111],[370,108],[357,110],[347,117],[342,127],[342,143],[349,155],[358,166],[179,166]];
+  const groundMap=([u,v])=>[(u-177)*length/(580-177),(v-50)*width/(177-50)];
+  const labMap=([u,v])=>[(u-220)*length/(687-220),(v-10)*width/(165-10)];
+  const topMap=([u,v])=>[(u-179)*length/(650-179),(v-13)*width/(166-13)];
+  const floors=[
+    [groundOuter.map(groundMap)],
+    [labOuter.map(labMap)],
+    [topOuter.map(topMap),ellipseXZ(259,134,19,29,.55).map(topMap)]
+  ];
+  const northUpper=[ [0,0],[length,0],[length,width],[0,width] ];
+  const roofRings=[northUpper,ellipseXZ(...topMap([259,134]),3.0,3.8,.55)];
+  const ys=[0,...taubmanDatums.levels];
+  // At the transverse section the third floor stops at the hall. Its upper
+  // footprint loses the strip from the north face to the intermediate aisle.
+  const hallOpening=[[449,18],[645,18],[645,69],[449,69]].map(topMap);
+  floors[2].push(hallOpening);
+  for(let n=0;n<3;n++){
+    piercedSlab(g,n===0?'Recessed ground-floor slab · plan 2.1':n===1?'Level 2 slab · west porch cut-back and stair':'Level 3 slab · oval cut and double-height laboratory',floors[n],ys[n]-.18,.18,'#aeb7af');
+  }
+  piercedSlab(g,'Roof deck · oval roof penetration and outer bar',roofRings,roof-.14,.14,'#bcc3b6');
+  const levels=[floors[1],floors[2],roofRings];
+  const stops=[.44,width*.52,width-.44],yroof=taubmanDatums.roof;
+  function locate(x,z,lo,hi,name){
+    if(hi>lo)g.beam(name,[x,lo,z],[x,hi,z],.28,.28,steel);
+  }
+  for(let c=0;c<=10;c++)for(const z of stops){
+    const x=c*bay,probe=Math.max(.08,Math.min(length-.08,x)),localZ=z;
+    const lower=insidePlan(floors[0],probe,localZ,.24),floor2=insidePlan(floors[1],probe,localZ,.28);
+    if(lower||c>=8&&z===.44)locate(x,z,0,yroof,'Steel column · occupied ground footprint or drawing-registered outer bay');
+    else if(floor2)locate(x,z,ys[1],yroof,'Steel column above the recessed ground storey');
+    else if(c===0||c===10)locate(x,z,0,yroof,'End-frame column visible in the course axon');
+  }
+  for(let i=0;i<3;i++){
+    const rings=levels[i],y=ys[i+1];
+    for(const z of stops){
+      for(const [a,b] of frameSpans(rings,1,z))g.beam('Longitudinal edge or spine girder terminating at opening',[a,y,z],[b,y,z],.23,.46,steel);
     }
-    for(const h of levels)g.beam('Transverse primary steel frame',[x,h,.44],[x,h,width-.44],.34,.5,steel);
+    for(let k=0;k<=30;k++){
+      const x=9*ft*k,probe=Math.max(.04,Math.min(length-.04,x)),isPrimary=k%3===0;
+      for(const [a,b] of frameSpans(rings,0,probe)){
+        const start=Math.max(a,.44),end=Math.min(b,width-.44);
+        if(end-start>.10)g.beam(isPrimary?'Transverse primary girder on 27 ft grid':'Secondary floor or roof beam · 9 ft grid',[x,y,start],[x,y,end],isPrimary?.34:.15,isPrimary?.5:.32,isPrimary?steel:girt);
+      }
+    }
   }
-  for(let k=0;k<=30;k++)for(const h of levels){
-    const x=k*9*ft;
-    g.beam('Secondary beam · 9 ft planning increment',[x,h,.44],[x,h,width-.44],.15,.32,girt);
+  // Stand-alone marks in plan 2.1 remain in the court below the connecting bar.
+  // The exploded axon shows a raking steel brace at the outer pedestal.
+  for(const [u,v] of [[265,126],[265,159]]){
+    const [x,z]=groundMap([u,v]);
+    locate(x,z,0,ys[2],'Forecourt post identified on the ground plan');
+    g.beam('Head connecting forecourt post to the 27 ft steel frame',[x,ys[2],z],[Math.round(x/bay)*bay,ys[2],z],.19,.34,steel);
+    g.box('Base plate at the exposed forecourt column',[x,.021,z],[.39,.042,.39],'#859291');
   }
-  for(const h of levels.slice(0,2))g.box('Lab floor · transverse section',[length*.50,h,width*.30],[length,.18,width*.59],'#adb4af');
+  const [bx,bz]=groundMap([265,159]);
+  g.beam('Raking forecourt brace · proportioned from exploded steel axon',[bx,.07,bz],[Math.round(bx/bay)*bay+bay,ys[2],bz],.22,.25,steel);
 }
 function orb(g){
   const height=13.4,skin=.00635,flangeWidth=.051,flangeThickness=.0105,skylightLip=.305;
@@ -168,7 +214,7 @@ function detail(g,v){
   }
 }
 export default {title:'A. Alfred Taubman Complex · Lawrence Technological University',architect:'Morphosis and Albert Kahn Associates',system:'Steel frame, insulated metal panels and offset ETFE screen',
-sources:[{label:'ID3 course drawings · frame, 27 ft bay, 9 ft panels, girt overlay',url:'https://drive.google.com/drive/folders/1aXZOSDyJiaHzyprbi7x9OG6BLw9zH9ij'},{label:'Morphosis · exploded building, east elevation and transverse section',url:'https://www.archdaily.com/798177/taubman-complex-at-lawrence-tech-morphosis-architects'},{label:'FlexFacades · ETFE screen and outer frame',url:'https://www.flexfacades.com/projects/taubman-complex-lawrence-technological-university'},{label:'Metl-Span CF · representative horizontal joint / concealed clip',url:'https://metlspan.com/wp-content/uploads/2022/11/MetlSpan-CF-Horizontal-ApplicationTechBull_v2.pdf'},{label:'Morphosis · dimensioned west elevation',url:'https://drive.google.com/file/d/1-peNNUWjm1BNXXNB7SUuV6H0TThbD4uD/view'},{label:'Morphosis · dimensioned east elevation',url:'https://drive.google.com/file/d/1AZj8CnJqPN5lDo79N9TUJ3necyPNANUa/view'},{label:'Morphosis · section through the orb',url:'https://drive.google.com/file/d/117HxofTxuw1rh9HThuxVXnluQ8bo_mTM/view'},{label:'CONSTRUCT / CompositesWorld · five moulded glass-fibre panels, laminate, opening and flanges',url:'https://static1.squarespace.com/static/6148b5e340eea973016fea86/t/6171dc523a072d6b03d9587b/1634851924253/CW%2BJUL%2B16%2BFOD-CONSTRUCT-LTU%2BTaubman%2BStairwell%2BShroud%2BLayout.pdf#page=2'}],
-views:[{title:'Long-span laboratory bar',source:0,note:'The 50 ft elevation scale registers a bar approximately 270 ft long and 44 ft high. The transverse cut establishes two elevated lab floor levels; the course axon gives the 27 ft bay. Member sections, bracing beyond the pictured cuts and foundations lack an issued steel schedule.'},{title:'Laboratory bar and stair orb',source:1,note:'The upper scrim and clerestory pass over the recessed lower frontage. The stair orb cuts the west elevation. The east scrim passes continuously across the clerestory. Both long elevations and the orb section are registered; the short-return panel schedules are unresolved.'},{title:'Scrim, insulated belt and recessed base',source:2,note:'FlexFacades records an approximately 18 in screen offset. A 250 μm film gauge is illustrative because the project specification is unpublished. The opaque middle belt has a different joint module and support line.'},{title:'Horizontal panel and adjacent units',source:0,note:'Four adjoining 9 × 3 ft units expose the horizontal interlock and vertical butt joint. One unit is pulled out. The folded joint shape follows a representative product detail.'},{title:'Bonded insulated metal panel',source:3,note:'Outer sheet, continuous insulation and inner liner arrive as one panel. Their separation is enlarged. Core composition, sheet gauge and project-specific joint tooling are unconfirmed.'},{title:'Concealed clip, tertiary girt and primary steel',source:0,note:'One 9 ft unit crosses three girt lines at 4 ft 6 in centres. The adjacent unit is separated at the seam to expose the clip. Clip profile follows the linked product detail; project fastener locations remain unresolved.'}],
+sources:[{label:'ID3 course drawings · frame, 27 ft bay, 9 ft panels, girt overlay',url:'https://drive.google.com/drive/folders/1aXZOSDyJiaHzyprbi7x9OG6BLw9zH9ij'},{label:'Morphosis · exploded building, east elevation and transverse section',url:'https://www.archdaily.com/798177/taubman-complex-at-lawrence-tech-morphosis-architects'},{label:'FlexFacades · ETFE screen and outer frame',url:'https://www.flexfacades.com/projects/taubman-complex-lawrence-technological-university'},{label:'Metl-Span CF · representative horizontal joint / concealed clip',url:'https://metlspan.com/wp-content/uploads/2022/11/MetlSpan-CF-Horizontal-ApplicationTechBull_v2.pdf'},{label:'Morphosis · dimensioned west elevation',url:'https://drive.google.com/file/d/1-peNNUWjm1BNXXNB7SUuV6H0TThbD4uD/view'},{label:'Morphosis · dimensioned east elevation',url:'https://drive.google.com/file/d/1AZj8CnJqPN5lDo79N9TUJ3necyPNANUa/view'},{label:'Morphosis · section through the orb',url:'https://drive.google.com/file/d/117HxofTxuw1rh9HThuxVXnluQ8bo_mTM/view'},{label:'CONSTRUCT / CompositesWorld · five moulded glass-fibre panels, laminate, opening and flanges',url:'https://static1.squarespace.com/static/6148b5e340eea973016fea86/t/6171dc523a072d6b03d9587b/1634851924253/CW%2BJUL%2B16%2BFOD-CONSTRUCT-LTU%2BTaubman%2BStairwell%2BShroud%2BLayout.pdf#page=2'},{label:'Morphosis · plan 2.1',url:'https://drive.google.com/file/d/1X8DP6hM_1ytJbBuHu7byIM-_yruWI8r1/view'},{label:'Morphosis · plan 2.2',url:'https://drive.google.com/file/d/1yxwYZ-etH4rK5x28fS7kwf8NEoSANJFV/view'},{label:'Morphosis · plan 2.3',url:'https://drive.google.com/file/d/1HnWa7XGgvrPuHkbsmDF23yVf0iSVT98Y/view'},{label:'Morphosis · longitudinal section',url:'https://drive.google.com/file/d/1Yzu9nd3eXOeJ2RdFUbzCfHha5h-sypWP/view'}],
+views:[{title:'Long-span laboratory bar',source:0,note:'The 50 ft elevation scale registers a bar approximately 270 ft long and 44 ft high. The three plans distinguish the recessed ground floor, second-floor porch and upper oval opening. The transverse cut locates the partial mezzanine and full-height hall. The course axon gives the 27 ft bay. Member sections, bracing beyond the pictured cuts and foundations lack an issued steel schedule.'},{title:'Laboratory bar and stair orb',source:1,note:'The upper scrim and clerestory pass over the recessed lower frontage. The stair orb cuts the west elevation. The east scrim passes continuously across the clerestory. Both long elevations and the orb section are registered; the short-return panel schedules are unresolved.'},{title:'Scrim, insulated belt and recessed base',source:2,note:'FlexFacades records an approximately 18 in screen offset. A 250 μm film gauge is illustrative because the project specification is unpublished. The opaque middle belt has a different joint module and support line.'},{title:'Horizontal panel and adjacent units',source:0,note:'Four adjoining 9 × 3 ft units expose the horizontal interlock and vertical butt joint. One unit is pulled out. The folded joint shape follows a representative product detail.'},{title:'Bonded insulated metal panel',source:3,note:'Outer sheet, continuous insulation and inner liner arrive as one panel. Their separation is enlarged. Core composition, sheet gauge and project-specific joint tooling are unconfirmed.'},{title:'Concealed clip, tertiary girt and primary steel',source:0,note:'One 9 ft unit crosses three girt lines at 4 ft 6 in centres. The adjacent unit is separated at the seam to expose the clip. Clip profile follows the linked product detail; project fastener locations remain unresolved.'}],
 build(g,v){if(v===0)frame(g);else if(v<3)whole(g,v===2);else detail(g,v);}
 };

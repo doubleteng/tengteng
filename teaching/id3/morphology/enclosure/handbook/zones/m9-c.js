@@ -1,8 +1,20 @@
-import {drive,spec,rectangle,zoneBox as box} from '../cases/five-wall.js';
-import {pierced,frame,shutterPair} from '../cases/m9-c.js';
+import {drive,spec,rectangle,glazingSpacer,zoneBox as box,elevation} from '../cases/five-wall.js';
+import {pierced,frame,shutterPair,northBalcony,studiedFacet,setbackAt} from '../cases/m9-c.js';
 const drawing=drive('1Yrt_2NbzBHCmrjKdHkVqBoOyFlN-xDei'),plan=drive('1LbOmqamSKoEEDG8DocIyICg8N-qhUple');
 const book='https://bfv.team/media/pages/projects/superposition/612fb540ee-1724961029/dossier-de-presse-m9-c.pdf';
-const len=Math.hypot(5.6,1.5),bay=len/3,h=2.8;
+const start=northBalcony[studiedFacet],end=northBalcony[studiedFacet+1],side=elevation(null,start,end);
+const len=side.length,nBays=Math.round(len/1.8),bay=len/nBays,h=2.8;
+const along=[(end[0]-start[0])/len,(end[1]-start[1])/len];
+function registered(z){
+ return {part(layer,unit,name,spec,draw){z.part(layer,unit,name,spec,g=>{
+  const receiver=Object.create(g);
+  receiver.mesh=(nm,vs,fs,c)=>g.mesh(nm,vs.map(([u,v,d])=>{
+   const fraction=Math.min(1,Math.max(0,(-d-.20)/.775));
+   return [u,v,d+(setbackAt(side,u,'north',false)+1.15)*fraction];
+  }),fs,c);
+  draw(receiver);
+ });}};
+}
 const base='One faceted balcony of the Jeanne-Chauvin housing wing';
 const concrete='#aba8a0',al='#a5b0b0',edge='#73888d',wood='#ae8058';
 const rc=spec('drawing','Reinforced-concrete balcony and housing slab; depth of 200 mm and local setbacks proportioned to detail B and the housing plan.',drawing);
@@ -45,7 +57,7 @@ function level(z,row){
  }
 }
 function leafGroup(z,row,n){
- const y=row*h,lo=y+.17,hi=y+2.69,p=shutterPair(n*bay,bay,(2+n+row)%4===0),pair='R'+(row+1)+' / pair '+(n+1);
+ const y=row*h,lo=y+.17,hi=y+2.69,p=shutterPair(n*bay,bay,(studiedFacet+n+row)%4===0),pair='R'+(row+1)+' / pair '+(n+1);
  for(let k=0;k<2;k++){
   const unit=pair+' / leaf '+(k+1),a=p[k],b=p[k+1];
   z.part('panel',unit,'Perforated folded shutter facing',skin,g=>pierced(g,a,b,lo,hi-lo));
@@ -63,23 +75,25 @@ function leafGroup(z,row,n){
   }
  });
 }
-export default {label:base,origin:[13.2,7.1,14],along:[5.6/len,1.5/len],outward:[-1.5/len,5.6/len],extent:[0,len,0,14],
- skin:[-1.19,.82],focus:[bay,2.74],detail:[2.5,2.1],source:drawing,
+export default {label:base,origin:[start[0],7.1,start[1]],along,outward:[-along[1],along[0]],extent:[0,len,0,11.2],
+ skin:[-2.37,.83],focus:[bay,2.74],detail:[2.5,2.1],source:drawing,
  captions:{
   3:'Two framed perforated leaves meet at each folding hinge. Their outer pivots sit in common floor-edge guides. As a pair folds, one end slides along the rail and the two leaf lengths stay constant.',
   4:'A 2 mm folded, perforated aluminium sheet wraps a 30 × 30 × 3 mm hollow aluminium frame. The separate recessed sliding window closes the apartment. Between the window and the shutters is a cedar-decked balcony.',
   5:'Edge carriages engage extruded aluminium rails at the balcony slab. Detail B shows fixings through the folded edge trim into concrete and the thermal break between the balcony and indoor floor. Hardware profiles are proportional.'
  },
- note:'Three folding shutter pairs occupy each storey along this facet. The 2 mm perforated outer sheet and 30 × 30 × 3 mm aluminium frame move as one leaf. The rails transfer loads to the balcony; the recessed sliding glazing closes the heated apartment. Shop tolerances, hinge and rail sections, anchors and opening angles are proportional.',
- build(z){
-  for(let row=0;row<6;row++)level(z,row);
-  for(let row=0;row<5;row++){
+ note:'Five folding shutter pairs occupy each of four typical storeys along this traced facet. The straight window line and angled front produce a balcony of changing depth. The top floor steps behind it. The 2 mm perforated outer sheet and 30 × 30 × 3 mm aluminium frame move as one leaf. The rails transfer loads to the balcony; the recessed sliding glazing closes the heated apartment. Shop tolerances, hinge and rail sections, anchors and opening angles are proportional.',
+ build(assembly){
+  const z=registered(assembly);
+  for(let row=0;row<5;row++)level(z,row);
+  for(let row=0;row<4;row++){
    const y=row*h;
-   for(let n=0;n<3;n++){
+   for(let n=0;n<nBays;n++){
     leafGroup(z,row,n);
     const l=n*bay,r=(n+1)*bay,unit='Sliding glazing '+(row+1)+' / '+(n+1);
     const w=spec('drawing','Thermally broken, single-track aluminium sliding window, detail B item 2. Glazing gauges and frame depth are estimated.',drawing);
-    for(const d of [-1.122,-1.145])box(z,'backing',unit,'Glazing lite within separate sliding window',w,l+.033,r-.033,y+.292,y+h-.546,d,d+.006,'#6b929e');
+    for(const d of [-1.122,-1.145])box(z,'panel',unit,'Glazing lite within separate sliding window',w,l+.033,r-.033,y+.292,y+h-.546,d,d+.006,'#6b929e');
+    glazingSpacer(z,unit,w,l+.033,r-.033,y+.292,y+h-.546,-1.139,-1.122);
     for(const u of [l+.016,r-.016])box(z,'joint',unit,'Thermally broken window jamb',w,u-.016,u+.016,y+.26,y+h-.51,-1.16,-1.09,edge);
     for(const v of [y+.26,y+h-.546])box(z,'joint',unit,'Sliding window rail',w,l,r,v,v+.035,-1.16,-1.09,edge);
    }

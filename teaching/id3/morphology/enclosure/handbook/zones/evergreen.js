@@ -1,4 +1,4 @@
-import {drive,spec,rectangle,zoneBox as box} from '../cases/five-wall.js';
+import {drive,spec,rectangle,glazingSpacer,zoneBox as box} from '../cases/five-wall.js';
 
 const project='https://cladiator.com/wp-content/uploads/2024/06/SlottedZ_RebrandedBrochure_V3.4-1.pdf#page=7';
 const catalog='https://cladiator.com/wp-content/uploads/2024/05/CLADIATOR-SLOTTED-Z-SPECIFICATIONS.pdf#page=8';
@@ -46,7 +46,8 @@ function rail(z,x0,x1,y,key,sites){
 function window(z,y){
  const a=startWindow,b=W,low=y+.62,top=low+2.18,unit='Window '+y.toFixed(1);
  const win=spec('estimated','Opening follows end photograph; glass, frame and hood dimensions are proportional.',photo);
- box(z,'panel',unit,'Insulating glazing',win,a+.04,b-.04,low+.04,top-.04,-.06,-.03,'#648990');
+ for(const d of [-.06,-.036])box(z,'panel',unit,'Insulating glass lite',win,a+.04,b-.04,low+.04,top-.04,d,d+.006,'#648990');
+ glazingSpacer(z,unit,win,a+.04,b-.04,low+.04,top-.04,-.054,-.036);
  for(const x of [a,b-.04])box(z,'joint',unit,'Window jamb profile',win,x,x+.04,low,top,-.078,.008,steel);
  for(const v of [low,top-.04])box(z,'joint',unit,'Window head / sill profile',win,a,b,v,v+.04,-.078,.008,steel);
  z.part('finish',unit+' / sunshade','Five projecting timber shade ribs',win,g=>{

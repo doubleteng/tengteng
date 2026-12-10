@@ -47,7 +47,7 @@ export class GeometryBuilder {
         const a=face[j],b=face[(j+1)%face.length];
         const edgeKey=tag[a]<tag[b]?tag[a]+'|'+tag[b]:tag[b]+'|'+tag[a];
         const old=edgeMap.get(edgeKey);
-        if(old) { if(Math.abs(old.normal.dot(normal))<0.96) old.crease=true; old.count++; }
+        if(old) { if(Math.abs(old.normal.dot(normal))<0.99939) old.crease=true; old.count++; }
         else edgeMap.set(edgeKey,{a,b,normal,count:1,crease:false});
       }
     }

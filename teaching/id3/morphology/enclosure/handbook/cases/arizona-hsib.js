@@ -1,4 +1,4 @@
-import {wall,piercedSlab} from './facade-solid-helpers.js';
+import {wall,piercedSlab,blend} from './facade-solid-helpers.js';
 const ft=.3048,pitch=5*ft,story=15*ft,L=45*pitch,loft=90*ft,porch=12.1,rc='#b8b2a3',clay='#ae614c',steel='#617982',glass='#8aafbc';
 const cores=[[[110,294],[110,258],[209,258],[231,291],[213,297]],[[247,295],[247,262],[328,262],[333,295]],[[348,294],[359,266],[373,266],[405,275],[405,295]],[[433,295],[423,265],[488,248],[503,248],[516,295]],[[539,295],[532,275],[545,258],[620,258],[620,295]],[[659,295],[659,258],[739,258],[739,295]]];
 const coord=([x,z])=>[(x-110)*L/655,(z-295)*loft/248];
@@ -14,16 +14,57 @@ function shellCore(g,i,height){
   for(let n=0;n<ring.length;n++)wall(g,'West cast enclosure · level 7 traced footprint',ring[n],ring[(n+1)%ring.length],0,height,.508,rc);
 }
 function primary(g){
-  const h=9*story;
-  for(let i=0;i<6;i++)shellCore(g,i,h);
-  const elevator=[[437,543],[614,543],[614,598],[437,598]].map(coord);
-  for(let n=0;n<4;n++)wall(g,'Eastern elevator / circulation core',elevator[n],elevator[(n+1)%4],0,h,.508,rc);
-  for(const t of apexes)for(const sign of [-1,1])taperedLeg(g,'Two-storey V-column · cast concrete',[L*t,0,loft+porch-1.5],[L*(t+sign*.068),2*story,loft+porch-.2]);
-  for(let n=1;n<=9;n++){
-    const y=n*story;
-    g.box('Composite teaching loft floor · 11 in concrete topping',[L/2,y-.14,loft/2],[L,11*.0254,loft], '#abb7b4');
-    if(n>=2)g.box('Cast-in-place porch slab',[L/2,y-.16,loft+porch/2],[L,.32,porch],rc);
-    for(const t of apexes)g.beam('90 ft clear-span steel girder · axis shown proportionally',[L*t,y-.42,0],[L*t,y-.42,loft],.29,.58,steel);
+  const height=9*story;
+  const toXZ=([u,v])=>[(u-110)*L/655,v<=543?(v-295)*loft/248:loft+(v-543)*(porch-.25)/(667-543)];
+  const rect=(x,y,u,v)=>[[x,y],[u,y],[u,v],[x,v]].map(toXZ);
+  // Distinct west stair/service masses. The three spaces marked 18 in the plan
+  // are mechanical enclosures, not additional circulation cores.
+  for(let c=0;c<6;c++){
+    const ring=cores[c].map(coord),mechanical=c>=1&&c<=3;
+    if(!mechanical){
+      for(let i=0;i<ring.length;i++)wall(g,'West stair/service cast wall · surveyed polygon '+(c+1),ring[i],ring[(i+1)%ring.length],0,height,.508,rc);
+    }else{
+      for(const tier of [6,7,8]){
+        const bottom=tier*story,top=bottom+story;
+        for(let i=0;i<ring.length-1;i++)wall(g,'West mechanical enclosure · upper-level cast return',ring[i],ring[i+1],bottom,top,.24,'#a6a799');
+      }
+    }
+  }
+  const eastShafts=[rect(438,546,475,594),rect(478,547,505,593),rect(542,547,571,593)];
+  for(const [j,ring] of eastShafts.entries()){
+    for(let i=0;i<4;i++){
+      const a=ring[i],b=ring[(i+1)%4];
+      if((j===1&&i===1)||(j===2&&i===3)||j===0&&i===2){
+        for(const [s,t] of [[0,.16],[.43,.57],[.82,1]])wall(g,'Elevator or stair core · opening toward lobby',blend(a,b,s),blend(a,b,t),0,height,.30,rc);
+      }else wall(g,j===0?'East concrete stair enclosure at elevator lobby':'Concrete elevator shaft bank '+j,a,b,0,height,.32,rc);
+    }
+    if(j>0)wall(g,'Middle wall separating two elevator hoistways',blend(ring[0],ring[3],.50),blend(ring[1],ring[2],.50),0,height,.20,rc);
+  }
+  const loftRing=[[0,0],[L,0],[L,loft],[0,loft]];
+  const regularPorch=[[0,loft],[L,loft],[L,loft+porch-.25],[0,loft+porch-.25]];
+  const level7=[[110,543],[765,543],[765,550],[719,550],[719,614],[693,614],[693,667],[261,667],[261,665],[110,665]].map(toXZ);
+  const westMarks=[110,190,251,329,350,405,471,540,615,684,749].map(u=>toXZ([u,295])[0]);
+  const eastMarks=[111,159,193,254,332,392,441,507,572,613,676,757].map(u=>toXZ([u,543])[0]);
+  for(const x of westMarks)g.box('West loft bearing visible in level-7 plan',[x,height/2,-.08],[.46,height,.46],rc);
+  for(const x of eastMarks)g.box('East porch / steel-loft bearing line',[x,(height+2*story)/2,loft+.12],[.52,height-2*story,.56],rc);
+  for(const t of apexes)for(const sign of [-1,1])taperedLeg(g,'Two-storey V-column · cast concrete',[L*t,0,loft+porch-1.5],[L*(t+sign*.068),2*story,loft+porch-.20]);
+  for(let floor=1;floor<=9;floor++){
+    const y=floor*story;
+    piercedSlab(g,'Composite teaching-loft slab · 8 in + 3 in poured topping',[loftRing],y-11*.0254,11*.0254,'#abb7b4');
+    if(floor>=2){
+      const outside=floor===6?level7:regularPorch;
+      const rings=floor===9?[outside]:[outside,...eastShafts];
+      piercedSlab(g,floor===6?'Level 7 east porch · balcony cut and three shaft openings':'East porch floor · persistent elevator and stair penetrations',rings,y-.32,.32,rc);
+      for(let i=1;i<eastMarks.length;i++)g.beam('East concrete edge beam linking girder seats',[eastMarks[i-1],y-.44,loft],[eastMarks[i],y-.44,loft],.41,.50,rc);
+    }
+    for(let i=1;i<westMarks.length;i++)g.beam('West concrete receiving beam across service cores',[westMarks[i-1],y-.43,0],[westMarks[i],y-.43,0],.46,.52,rc);
+    for(const x of westMarks.slice(1,-1)){
+      // The western seats establish position. The 90 ft girder spans to the
+      // continuous concrete receiver at the porch, without posts in the loft.
+      const beamHeight=.60,web=.017,fl=.026,z=loft/2;
+      for(const off of [-1,1])g.box('90 ft clear-span steel girder · flange',[x,y-.28-beamHeight/2+off*(beamHeight-fl)/2,z],[.30,fl,loft],'#657a7e');
+      g.box('90 ft clear-span steel girder · web',[x,y-.28-beamHeight/2,z],[web,beamHeight-2*fl,loft],'#657a7e');
+    }
   }
 }
 function fin(g,name,x,y,z,h,width,a,b,shade){
@@ -79,7 +120,7 @@ function cut(g,v){
 }
 export default{title:'Health Sciences Innovation Building',architect:'CO Architects with Swaim Associates',system:'Twisted terra-cotta fins on a unitized curtain wall',
 sources:[{label:'Baker / ACI · five V-columns, west cores and 90 ft steel girders',url:'https://aciexcellence.secure-platform.com/a/gallery/rounds/79/details/5103'},{label:'CO Architects · 5 ft modules and east elevation design matrix',url:'https://coarchitects.com/news/p/the-making-of-an-undulating-terracotta-facade/'},{label:'Boston Valley · P2 dimensioned section and fabrication',url:'https://static1.squarespace.com/static/5d14eae46f8add00017cf2fc/t/60e75a8f93a9c20ad2723b91/1625774745473/BVTC-University-of-Arizona-CaseStudy_Digital.pdf'},{label:'Vitro · orientation-specific facade construction',url:'https://projects.vitroglazings.com/university-of-arizona-health-sciences-innovation-building-hsib'},{label:'CO Architects · level 7 plan and scale',url:'https://drive.google.com/file/d/1N_Q1QuU_4NLZk2oHAmXkyVAwu8XYzMy8/view'},{label:'MWG · 20 in shear walls and two-storey V columns',url:'https://www.mwgstructural.com/portfolio-items/university-of-arizona-health-sciences-innovation-building/'}],
-views:[{title:'Concrete porch and column-free steel loft',source:0,note:'The level 7 plan locates the polygonal west service enclosures. Five tapered V supports carry the east porch. The 90 ft clear span is documented; individual girder positions, non-typical floor openings and foundations are unresolved.'},{title:'Four orientation-specific elevations',source:3,note:'The eastern porch, concrete western service cores and glazed ends follow the project drawings. East module widths follow the design matrix. Final module revisions, end mullion spacing and clerestory dimensions remain unresolved.'},{title:'Shading by orientation',source:1,note:'Program changes tune how much of each east bay exposes glass. West service spaces create deep concrete recesses; the glazed south elevation carries horizontal shading.'},{title:'Two adjoining unitized bays',source:1,note:'The five-foot modules sit side by side. Three nominal 60-inch ceramic lengths make one storey. The end fin rotates in stages while its edge meets the next module.'},{title:'Hollow ceramic and insulated glass',source:2,note:'P2 is traced from the manufacturer’s dimensioned profile, including the hollow webs. The cut separates it from the insulating glazing behind. The glass manufacturer identifies Solarban 90 Starphire.'},{title:'Porch edge and custom facade system',source:2,note:'The clay attaches to the unitized curtain wall at the concrete porch. The custom cleat geometry and slab-anchor schedule have not been published. These interfaces are left open; the mullion shows its envelope.'}],
+views:[{title:'Concrete porch and column-free steel loft',source:0,note:'The level 7 plan distinguishes western mechanical rooms from circulation, and cuts the eastern stair, four lift shafts and edge void out of the porch. Concrete receivers support the 90 ft steel loft. The individual girder sections, other non-typical openings and foundations remain unresolved.'},{title:'Four orientation-specific elevations',source:3,note:'The eastern porch, concrete western service cores and glazed ends follow the project drawings. East module widths follow the design matrix. Final module revisions, end mullion spacing and clerestory dimensions remain unresolved.'},{title:'Shading by orientation',source:1,note:'Program changes tune how much of each east bay exposes glass. West service spaces create deep concrete recesses; the glazed south elevation carries horizontal shading.'},{title:'Two adjoining unitized bays',source:1,note:'The five-foot modules sit side by side. Three nominal 60-inch ceramic lengths make one storey. The end fin rotates in stages while its edge meets the next module.'},{title:'Hollow ceramic and insulated glass',source:2,note:'P2 is traced from the manufacturer’s dimensioned profile, including the hollow webs. The cut separates it from the insulating glazing behind. The glass manufacturer identifies Solarban 90 Starphire.'},{title:'Porch edge and custom facade system',source:2,note:'The clay attaches to the unitized curtain wall at the concrete porch. The custom cleat geometry and slab-anchor schedule have not been published. These interfaces are left open; the mullion shows its envelope.'}],
 build(g,v){if(v===0)primary(g);else if(v<3)envelope(g,v===2);else cut(g,v);}
 };
 

@@ -1,4 +1,4 @@
-import {boundary,edge,face,floor,innerRing,rect,steel,vNote} from './panel-geometry-four.js';
+import {boundary,edge,face,floor,innerRing,rect,slabWithVoids,steel,vNote} from './panel-geometry-four.js';
 
 const limestone=['#deceb0','#dfd2b9','#e9dfc9','#d7c7ae'];
 const poured='#cfcac0',glazing='#8dabb2',stainless='#778791';
@@ -14,16 +14,66 @@ const columns=plan([[221,180],[253,161],[284,142],[316,124],[348,105],[358,142],
 // Register the architect's high-resolution ground plan to its 14-column counterpart.
 const registered=pts=>plan(pts.map(([x,z])=>[221+(x-355)*.411,180+(z-331)*.411]));
 const cores=[registered([[600,259],[664,240],[690,327],[623,345]]),registered([[635,374],[697,358],[720,453],[658,474]]),registered([[426,393],[484,378],[510,477],[453,492]])];
+// Ground-plan shaft interiors are cut individually so that lobby landings remain load-bearing floor.
+const tallWells=[
+ registered([[608,267],[623,263],[638,311],[624,316]]),
+ registered([[633,263],[656,256],[673,317],[650,324]]),
+ registered([[645,393],[695,378],[704,412],[654,427]])
+];
+const shortWells=[
+ registered([[437,414],[462,407],[473,446],[447,453]]),
+ registered([[470,399],[482,396],[488,417],[476,420]])
+];
+const shaftCuts=i=>i===2?tallWells:[...tallWells,...shortWells];
 const foyer=registered([[461,295],[600,258],[635,377],[493,416]]);
 const levels=[0,4.9,10.8,16,22,28];
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const V=(p,y)=>[p[0],y,p[1]];
 function walls(g,name,ring,y,h,col,t){boundary(ring,e=>face(g,name,e,0,e.length,y,h,t,col));}
 function supports(g){
- floor(g,'Raised plaza and exposed white concrete edge',plaza,-.37,.37,poured);
- columns.forEach((p,i)=>g.tube('Plaza column '+(i+1),V(p,0),V(p,levels[1]),.55,poured));
- cores.forEach((r,i)=>walls(g,i===2?'Stair core':'Elevator and service core',r,-3.3,i===2?levels[3]:levels[4],poured,.23));
- plans.forEach((r,i)=>floor(g,'Cast-in-place slab · level '+(i+1),innerRing(r,.18),levels[i+1]-.32,.32,poured));
+ // Section A–A records a basement floor about 4.6 m below the plaza.
+ // The perimeter beneath the plaza is a proportional reconstruction from that cut.
+ const baseY=-4.55;
+ floor(g,'Basement floor below plaza · indicative perimeter',plaza,baseY-.25,.25,poured);
+ walls(g,'Basement retaining wall below plaza',plaza,baseY,-.37,poured,.25);
+ slabWithVoids(g,'Raised plaza and exposed white concrete edge',plaza,shaftCuts(0),-.37,.37,poured);
+ columns.forEach((p,i)=>g.tube('Plaza column '+(i+1),V(p,0),V(p,levels[1]-.32),.55,poured));
+ cores.forEach((r,i)=>{
+  const finish=i===2?levels[3]-.32:levels[4];
+  boundary(r,(e,j)=>{
+   const lo=baseY,depth=.23;
+   if(j!==0){face(g,i===2?'Stair core wall':'Elevator and service core wall',e,0,e.length,lo,finish,depth,poured);return;}
+   const starts=[lo,0,levels[1],levels[2],levels[3]].filter(y=>y<finish);
+   starts.forEach((y,k)=>{
+    const top=starts[k+1]??finish,opening=Math.min(1.25,e.length*.48),mid=e.length*.52;
+    face(g,'Core wall beside access opening',e,0,mid-opening/2,y,top,depth,poured);
+    face(g,'Core wall beside access opening',e,mid+opening/2,e.length,y,top,depth,poured);
+    face(g,'Core lintel · indicative door clearance',e,mid-opening/2,mid+opening/2,Math.min(top,y+2.2),top,depth,poured);
+   });
+  });
+ });
+ plans.forEach((r,i)=>{
+  const floorY=levels[i+1],shafts=shaftCuts(i);
+  slabWithVoids(g,'Concrete gallery slab with service openings · level '+(i+1),innerRing(r,.18),shafts,floorY-.32,.32,poured);
+  // The section shows downstand webs between concrete soffits; their directions in plan are unscheduled.
+  const depth=i===2?.80:1.38;
+  const [a,b,c,d]=r;
+  for(const f of [.14,.28,.34,.47,.60,.86]){
+   const start=mix(a,b,f),end=mix(d,c,f),dx=end[0]-start[0],dz=end[1]-start[1];
+   let us=[0,1];
+   for(const ring of shafts)for(let j=0;j<ring.length;j++){
+    const p=ring[j],q=ring[(j+1)%ring.length],ex=q[0]-p[0],ez=q[1]-p[1],den=dx*ez-dz*ex;
+    if(Math.abs(den)<1e-8)continue;
+    const px=p[0]-start[0],pz=p[1]-start[1],u=(px*ez-pz*ex)/den,v=(px*dz-pz*dx)/den;
+    if(u>0&&u<1&&v>=0&&v<=1)us.push(u);
+   }
+   us.sort((a,b)=>a-b);
+   for(let j=1;j<us.length;j+=2){
+    const [l,h]=[us[j-1],us[j]];
+    if(h-l>.015)g.beam('Concrete downstand at section web · indicative span direction',V(mix(start,end,l),floorY-(depth+.32)/2),V(mix(start,end,h),floorY-(depth+.32)/2),.20,depth-.32,poured);
+   }
+  }
+ });
 }
 function roof(g,mode){
  const [a,b,c,d]=plans[2];
@@ -37,10 +87,13 @@ function roof(g,mode){
   if(mode===0){
    for(const end of [0,1]){
     g.beam('Roof steel at perimeter of sawtooth',at(0,end),at(1,end),.19,.38,steel);
-    const bl=at(.52,end),br=at(.78,end);bl[1]-=.66;br[1]=bl[1];
-    g.beam('Horizontal member below inclined rooflight',bl,br,.11,.16,steel);
-    g.beam('Rooflight truss web',bl,at(.76,end),.085,.11,steel);
-    g.beam('Rooflight truss web',br,at(.76,end),.085,.11,steel);
+    const lower=f=>{const p=at(f,end);p[1]-=1.10;return p;};
+    const knee=lower(.55),seat=at(.90,end);seat[1]=knee[1];
+    g.beam('Inclined steel lower chord · roof truss',lower(.06),knee,.11,.16,steel);
+    g.beam('Horizontal rooflight truss seat',knee,seat,.11,.16,steel);
+    g.beam('Rooflight web at inner reveal',knee,at(.51,end),.085,.11,steel);
+    g.beam('Rooflight web beneath crest',seat,at(.76,end),.085,.11,steel);
+    g.beam('Steel return post at crest',at(1,end),V(end?t:q,eave),.13,.20,steel);
    }
    g.beam('Longitudinal steel at crest',V(q,ridge),V(t,ridge),.19,.32,steel);
    g.beam('Steel member at valley',V(q,eave),V(t,eave),.18,.31,steel);
@@ -73,11 +126,11 @@ function drawField(g,e,lo,hi,holes,zone){
  }
 }
 function envelope(g,zone){
- floor(g,'Raised public plaza',plaza,-.37,.37,poured);
+ slabWithVoids(g,'Raised public plaza',plaza,shaftCuts(0),-.37,.37,poured);
  columns.forEach((p,i)=>g.tube('Exposed white concrete column '+(i+1),V(p,0),V(p,levels[1]),.55,poured));
 
  walls(g,'Recessed glazed ground-floor enclosure',foyer,.07,levels[1]-.25,zone?'#6094a5':glazing,.035);
- plans.forEach((r,i)=>floor(g,'Slab soffit at gallery',r,levels[i+1]-.22,.22,poured));
+ plans.forEach((r,i)=>slabWithVoids(g,'Slab soffit at gallery',r,shaftCuts(i),levels[i+1]-.32,.32,poured));
  boundary(plans[1],(e,i)=>{
   const log=(i===0?[.18,.85]:i===1?[.20,.84]:i===2?[.09,.91]:[.08,.78]);
   const u=e.length*log[0],v=e.length*log[1];
@@ -110,11 +163,11 @@ function installation(g,explode){
 }
 export default {
  title:'Museo Jumex',architect:'David Chipperfield Architects with TAAU',system:'Undercut-anchored travertine',
- sources:[{label:'Architect · four levels and steel sawtooth roof',url:'https://davidchipperfield.com/projects/museo-jumex'},{label:'Project specification · stone, anchorage, structure and glass',url:'https://www.architecturalrecord.com/articles/7976-museo-jumex'},{label:'UPC · project wall and roof details, printed p. 79',url:'https://upcommons.upc.edu/server/api/core/bitstreams/66d75b5f-f46d-4191-a226-00d4504717be/content#page=79'},{label:'Four project plans and section A–A',url:'https://drive.google.com/drive/folders/1UVhimFZ_YA_V7b-pHAacKftTIYgVy1Sy'},{label:'Section detail · outer glass, roof truss and internal diffusing louvers',url:'https://drive.google.com/file/d/1XloAmCrPMeWfBHvDw4DPxr7UbenXs3Gu/view'}],
+ sources:[{label:'Architect · four levels and steel sawtooth roof',url:'https://davidchipperfield.com/projects/museo-jumex'},{label:'Project specification · stone, anchorage, structure and glass',url:'https://www.architecturalrecord.com/articles/7976-museo-jumex'},{label:'UPC · project wall and roof details, printed p. 79',url:'https://upcommons.upc.edu/server/api/core/bitstreams/66d75b5f-f46d-4191-a226-00d4504717be/content#page=79'},{label:'Four project plans and section A–A',url:'https://drive.google.com/drive/folders/1UVhimFZ_YA_V7b-pHAacKftTIYgVy1Sy'},{label:'Museo Jumex · basement and four levels above grade',url:'https://www.fundacionjumex.org/en/fundacion/museojumex/arquitectura'},{label:'Section detail · outer glass, roof truss and internal diffusing louvers',url:'https://drive.google.com/file/d/1XloAmCrPMeWfBHvDw4DPxr7UbenXs3Gu/view'}],
  views:[
- vNote('Fourteen plaza columns and four roof pitches','The column centres and three gallery outlines follow the four-plan plate. Section A–A sets the floor and roof proportions. Core walls and perimeter roof members are visible. The full below-grade frame, secondary steel and reinforcement are unresolved.',3),
+ vNote('Fourteen plaza columns and four roof pitches','The column centres and three gallery outlines follow the four-plan plate. Section A–A sets the floor and roof proportions. The stair and lift openings continue through the raised plaza and gallery plates. The section gives the basement and concrete downstand depths; their full perimeter, span direction and reinforcement are unverified.',3),
  vNote('Travertine pavilion and rooflights','The quadrilateral plan widens toward one end. Four sawtooth bays bring light into the top gallery, while the first-floor loggia opens above the colonnade. Face subdivisions follow nominal stone sizes. Window limits are proportional.',0),
- vNote('Plaza, loggia, galleries and roof','Rotate around the exposed plaza columns, recessed glazing and closed gallery walls. Each roof bay contains an inclined strip of west-facing glazing within its stone slope. The steep return is clad in stone. The colour breaks identify changes in envelope function.',4),
+ vNote('Plaza, loggia, galleries and roof','Rotate around the exposed plaza columns, recessed glazing and closed gallery walls. Each roof bay contains an inclined strip of west-facing glazing within its stone slope. The steep return is clad in stone. The colour breaks identify changes in envelope function.',5),
  vNote('Adjacent stone plates','Four nominal 2,000 × 1,000 mm wall plates meet at horizontal and vertical joints. The exposed edges show the 40 mm stone thickness. The teaching joint is widened to reveal individual edges; the installed joint width is unresolved.',2),
  vNote('Stone, anchorage and concrete backing','Exploding the 40 mm stone reveals rear hangers, horizontal carriers, uprights and the cast-in-place wall. The project detail identifies the Fischer ACT system. Carrier sections, anchor coordinates and stand-offs illustrate its arrangement.',2),
  vNote('Undercut anchors to concrete','Look behind the mounted stone. The panel-side fixings engage the carrier rails, which transfer load through stand-offs to the concrete wall. The roof uses a separate steel support. Wall fixation profiles and the fastener schedule remain unresolved.',1)],

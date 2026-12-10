@@ -40,7 +40,7 @@ function frame(z,x,u,level,index){
   for(const yy of [bt+.024,top-.024])box(g,'Horizontal sash member',s+.047,u-.047,yy-.022,yy+.022,-.396,-.325,'#4c585a');
  });
  if(index===1 || level===1){
-  z.part('finish',gl,'External blind on the glazed bay',estimated('Dark horizontal outside blinds documented in the facade photograph. Blade gauge and deployment are illustrative.',photograph),g=>{
+  z.part('finish',unit+' blind','External blind on the glazed bay',estimated('Dark horizontal outside blinds documented in the facade photograph. Blade gauge and deployment are illustrative.',photograph),g=>{
    for(let yy=top-.09;yy>bt+(index?1.1:2.25);yy-=.089){
     g.plate('Formed blind slat',[[s+.047,yy,-.155],[u-.047,yy,-.155],[u-.047,yy-.031,-.211],[s+.047,yy-.031,-.211]],[0,-.0015,0],'#505b60');
    }

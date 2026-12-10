@@ -28,14 +28,14 @@ function structure(g){
  for(let k=0;k<zgrid.length;k++)for(const [i,x] of xs.entries()){
   const z=zgrid[k];
   if((i===1&&k===3)||(i===2&&missingRight.includes(k)))continue;
-  g.box('Galvanized steel column on plan symbol',[x,levels[3]/2,z],[.21,levels[3],.31],cc);
+  g.wideFlange('Galvanized steel column on plan symbol',[x,0,z],[x,levels[3],z],.21,.31,.016,.018,cc);
  }
  for(const [f,yPlate] of [[1,levels[1]],[2,levels[2]],[3,levels[3]]]){
   const y=yPlate-.33;
-  for(const x of xs)g.beam('Continuous equipment-level longitudinal girder',[x,y,zgrid[0]],[x,y,zgrid.at(-1)],.29,.47,cc);
+  for(const x of xs)g.wideFlange('Continuous equipment-level longitudinal girder',[x,y,zgrid[0]],[x,y,zgrid.at(-1)],.29,.47,.018,.022,cc);
   for(const [i,z] of zgrid.entries()){
    const x0=f===1&&i>2?xs[1]:xs[0];
-   g.beam('Equipment-level transverse steel framing',[x0,y,z],[xs[2],y,z],.24,.43,cc);
+   g.wideFlange('Equipment-level transverse steel framing',[x0,y,z],[xs[2],y,z],.24,.43,.014,.018,cc);
   }
  }
  deck(g,'Ground equipment slab',0,width,0,length,0,.28,'#c2c3b8');

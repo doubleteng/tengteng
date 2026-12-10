@@ -1,3 +1,4 @@
+import {ModelCallouts} from './model-callouts.js';
 import * as T from '../../../lib/three.module.min.js';
 import {OrbitControls} from '../../../lib/controls/OrbitControls.js';
 import {SoftwareRenderer} from './software-renderer.js';
@@ -26,7 +27,7 @@ export class StudyViewport{
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
     const canvas=this.renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','Interactive 3D model. Click a façade to study its panel family.');host.prepend(canvas);
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,.005,5000);this.perspective=new T.PerspectiveCamera(39,1,.005,5000);
-    this.camera=this.ortho;this.controls=new OrbitControls(this.camera,canvas);this.controls.screenSpacePanning=true;
+    this.camera=this.perspective;this.controls=new OrbitControls(this.camera,canvas);this.controls.screenSpacePanning=true;
     this.controls.addEventListener('change',()=>{this.draw();if(!this.fitting)this.checkDistance();});
     this.scene.add(new T.HemisphereLight(0xffffff,0xe0e3d8,1.8));const sun=new T.DirectionalLight(0xfffbf0,1.65);sun.position.set(5,9,5);this.scene.add(sun);
     this.ray=new T.Raycaster();this.layerOff=new Set();this.glyphs=host.querySelector('.hb-glyphs');
@@ -40,7 +41,7 @@ export class StudyViewport{
     this.layerOff.clear();this.confirmedOnly=false;this.selected=null;this.prepared=null;this.wide=false;
   }
   setStage(stage){
-    this.stage=stage;this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
+    this.stage=stage;this.calloutStart=0;this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
     this.prepare();
     if(stage===4&&!this.rows.some(r=>r.delta.some(v=>Math.abs(v)>1e-5))){this.explosion=0;this.applyOffsets();}
     this.fit();
@@ -51,13 +52,13 @@ export class StudyViewport{
     if(this.prepared!==id){this.original=studyParts(this.selection,this.stage,this.wide);this.prepared=id;}
     this.rows=this.original.filter(r=>(!this.confirmedOnly||r.p.verified)&&!this.layerOff.has(r.p.layer)&&(!this.isolated||r.p.id===this.selected));
     this.byId=new Map(this.rows.map(r=>[r.p.id,r]));
-    this.legend=this.stage>=3?makeLegend(this.rows):[];
+    this.legend=this.stage>=3?makeLegend(this.rows,this.stage):[];
     this.rebuild();this.events.change?.();
   }
   rebuild(){
     release(this.meshes);const batches=new Map();
     for(const row of this.rows){
-      const p=row.p,opacity=transmission(p),tint=this.selected===p.id?'#df9938':p.color;
+      const p=row.p,opacity=row.context?.055:transmission(p),tint=row.context?'#bdc8c7':this.selected===p.id?'#df9938':p.color;
       const k=[tint,opacity,...row.delta].join('|');
       if(!batches.has(k))batches.set(k,{pos:[],edges:[],hits:[],tint,opacity,delta:row.delta});
       const b=batches.get(k),source=row.clipped||this.building.geometry.batches.get(p.key);
@@ -68,7 +69,7 @@ export class StudyViewport{
     }
     for(const b of batches.values()){
       const m=new T.Mesh(makeGeometry(b.pos,true),new T.MeshStandardMaterial({color:b.tint,side:T.DoubleSide,roughness:.79,transparent:b.opacity<1,opacity:b.opacity,depthWrite:b.opacity===1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
-      m.userData.hits=b.hits;const line=new T.LineSegments(makeGeometry(b.edges,false),new T.LineBasicMaterial({color:0x243538,transparent:true,opacity:b.opacity<1?.45:.52,depthWrite:false}));
+      m.userData.hits=b.hits;m.userData.context=b.opacity<.1;const line=new T.LineSegments(makeGeometry(b.edges,false),new T.LineBasicMaterial({color:b.opacity<.1?0x91a5a6:0x243538,transparent:true,opacity:b.opacity<.1?.16:b.opacity<1?.45:.52,depthWrite:false}));
       m.userData.offset=line.userData.offset=b.delta;this.meshes.add(m,line);
     }
     this.applyOffsets();this.updateLabels();this.draw();
@@ -76,55 +77,20 @@ export class StudyViewport{
   applyOffsets(){for(const o of this.meshes.children)o.position.fromArray(o.userData.offset).multiplyScalar(this.explosion);}
   setExplosion(num){this.explosion=num;this.applyOffsets();this.draw();}
   updateLabels(){
-    this.glyphs?.replaceChildren();this.markers=[];this.zonePins=[];if(!this.glyphs)return;
-    if(this.stage===1){
-      const ns='http://www.w3.org/2000/svg',wires=document.createElementNS(ns,'svg');wires.setAttribute('aria-hidden','true');this.glyphs.append(wires);
-      for(const family of this.selection.families){
-        const m=family.modules[Math.floor(family.modules.length/2)],p=m.pieces.find(p=>p.layer==='finish')||m.pieces.find(p=>p.layer==='panel')||m.pieces[0];
-        const tag=document.createElement('button');tag.type='button';tag.className='hb-zone-pin';tag.textContent=family.label;tag.title=family.material;tag.setAttribute('aria-label','Study '+family.label+' · '+family.material);
-        const line=document.createElementNS(ns,'line'),dot=document.createElementNS(ns,'circle');dot.setAttribute('r','2.4');wires.append(line,dot);
-        tag.onclick=()=>this.events.zone({family,unit:m});this.glyphs.append(tag);this.zonePins.push({tag,line,dot,anchor:vec(middle(p.bb))});
-      }
-    }
-    for(const entry of this.legend){
-      const tag=document.createElement('button');tag.type='button';tag.className='hb-dot';tag.textContent=entry.number;
-      tag.title=entry.name+' · '+entry.material+' · '+entry.job;tag.setAttribute('aria-label',tag.title);
-      const row=entry.rows.find(r=>r.p.id===this.selected)||entry.rows[Math.floor(entry.rows.length/2)];
-      tag.onclick=()=>this.select(row.p.id);this.glyphs.append(tag);this.markers.push({tag,row});
-    }
+    this.glyphs?.replaceChildren();this.callouts=null;
+    if(this.glyphs&&this.stage>=3&&this.legend.length)this.callouts=new ModelCallouts(this,this.legend);
   }
-  positionLabels(){
-    const w=this.host.clientWidth,h=this.host.clientHeight,occupied=[];
-    const pins=(this.zonePins||[]).map(p=>{const q=p.anchor.clone().project(this.camera);return {...p,x:(q.x+1)*w/2,y:(1-q.y)*h/2,z:q.z};}).sort((a,b)=>a.y-b.y);
-    const gap=Math.min(31,(h-18)/Math.max(1,pins.length)),start=Math.max(7,Math.min(h-gap*pins.length-7,pins.length?pins.reduce((n,p)=>n+p.y,0)/pins.length-gap*pins.length/2:0));
-    pins.forEach(({tag,line,dot,x,y,z},i)=>{
-      const edge=x<w*.5?Math.max(6,x-38-tag.offsetWidth):Math.min(w-tag.offsetWidth-6,x+38),left=Math.max(6,edge),top=start+i*gap;
-      tag.hidden=Math.abs(z)>1||x<0||x>w||y<0||y>h;
-      line.style.display=dot.style.display=tag.hidden?'none':'';
-      tag.style.left=left+'px';tag.style.top=top+'px';
-      line.setAttribute('x1',x);line.setAttribute('y1',y);line.setAttribute('x2',Math.min(left+tag.offsetWidth,Math.max(left,x)));line.setAttribute('y2',top+tag.offsetHeight/2);
-      dot.setAttribute('cx',x);dot.setAttribute('cy',y);
-    });
-    if(!this.markers?.length)return;
-    // Keep drawings readable. A collapsed, overlapping key remains available in the linked parts list.
-    const items=[...this.markers].sort((a,b)=>Number(b.row.p.id===this.selected)-Number(a.row.p.id===this.selected));
-    for(const {tag,row} of items){
-      const q=vec(middle(row.base)).addScaledVector(vec(row.delta),this.explosion).project(this.camera);
-      const x=(q.x+1)*w/2,y=(1-q.y)*h/2;
-      const hide=Math.abs(q.z)>1||x<12||x>w-14||y<12||y>h-15||occupied.some(v=>Math.hypot(x-v[0],y-v[1])<26);
-      tag.hidden=hide;if(!hide){tag.style.left=x+'px';tag.style.top=y+'px';occupied.push([x,y]);}
-    }
-  }
+  positionLabels(){this.callouts?.position();}
   select(id){
     const row=this.byId.get(id);if(!row)return;
     if(this.stage===1){const matched=this.selection.match(row.p,this.at||middle(row.p.localBounds));if(matched){this.events.zone(matched);return;}}
     if(this.stage===2){const mod=this.selection.owner.get(id)?.find(m=>m.family===this.selection.family);if(mod){this.selection.activate(mod.family,mod.id);this.prepared=null;}}
-    this.selected=id;this.rebuild();this.events.pick?.(row);
+    if(this.stage===1)return;this.selected=id;this.rebuild();this.events.pick?.(row);
   }
   pick(e){
     const r=this.host.getBoundingClientRect(),xy=new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
     this.ray.setFromCamera(xy,this.camera);this.meshes.updateMatrixWorld(true);
-    const hits=this.ray.intersectObjects(this.meshes.children.filter(o=>o.isMesh),false);
+    const hits=this.ray.intersectObjects(this.meshes.children.filter(o=>o.isMesh&&!o.userData.context),false);
     if(!hits.length)return;
     let hit=hits[0];
     if(this.stage===1){
@@ -136,16 +102,16 @@ export class StudyViewport{
   }
   frame(allExploded=true){
     const frame=new T.Box3();
-    for(const r of this.rows){for(const factor of (allExploded&&this.stage>=3?[0,1]:[this.explosion])){
+    for(const r of this.rows){if(r.context||r.frameContext&&!r.focusBox)continue;const bounds=r.focusBox||r.base;for(const factor of (allExploded&&this.stage>=3?[0,1]:[this.explosion])){
       const delta=vec(r.delta).multiplyScalar(factor);
-      frame.expandByPoint(vec(r.base.lo).add(delta));frame.expandByPoint(vec(r.base.hi).add(delta));
+      frame.expandByPoint(vec(bounds.lo).add(delta));frame.expandByPoint(vec(bounds.hi).add(delta));
     }}
     return frame.isEmpty()?new T.Box3(vec(this.building.bounds.lo),vec(this.building.bounds.hi)):frame;
   }
   fit(direction){
     if(!this.rows?.length)return;
-    const z=this.zone,angle=this.stage<2?.68:this.stage===4?1.2:this.stage===5?.85:this.stage===3?.68:.44,height=this.stage<2?.55:.32;
-    const side=this.stage===5?-1:1;
+    const z=this.zone,angle=this.stage<2?.68:this.stage===4?1.2:this.stage===5?1.55:this.stage===3?.68:.44,height=this.stage<2?.55:.32;
+    const side=1;
     const dir=(direction||vec([side*z.outward[0]+z.along[0]*angle,height,side*z.outward[1]+z.along[1]*angle])).normalize();
     const frame=this.frame(),target=frame.getCenter(new T.Vector3()),size=frame.getSize(new T.Vector3()),d=Math.max(.05,size.length());
     const temp=new T.OrthographicCamera();temp.position.copy(target).addScaledVector(dir,d*2);temp.lookAt(target);temp.updateMatrixWorld();

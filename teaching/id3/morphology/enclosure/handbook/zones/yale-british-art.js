@@ -49,12 +49,12 @@ function bayFrame(z,i){
   g.box('Tee flange',[x,.014,d-.036],[w,.010,.0762],steel);
   g.box('Tee web',[x,-.019,d-.033],[w,.0635,.007],steel);
  });
- z.part('secondary','Bay '+(i+2),'Continuous lower steel angle against concrete',spec('Continuous angle in original sill section. Leg dimensions proportional.',detailSource,'estimated'),g=>{
+ z.part('support','Bay '+(i+2),'Continuous lower steel angle against concrete',spec('Continuous angle in original sill section. Leg dimensions proportional.',detailSource,'estimated'),g=>{
   const x=(base+end)/2,w=end-base,d=face-.038;
   g.box('Horizontal angle leg',[x,-.049,d-.041],[w,.006,.082],steel);
   g.box('Upright leg',[x,-.021,d-.079],[w,.061,.006],steel);
  });
- z.part('secondary','Bay '+(i+2),'Continuous 3/16-in angle at concrete head',spec('3/16 in steel angle in original head detail. Leg widths proportional.'),g=>{
+ z.part('support','Bay '+(i+2),'Continuous 3/16-in angle at concrete head',spec('3/16 in steel angle in original head detail. Leg widths proportional.'),g=>{
   const x=(base+end)/2,w=end-base,d=face-.075,t=.00476;
   g.box('Head angle horizontal leg',[x,head+.001,d-.041],[w,t,.086],steel);
   g.box('Head angle vertical leg',[x,head-.032,d],[w,.067,t],steel);

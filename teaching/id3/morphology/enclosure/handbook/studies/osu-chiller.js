@@ -11,5 +11,5 @@ function role(p){
 }
 export default {audit:{source,findings:'The mezzanine leaves the west chiller hall open. Two L-shaped stairwells interrupt the third floor. The roof has short stair openings, a hoist hatch and seven support stations defining six equipment rows. The elevations locate two discharge cowls per row. The high steel perimeter carries the open screen crown.',limits:'The architectural steel axonometric and equipment plans locate the framing and individual equipment bases. The machinery casing outlines, cowl profile and gauges are indicative. Structural section designations, transfer members, foundations and connections into the upper screen remain unresolved.'},families:[
  {label:'Notched precast enclosure unit',material:'Polished precast concrete',unit:/^West \/ middle course \/ panel \d+/,group:id=>id.split(' / bearing ')[0],coarse:/polished precast|precast.*elevation/i,role},
- {label:'Laminated dichroic glass fin',material:'Low-iron glass and dichroic interlayer',unit:/^West joint \/ optical fin \d+$/,coarse:/dichroic|fin array/i,role}
+ {through:p=>p.unit?.startsWith('West / middle course / panel '),label:'Laminated dichroic glass fin',material:'Low-iron glass and dichroic interlayer',unit:/^West joint \/ optical fin \d+$/,coarse:/dichroic|fin array/i,role}
 ]};

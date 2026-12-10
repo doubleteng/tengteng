@@ -76,7 +76,7 @@ function faceRow(z,row){
     });
    }
   }
-  z.part('secondary',id,'Cold-formed steel stud backup',spec('estimated','Project confirms a steel-stud wall. Estimated 152 mm web, 41 mm flanges and 1.2 mm gauge.',erection),g=>{
+  z.part('support',id,'Cold-formed steel stud backup',spec('estimated','Project confirms a steel-stud wall. Estimated 152 mm web, 41 mm flanges and 1.2 mm gauge.',erection),g=>{
    const xs=new Set([a+.035,b-.035]);for(let i=0;i<=Math.ceil(width/.61);i++){const x=.05+i*.61;if(x>a+.04&&x<b-.04)xs.add(x);}
    for(const x of xs){
     bx(g,'Stud web',x-.0185,x-.0173,c,d,-.2521,-.1001,frame);
@@ -97,8 +97,10 @@ export default {
    z.part('primary','Beam '+y,'Glulam floor-edge beam',spec('estimated','S102 locates the framing. Estimated 280 × 530 mm edge member.',plan),g=>bx(g,'Glulam edge member',.205,width-.205,y-.831625,y-.301625,-.596,-.316,grain));
    z.part('secondary','Floor '+y,'Timber–concrete composite floor edge',spec('drawing','WoodWorks records 4 in concrete, 1 in rigid acoustic insulation and 6⅞ in five-ply CLT.',assembly.replace('#page=10','#page=7')),g=>{
     bx(g,'Composite slab · concrete topping',0,width,y-.1016,y,-1.31,-.2521,'#b8b6ab');
-    bx(g,'Rigid acoustic insulation between timber and concrete',0,width,y-.127,y-.1016,-1.31,-.2521,'#bbaa84');
     bx(g,'Composite slab · five-ply CLT',0,width,y-.301625,y-.127,-1.31,-.2521,'#c8a179');
+   });
+   z.part('backing','Floor '+y,'Acoustic separation in the composite floor',spec('drawing','One inch of rigid acoustic insulation separates the timber and concrete.',assembly.replace('#page=10','#page=7')),g=>{
+    bx(g,'Rigid acoustic insulation between timber and concrete',0,width,y-.127,y-.1016,-1.31,-.2521,'#bbaa84');
    });
   }
  }

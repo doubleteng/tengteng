@@ -81,7 +81,7 @@ function variant(p){
       rectangle(g,'Rail stem',u-.0015,u+.0015,b+.002,t-.002,-.054,.001,'#74878a');
      });
      for(const h of overOpening?[t-.09]:[v+.09,t-.09]){
-      z.part('secondary',ref,'Illustrative angle linking rail to concrete floor edge',bracket,g=>{
+      z.part('support',ref,'Illustrative angle linking rail to concrete floor edge',bracket,g=>{
        rectangle(g,'Slab angle backplate',u-.036,u+.036,h-.15,h+.09,-.245,-.239,steel);
        rectangle(g,'Cantilever blade',u-.003,u+.003,h-.034,h+.034,-.239,-.027,steel);
        g.tube('Rail-to-bracket bolt',[u-.012,h,-.035],[u+.012,h,-.035],.005,steel);

@@ -50,11 +50,12 @@ export class SoftwareRenderer {
       for(let i=0;i<this.ghost.length;i++){
         if(!this.ghost[i])continue;
         const p=this.pixels[i],q=this.ghost[i];
-        if(!p)this.pixels[i]=(q&0xffffff)|0x4c000000;
+        const a=(q>>>24)/255,back=1-a;
+        if(!p)this.pixels[i]=q;
         else this.pixels[i]=0xff000000|
-          ((((p&255)*.75+(q&255)*.25)|0))|
-          (((((p>>8)&255)*.75+((q>>8)&255)*.25)|0)<<8)|
-          (((((p>>16)&255)*.75+((q>>16)&255)*.25)|0)<<16);
+          (((p&255)*back+(q&255)*a)|0)|
+          (((((p>>8)&255)*back+((q>>8)&255)*a)|0)<<8)|
+          (((((p>>16)&255)*back+((q>>16)&255)*a)|0)<<16);
       }
     }
     for(const obj of edges)this.drawEdges(obj,matrix(obj));
@@ -91,7 +92,7 @@ export class SoftwareRenderer {
           if(s<-.000001||t<-.000001||s+t>1.000001)continue;
           const here=d+s*(db-d)+t*(dc-d);
           if(here>=depth[k]||(ghost&&here>=this.depth[k])||(plane&&qa+s*(qb-qa)+t*(qc-qa)<0))continue;
-          depth[k]=here;pix[k]=shade;
+          depth[k]=here;pix[k]=ghost?(shade&0xffffff)|(Math.max(1,Math.round(obj.material.opacity*255))<<24):shade;
         }
       }
     }

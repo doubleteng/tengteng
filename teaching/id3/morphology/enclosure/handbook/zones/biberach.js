@@ -40,6 +40,19 @@ function frame(z,x,u,level,index){
   for(const yy of [bt+.024,top-.024])box(g,'Horizontal sash member',s+.047,u-.047,yy-.022,yy+.022,-.396,-.325,'#4c585a');
  });
  if(index===1 || level===1){
+  const bid=unit+' blind',bottomSlat=bt+(index?1.1:2.25);
+  z.part('support',bid,'Blind head housing below the horizontal floor band',estimated('The close-up shows a dark continuous head cover over the blind. Fold, depth and sheet gauge are proportional. The concealed fixing to the band is unresolved.',photograph),g=>{
+   const left=s+.037,right=u-.037,base=top-.16;
+   box(g,'Metal head cover · face',left,right,base,top+.035,-.153,-.151,'#59616a');
+   box(g,'Metal head cover · upper return',left,right,top+.033,top+.035,-.230,-.151,'#69727c');
+   box(g,'Metal head cover · underside return',left,right,base,base+.002,-.204,-.151,'#68717b');
+  });
+  z.part('support',bid,'Blind suspension lines',estimated('Vertical ladder lines and the head cover are visible in the façade photograph. Cord material, gauge and the concealed lift mechanism are unresolved.',photograph),g=>{
+   for(const fraction of [.26,.74]){
+    const x=s+(u-s)*fraction;
+    g.tube('Suspension line behind the slats',[x,bottomSlat,-.178],[x,top+.034,-.178],.0015,'#646b71');
+   }
+  });
   z.part('finish',unit+' blind','External blind on the glazed bay',estimated('Dark horizontal outside blinds documented in the facade photograph. Blade gauge and deployment are illustrative.',photograph),g=>{
    for(let yy=top-.09;yy>bt+(index?1.1:2.25);yy-=.089){
     g.plate('Formed blind slat',[[s+.047,yy,-.155],[u-.047,yy,-.155],[u-.047,yy-.031,-.211],[s+.047,yy-.031,-.211]],[0,-.0015,0],'#505b60');
@@ -66,7 +79,7 @@ export default {captions:{
  for(let j=0;j<=2;j++){
   const y=floorHeight*j,uid='Floor '+(j+2);
   z.part('primary',uid,'Reinforced-concrete flat slab receiver',frameSpec,g=>box(g,'Slab edge',0,2*pitch,y-.27,y,-1.06,-.386,'#bcbbae'));
-  z.part('secondary',uid,'Continuous support rail at floor band',estimated('Horizontal rail shown where edge band crosses the floors. Estimated 80 × 55 mm rail envelope.'),g=>{
+  z.part('support',uid,'Continuous support rail at floor band',estimated('Horizontal rail shown where edge band crosses the floors. Estimated 80 × 55 mm rail envelope.'),g=>{
    box(g,'Rail web',0,2*pitch,y-.093,y+.138,-.148,-.144,'#727d7b');
    for(const yy of [y-.093,y+.133])box(g,'Rail flange',0,2*pitch,yy,yy+.005,-.148,-.095,'#727d7b');
   });

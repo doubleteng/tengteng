@@ -29,7 +29,7 @@ export default{
  build(z){
   // The right-hand edge of the east entrance plan is at F, one half bay outboard of the glazed wall.
   b(z,'primary','Entrance frame','Perimeter steel support at grid F/3',-.12,.12,-H,H,-.12,.12,'#596360','Plan axis matches the whole-building support. The steel section is shown as an indicative envelope.','estimated',plan);
-  b(z,'secondary','Entrance frame','Screen head rail visible between copper planks',0,L,H*.924,H*.954,-.19,-.074,metal,'Rail elevation and continuity read from entrance image. Cross-section dimensions and end bearing are proportional.','drawing',facade);
+  b(z,'support','Entrance frame','Screen head rail visible between copper planks',0,L,H*.924,H*.954,-.19,-.074,metal,'Rail elevation and continuity read from entrance image. Cross-section dimensions and end bearing are proportional.','drawing',facade);
   b(z,'support','Entrance frame','Lower receiver behind the screen at canopy datum',0,L,-.06,.08,-.17,-.079,metal,'Receiving zone proportional to the photograph. Exact lower rail profile is concealed.');
   b(z,'primary','Vestibule floor','Occupied floor slab behind the recess',0,L,-.14,.06,-back-.85,-back,'#aaa99f','Recess depth from plan. Exposed slab thickness schematic.','estimated',ground);
   for(const [j,[a,c,split]] of planks.entries()){

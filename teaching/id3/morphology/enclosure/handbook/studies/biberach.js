@@ -7,6 +7,8 @@ function role(p){
  if(/opaque wall construction/i.test(n))return ['Opaque backing, internal layers unresolved','Forms the weather enclosure behind the open metal screen.'];
  if(/glass extent/i.test(n))return ['Glazing, make-up unconfirmed','Encloses the opening behind the outer sun-control plane.'];
  if(/window jamb|sash/i.test(n))return ['Window-frame metal, alloy unconfirmed','Holds the glazing in its opening.'];
+ if(/Suspension line/i.test(n))return ['Cord, fibre unconfirmed','Carries the slats to the head housing.'];
+ if(/Metal head cover/.test(n))return ['Folded sheet metal, alloy unconfirmed','Encloses the blind head below the horizontal façade band. Its concealed fastening is unresolved.'];
  if(/blind slat/i.test(n))return ['Formed metal slat, alloy unconfirmed','Intercepts direct sun ahead of the window when the blind is deployed.'];
  if(/rail web|rail flange|bracket foot|bracket web/i.test(n))return ['Metal substructure, profile estimated','Transfers the suspended outer-screen reaction to the edge of the concrete slab.'];
 }

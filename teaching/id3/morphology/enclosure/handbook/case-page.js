@@ -18,7 +18,7 @@ class CasePage{
     <div class="study-bar"><div class="hb-stages" role="group" aria-label="Model views"></div><label class="study-variant" hidden>Assembly<select aria-label="Building or assembly"></select></label></div>
     <div class="study-content"><div class="study-main"><div class="study-context" aria-live="polite"><strong></strong><span></span></div>
     <div class="hb-screen"><div class="hb-glyphs"></div><div class="hb-status" role="status">Loading 3D model…</div></div>
-    <div class="hb-tools"><label>Camera<select aria-label="Camera"><option value="axon">Axon</option><option value="perspective">Perspective</option></select></label>
+    <div class="hb-tools"><label>Camera<select aria-label="Camera"><option value="perspective">Perspective</option><option value="axon">Axon</option></select></label>
     <div class="hb-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button><button type="button">Fit</button></div>
     <div class="study-explode" hidden><button type="button" class="assembled">Assembled</button><button type="button" class="exploded">Exploded</button><input aria-label="Explosion distance" type="range" min="0" max="100" value="0"></div>
     <div class="study-distance" hidden><button type="button" class="near">Panel</button><button type="button" class="far">Zone</button></div></div>
@@ -26,7 +26,7 @@ class CasePage{
     <details class="hb-layerlist"><summary>Model layers</summary><div class="hb-layerchecks"></div><label><input class="basischeck" type="checkbox"> Only project-documented dimensions</label></details></div>
     <aside class="study-rail"><div class="study-reading"><h2></h2><p class="stage-note"></p></div><div class="family-list"></div>
     <section class="selected-part" hidden><h3></h3><p class="material"></p><p class="use"></p><p class="size"></p><p class="source"></p></section>
-    <div class="parts-key" hidden><h3>Materials and functions</h3><ol></ol></div>
+    
     <figure class="hb-reference"><label>Drawing or photograph<select aria-label="Drawing or photograph"></select></label><button type="button" class="hb-image-open" aria-label="Enlarge drawing or photograph"><img alt=""></button><figcaption></figcaption></figure>
     </aside></div><details class="hb-sources"><summary>Project drawings and model scope</summary><p class="audit"></p><p class="limits"></p><ul></ul></details>`;
     this.get('h1').textContent=item.title;this.get('.hb-byline').textContent=[item.architect,item.location].filter(Boolean).join(' · ');
@@ -62,6 +62,7 @@ class CasePage{
       this.get('.audit').textContent=study.audit?.findings||'';this.get('.limits').textContent=study.audit?.limits||'';
       const links=new Map(this.data.sources.map(s=>[s.url,s.label]));
       if(study.audit?.source)links.set(study.audit.source,'Structural drawing or engineering record');
+      for(const [label,url] of study.audit?.records||[])links.set(url,label);
       links.set(zone.source,'Façade detail or project record');links.set(this.item.folder,'Course drawings and photographs');
       for(const p of this.viewport.building.zoneParts)if(p.spec.source&&!links.has(p.spec.source))links.set(p.spec.source,p.assembly);
       const ul=this.get('.hb-sources ul');ul.replaceChildren();for(const [url,n] of links)if(url){const li=el('li');li.append(link(n,url));ul.append(li);}
@@ -92,10 +93,6 @@ class CasePage{
     }
     const canExplode=i>=3&&vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001));
     this.get('.exploded').disabled=this.get('.study-explode input').disabled=i>=3&&!canExplode;
-    const key=this.get('.parts-key');key.hidden=i<3;const ol=this.get('.parts-key ol');ol.replaceChildren();
-    if(!key.hidden)for(const entry of vp.legend){
-      const li=el('li'),b=button('',()=>vp.select(entry.rows[0].p.id));b.append(el('span','study-n',entry.number),el('strong','',entry.name),el('span','key-material',entry.material),el('span','key-function',entry.job));li.append(b);ol.append(li);
-    }
     const p=vp.byId.get(vp.selected);this.inspect(p);this.get('.near').setAttribute('aria-pressed',String(!vp.wide));this.get('.far').setAttribute('aria-pressed',String(vp.wide));
     const status=this.get('.hb-status');status.hidden=vp.rows.length>0;if(!status.hidden)status.textContent='No components match the selected layers and dimension sources.';
   }

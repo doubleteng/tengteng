@@ -11,7 +11,7 @@ export default{
   findings:'The upper plan locates four open-to-below wells and separates stair wells, occupied landings and exterior entrance shade grids. Section 2 identifies the centre rooftop enclosure as a mechanical room. Four glazed daylight monitors, the central room and the lower roof of the projecting hall have distinct roof decks. The architect locates lateral bracing in the perimeter.',
   limits:'Steel grid lines and trimmers follow the architectural openings. Their sections, exact connections, brace positions and foundations need the structural engineer’s drawings. The entrance photograph leaves the end connection of the screen rail concealed.'},
  families:[
-  {label:'Folded copper screen plank',material:'Copper',unit:/^Copper plank /,coarse:/copper.*plank|entrance screen plank/i,role},
+  {through:p=>p.unit==='Entrance frame',label:'Folded copper screen plank',material:'Copper',unit:/^Copper plank /,coarse:/copper.*plank|entrance screen plank/i,role},
   {label:'Mesh-infilled screen strip',material:'Framed metal mesh',unit:/^Open screen strip /,members:()=>true,role},
   {label:'Copper portal lining',material:'Copper',unit:/^Entrance return /,members:p=>!/fixing/i.test(p.name),role},
   {label:'Recessed vestibule window',material:'Glass and aluminium',unit:/^Vestibule glazing /,members:()=>true,coarse:/curtain wall|curtain-wall mullion/i,role},

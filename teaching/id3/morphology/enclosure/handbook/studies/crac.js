@@ -4,6 +4,10 @@ const role=p=>{
  if(/folded|Aluzinc/i.test(p.name))return ['Aluminium-zinc coated steel','The folds stiffen the sheet. The 30 mm side lap covers its vertical seam.'];
  if(/fixing lug|reinforcement/i.test(p.name))return ['Steel','Passes the cassette reaction across the old balcony to the existing concrete post.'];
 };
+function cassetteSupport(p,units){
+  if(p.unit==='Frame • receiving structure')return true;
+  return ['support','fixing'].includes(p.layer)&&units.some(u=>p.unit?.split(' • ')[0]===u.id.split(' • ')[0]);
+}
 export default {
  audit:{
   source:'https://www.infosteel.eu/fr/projet-acier/208-magazines/4277-nieuwe-gevels-voor-het-crac-in-jambes',
@@ -12,8 +16,8 @@ export default {
  },
  families:[
   {label:'Three-window transport cassette',material:'Timber, mineral wool, fibre cement, Aluzinc and triple glazing',unit:/^Cassette [AB] • /,group:id=>id.split(' • ')[0],coarse:/timber cassette|insulated wall field|metal cassette/i,members:p=>!/yellow|multiplex/i.test(p.name),role},
-  {label:'Lapped profiled sheet',material:'Aluminium-zinc coated steel',unit:/ • folded sheet /,coarse:/ribbed|profiled finish/i,role},
-  {label:'Triple-glazed framed opening',material:'Aluminium and triple glazing',unit:/ • window /,members:p=>/aluminium (jamb|window)|glass lite/i.test(p.name),coarse:/triple glazing/i,role},
-  {label:'Yellow sun visor',material:'Aluminium',unit:/ • window /,members:p=>/sun visor/i.test(p.name),coarse:/sun visor/i,role:p=>/sun visor/i.test(p.name)?['Aluminium','The projecting blade shades the recessed window and is fitted after the cassette is lifted.']:role(p)}
+  {carrier:cassetteSupport,label:'Lapped profiled sheet',material:'Aluminium-zinc coated steel',unit:/ • folded sheet /,coarse:/ribbed|profiled finish/i,role},
+  {carrier:cassetteSupport,label:'Triple-glazed framed opening',material:'Aluminium and triple glazing',unit:/ • window /,members:p=>/aluminium (jamb|window)|glass lite/i.test(p.name),coarse:/triple glazing/i,role},
+  {carrier:cassetteSupport,label:'Yellow sun visor',material:'Aluminium',unit:/ • window /,members:p=>/sun visor/i.test(p.name),coarse:/sun visor/i,role:p=>/sun visor/i.test(p.name)?['Aluminium','The projecting blade shades the recessed window and is fitted after the cassette is lifted.']:role(p)}
  ]
 };

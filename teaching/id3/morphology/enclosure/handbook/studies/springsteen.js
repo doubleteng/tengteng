@@ -22,7 +22,7 @@ const theater=[{label:'Acoustic insulating-glass unit',material:'60.325 mm insul
  if(/sealant|weather seal/i.test(n))return ['Sealant, exact formulation unconfirmed','Closes the butt joint without a horizontal mullion'];
  if(/mullion|extruded/i.test(n))return ['Extruded aluminium','Receives the through-joint patch fitting'];
  if(/patch|pinch/i.test(n))return ['Metal fitting, alloy unconfirmed','Clamps the outer glass face to the vertical profile'];
- if(/knife plate/i.test(n))return ['Structural steel','Transfers reactions between the glazing system, floor and roof'];
+ if(/knife plate/i.test(n))return ['Structural steel','Restrains the glass wall against wind and transfers that reaction to the roof and ground-floor structure'];
 }}];
 export default {
  audit:{source,findings:'The 70 ft clear theater span is carried by steel beams under a shallow composite metal roof deck. Side-wall masonry is interrupted at the upper windows. Twenty-one vertical steel knife plates run from the floor to the roof at the north end. The upper gallery, bridge and U-shaped balcony leave double-height space, and the gallery deck is cut for the central stair, freight lift and egress stair.',limits:'The engineer confirms the load-resisting systems and theater span. Steel beam spacing and sections, deck flute profile, full steel-brace locations, timber grid above service rooms and concealed bearings are unresolved.'},

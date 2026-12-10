@@ -45,7 +45,7 @@ function glass(z,id,a,b,y,v){
   }
  }
  const frame=s('estimated','Window is recessed from polished face. Mullion centerlines scale from the elevation; profile simplified.',elevation);
- z.part('secondary',id,'Window jambs, mullions and transoms',frame,g=>{
+ z.part('support',id,'Window jambs, mullions and transoms',frame,g=>{
   for(let i=0;i<=n;i++){const xx=l+(r-l)*i/n;
    box(g,'Window jamb or mullion',xx-jamb/2,xx+jamb/2,bottom,head,-.266,-.144,'#414f53');}
   const edges=[bottom+.024,head-.024];if(head-bottom>4)edges.push((head+bottom)/2);

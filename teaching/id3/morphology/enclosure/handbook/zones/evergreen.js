@@ -76,8 +76,8 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
    });
    const fl=spec('drawing','Five-ply CLT floor; ½ in acoustic layer and 2 in concrete topping. CLT section is proportional.',frame);
    box(z,'primary','Floor '+v,'Five-ply CLT deck',fl,0,W,v-.23,v-.0635,-1.55,-.24,'#c9a571');
-   box(z,'secondary','Floor '+v,'Rubber acoustic underlayment',fl,0,W,v-.0635,v-.0508,-1.55,-.24,'#505855');
-   box(z,'secondary','Floor '+v,'Concrete topping',fl,0,W,v-.0508,v,-1.55,-.24,'#a6a9a5');
+   box(z,'backing','Floor '+v,'Rubber acoustic underlayment',fl,0,W,v-.0635,v-.0508,-1.55,-.24,'#505855');
+   box(z,'backing','Floor '+v,'Concrete topping',fl,0,W,v-.0508,v,-1.55,-.24,'#a6a9a5');
   }
   for(let row=0;row<2;row++){
    const y=h*row;
@@ -86,7 +86,7 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
    window(z,y);
    for(const u of sites){
     const key='Stud '+u.toFixed(2)+'-'+row;
-    for(const [b,t] of [[y,y+h]])z.part('secondary',key,'Steel stud between decks',sub,g=>{
+    for(const [b,t] of [[y,y+h]])z.part('support',key,'Steel stud between decks',sub,g=>{
      rectangle(g,'Stud web',u,u+.0015,b,t,-.195,-.045,steel);
      for(const d of [-.195,-.0465])rectangle(g,'Stud flange',u-.019,u+.019,b,t,d,d+.0015,steel);
     });
@@ -102,7 +102,7 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
      if(m<n)box(z,'backing',id,'Continuous board insulation',wool,l+.005,r-.005,yy+.003,yy+(t-b-.093)/n,-.023,.056,'#c5b485');
     }
    }
-   for(const v of [y+.018,y+h-.045])box(z,'secondary','Track '+v.toFixed(2),'Stud track at slab edge · illustrative',sub,0,W,v,v+.026,-.245,-.045,steel);
+   for(const v of [y+.018,y+h-.045])box(z,'support','Track '+v.toFixed(2),'Stud track at slab edge · illustrative',sub,0,W,v,v+.026,-.245,-.045,steel);
   }
  }
 };

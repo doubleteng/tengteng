@@ -87,6 +87,16 @@ export class GeometryBuilder {
     const corners=cube.map(([x,y,z])=>triple(a.clone().lerp(b,z+.5).addScaledVector(side,x).addScaledVector(strong,y)));
     this.mesh(name,corners,cubeFaces,color);
   }
+  wideFlange(name,start,end,width,depth,web,flange,color) {
+    const a=xyz(start), axis=xyz(end).sub(a);
+    if(axis.lengthSq()<1e-12)return;
+    const run=axis.clone().normalize();
+    const up=Math.abs(run.y)>.999?new T.Vector3(0,0,1):new T.Vector3(0,1,0);
+    const u=run.clone().cross(up).normalize(), v=u.clone().cross(run).normalize();
+    const w=width/2,d=depth/2,t=web/2,k=d-flange;
+    const section=[[-w,-d],[w,-d],[w,-k],[t,-k],[t,k],[w,k],[w,d],[-w,d],[-w,k],[-t,k],[-t,-k],[-w,-k]];
+    this.plate(name,section.map(([x,y])=>a.clone().addScaledVector(u,x).addScaledVector(v,y).toArray()),axis.toArray(),color);
+  }
   tube(name,start,end,radius,color) {
     const a=xyz(start), b=xyz(end), axis=b.clone().sub(a);
     if(axis.lengthSq()<1e-14)return;

@@ -26,7 +26,7 @@ function level(z,row){
  const y=row*h,id='Balcony '+(row+1);
  box(z,'primary',id,'Reinforced-concrete balcony slab',rc,0,len,y,y+.2,-1.075,.025,concrete);
  box(z,'primary','Apartment floor '+row,'Interior reinforced-concrete slab',rc,0,len,y,y+.2,-1.97,-1.16,concrete);
- box(z,'secondary',id,'Thermal break at slab edge',spec('drawing','Thermal break keyed as item 5; 85 mm modeled width is proportional. Internal reinforcement type unresolved.',drawing),0,len,y,y+.20,-1.16,-1.075,'#d5c07e');
+ box(z,'support',id,'Thermal break at slab edge',spec('drawing','Thermal break keyed as item 5; 85 mm modeled width is proportional. Internal reinforcement type unresolved.',drawing),0,len,y,y+.20,-1.16,-1.075,'#d5c07e');
  box(z,'backing',id,'Mineral wool beneath inner window head',spec('drawing','120 mm non-hydrophilic mineral wool (item 7). Closure height is proportional.',drawing),0,len,y-.51,y,-1.15,-1.03,'#d3bf8e');
  box(z,'finish','Interior '+row,'Acoustic resilient layer and cement screed',spec('drawing','60 mm combined screed and resilient layer; individual thicknesses unpublished.',drawing),0,len,y+.20,y+.26,-1.97,-1.16,'#b6aa9c');
  box(z,'finish','Interior '+row,'Oak parquet',spec('drawing','10 mm glued oak parquet, item 10.',drawing),0,len,y+.26,y+.27,-1.97,-1.16,'#b19471');
@@ -34,7 +34,7 @@ function level(z,row){
   const u=k*.15;
   box(z,'finish',id+' / board '+(k+1),'Cedar balcony deck',deck,u+.003,Math.min(u+.147,len),y+.239,y+.260,-1.055,-.055,wood);
  }
- for(const d of [-.90,-.20])box(z,'secondary',id,'Bearer under cedar planks',deck,0,len,y+.20,y+.239,d-.026,d+.026,'#8d826b');
+ for(const d of [-.90,-.20])box(z,'support',id,'Bearer under cedar planks',deck,0,len,y+.20,y+.239,d-.026,d+.026,'#8d826b');
  z.part('support',id,'Folded slab-edge cover behind shutter rail',spec('drawing','2 mm folded anodised aluminium sheet, item 4.',drawing),g=>{
   rectangle(g,'Face of folded trim',0,len,y-.03,y+.202,.025,.027,al);
   rectangle(g,'Upper hem',0,len,y+.20,y+.202,-.035,.025,al);

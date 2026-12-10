@@ -33,7 +33,7 @@ function frame(g){
   const levels=[floors[1],floors[2],roofRings];
   const stops=[.44,width*.52,width-.44],yroof=taubmanDatums.roof;
   function locate(x,z,lo,hi,name){
-    if(hi>lo)g.beam(name,[x,lo,z],[x,hi,z],.28,.28,steel);
+    if(hi>lo)g.wideFlange(name,[x,lo,z],[x,hi,z],.28,.28,.012,.018,steel);
   }
   for(let c=0;c<=10;c++)for(const z of stops){
     const x=c*bay,probe=Math.max(.08,Math.min(length-.08,x)),localZ=z;
@@ -45,13 +45,13 @@ function frame(g){
   for(let i=0;i<3;i++){
     const rings=levels[i],y=ys[i+1];
     for(const z of stops){
-      for(const [a,b] of frameSpans(rings,1,z))g.beam('Longitudinal edge or spine girder terminating at opening',[a,y,z],[b,y,z],.23,.46,steel);
+      for(const [a,b] of frameSpans(rings,1,z))g.wideFlange('Longitudinal edge or spine girder terminating at opening',[a,y,z],[b,y,z],.23,.46,.011,.017,steel);
     }
     for(let k=0;k<=30;k++){
       const x=9*ft*k,probe=Math.max(.04,Math.min(length-.04,x)),isPrimary=k%3===0;
       for(const [a,b] of frameSpans(rings,0,probe)){
         const start=Math.max(a,.44),end=Math.min(b,width-.44);
-        if(end-start>.10)g.beam(isPrimary?'Transverse primary girder on 27 ft grid':'Secondary floor or roof beam · 9 ft grid',[x,y,start],[x,y,end],isPrimary?.34:.15,isPrimary?.5:.32,isPrimary?steel:girt);
+        if(end-start>.10)g.wideFlange(isPrimary?'Transverse primary girder on 27 ft grid':'Secondary floor or roof beam · 9 ft grid',[x,y,start],[x,y,end],isPrimary?.34:.15,isPrimary?.5:.32,isPrimary?.012:.009,isPrimary?.018:.014,isPrimary?steel:girt);
       }
     }
   }

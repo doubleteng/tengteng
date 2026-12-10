@@ -1,6 +1,7 @@
+import {attachmentScope} from './attachment-scope.js';
 import {GeometryBuilder} from './geometry.js';
 import {split,indexed,limits} from './solid-section.js';
-import {world,local} from './integrated-model.js';
+import {world,local,worldBox} from './integrated-model.js';
 import {middle} from './study-selection.js';
 import {annotation} from './material-labels.js';
 
@@ -46,18 +47,35 @@ function cutToFootprint(model,p,boxes){
 const dimension=(b,i)=>b.hi[i]-b.lo[i];
 export function studyParts(selection,stage,wide){
   const model=selection.model;
-  if(stage<2)return model.parts.filter(p=>stage===1||p.scope==='structure'||(p.scope==='zone'&&['primary','secondary'].includes(p.layer))).map(p=>({p,base:p.bb,delta:[0,0,0]}));
+  if(stage<2)return model.parts.filter(p=>stage===1||p.wholeStructure||(p.scope==='structure'&&['primary','secondary'].includes(p.layer))).map(p=>({p,base:p.bb,delta:[0,0,0]}));
   const s=selection.scope(stage,wide),rows=[];
-  for(const p of s.parts){
+  const attachment=stage===5?attachmentScope(selection,s,wide):null;
+  for(const p of attachment?.parts||s.parts){
     const owner=s.unitOwner.get(p.id);
     const bb=p.localBounds;
     const shared=stage!==4&&!owner;
-    let clipBoxes=shared&&(stage===2||stage===5&&wide)?footprint(p,s):[s.bounds];
-    if(!clipBoxes.length&&stage===5&&wide&&(selection.family.receiver?.(p,s.units)||selection.family.shared?.(p,s.units)))clipBoxes=[s.bounds];
+    const frameMember=attachment?.framing.has(p.id);
+    const carrier=attachment?.carrier.has(p.id);
+    const clipBoxes=frameMember&&p.scope==='structure'?[attachment.receivingBay]:frameMember||carrier?[attachment.bay]:shared&&stage===2?footprint(p,s):[s.bounds];
     const clipped=shared?cutToFootprint(model,p,clipBoxes):null;if(clipped===false)continue;
     const localBox=clipped?.bb||bb;
-    rows.push({p,owner,clipped,localBox,base:clipped?limits(clipped.pos.reduce((v,n,i,a)=>{if(i%3===0)v.push(a.slice(i,i+3));return v;},[])):p.bb,
+    let focusBox;
+    if(frameMember||carrier){
+      const crop={lo:localBox.lo.map((n,i)=>Math.max(n,s.bounds.lo[i])),hi:localBox.hi.map((n,i)=>Math.min(n,s.bounds.hi[i]))};
+      if(crop.lo.every((n,i)=>n<=crop.hi[i]))focusBox=worldBox(model.zone,crop);
+    }
+    rows.push({p,owner,clipped,localBox,frameContext:!!(frameMember||carrier),focusBox,carrier:!!carrier,base:clipped?limits(clipped.pos.reduce((v,n,i,a)=>{if(i%3===0)v.push(a.slice(i,i+3));return v;},[])):p.bb,
       info:annotation(p,selection.family),delta:[0,0,0]});
+  }
+  if(stage===2){
+    const selected=new Set(rows.map(r=>r.p.id));
+    for(const p of model.parts){
+      if(selected.has(p.id))continue;
+      if(p.scope==='enclosure'||p.scope==='zone'&&['panel','finish'].includes(p.layer)){
+        rows.push({p,context:true,base:p.bb,delta:[0,0,0]});
+      }
+    }
+    return rows;
   }
   const main=selection.unit.bounds,z=model.zone;
   // Explosion vectors are display transforms. The indexed source solid always retains its installation coordinates.
@@ -96,17 +114,24 @@ export function studyParts(selection,stage,wide){
     }
   }else if(stage===5){
     const step={primary:0,secondary:.22,support:.52,backing:.75,fixing:.92,joint:1.15,panel:1.35,finish:1.4};
-    for(const r of rows)r.delta=toWorld([0,0,(r.owner&&['panel','finish','backing'].includes(r.p.layer)?1.4:step[r.p.layer])*space*1.8]);
+    for(const r of rows)r.delta=toWorld([0,0,(r.frameContext?0:r.owner&&['panel','finish','backing'].includes(r.p.layer)?1.4:step[r.p.layer])*space*1.8]);
   }
   return rows;
 }
-export function makeLegend(rows){
+export function makeLegend(rows,stage){
   const kinds=new Map();
   for(const r of rows){
     if(!r.info)continue;
-    const k=r.info.name+'|'+r.info.material+'|'+r.info.job;
-    if(!kinds.has(k))kinds.set(k,{...r.info,key:k,rows:[]});
+    // Location suffixes distinguish identical instances in the source elevation.
+    const name=r.info.name.replace(/ · -?\d+(?:\.\d+)? \/ -?\d+(?:\.\d+)?$/,'').replace(/Ramon Gray stone \d+ · super-panel \d+/,'Ramon Gray stone');
+    const k=[name,r.info.material,r.info.job,r.p.spec?.basis].join('|');
+    if(!kinds.has(k))kinds.set(k,{...r.info,name,key:k,rows:[]});
     const entry=kinds.get(k);entry.rows.push(r);r.legend=entry;
   }
-  return [...kinds.values()].map((g,i)=>Object.assign(g,{number:i+1}));
+  const entries=[...kinds.values()];
+  if(stage!==5)return entries;
+  const order=[['panel','finish'],['fixing'],['support'],['primary'],['secondary'],['backing'],['joint']];
+  // Put a representative of each link in the load path on the first screen.
+  const first=order.map(layers=>entries.find(e=>layers.includes(e.rows[0].p.layer))).filter(Boolean);
+  return [...first,...entries.filter(e=>!first.includes(e))];
 }

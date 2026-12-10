@@ -3,7 +3,7 @@ import {limits} from './solid-section.js';
 export const middle=b=>b.lo.map((n,i)=>(n+b.hi[i])/2);
 export const mergeBoxes=boxes=>limits(boxes.flatMap(b=>[b.lo,b.hi]));
 export const intersectsBox=(a,b)=>a.lo.every((n,i)=>n<=b.hi[i]&&a.hi[i]>=b.lo[i]);
-const structural=p=>p.scope==='structure'||['primary','secondary'].includes(p.layer);
+const structural=p=>['primary','secondary'].includes(p.layer);
 const face=p=>p.layer==='panel'||p.layer==='finish';
 const test=(selector,id,parts)=>typeof selector==='function'?selector(id,parts):selector?.test(id);
 const span=(b,i)=>Math.max(.001,b.hi[i]-b.lo[i]);

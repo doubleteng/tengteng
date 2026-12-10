@@ -33,7 +33,7 @@ export default {
     g.plate('Vertical aluminium angle',poly.map(([x,d])=>[x,.02,d]),[0,H-.04,0],'#71828a');
    });
    for(let y=.44;y<H;y+=1.15){
-    z.part('secondary',id,'Wall holder spanning the ventilated cavity',spec('estimated','Wall holder spans 80 mm from concrete to upright in the model. Shop dimensions are unresolved.',detail),g=>{
+    z.part('support',id,'Wall holder spanning the ventilated cavity',spec('estimated','Wall holder spans 80 mm from concrete to upright in the model. Shop dimensions are unresolved.',detail),g=>{
      g.box('Wall holder fixing plate',[u-.028,y,-.177],[.09,.11,.006],'#7f8a8c');
      g.box('Wall holder blade',[u-.029,y,-.137],[.005,.085,.08],'#879396');
     });

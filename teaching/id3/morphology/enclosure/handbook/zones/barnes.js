@@ -52,7 +52,7 @@ export default {
       roundFix(g,'Indicative fixing at rear of stone',x,y,-.022,.017,.006,'#626c70');
      }
     });
-    z.part('secondary',id,'Heavy connection from strut to concrete edge',hanger,g=>{
+    z.part('support',id,'Heavy connection from strut to concrete edge',hanger,g=>{
      const y=H-.32;
      g.box('Structural seat fixed at concrete edge',[x,y,-.213],[.12,.14,.02],'#707d80');
      g.box('Stand-off from concrete to steel strut',[x,y,-.15],[.013,.09,.13],'#68767a');
@@ -75,9 +75,12 @@ export default {
     block(z,'panel','ribbon-'+row+'-'+side,'Pavilion window lite',spec('drawing','Two lites and a transom follow the terminal punched window in the elevation. The lower row continues below the study zone. 24 mm glazing build-up is indicative.',elevation),lo,hi,low,high,-.144,-.120,'#88a5af');
    }
   }
-  block(z,'joint','window-mullion','Timber mullion between ribbon lites',spec('estimated','The elevation shows the central mullion. A 44 mm face and 110 mm depth are indicative.',elevation),mid-.022,mid+.022,0,openingTop,-.19,-.08,'#886d55');
-  block(z,'joint','window-transom','Timber transom in punched opening',spec('estimated','Upper edge of the lower lites in the north elevation. Section is indicative.',elevation),windowStart,W,transom-.026,transom+.026,-.19,-.08,'#886d55');
-  for(const x of [windowStart+.03,W-.03])block(z,'joint','window-jamb','Window frame at stone termination',spec('estimated','Jamb section is proportional; the facade consultant identifies high-performance timber windows.', 'https://www.lerchbates.com/projects/barnes-foundation/'),x-.03,x+.03,0,openingTop,-.18,-.07,'#886d55');
+  block(z,'support','window-mullion','Timber mullion between ribbon lites',spec('estimated','The elevation shows the central mullion. A 44 mm face and 110 mm depth are indicative.',elevation),mid-.022,mid+.022,0,openingTop,-.19,-.08,'#886d55');
+  block(z,'support','window-transom','Timber transom in punched opening',spec('estimated','Upper edge of the lower lites in the north elevation. Section is indicative.',elevation),windowStart,W,transom-.026,transom+.026,-.19,-.08,'#886d55');
+  for(const x of [windowStart+.03,W-.03])block(z,'support','window-jamb','Window frame at stone termination',spec('estimated','Jamb section is proportional; the facade consultant identifies high-performance timber windows.', 'https://www.lerchbates.com/projects/barnes-foundation/'),x-.03,x+.03,0,openingTop,-.18,-.07,'#886d55');
+  block(z,'support','window-head','Timber frame head in the terminal window opening',
+   spec('estimated','The wall elevation locates the head of the fixed timber window. Head profile and concealed anchors are unresolved.',elevation),
+   windowStart,W,openingTop,openingTop+.045,-.19,-.08,'#886d55');
   for(let i=1;i<us.length;i++)z.part('finish','stone-coping-'+i,'Sloping stone parapet cap and drip',spec('drawing','The wall section shows a projecting sloping stone cap with a rain drip. Cap cuts are indicative and align with the visible assembly boundaries.',section),g=>{
    sectionAlong(g,'Parapet coping segment',us[i-1]+.006,us[i]-.006,[[H,.11],[H,-.51],[H+.09,-.51],[H+.15,.11]],'#c3b8a4');
   });

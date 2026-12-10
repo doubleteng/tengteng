@@ -35,15 +35,19 @@ function frame(g){
   horizontal('Clear-span steel theater roof beam',x,height-.32,start,stop,.29,.62);
   for(const z of [0,stop])horizontal('Steel bearing extension at theater perimeter',x,height-.32,z,z+start,.29,.62);
  }
- box(g,'Concrete topping on shallow composite metal theater roof deck',0,aud,height+.048,height+.15,0,width,deck);
- box(g,'Steel sheet of the shallow composite theater roof',0,aud,height+.046,height+.048,0,width,steel);
- // Sample the underside profile in a single roof bay; profile dimensions are indicative.
- for(let x=.18;x<aud/6;x+=.30)box(g,'Composite deck underside flute · sample bay',x,x+.09,height,height+.046,0,width,steel);
- const j=.83,step=(width-2*j)/20;
- for(let k=0;k<=20;k++){
-  const u=j+k*step;
-  g.plate('Two-storey structural steel knife plate',[[.355,0,width-u+.013],[.355,0,width-u-.013],[.355,height,width-u-.013],[.355,height,width-u+.013]],[-.30,0,0],steel);
+ // The transverse roof beams carry deck ribs spanning in the longitudinal direction.
+ // The engineer identifies the shallow composite deck. Flute and gauge dimensions are indicative.
+ const trough=height-.01,crest=trough+.046,roofTop=height+.15,gauge=.002;
+ const pitches=Math.ceil(width/.30),pitch=width/pitches;
+ const profile=[[0,0,trough]];
+ for(let i=0;i<pitches;i++){
+   for(const [fraction,y] of [[.18,trough],[.29,crest],[.78,crest],[.89,trough],[1,trough]]){
+     profile.push([0,(i+fraction)*pitch,y]);
+   }
  }
+ const sheet=profile.map(([x,z,y])=>[x,y,z]);
+ g.plate('Concrete topping cast to the profiled steel deck',[...sheet,[0,roofTop,width],[0,roofTop,0]],[aud,0,0],deck);
+ g.plate('Continuous folded steel deck spanning the theater beams',[...sheet,...sheet.slice().reverse().map(([x,y,z])=>[x,y-gauge,z])],[aud,0,0],steel);
  const inner=[617,669,728].map(x=>local(x,198));
  for(const [x,z] of inner){box(g,'Gallery glulam column · upper plan',x-.19,x+.19,0,height,z-.19,z+.19,timber);g.beam('Glulam girder across gallery',[x,height,0],[x,height,width],.24,.62,timber);}
  for(const [px,pz] of [[494,198],[548,198],[494,264],[548,264],[617,264],[669,264],[728,264],[617,302],[669,302],[728,302]]){

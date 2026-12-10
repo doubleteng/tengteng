@@ -47,16 +47,15 @@ function decks(g,y,index){
  const woodFloor=index<=10,{outer:[x1,x4],stairs:[x2,x3],front,lifts}=shafts;
  for(const [l,r,a,b] of deckZones())rectangle(g,woodFloor?'31 mm LVL-C top flange of Trä8 deck':'300 mm upper concrete floor',l,r,y-(woodFloor?.031:.3),y,a,b,woodFloor?clt:concrete);
  if(woodFloor){
-  // One representative level exposes the joist-by-joist anatomy. The other
-  // nine timber levels retain the top flange and the actual underside depth.
+  // Repeat the Trä8 T-sections on the ten timber levels, leaving both shaft zones open.
   for(let j=0,z=.20;z<15.3;j++,z=.2+j*.60){
    const ranges=z<front?[[0,35.9]]:z<lifts?[[0,x1],[x2,x3],[x4,35.9]]:[[0,x1],[x4,35.9]];
    for(const [l,r] of ranges){
     const bounds=[l,...axisX.filter(x=>x>l+.01&&x<r-.01),r];
     for(let i=1;i<bounds.length;i++){
      const x=bounds[i-1]+.20,right=bounds[i]-.20;
-     if(index===1)rectangle(g,'66 × 360 mm Trä8 joist',x,right,y-.391,y-.031,z-.033,z+.033,timber);
-     if(index===1||j%4===0)rectangle(g,'148 × 48 mm lower timber flange',x,right,y-.439,y-.391,z-.074,z+.074,clt);
+     rectangle(g,'66 × 360 mm Trä8 joist',x,right,y-.391,y-.031,z-.033,z+.033,timber);
+     rectangle(g,'148 × 48 mm lower timber flange',x,right,y-.439,y-.391,z-.074,z+.074,clt);
     }
    }
   }

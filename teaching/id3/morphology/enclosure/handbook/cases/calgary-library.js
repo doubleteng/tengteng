@@ -89,7 +89,7 @@ function primary(g){
   const street=[perimeter[0],...perimeter.slice(23).reverse()],far=perimeter.slice(0,24);
   const len=p=>p.slice(1).reduce((s,v,i)=>s+Math.hypot(v[0]-p[i][0],v[1]-p[i][1]),0);
   const truss=(name,nodes)=>{
-    const lo=roofY-15,hi=roofY-.13,p=(v,y)=>[v[0],y,v[1]];
+    const hi=roofY-.13,lo=hi-18,p=(v,y)=>[v[0],y,v[1]];
     for(let j=0;j+1<nodes.length;j++){
       const a=nodes[j],b=nodes[j+1];
       for(const h of [lo,hi])g.beam(name+' · continuous chord',p(a,h),p(b,h),.40,.52,'#586f75');

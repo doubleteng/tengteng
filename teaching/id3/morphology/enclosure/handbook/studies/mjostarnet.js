@@ -12,11 +12,15 @@ function role(p){
  if(/batten/i.test(n))return ['Timber','Supports the outer boards and forms the ventilation cavity'];
  if(/stud|edge rail|window opening|framing/i.test(n))return ['Timber','Frames the transportable wall cassette'];
 }
+function cassetteSupport(p,units){
+  const parent=units.some(u=>u.id.split('/')[0]===p.unit);
+  return parent&&(/Framing around factory-fitted window|Continuous cassette edge rail|Timber wall stud|End stud/.test(p.name)||['support','fixing'].includes(p.layer));
+}
 export default {
- audit:{source,findings:'The 22-column plan uses C1–C5 sections. The model separates B1 perimeter, B2 outer and B3 central transverse beams. Two staircase wells and three lift shafts follow W1–W4 on figure 5. Ten Trä8 decks have an LVL flange, and the seven upper floors use 300 mm concrete. The pergola members have a hollow 90 mm wall and rounded 140 mm corners.',limits:'The C3 transition level, pergola overall member sizes, wind-brace connection levels and precise shaft door openings are unresolved. One timber level shows every joist; the other timber decks sample the lower flanges.'},
+ audit:{source,findings:'The 22-column plan uses C1–C5 sections. The model separates B1 perimeter, B2 outer and B3 central transverse beams. Two staircase wells and three lift shafts follow W1–W4 on figure 5. Ten Trä8 decks have an LVL flange, and the seven upper floors use 300 mm concrete. The pergola members have a hollow 90 mm wall and rounded 140 mm corners.',limits:'The C3 transition level, pergola overall member sizes, wind-brace connection levels and precise shaft door openings are unresolved. Each timber level carries its joist webs and lower flanges at the published 600 mm centres. Individual cassette joints and concealed façade fastener sizes are unresolved.'},
  families:[
   {label:'Factory-built four-window wall element',material:'Timber-frame wall cassette',unit:/^RVT-[12](?:$|\/)/,group:id=>id.split('/')[0],coarse:/wall element|boarded pier|boarded sill|boarded head|closing pier/i,role},
-  {label:'Individual vertical rainscreen board',material:'Treated Thermowood-D pine',unit:/^RVT-[12]\/board-/,coarse:/vertical cladding board/i,role},
-  {label:'Prefitted window',material:'Glazing and window frame',unit:/^RVT-[12]\/window-/,coarse:/window|glaz/i,role}
+  {carrier:cassetteSupport,label:'Individual vertical rainscreen board',material:'Treated Thermowood-D pine',unit:/^RVT-[12]\/board-/,coarse:/vertical cladding board/i,role},
+  {carrier:cassetteSupport,label:'Prefitted window',material:'Glazing and window frame',unit:/^RVT-[12]\/window-/,coarse:/window|glaz/i,role}
  ]
 };

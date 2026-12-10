@@ -89,7 +89,7 @@ export default {
    box('support',id,'Vertical ETFE edge rail',s('estimated','Screen edge from photograph; rail cross-section indicative.',film),left-.018,left+.018,foilLo,height,D.scrim-.049,D.scrim,rails);
   }
   for(let k=0;k<=6;k++)for(const y of [foilLo+.021,height-.033]){
-   box('secondary','Outrigger '+k,'Steel outrigger back to primary edge',s('estimated','9 ft centers documented. 54 × 46 mm support envelope indicative.',classSet),k*panelW-.027,k*panelW+.027,y-.023,y+.023,-.34,.442,steel);
+   box('support','Outrigger '+k,'Steel outrigger back to primary edge',s('estimated','9 ft centers documented. 54 × 46 mm support envelope indicative.',classSet),k*panelW-.027,k*panelW+.027,y-.023,y+.023,-.34,.442,steel);
   }
   for(const [x,lo,hi,label] of [[metalEnd,0,6*course,'Opaque band return'],[end-D.scrim,6*course,height,'End of upper enclosure']]){
    box('finish',label,'Exterior facing turns onto short return',rc,x-.00076,x,lo,hi,-.64,0,wcolor);

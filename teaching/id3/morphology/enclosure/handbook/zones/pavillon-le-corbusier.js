@@ -74,7 +74,7 @@ export default {
   for(let i=0;i<3;i++)for(let k=0;k<2;k++){
    const x=i*mod,y=k*mod,vertical=!k||i===1;
    const split=vertical?x+mod/2:y+mod/2;
-   z.part('secondary','infill-divider-'+i+'-'+k,'Secondary divider within square steel module',makeSpec('estimated','Steel carrier at the drawn subdivision. Estimated 35 mm wide × 44 mm deep.',elevation),g=>{
+   z.part('support','infill-divider-'+i+'-'+k,'Secondary divider within square steel module',makeSpec('estimated','Steel carrier at the drawn subdivision. Estimated 35 mm wide × 44 mm deep.',elevation),g=>{
     if(vertical)box(g,'Intermediate upright',split-.0175,split+.0175,y+.06,y+mod-.06,-.04,.004,steel);
     else box(g,'Intermediate rail',x+.06,x+mod-.06,split-.0175,split+.0175,-.04,.004,steel);
    });

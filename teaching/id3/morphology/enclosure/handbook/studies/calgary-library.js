@@ -11,16 +11,20 @@ function role(p){
  if(/hanger|adjustment|backing.plate|suspension/i.test(n))return ['Metal suspension fitting','Couples the split jamb to the bearing at the structural slab edge.'];
 }
 const group=id=>id.split(' · ')[0];
+function cassetteCarrier(p,units){
+  return ['support','fixing'].includes(p.layer)&&units.some(u=>p.unit===u.id.split(' · ')[0]);
+}
 export default {
  audit:{
   source:'https://www.entuitive.com/projects/calgary-new-central-library',
+  records:[['Steel fabricator · five multistorey trusses','https://www.canam.com/en/project/calgary-central-library/'],['Structural engineer · 18 m truss depth and 55 m curved span','https://view.ceros.com/entuitive/gardiner-expressway-rehabilitation']],
   findings:'The railway occupies a curved 12 m clear span. Fifty-three precast double tees transfer the library across it. Three concrete cores penetrate the floor plates and a three-storey-deep truss reconstruction distinguishes chords from diagonal webs. The three upper plans share registered column locations and a changing atrium outline.',
-  limits:'Only the source-visible portions of the trusses and cores are located. Lower foundations, complete steel member schedules and the issued steel connections are unresolved.'
+  limits:'The steel fabricator reports five multistorey trusses. The 18 m truss depth, 55 m curved span and 30 m supported span are documented. Only three truss lines can be located in the available drawings. Lower foundations, complete steel member schedules and the issued steel connections are unresolved.'
  },
  families:[
   {role,label:'Factory curtain-wall cassette',material:'Unitized aluminum curtain wall',unit:/^Cassette /,group,coarse:/^Registered curtain-wall cassette/},
-  {role,label:'Clear triple-glazed infill',material:'Coated insulating glass',unit:/ · Vision IGU /,coarse:/^Vision glass · asymmetric/},
-  {role,label:'Fritted triple-glazed infill',material:'Fritted insulating glass',unit:/ · Fritted IGU /,coarse:/^Fritted glass · asymmetric/},
-  {role,label:'Pale insulated metal infill',material:'Aluminum-faced insulated panel',unit:/ · Metal infill /,coarse:/^Pale infill · asymmetric/}
+  {role,carrier:cassetteCarrier,label:'Clear triple-glazed infill',material:'Coated insulating glass',unit:/ · Vision IGU /,coarse:/^Vision glass · asymmetric/},
+  {role,carrier:cassetteCarrier,label:'Fritted triple-glazed infill',material:'Fritted insulating glass',unit:/ · Fritted IGU /,coarse:/^Fritted glass · asymmetric/},
+  {role,carrier:cassetteCarrier,label:'Pale insulated metal infill',material:'Aluminum-faced insulated panel',unit:/ · Metal infill /,coarse:/^Pale infill · asymmetric/}
  ]
 };

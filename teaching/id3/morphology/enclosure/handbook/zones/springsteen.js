@@ -118,7 +118,7 @@ function glazing(z){
  }
  for(let i=0;i<=n;i++){
   const u=j+i*bay,id='Knife-'+i;
-  z.part('primary',id,'Two-storey theater structural knife plate',spec('estimated','21 vertical steel knife plates span from roof to ground floor. Estimated 26 mm thick and 300 mm deep.',eng),g=>bx(g,'Steel knife plate',u-.013,u+.013,0,height,-.355,-.055,steel));
+  z.part('support',id,'Two-storey theater curtain-wall knife plate',spec('estimated','21 vertical steel knife plates span from roof to ground floor. Estimated 26 mm thick and 300 mm deep.',eng),g=>bx(g,'Steel knife plate',u-.013,u+.013,0,height,-.355,-.055,steel));
   z.part('support',id,'VS1-A100 hollow aluminium mullion',spec('product','Product uses a hollow extrusion with glass offset 50.8 mm. Extrusion depth and its steel interface are proportional.',vs),g=>{
    const front=glassRear-.0508;
    ringInPlan(g,u,sill,top,-.082,front,.048,.0033);

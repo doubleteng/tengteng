@@ -22,6 +22,7 @@ class Capture extends GeometryBuilder {
 }
 function defaultLayer(name,skin){
   if(skin)return 'panel';
+  if(/rigid acoustic insulation/i.test(name))return 'backing';
   return /secondary|joist|purlin|rib|deck panel/i.test(name)?'secondary':'primary';
 }
 function corners(b){const p=[];for(const x of [b.lo[0],b.hi[0]])for(const y of [b.lo[1],b.hi[1]])for(const z of [b.lo[2],b.hi[2]])p.push([x,y,z]);return p;}
@@ -32,7 +33,7 @@ export class BuildingModel{
     const [u0,u1,v0,v1]=zone.extent,[d0,d1]=zone.skin;
     this.zoneBox={lo:[u0,v0,d0],hi:[u1,v1,d1]};
     this.bounds={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]};
-    const seen=new Set(),ordinal=new Map(),tokens=new Set();
+    const seen=new Set(),ordinal=new Map(),tokens=new Map();
     // Consult the project's elevation zoning once, then attach the designation to the installed solid.
     const zoning=new Map(),named=new Map();
     project.build(new Capture((name,verts,faces,color)=>{
@@ -56,10 +57,10 @@ export class BuildingModel{
     const zoneReceiver=new Capture((name,verts,faces,color)=>{
       const data=zoneReceiver.meta;if(!data)throw Error('Zone geometry requires a physical layer and unit.');
       if(!(data.layer in LAYERS)||!(data.spec.basis in BASES))throw Error('Invalid source or layer for '+name);
-      const w=verts.map(p=>world(zone,p));tokens.add(signature(w,faces));
+      const w=verts.map(p=>world(zone,p));const sig=signature(w,faces);
       const qualified=/indicative|illustrativ|conceptual|assum|proportion|estimat|approx|schematic|representative|unconfirm|unverifi|undisclosed|unresolved|unavailable|unknown|unpublished|not (?:documented|given|published|dimensioned|specified|confirmed)|no (?:published |documented )?(?:gauge|dimension|thickness)|model(?:ed|led)? (?:at |depth|thickness|gauge|section|width)|graphical gauge|scaled from/i.test(data.spec.size);
       add(name||data.name,w,faces,color,{...data,verified:data.spec.basis==='drawing'&&!qualified},limits(verts));
-      this.parts.at(-1).localSolid={verts,faces};
+      this.parts.at(-1).localSolid={verts,faces};tokens.set(sig,this.parts.at(-1));
     });
     const z={part:(layer,unit,name,spec,emit)=>{
       zoneReceiver.meta={scope:'zone',layer,unit:String(unit),assembly:name,spec};
@@ -70,7 +71,12 @@ export class BuildingModel{
     for(const skin of [false,true]){
       const cap=new Capture((name,v,faces,color)=>{
         if(!v.length||!faces.length)return;
-        const sig=signature(v,faces);if(seen.has(sig)||tokens.has(sig))return;seen.add(sig);
+        const sig=signature(v,faces);if(seen.has(sig))return;seen.add(sig);
+        const registered=tokens.get(sig);
+        if(registered){
+          if(!skin&&['primary','secondary'].includes(registered.layer))registered.wholeStructure=true;
+          return;
+        }
         let verts=v,fs=faces;const localPoints=v.map(p=>local(zone,p));
         const bb=limits(localPoints);
         if(skin&&intersects(bb,this.zoneBox)){

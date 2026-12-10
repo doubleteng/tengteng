@@ -35,7 +35,7 @@ export default {
    });
    levels.slice(0,-1).forEach(floor=>{
     const y=floor-.125;
-    z.part('secondary',id,'Crown receiver at floor edge',spec('estimated','200 mm stand-off from primary beam to U-section. End plates and reach illustrate the connection; the project detail is unavailable.',section),g=>{
+    z.part('support',id,'Crown receiver at floor edge',spec('estimated','200 mm stand-off from primary beam to U-section. End plates and reach illustrate the connection; the project detail is unavailable.',section),g=>{
      g.box('Plate at edge beam',[ua,y,-.254],[.087,.13,.007],rail);
      g.box('Stand-off blade to U-section',[ua,y,-.155],[.010,.074,.205],rail);
      g.box('Connector to U carrier',[ua,y,-.056],[.077,.088,.008],rail);

@@ -11,5 +11,8 @@ function role(p){
 }
 export default {audit:{source,findings:'The ground, second and gym plans have different footprints and circulation openings. The model retains the double-height west entrance below the gym, the raised roof over the central court, and two lower roofs with separate notches at the existing school. The gym photograph locates transverse members between longitudinal steel girders.',limits:'Architectural Record identifies braced steel framing. These sources leave the complete brace elevations, footings, secondary member sizes and individual panel embeds unresolved. The illustrated precast seats are estimated.'},families:[
  {label:'Polished architectural precast panel',material:'Pigmented concrete with an integral polished surface',unit:/panel/i,coarse:/precast|opaque|concrete head/i,role},
- {label:'Recessed insulating glass unit',material:'Low-e insulating glass',unit:/window \/ lite \d+/i,coarse:/low-e|glaz|window/i,role}
+ {through:(p,units)=>{
+   if(units.some(u=>p.unit===u.id.split(' / lite ')[0])&&p.layer==='support')return true;
+   return p.unit==='Gym floor / sand panel'&&['panel','fixing','support'].includes(p.layer);
+ },captions:{5:'The wall section places the recessed glass and its frame behind the precast edges. The adjacent sand-coloured panel bears on the floor-edge steel. The as-built anchorage of the window frame is unresolved.'},label:'Recessed insulating glass unit',material:'Low-e insulating glass',unit:/window \/ lite \d+/i,coarse:/low-e|glaz|window/i,role}
 ]};

@@ -55,8 +55,10 @@ export function renderer(bundle) {
     return { html: content, page, data: draft.data, body: draft.body };
   };
 }
-export function driveMediaUrl(id) {
-  return 'https://drive.usercontent.google.com/download?' + new URLSearchParams({ id, export: 'download', confirm: 't' });
+export function driveMediaUrl(id, path = '') {
+  return path.endsWith('.mp4')
+    ? 'https://drive.google.com/file/d/' + id + '/preview'
+    : 'https://lh3.googleusercontent.com/d/' + id + '=s0';
 }
 export function decorate(document, file, data, body, uploads = [], portfolioMedia = {}) {
   const tagged = new Set();

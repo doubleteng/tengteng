@@ -343,5 +343,5 @@ export function caseImageId(pathname) {
 
 export function caseImage(url) {
   const id = url.origin === location.origin ? caseImageId(url.pathname) : externalPhotos[url.href];
-  return id ? 'https://drive.usercontent.google.com/download?id=' + id + '&export=download&confirm=t' : url.href;
+  return id ? 'https://lh3.googleusercontent.com/d/' + id + '=s0' : url.href;
 }

@@ -267,7 +267,7 @@ function inspect() {
 }
 function mediaSource(path) {
   const id = bundle.portfolioMedia?.[path];
-  if (id) return driveMediaUrl(id);
+  if (id) return driveMediaUrl(id, path);
   return new URL(path, bundle.config.url + '/').href;
 }
 function mediaExtensions(path) {

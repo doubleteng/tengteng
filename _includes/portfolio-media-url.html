@@ -1,6 +1,10 @@
 {%- assign drive_id = site.data.portfolio_media[include.path] -%}
 {%- if drive_id -%}
-  https://drive.usercontent.google.com/download?id={{ drive_id }}&amp;export=download&amp;confirm=t
+  {%- if include.path contains '.mp4' -%}
+    https://drive.google.com/file/d/{{ drive_id }}/preview
+  {%- else -%}
+    https://lh3.googleusercontent.com/d/{{ drive_id }}=s0
+  {%- endif -%}
 {%- elsif include.absolute -%}
   {{ include.path | absolute_url | escape }}
 {%- elsif include.raw -%}

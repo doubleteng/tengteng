@@ -25,7 +25,7 @@ window.COURSE = {
             "title": "Taubman Complex",
             "location": "Southfield, Michigan",
             "url": "enclosure/taubman/",
-            "cover": "https://drive.usercontent.google.com/download?id=1G1YWzNGHwXH4K1_bJwtPuQM9j0GRygkO&export=download&confirm=t"
+            "cover": "https://lh3.googleusercontent.com/d/1G1YWzNGHwXH4K1_bJwtPuQM9j0GRygkO=s0"
           }
         ]
       }

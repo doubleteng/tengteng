@@ -29,16 +29,28 @@ function framing(g){
    for(let k=1;k<n;k+=2)for(const t of [.08,.92]){
     g.tube('Column beneath roof · proportional station',p(k/n,t,0),p(k/n,t,h),.11,steel);
    }
-   for(let j=0;j<7;j++)for(let e=0;e<=1;e++){
-    const s0=w.closed[0]+j*(w.closed[1]-w.closed[0])/7,s1=s0+(w.closed[1]-w.closed[0])*.141;
-    const a=p(s0,e,0),b=p(s1,e,0);
-    edges(g,'Precast backup wall · cut above sill datum',a,b,2.7,h-.3,concrete);
-   }
+   for(const t of [0,1])backup(g,p(w.closed[0],t,0),p(w.closed[1],t,0),t,h);
  }
 }
 // Opening runs read from the architect's metal / glazing / precast registration drawing.
 const lowOpen=[[183,203],[229,239],[283,303],[318,333],[358,377],[403,413],[428,438],[483,502],[518,533],[558,568],[583,603],[617,628],[667,678],[703,717]];
 const highOpen=[[213,218],[258,268],[313,318],[413,418],[458,468],[513,518],[617,628],[658,668],[713,718]];
+function backup(g,a,b,side,h){
+ const vx=b[0]-a[0],vz=b[2]-a[2],len=Math.hypot(vx,vz),sign=side===0?1:-1;
+ const nx=vz/len*sign,nz=-vx/len*sign;
+ const pt=(x,y,d)=>[a[0]+vx*x+nx*d,y,a[2]+vz*x+nz*d];
+ const seams=[158,168,218,269,318,369,418,469,519,569,618,668,718,738];
+ for(const [row,open] of [lowOpen,highOpen].entries())for(let j=1;j<seams.length;j++){
+  const lo=seams[j-1],hi=seams[j],c=[...new Set([lo,hi,...open.flat().filter(x=>x>lo&&x<hi)])].sort((u,v)=>u-v);
+  for(let k=1;k<c.length;k++){
+   const u=c[k-1],v=c[k],mid=(u+v)/2;
+   if(open.some(([l,r])=>l<mid&&mid<r))continue;
+   const m=(u-158)/(915-158),n=(v-158)/(915-158),y0=row?h*.415:0,y1=row?h:h*.415;
+   const m1=side?1-m:m,n1=side?1-n:n;
+   g.plate('Precast backup bay · registered notch', [pt(m1,y0,.13),pt(n1,y0,.13),pt(n1,y1,.13),pt(m1,y1,.13)], [nx*.17,0,nz*.17],concrete);
+  }
+ }
+}
 function field(g,a,b,h,zones,reverse=false){
  const len=Math.hypot(a[0]-b[0],a[2]-b[2]),stop=738,glazedEnd=915;
  const at=(x)=>{

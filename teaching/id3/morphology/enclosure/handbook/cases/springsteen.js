@@ -21,7 +21,7 @@ function frame(g){
    box(g,'Column on the upper gallery or hall grid',x-.17,x+.17,0,height,z-.17,z+.17,timber);
  }
  for(const pz of [198,264]){const [x,z]=local(494,pz);g.beam('Longitudinal gallery girder',[x,height,z],[inner[2][0],height,z],.27,.57,timber);}
- for(const z of [0,width]){
+ for(const z of [.36,width-.36]){
    for(const [px] of [[494],[548],[617],[669],[728],[818]]){
     const [x]=local(px,150);
     box(g,'Steel column on the perimeter framing line',x-.13,x+.13,0,height,z-.13,z+.13,steel);
@@ -47,9 +47,13 @@ function facades(g,zones){
   const p=(u,y,v)=>[start[0]+(dx*u+dz*v)/len,y,start[1]+(dz*u-dx*v)/len];
   function plane(n,u0,u1,y0,y1,v,t,c){g.plate(n,[p(u0,y0,v),p(u1,y0,v),p(u1,y1,v),p(u0,y1,v)],[t*dz/len,0,-t*dx/len],c);}
   if(i===3){
-   for(let j=0;j<20;j++)plane('North theater glazing',len*j/20+.007,len*(j+1)/20-.007,0,7.925,.035,.06,glass);
-   for(let j=0;j<21;j++)plane('Full-height steel knife plate',len*j/20-.014,len*j/20+.014,0,7.925,-.31,.30,steel);
-   plane('Metal fascia above theater glass',0,len,7.925,height,0,.08,rust);continue;
+   const jamb=.83,sill=.38,top=sill+26*.3048,step=(len-2*jamb)/20;
+   for(let j=0;j<20;j++)for(const [bottom,head] of [[sill,(sill+top)/2],[(sill+top)/2,top]])
+    plane('Theater IGU at the glass-to-glass mid-height joint',jamb+step*j+.006,jamb+step*(j+1)-.006,bottom+.006,head-.006,.035,.060325,glass);
+   for(let j=0;j<21;j++)plane('Two-storey structural steel knife plate',jamb+j*step-.013,jamb+j*step+.013,0,height,-.355,.30,steel);
+   for(const [a,b,bt,ht] of [[0,jamb,0,height],[len-jamb,len,0,height],[jamb,len-jamb,0,sill],[jamb,len-jamb,top,height]])
+    plane('Folded dark metal frame around the theater aperture',a,b,bt,ht,.093,.003,'#55595a');
+   continue;
   }
   // Window groups are plotted against each architect’s floor plan.
   // Each perimeter line has a separate registration in building coordinates.
@@ -87,7 +91,9 @@ function facades(g,zones){
      if(entry)plane('Recessed entry vertical mullion',u0,u0+.04,y0,y1,-.18,.06,steel);
      continue;
     }
-    if(strip&&k>=1){
+    const p2f=p=>{const frac=(p-558)/575;return .818+.182*frac/(1.75-.75*frac);};
+    const archiveReturn=i===2&&f>=p2f(390);
+    if(strip&&(archiveReturn?k===2:k>=1)){
      plane('Upper window ribbon behind fins',u0,u1,y0,y1,-.075,.045,glass);
      if(!galleryEnd){
       const fin=Math.min(.065,(u1-u0)*.28);
@@ -95,7 +101,8 @@ function facades(g,zones){
      }
      continue;
     }
-    if(k===1){
+    const folded=archiveReturn?(k===0||k===1&&f>p2f(464)&&f<p2f(671)||k===2&&(f<p2f(416)||f>p2f(729))):k===1;
+    if(folded){
      foldedPanel(g,'Angled plate in the middle register',p,u0,u1,y0,y1,.20,zones?'#c7924e':darkRust);
     }else plane('Flat weathering-steel panel',u0,u1,y0,y1,0,.033,zones?'#aa7861':rust);
    }
@@ -164,8 +171,8 @@ function glazedDetails(g,v){
 project.variants=[
  {id:'weathering-steel',initialRefs:['3','0','upper-floor','2','folds','3'],title:'Weathering steel',system:'Flat and angled rainscreen panels with plate fins',
   views:[...project.views.slice(0,4),
-    view('Weathering steel · finish and formed sheet','The fabricator identifies a proprietary weathered finish applied to formed steel. The offset face exposes the finished side of the sheet. The separate fin projects from the cladding field. The opaque wall’s insulated backing is unresolved.',2),
-    view('Weathering steel at the hybrid frame','The engineer coordinated the metal façade against the hybrid timber and steel structure. A visible interval marks the missing panel support detail. The concealed rail, clips and bolts cannot be reconstructed from the erection photograph.',1)],
+    view('Weathering steel · finish and formed sheet','The fabricator identifies a proprietary weathered finish applied to formed steel. The offset face exposes the finished side of the sheet. The separate fin projects from the cladding field. A construction photograph exposes fibrous insulation, mechanical retainers and the backing membrane at the service end.',2),
+    view('Weathering steel at the hybrid frame','The engineer coordinated the metal façade against the hybrid timber and steel structure. The open wall end exposes a horizontal metal rail in front of fibrous insulation. The rail-to-frame bracket, exact section and bolt schedule are concealed.',1)],
   build(g,v){if(v<3)project.build(g,v);else metalDetails(g,v);}},
  {id:'theater-glazing',initialRefs:['3','theater-end','upper-floor','theater-end','theater-corner','theater-end'],title:'Theater glazing',system:'Point-supported VS1-A100 theater curtain wall',
   views:[...project.views.slice(0,3),

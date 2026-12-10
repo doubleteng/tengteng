@@ -102,3 +102,24 @@
 .hb .hb-zone{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--hb-line);border-radius:2px;background:white;min-height:1.8rem;padding:.17rem .4rem;font-size:.8rem}
 .hb .hb-zone:before{content:"";display:block;width:.75rem;height:.75rem;flex:none;border:1px solid #667671;background:var(--swatch)}
 .hb .hb-zone[aria-pressed=true]{background:#f7df9a;border-color:#674f1a}
+.hb-zonebar{padding:.57rem .8rem;border-bottom:1px solid var(--hb-line);display:flex;align-items:baseline;gap:.65rem;background:#f8faf6}
+.hb-zonebar span{font-size:.82rem;color:var(--hb-muted);white-space:nowrap}.hb-zonebar strong{font-size:.95rem;font-weight:600}
+.hb .hb-locator{position:absolute;z-index:2;right:.65rem;top:.65rem;background:rgba(251,252,249,.95);border:1px solid #9aaea6;border-radius:3px;box-shadow:0 2px 7px #1a30321a;padding:.25rem .28rem;display:grid;gap:.08rem;text-align:center}
+.hb .hb-locator canvas{position:static;width:clamp(6.3rem,11vw,9.25rem);height:auto;touch-action:initial}
+.hb .hb-locator span{font-size:.73rem;font-weight:600;color:var(--hb-ink);border-top:1px solid #d3ddd5;padding-top:.12rem}
+.hb-assemblypick{display:flex;flex-wrap:wrap;gap:.45rem .7rem;align-items:flex-end;padding:.15rem .75rem .65rem}.hb-assemblypick label{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:.14rem;font-size:.82rem;color:var(--hb-muted);font-weight:600}
+.hb-assemblypick label:nth-child(2){flex:1 1 13rem}.hb-assemblypick select{max-width:100%;font-size:.85rem;font-weight:400;min-height:2rem;width:100%;text-overflow:ellipsis}.hb-assemblypick label:first-child{flex:0 1 13rem}.hb .hb-isolate{min-height:2rem}
+.hb-layerlist{padding:.4rem .75rem;border-block:1px solid #d7e0d8;margin-bottom:.45rem}.hb-layerlist summary{cursor:pointer;font-size:.87rem;font-weight:600}
+.hb-layerchecks{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.28rem .55rem;margin:.4rem 0}
+.hb-layerchecks label,.hb-basischeck{font-size:.82rem;display:inline-flex;align-items:center;gap:.25rem}.hb-basischeck{margin-top:.3rem;padding-top:.3rem;border-top:1px solid #d7e0d8}
+.hb-assemblypick select:focus,.hb-layerchecks input,.hb-tools input,.hb-basischeck input{accent-color:var(--hb-ink)}
+.hb-inspector{width:100%;border-left:3px solid #d48d28;background:#f6f3e8;padding:.55rem .65rem;display:grid;gap:.18rem;margin-top:.4rem}.hb .hb-inspector strong{font-size:1rem}.hb .hb-membership,.hb .hb-evidence,.hb .hb-scope{font-size:.83rem;color:var(--hb-muted)}.hb .hb-size{font-size:.91rem}.hb .hb-scope{margin-top:.6rem}
+.hb.is-comparing .hb-locator canvas{width:5.7rem}.hb.is-comparing .hb-locator span{font-size:.64rem}.hb.is-comparing .hb-zonebar{display:block}.hb.is-comparing .hb-zonebar span{margin-right:.45rem}
+@media(max-width:740px){.hb .hb-locator{right:.35rem;top:.35rem}.hb .hb-locator canvas{width:5.75rem}.hb .hb-locator span{font-size:.64rem}.hb-zonebar{gap:.45rem}.hb .hb-screen{min-height:21rem}}
+.hb .hb-locator.dual{grid-template-columns:1fr 1fr;gap:.13rem}.hb .hb-locator.dual canvas{width:clamp(3.2rem,7vw,5.8rem)}.hb .hb-locator.dual span{grid-column:1/3}.hb .hb-locator.dual .hb-loc-unit{border-left:1px solid #d5dfd6}
+.hb-scale{position:absolute;left:.7rem;bottom:.65rem;z-index:1;display:grid;justify-items:center;gap:.13rem;background:#fbfcf9de;color:#183638;padding:.24rem .42rem;border-radius:2px;font-size:.74rem;line-height:1.05;pointer-events:none}
+.hb-scale::before{content:"";width:var(--scale-width,0);height:.28rem;border:solid #234440;border-width:0 1px 2px}
+.hb-screen:has(.hb-part:not([hidden])) .hb-scale{bottom:3.1rem}
+.hb .hb-contacts{margin-top:.25rem;font-size:.85rem}.hb .hb-contacts summary{cursor:pointer;font-weight:600}.hb .hb-contacts p{font-size:.8rem;color:var(--hb-muted);margin:.25rem 0}.hb .hb-contacts select{width:100%;font-size:.8rem}
+.hb .hb-zone-map{margin-left:auto;border:1px solid #8d9f96;background:#fff;border-radius:2px;padding:.21rem .48rem;font-size:.8rem;font-weight:550;white-space:nowrap}
+@media(max-width:740px){.hb-zonebar{flex-wrap:wrap}.hb .hb-zone-map{margin-left:0}}

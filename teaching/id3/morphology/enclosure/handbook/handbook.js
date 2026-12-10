@@ -1,4 +1,7 @@
-import {Viewport} from './viewport.js';
+import {ModelViewport} from './model-viewport.js';
+import {contacts} from './component-contact.js';
+import {BuildingLocator} from './building-locator.js';
+import {LAYERS,BASES,STAGE_TITLES} from './integrated-model.js';
 
 const base=new URL('.',import.meta.url);
 const STAGES=['Structure','Enclosure','Façade zones','Panel joints','Panel layers','Attachment'];
@@ -20,7 +23,7 @@ export async function mount(host) {
   const leave=()=>{if(location.hash!=='#enclosure')close();};
   const observer=new MutationObserver(()=>{if(!root.isConnected)close();});observer.observe(host,{childList:true});
   window.addEventListener('hashchange',leave);host.enclosureCleanup=close;
-  root.innerHTML=`<header class="hb-heading"><div><p class="hb-course">Integrated Design III <span>/</span> Design handbook</p><h1>Enclosure</h1><p class="hb-intro">Explore how a façade breaks into panels, how the layers meet, and where the assembly connects to the structure.</p></div><button type="button" class="hb-compare" aria-pressed="false">Compare cases</button></header>
+  root.innerHTML=`<header class="hb-heading"><div><p class="hb-course">Integrated Design III <span>/</span> Design handbook</p><h1>Enclosure</h1><p class="hb-intro">Follow one façade zone from the building frame to the joint between two installed units.</p></div><button type="button" class="hb-compare" aria-pressed="false">Compare cases</button></header>
     <div class="hb-workspace"></div>
     <section class="hb-index"><div class="hb-indexhead"><div><p class="hb-caption">Case studies</p><h2>Building index</h2></div><div class="hb-filters"><label>Find a building<input type="search" placeholder="Name, architect or location"></label><label>Façade family<select><option value="">All systems</option></select></label></div></div><p class="hb-count" aria-live="polite"></p><div class="hb-cards"></div></section>`;
   let catalog;
@@ -29,7 +32,7 @@ export async function mount(host) {
   const bySlug=new Map(catalog.map(x=>[x.slug,x]));
   const stageFrom=id=>STAGE_ID.indexOf(id);
   const query=new URL(location.href).searchParams;
-  const initial=bySlug.has(query.get('facade'))?query.get('facade'):'spiez';
+  const initial=bySlug.has(query.get('facade'))?query.get('facade'):'taubman';
   const compareSlug=query.get('compare');
   const workspace=$(root,'.hb-workspace'),compareButton=$(root,'.hb-compare');
   function updateLocation(){
@@ -37,6 +40,9 @@ export async function mount(host) {
     if(!controls[0] || u.hash!=='#enclosure')return;
     u.searchParams.set('facade',controls[0].slug);u.searchParams.set('view',STAGE_ID[controls[0].stage]);
     for(const [idx,key] of [[0,'unit'],[1,'unit2']]){const id=controls[idx]?.variant;if(id)u.searchParams.set(key,id);else u.searchParams.delete(key);}
+    for(const [idx,key] of [[0,'panel'],[1,'panel2']]){
+      const vp=controls[idx]?.viewport;if(vp?.pinned)u.searchParams.set(key,vp.unit);else u.searchParams.delete(key);
+    }
     if(compare&&controls[1]){u.searchParams.set('compare',controls[1].slug);u.searchParams.set('view2',STAGE_ID[controls[1].stage]);}
     else{u.searchParams.delete('compare');u.searchParams.delete('view2');}
     history.replaceState(null,'',u);
@@ -54,7 +60,7 @@ export async function mount(host) {
   }
   function addPanel(slug,stage){
     const p=new Panel(workspace,catalog,()=>{updateLocation();highlightCards();},()=>{current=controls.indexOf(p);});
-    controls.push(p);p.load(slug,stage,query.get(controls.length===1?'unit':'unit2'));
+    controls.push(p);p.initialUnit=query.get(controls.length===1?'panel':'panel2');p.load(slug,stage,query.get(controls.length===1?'unit':'unit2'));
     return p;
   }
   addPanel(initial,stageFrom(query.get('view')) < 0 ? 1 :stageFrom(query.get('view')));
@@ -80,109 +86,184 @@ export async function mount(host) {
   search.oninput=renderCards;family.onchange=renderCards;renderCards();
 }
 
-class Panel {
+const LECTURE='https://docs.google.com/presentation/d/12ihulG1PcitKvUKEhiUHJx_r8_Yt2UwI/edit';
+const TEACHING=[
+ 'The highlighted outline locates the detailed zone on the frame.',
+ 'The highlighted outline follows the same installed zone into the next view.',
+ 'Follow the edge of this zone to its floor, corner or structural bay. The locator shows where it belongs on the building.',
+ 'Select a physical unit to follow its edge into the neighboring unit. Each unit stays at its installed location.',
+ 'The stepped cut exposes materials at their modeled thicknesses. Turn off Cut away layers to see the installed assembly.',
+ 'The exterior cut exposes the receiving structure behind the panels. Select a support or fixing to inspect its source.'
+];
+const TAUBMAN=[
+ 'Columns and girders establish 27 ft bays. Secondary beams land at 9 ft intervals; the girts halve that spacing to 4 ft 6 in.',
+ 'Metal panels and clerestory glazing close the wall. The ETFE screen stands on a separate line of outriggers outside it.',
+ 'Two adjoining 27 ft bays reveal how the 3 ft panel course meets the 9 ft clerestory and the roof-edge course.',
+ 'A 9 × 3 ft metal panel bears on a girt at each end and again halfway across. Only the two ends are vertical panel joints.',
+ 'Each metal panel carries a bonded outer face, insulating core and inner liner. The section exposes them together with neighboring panels and the support behind them.',
+ 'Trace the panel clip to the vertical girt and from its connection to the main steel. The outboard ETFE screen has its own outriggers at 9 ft intervals.'
+];
+function dim(m){return m<1?(m*1000).toLocaleString('en-US',{maximumFractionDigits:1})+' mm':m.toLocaleString('en-US',{maximumFractionDigits:2})+' m';}
+class Panel{
   constructor(parent,catalog,onChange,focus){
-    this.catalog=catalog;this.onChange=onChange;this.root=el('article','hb-panel');this.token=0;this.stage=1;
-    this.root.innerHTML=`<header class="hb-project"><div class="hb-project-id"><label class="hb-caption">Building<select class="hb-picker" aria-label="Choose a building"></select></label><p class="hb-byline"></p><label class="hb-variant" hidden><span>Assembly</span> <select aria-label="Select a building or assembly type"></select></label></div><span class="hb-system"></span></header>
-    <div class="hb-stages" role="group" aria-label="Model views"></div>
-    <div class="hb-inspect">
-      <div class="hb-modelcol"><div class="hb-screen"><div class="hb-status" role="status">Loading model…</div><div class="hb-part" aria-live="polite" hidden></div></div>
-      <div class="hb-tools"><label>Camera<select class="hb-camera"><option value="iso">Axonometric</option><option value="front">Front</option><option value="back">Back</option><option value="left">Left</option><option value="right">Right</option><option value="top">Plan</option></select></label>
+    this.catalog=catalog;this.onChange=onChange;this.root=el('article','hb-panel');this.token=0;this.stage=1;this.lastDetail=2;
+    this.root.innerHTML=`<header class="hb-project"><div class="hb-project-id"><label class="hb-caption">Building<select class="hb-picker" aria-label="Choose a building"></select></label><p class="hb-byline"></p><label class="hb-variant" hidden><span>Assembly</span><select aria-label="Select a building or assembly type"></select></label></div><span class="hb-system"></span></header>
+      <div class="hb-stages" role="group" aria-label="Model views"></div>
+      <div class="hb-inspect"><div class="hb-modelcol">
+      <div class="hb-zonebar"><span>Façade zone</span><strong></strong><button type="button" class="hb-zone-map" hidden>Whole building zoning</button></div>
+      <div class="hb-screen"><button type="button" class="hb-locator" aria-label="Locate zone on whole building"><span></span></button><span class="hb-scale" aria-hidden="true"></span><div class="hb-status" role="status">Loading building model…</div><div class="hb-part" aria-live="polite" hidden></div></div>
+      <div class="hb-tools"><label>Camera<select class="hb-camera"><option value="iso">Axonometric</option><option value="elevation">Zone elevation</option><option value="edge">Wall section</option><option value="top">Plan</option><option value="inside">Interior</option></select></label>
       <div class="hb-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button><button type="button">Fit</button></div>
-      <label class="hb-frame"><input type="checkbox">Reveal structure</label><label class="hb-cut">Section cut<input aria-label="Section cut" type="range" min="1" max="100" value="100"></label></div>
-      <div class="hb-zones" hidden aria-label="Façade zone colours"></div><div class="hb-legend" hidden><label>Identify a zone or component<select aria-label="Identify a zone or component"></select></label><button class="hb-isolate" type="button" disabled>Isolate part</button></div><p class="hb-gesture">Drag to orbit · Shift-drag to pan · Scroll to zoom · Select a component to identify it</p></div>
-      <aside class="hb-reading"><p class="hb-caption">Model notes</p><h3></h3><p class="hb-note"></p><div class="hb-viewsource"></div>
+      <label class="hb-cut">Section cut<input aria-label="Section cut" type="range" min="0" max="100" value="100"></label>
+      <label class="hb-peel"><input type="checkbox">Cut away layers</label><label class="hb-context"><input type="checkbox">Building context</label></div>
+      <div class="hb-assemblypick"><label>Installed unit<select aria-label="Follow an installed unit"></select></label><label>Component<select aria-label="Identify a zone or component"></select></label><button type="button" class="hb-isolate" disabled>Isolate part</button></div>
+      <details class="hb-layerlist"><summary>Model layers</summary><div class="hb-layerchecks"></div><label class="hb-basischeck"><input type="checkbox">Only project-documented dimensions</label></details>
+      <p class="hb-gesture">Drag to orbit · Shift-drag to pan · Scroll to zoom</p></div>
+      <aside class="hb-reading"><p class="hb-caption">Reading the model</p><h3></h3><p class="hb-note"></p><div class="hb-viewsource"></div>
+      <div class="hb-inspector" hidden><span class="hb-caption">Selected component</span><strong></strong><p class="hb-membership"></p><p class="hb-size"></p><p class="hb-evidence"></p><details class="hb-contacts" hidden><summary>Touching components</summary><p>Surfaces within 1 mm in this model.</p><select aria-label="Inspect a touching component"></select></details></div>
       <figure class="hb-reference"><label>Drawing or photograph<select class="hb-refselect"></select></label><button class="hb-image-open" type="button" aria-label="Enlarge reference"><img alt=""></button><figcaption></figcaption></figure></aside>
-    </div><details class="hb-sources"><summary>Project sources</summary><ul></ul></details>`;
-    this.root.addEventListener('focusin',focus);this.root.addEventListener('pointerdown',focus);
+      </div><details class="hb-sources"><summary>Project drawings and model scope</summary><p class="hb-scope"></p><ul></ul></details>`;
     parent.append(this.root);this.find=sel=>$(this.root,sel);
+    this.root.addEventListener('focusin',focus);this.root.addEventListener('pointerdown',focus);
     this.status=this.find('.hb-status');this.picker=this.find('.hb-picker');this.camera=this.find('.hb-camera');
     for(const c of [...catalog].sort((a,b)=>a.title.localeCompare(b.title)))this.picker.add(new Option(c.title,c.slug));
     this.picker.onchange=()=>this.load(this.picker.value,this.stage);
-    this.find('.hb-variant select').onchange=e=>{this.variant=e.target.value;this.load(this.slug,this.stage);};
-    this.find('.hb-isolate').onclick=()=>{this.find('.hb-cut input').value=100;this.viewport?.clip(100);this.viewport?.isolate();this.find('.hb-isolate').textContent=this.viewport?.isolated?'Show whole model':'Isolate part';};
+    this.find('.hb-variant select').onchange=e=>this.load(this.slug,this.stage,e.target.value);
     this.stageButtons=STAGES.map((s,i)=>{const b=button(s,()=>this.load(this.slug,i),'hb-stage');this.find('.hb-stages').append(b);return b;});
-    this.find('.hb-cut input').oninput=e=>this.viewport?.clip(Number(e.target.value));
+    const vp=()=>this.viewport;
+    this.find('.hb-cut input').oninput=e=>{if(!vp())return;vp().section=Number(e.target.value);vp().refresh();this.listParts();};
+    this.find('.hb-peel input').onchange=e=>{vp().sectioned=e.target.checked;vp().refresh();this.listParts();};
+    this.find('.hb-context input').onchange=e=>{vp().showContext=e.target.checked;vp().refresh();this.listParts();};
+    this.find('.hb-basischeck input').onchange=e=>{vp().confirmedOnly=e.target.checked;vp().refresh();this.listParts();};
+    for(const [key,label] of Object.entries(LAYERS)){
+      const l=el('label'),input=el('input');input.type='checkbox';input.checked=true;input.value=key;
+      input.onchange=()=>{if(!vp())return;if(input.checked)vp().layerOff.delete(key);else vp().layerOff.add(key);vp().refresh();this.listParts();};
+      l.append(input,' '+label);this.find('.hb-layerchecks').append(l);
+    }
+    this.find('.hb-isolate').onclick=()=>{vp()?.isolate();this.find('.hb-isolate').textContent=vp()?.isolated?'Return to assembly':'Isolate part';};
+    this.find('.hb-assemblypick select').onchange=e=>{vp()?.focusUnit(e.target.value);if(this.stage<3)this.load(this.slug,3);else{this.listParts();this.onChange();}};
+    this.find('select[aria-label="Identify a zone or component"]').onchange=e=>vp()?.select(e.target.value===''?null:Number(e.target.value));
+    this.find('.hb-zone-map').onclick=()=>{
+      const v=vp();v.globalMap=!v.globalMap;v.refresh();v.fit(null,true);this.find('.hb-zone-map').textContent=v.globalMap?'Zoom to detailed zone':'Whole building zoning';
+      this.find('.hb-note').textContent=v.globalMap?this.data.views[2].note:(this.slug==='taubman'?TAUBMAN[2]:this.zone.note);this.listParts();
+    };
+    this.find('.hb-locator').onclick=()=>this.load(this.slug,this.stage<2?this.lastDetail:1);
     const [minus,plus,fit]=this.root.querySelectorAll('.hb-zoom button');
-    minus.onclick=()=>this.viewport?.zoom(1/1.22);plus.onclick=()=>this.viewport?.zoom(1.22);fit.onclick=()=>this.refit();
-    this.camera.onchange=()=>this.refit();
-    this.find('.hb-frame input').onchange=()=>{this.draw();this.refit();};
-    this.find('.hb-legend select').onchange=e=>this.viewport?.select(e.target.value===''?null:Number(e.target.value));
-    this.find('.hb-refselect').onchange=()=>this.updateRef();
-    this.find('.hb-image-open').onclick=()=>this.expand();
+    minus.onclick=()=>vp()?.zoom(1/1.22);plus.onclick=()=>vp()?.zoom(1.22);fit.onclick=()=>this.refit();this.camera.onchange=()=>this.refit();
+    this.find('.hb-refselect').onchange=()=>this.updateRef();this.find('.hb-image-open').onclick=()=>this.expand();
+    this.find('.hb-contacts').ontoggle=e=>{if(e.currentTarget.open)this.loadContacts();};
+    this.find('.hb-contacts select').onchange=async e=>{
+      if(e.target.value==='')return;
+      const vp=this.viewport,id=Number(e.target.value),p=vp.building.parts[id];
+      if(!vp.visibleIds.has(id)&&this.stage===0)await this.load(this.slug,5);
+      if(!vp.visibleIds.has(id)){vp.sectioned=false;vp.section=100;this.find('.hb-peel input').checked=false;this.find('.hb-cut input').value=100;vp.layerOff.delete(p.layer);this.root.querySelector('.hb-layerchecks input[value="'+p.layer+'"]').checked=true;vp.refresh();this.listParts();}
+      vp.select(id);
+    };
   }
-  async load(slug,stage,variant){
-    const ticket=++this.token;
-    if(this.slug!==slug)this.variant=variant||null;
-    this.slug=slug;this.stage=stage;this.picker.value=slug;
-    this.record=this.catalog.find(c=>c.slug===slug);
+  async load(slug,stage,requestedVariant){
+    const ticket=++this.token,same=this.slug===slug;
+    if(!same)this.variant=null;
+    if(requestedVariant!=null)this.variant=requestedVariant;
+    this.slug=slug;this.stage=stage;if(stage>=2)this.lastDetail=stage;
+    this.picker.value=slug;this.record=this.catalog.find(c=>c.slug===slug);
     this.find('.hb-byline').textContent=[this.record.architect,this.record.location].join('  ·  ');
     this.stageButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)));
-    this.status.hidden=false;this.status.textContent='Loading model…';this.find('.hb-part').hidden=true;
-    this.onChange();
+    if(!same){this.status.hidden=false;this.status.textContent='Loading building model…';}
     try{
-      const main=(await import('./cases/'+slug+'.js')).default;
+      const [caseFile,zoneFile]=await Promise.all([import('./cases/'+slug+'.js'),import('./zones/'+slug+'.js')]);
       if(ticket!==this.token)return;
-      const variants=main.variants||[], selected=variants.find(v=>v.id===this.variant)||variants[0];
-      this.variant=selected?.id||null;this.onChange();
-      this.find('.hb-variant span').textContent=slug==='artists-ateliers'?'Building':slug==='calgary-library'?'Model scope':'Assembly';
+      const main=caseFile.default,zoneBase=zoneFile.default;
+      const variants=(main.variants||[]).filter(v=>v.id!=='developed');
+      const selected=variants.find(v=>v.id===this.variant)||variants[0];this.variant=selected?.id||null;
       const data=selected?{...main,...selected}:main;
-      const sub=this.find('.hb-variant select');sub.replaceChildren();this.find('.hb-variant').hidden=!variants.length;
+      const zone={...zoneBase,...(zoneBase.variants?.[this.variant]||{})};
+      this.find('.hb-variant span').textContent=slug==='artists-ateliers'?'Building':'Assembly';
+      const sub=this.find('.hb-variant select');sub.replaceChildren();this.find('.hb-variant').hidden=variants.length<2;
       for(const v of variants)sub.add(new Option(v.title,v.id));if(selected)sub.value=selected.id;
-      this.data=data;this.camera.value='iso';this.find('.hb-frame').hidden=data.frameOverlay===false||(stage!==1&&stage!==2);this.find('.hb-frame input').checked=false;this.find('.hb-cut input').value=100;
-      this.find('.hb-system').textContent=data.system;
+      if(!this.viewport){this.viewport=new ModelViewport(this.find('.hb-screen'),p=>{this.inspect(p);this.onChange();});this.locator=new BuildingLocator(this.find('.hb-locator'));}
+      const changed=this.viewport.open(data,zone,slug+'~'+(this.variant||''));
+      if(changed&&this.initialUnit&&this.viewport.building.panelUnits.includes(this.initialUnit)){this.viewport.unit=this.initialUnit;this.viewport.pinned=true;}
+      this.initialUnit=null;this.data=data;this.zone=zone;
+      this.find('.hb-system').textContent=data.system;this.find('.hb-zonebar strong').textContent=zone.label;
+      this.viewport.setStage(stage,!changed);this.find('.hb-zone-map').hidden=stage!==2;this.find('.hb-zone-map').textContent='Whole building zoning';this.camera.value='iso';this.find('.hb-cut input').value=100;
+      this.find('.hb-context input').checked=this.viewport.showContext;this.find('.hb-context').hidden=stage===0;
+      this.find('.hb-peel input').checked=this.viewport.sectioned;this.find('.hb-peel').hidden=stage<3;
+      this.find('.hb-basischeck input').checked=this.viewport.confirmedOnly;
+      this.find('.hb-locator span').textContent=stage<2?'Open façade zone':'Building / selected unit';
+      this.find('.hb-locator').setAttribute('aria-label',stage<2?'Open registered façade zone':'Locate zone on whole building');
+      this.find('.hb-reading h3').textContent=stage===2?zone.label:STAGE_TITLES[stage];
       const view=data.views[stage];
-      this.find('.hb-reading h3').textContent=view.title;
-      this.find('.hb-note').textContent=view.note;
-      const src=data.sources[view.source??0],source=this.find('.hb-viewsource');source.replaceChildren();
-      if(src?.url)source.append(external(src.label,src.url));
-      const sourceList=this.find('.hb-sources ul');sourceList.replaceChildren();
-      for(const s of data.sources){const li=el('li');li.append(external(s.label,s.url));sourceList.append(li);}
-      const folder=el('li');folder.append(external('Course drawings and photographs',this.record.folder));sourceList.append(folder);
-      const pick=this.find('.hb-refselect');pick.replaceChildren();
-      this.evidence=data.evidence||this.record.evidence;
-      for(const [index,ref] of this.evidence.entries())pick.add(new Option(ref.title,index));
-      const refIndex=this.evidence.findIndex(x=>x.key===(data.initialRefs||this.record.initialRefs)[stage]);pick.value=String(Math.max(0,refIndex));
-      this.updateRef();
-      if(!this.viewport){
-        this.viewport=new Viewport(this.find('.hb-screen'),p=>{const label=this.find('.hb-part');for(const b of this.find('.hb-zones').children)b.setAttribute('aria-pressed','false');label.hidden=!p;label.textContent=p?.name||'';this.find('.hb-isolate').disabled=!p;this.find('.hb-isolate').textContent='Isolate part';});
+      const text=slug==='taubman'?TAUBMAN[stage]:(zone.captions?.[stage]||(stage<2?view.note+' '+TEACHING[stage]:stage===2?zone.note:TEACHING[stage]));
+      this.find('.hb-note').textContent=text;
+      const source=this.find('.hb-viewsource');source.replaceChildren();
+      if(slug==='taubman')source.append(external('Course lecture · slides 17–35',LECTURE));
+      else if(stage<2){const src=data.sources[view.source??0];if(src?.url)source.append(external(src.label,src.url));}
+      else if(zone.source)source.append(external('Zone drawing or project record',zone.source));
+      if(changed){
+        this.locator.draw(this.viewport);this.find('.hb-scope').textContent=zone.note;
+        for(const input of this.root.querySelectorAll('.hb-layerchecks input'))input.checked=true;
+        const sourceList=this.find('.hb-sources ul');sourceList.replaceChildren();const links=new Map(data.sources.map(s=>[s.url,s.label]));
+        links.set(zone.source,links.get(zone.source)||'Detailed zone source');
+        for(const p of this.viewport.building.zoneParts){if(p.spec.source&&!links.has(p.spec.source))links.set(p.spec.source,'Component reference · '+p.assembly);}
+        links.set(this.record.folder,'Course drawings and photographs');
+        for(const [url,label] of links){if(!url)continue;const li=el('li');li.append(external(label,url));sourceList.append(li);}
+        this.evidence=data.evidence||this.record.evidence;const ref=this.find('.hb-refselect');ref.replaceChildren();
+        this.evidence.forEach((r,i)=>ref.add(new Option(r.title,i)));
+        const unitPick=this.find('.hb-assemblypick select');unitPick.replaceChildren();
+        for(const id of this.viewport.building.panelUnits)unitPick.add(new Option(id,id));
       }
-      this.draw();
-      this.status.hidden=true;
-    }catch(error){
-      if(ticket!==this.token)return;
-      this.viewport?.clear();this.status.hidden=false;this.status.textContent='3D model unavailable. '+error.message;console.error(slug,STAGES[stage],error);
-    }
+      const unitPick=this.find('.hb-assemblypick select');unitPick.value=this.viewport.unit;
+      const keys=slug==='taubman'?['girts','facade','field-elevation','panels','layer','clip']:(data.initialRefs||this.record.initialRefs);
+      const refIndex=this.evidence.findIndex(r=>r.key===keys[stage]);
+      this.find('.hb-refselect').value=String(Math.max(0,refIndex));this.updateRef();this.listParts();this.locator.draw(this.viewport);
+      this.status.hidden=this.viewport.visibleIds.size>0;this.onChange();
+    }catch(e){if(ticket===this.token){this.status.hidden=false;this.status.textContent='Model could not load. '+e.message;console.error(slug,e);}}
   }
-  draw(){
-    if(!this.viewport||!this.data)return;
-    const frame=this.find('.hb-frame input').checked;
-    this.viewport.setModel(this.data,this.stage,frame);
-    this.viewport.clip(Number(this.find('.hb-cut input').value));
-    const zones=this.find('.hb-zones');zones.replaceChildren();zones.hidden=this.stage!==2;
-    if(this.stage===2){
-      const colors=new Map();
-      for(const part of this.viewport.builder.parts){
-        if(part.role==='structure')continue;
-        if(!colors.has(part.color))colors.set(part.color,new Map());
-        const names=colors.get(part.color);names.set(part.name,(names.get(part.name)||0)+1);
-      }
-      for(const [color,names] of colors){
-        const sorted=[...names].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
-        const label=sorted[0].split(' · ')[0];
-        const b=button(label,()=>{this.viewport.zone(color);for(const item of zones.children)item.setAttribute('aria-pressed',String(item.dataset.color===this.viewport.selectedZone));},'hb-zone');
-        b.style.setProperty('--swatch',color);b.dataset.color=color;b.title=sorted.join(' · ');b.setAttribute('aria-pressed','false');zones.append(b);
-      }
+  listParts(){
+    const vp=this.viewport,pick=this.find('select[aria-label="Identify a zone or component"]');pick.replaceChildren(new Option('Select in model or choose a component',''));
+    const available=vp.building.parts.filter(p=>vp.visibleIds.has(p.id));
+    this.status.hidden=available.length>0;if(!available.length)this.status.textContent='No components match these layers and dimension sources. Adjust Model layers below.';
+    const list=available.filter(p=>p.scope==='zone').sort((a,b)=>Number(b.unit===vp.unit)-Number(a.unit===vp.unit)||a.id-b.id);
+    const seen=new Set();
+    for(const p of [...list,...available.filter(p=>p.scope!=='zone')]){
+      const label=p.unit?p.unit+' · '+p.name:p.name,key=p.scope+' '+label;if(seen.has(key))continue;seen.add(key);pick.add(new Option(label,p.id));
     }
-    const legend=this.find('.hb-legend'),pick=legend.querySelector('select');
-    legend.hidden=false;pick.replaceChildren(new Option('Select in the model or choose a part',''));
-    const names=new Map();
-    this.viewport.builder.parts.forEach((p,i)=>{ if(!names.has(p.name))names.set(p.name,i); });
-    for(const [name,id] of names)pick.add(new Option(name,id));
+    const part=vp.selected==null?null:vp.building.parts[vp.selected];this.inspect(part&&vp.visibleIds.has(part.id)?part:null);
+  }
+  inspect(p){
+    const box=this.find('.hb-inspector'),label=this.find('.hb-part'),pick=this.find('select[aria-label="Identify a zone or component"]');
+    this.find('.hb-isolate').disabled=!p;this.find('.hb-isolate').textContent=this.viewport?.isolated?'Return to assembly':'Isolate part';
+    box.hidden=!p&&this.stage<2;label.hidden=!p;
+    this.find('.hb-inspector .hb-caption').textContent=p?'Selected component':'Installed unit';
+    this.find('.hb-contacts').hidden=!p||p.scope!=='zone';
+    this.find('.hb-contacts').open=false;
+    if(this.viewport?.unit){this.find('.hb-assemblypick select').value=this.viewport.unit;this.locator?.drawUnit(this.viewport);}
+    if(!p){
+      pick.value='';if(box.hidden)return;
+      const b=this.viewport.building.unitBounds(this.viewport.unit);
+      this.find('.hb-inspector strong').textContent=this.viewport.unit;
+      this.find('.hb-membership').textContent='In '+this.zone.label;
+      this.find('.hb-size').textContent='Modeled width '+dim(b.hi[0]-b.lo[0])+', height '+dim(b.hi[1]-b.lo[1])+'.';
+      this.find('.hb-evidence').textContent='Select a component to inspect its material dimensions and source.';
+      return;
+    }
+    if(!Array.from(pick.options).some(o=>o.value===String(p.id)))pick.add(new Option((p.unit?p.unit+' · ':'')+p.name,p.id));
+    pick.value=String(p.id);label.textContent=p.name;this.find('.hb-inspector strong').textContent=p.name;
+    this.find('.hb-membership').textContent=[p.unit,LAYERS[p.layer]].filter(Boolean).join('  ·  ');
+    this.find('.hb-size').textContent=p.spec?.size||'Whole-building geometry. Read the project drawings for dimensions and member sizes.';
+    const evidence=this.find('.hb-evidence');evidence.replaceChildren();
+    if(p.spec){evidence.append(p.spec.basis==='drawing'&&!p.verified?'Project record · some dimensions indicative':BASES[p.spec.basis]);if(p.spec.source)evidence.append(' · ',external('Source',p.spec.source));}
+  }
+  loadContacts(){
+    const vp=this.viewport,part=vp?.building?.parts[vp.selected];if(!part)return;
+    const list=contacts(vp.building,part).filter(q=>!vp.confirmedOnly||q.verified);
+    const select=this.find('.hb-contacts select');select.replaceChildren(new Option(list.length?'Choose a neighboring component':'No contact within tolerance',''));
+    for(const q of list)select.add(new Option(q.unit+' · '+q.name,q.id));
   }
   refit(){
-    const dir={front:[0,0,1],back:[0,0,-1],left:[-1,0,0],right:[1,0,0],top:[0,1,0]};
-    this.viewport?.fit(dir[this.camera.value] || this.viewport?.modelDirection);
+    if(!this.viewport||!this.zone)return;
+    const z=this.zone,dir={elevation:[z.outward[0],0,z.outward[1]],edge:[z.along[0],.035,z.along[1]],inside:[-z.outward[0],.14,-z.outward[1]],top:[0,1,0]};
+    this.viewport.fit(dir[this.camera.value]||null);
   }
   updateRef(){
     const ref=this.evidence[Number(this.find('.hb-refselect').value)];if(!ref)return;
@@ -197,5 +278,5 @@ class Panel {
     const foot=el('p','',fmt(this.ref.credit));if(this.ref.url)foot.append('  ',external('Open original',this.ref.url));
     dlg.append(top,img,foot);document.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});dlg.showModal();
   }
-  destroy(){this.token++;this.viewport?.destroy();this.root.remove();}
+  destroy(){this.token++;this.locator?.destroy();this.viewport?.destroy();this.root.remove();}
 }

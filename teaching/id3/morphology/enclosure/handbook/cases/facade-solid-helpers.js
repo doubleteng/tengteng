@@ -1,28 +1,53 @@
-// A ring is a list of [x,z] pairs. Even–odd filling preserves courtyards and openings.
-export function piercedSlab(g, name, rings, base, depth, color) {
-  const edges = rings.flatMap(r => r.map((a, i) => [a, r[(i + 1) % r.length]]));
-  const xs = [...new Set(edges.flatMap(e => e.map(p => p[0])))].sort((a,b) => a-b);
-  const vs = [], fs = [];
-  function quad(a,b,c,d) {
-    const i = vs.length;
-    vs.push(a,b,c,d);
-    fs.push([i,i+1,i+2],[i,i+2,i+3]);
+// Even–odd polygon fill preserves disconnected footprints, courts and stair openings.
+// Both deck skins and all rim faces use the same subdivisions at every change in plan.
+export function piercedSlab(g,name,rings,base,depth,color){
+  const eps=1e-8,edges=rings.flatMap(r=>r.map((p,i)=>[p,r[(i+1)%r.length]]));
+  const xs=[...new Set(edges.flatMap(([p,q])=>[p[0],q[0]]))].sort((a,b)=>a-b);
+  const cuts=new Map();
+  const at=([a,b],x)=>a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);
+  for(const x of xs){
+    const vals=[];
+    for(const [a,b] of edges){
+      if(x<Math.min(a[0],b[0])-eps||x>Math.max(a[0],b[0])+eps)continue;
+      if(Math.abs(b[0]-a[0])<eps)vals.push(a[1],b[1]);
+      else vals.push(at([a,b],x));
+    }
+    const ordered=vals.sort((a,b)=>a-b);cuts.set(x,ordered.filter((z,i)=>!i||z-ordered[i-1]>eps));
   }
-  const at = ([a,b],x) => a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);
-  for (let i=1; i<xs.length; i++) {
-    const a=xs[i-1], b=xs[i], mid=(a+b)/2;
-    if(b-a<1e-8) continue;
-    const hits=edges.filter(([p,q]) => (p[0]<mid)!==(q[0]<mid)).sort((u,v) => at(u,mid)-at(v,mid));
-    for (let j=0; j+1<hits.length; j+=2) {
-      const z=[at(hits[j],a),at(hits[j],b),at(hits[j+1],b),at(hits[j+1],a)];
-      for (const level of [base,base+depth]) {
-        const pts=[a,b,b,a].map((x,k)=>[x,level,z[k]]);
-        quad(...(level===base?pts:pts.reverse()));
-      }
+  const vertices=[],faces=[],indices=new Map();
+  function add(p){const key=p.map(n=>Math.round(n*1e8)).join(',');if(!indices.has(key)){indices.set(key,vertices.length);vertices.push(p);}return indices.get(key);}
+  function skin(poly,y,reverse){
+    const center=[poly.reduce((n,p)=>n+p[0],0)/poly.length,y,poly.reduce((n,p)=>n+p[1],0)/poly.length];
+    const mid=add(center),ids=poly.map(([x,z])=>add([x,y,z]));
+    for(let i=0;i<ids.length;i++){const a=ids[i],b=ids[(i+1)%ids.length];if(a!==b)faces.push(reverse?[mid,b,a]:[mid,a,b]);}
+  }
+  function rim(a,b){
+    if(Math.hypot(b[0]-a[0],b[1]-a[1])<eps)return;
+    faces.push([[a,base],[b,base],[b,base+depth],[a,base+depth]].map(([[x,z],y])=>add([x,y,z])));
+  }
+  const inner=(x,lo,hi)=>cuts.get(x).filter(v=>v>lo+eps&&v<hi-eps);
+  for(let i=1;i<xs.length;i++){
+    const a=xs[i-1],b=xs[i],m=(a+b)/2;if(b-a<eps)continue;
+    const hits=edges.filter(([p,q])=>(p[0]<m)!==(q[0]<m)).sort((u,v)=>at(u,m)-at(v,m));
+    for(let j=0;j+1<hits.length;j+=2){
+      const al=at(hits[j],a),bl=at(hits[j],b),ah=at(hits[j+1],a),bh=at(hits[j+1],b);
+      if(ah-al<eps&&bh-bl<eps)continue;
+      const poly=[[a,al],[b,bl],...inner(b,bl,bh).map(v=>[b,v]),[b,bh],[a,ah],...inner(a,al,ah).reverse().map(v=>[a,v])];
+      skin(poly,base,false);skin(poly,base+depth,true);
     }
   }
-  for (const [a,b] of edges) quad([a[0],base,a[1]],[a[0],base+depth,a[1]],[b[0],base+depth,b[1]],[b[0],base,b[1]]);
-  if(fs.length) g.mesh(name,vs,fs,color);
+  for(const [a,b] of edges){
+    let points;
+    if(Math.abs(b[0]-a[0])<eps){
+      let stops=inner(a[0],Math.min(a[1],b[1]),Math.max(a[1],b[1]));if(b[1]<a[1])stops.reverse();
+      points=[a,...stops.map(v=>[a[0],v]),b];
+    }else{
+      let stops=xs.filter(x=>x>Math.min(a[0],b[0])+eps&&x<Math.max(a[0],b[0])-eps);if(b[0]<a[0])stops.reverse();
+      points=[a,...stops.map(x=>[x,at([a,b],x)]),b];
+    }
+    for(let i=1;i<points.length;i++)rim(points[i-1],points[i]);
+  }
+  if(faces.length)g.mesh(name,vertices,faces,color);
 }
 export function wall(g,name,a,b,lo,hi,thick,color,offset=0) {
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);

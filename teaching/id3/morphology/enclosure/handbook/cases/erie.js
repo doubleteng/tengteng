@@ -33,17 +33,17 @@ function frame(g){
  const c='#afada3', steel='#56676d', ys=[0,3.02,6.25];
  for(const [i,y] of ys.entries()){
   // West and east stair wells are cropped out of the deck.
-  deck(g,'Level '+(i+1)+' · long street edge',0,L,3.3,D,y,.20,c);
-  for(const [x,u] of [[.2,2.9],[4.9,31.2],[37.3,L]])deck(g,'Level '+(i+1)+' · deck beside stairs',x,u,0,3.3,y,.20,c);
+  deck(g,'Level '+(i+1)+' · long street edge',.29,L-.29,3.3,D-.30,y,.20,c);
+  for(const [x,u] of [[.29,2.9],[4.9,31.2],[37.3,L-.29]])deck(g,'Level '+(i+1)+' · deck beside stairs',x,u,.29,3.3,y,.20,c);
   for(const [x,u] of [[2.9,4.9],[31.2,37.3]])deck(g,'Landing beside stair void',x,u,2.7,3.3,y,.20,c);
  }
  deck(g,'Upper west playground support',0,8.17,0,D,9.7,.32,c);deck(g,'Upper east side room roof',28.50,L,0,D,9.95,.32,c);
  deck(g,'Roof over double-height gym',8.17,28.5,0,D,13.9,.18,c);
- for(const x of [.15,8.17,18.35,28.5,L-.15])for(const z of [.17,D-.17]){
+ for(const x of [.15,8.17,18.35,28.5,L-.15])for(const z of [.46,D-.46]){
   const ht=(x===18.35?6.25:(x===8.17||x===28.5)?13.85:9.75);
   g.box('Steel frame support · longitudinal section',[x,ht/2,z],[.21,ht,.21],steel);}
- for(const z of [.19,D-.19])for(const y of [2.7,5.9])iBeam(g,'Steel floor-edge beam',.2,L-.2,y,z,.29,.16);
- for(const z of [.19,D-.19])iBeam(g,'Deep beam at raised gym roof',8.17,28.5,12.78,z,1.1,.24);
+ for(const z of [.46,D-.46])for(const y of [2.67,5.9])iBeam(g,'Steel floor-edge beam',.2,L-.2,y,z,.29,.16);
+ for(const z of [.46,D-.46])iBeam(g,'Deep beam at raised gym roof',8.17,28.5,12.78,z,1.1,.24);
 }
 function seam(g){
  const f=facade(g,[0,0],[6,0]);

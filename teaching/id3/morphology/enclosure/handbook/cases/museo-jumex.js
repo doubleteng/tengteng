@@ -1,4 +1,4 @@
-import {boundary,edge,face,floor,rect,steel,vNote} from './panel-geometry-four.js';
+import {boundary,edge,face,floor,innerRing,rect,steel,vNote} from './panel-geometry-four.js';
 
 const limestone=['#deceb0','#dfd2b9','#e9dfc9','#d7c7ae'];
 const poured='#cfcac0',glazing='#8dabb2',stainless='#778791';
@@ -23,7 +23,7 @@ function supports(g){
  floor(g,'Raised plaza and exposed white concrete edge',plaza,-.37,.37,poured);
  columns.forEach((p,i)=>g.tube('Plaza column '+(i+1),V(p,0),V(p,levels[1]),.55,poured));
  cores.forEach((r,i)=>walls(g,i===2?'Stair core':'Elevator and service core',r,-3.3,i===2?levels[3]:levels[4],poured,.23));
- plans.forEach((r,i)=>floor(g,'Cast-in-place slab · level '+(i+1),r,levels[i+1]-.32,.32,poured));
+ plans.forEach((r,i)=>floor(g,'Cast-in-place slab · level '+(i+1),innerRing(r,.18),levels[i+1]-.32,.32,poured));
 }
 function roof(g,mode){
  const [a,b,c,d]=plans[2];
@@ -119,7 +119,7 @@ export default {
  vNote('Stone, anchorage and concrete backing','Exploding the 40 mm stone reveals rear hangers, horizontal carriers, uprights and the cast-in-place wall. The project detail identifies the Fischer ACT system. Carrier sections, anchor coordinates and stand-offs illustrate its arrangement.',2),
  vNote('Undercut anchors to concrete','Look behind the mounted stone. The panel-side fixings engage the carrier rails, which transfer load through stand-offs to the concrete wall. The roof uses a separate steel support. Wall fixation profiles and the fastener schedule remain unresolved.',1)],
  build(g,v){
-  if(v===0){supports(g);boundary(plans[2],(e,i)=>{face(g,'Closed upper gallery concrete wall',e,0,e.length,levels[3],levels[4],.24,poured);if(i===0){face(g,'Second-floor gallery wall beside opening',e,0,e.length*.31,levels[2],levels[3],.24,poured);face(g,'Second-floor gallery wall beside opening',e,e.length*.5,e.length,levels[2],levels[3],.24,poured);}else face(g,'Second-floor gallery concrete wall',e,0,e.length,levels[2],levels[3],.24,poured);});roof(g,0);}
+  if(v===0){supports(g);boundary(plans[2],(e,i)=>{face(g,'Closed upper gallery concrete wall',e,0,e.length,levels[3],levels[4],.24,poured,-.42);if(i===0){face(g,'Second-floor gallery wall beside opening',e,0,e.length*.31,levels[2],levels[3],.24,poured,-.42);face(g,'Second-floor gallery wall beside opening',e,e.length*.5,e.length,levels[2],levels[3],.24,poured,-.42);}else face(g,'Second-floor gallery concrete wall',e,0,e.length,levels[2],levels[3],.24,poured,-.42);});roof(g,0);}
   else if(v<3)envelope(g,v===2);
   else if(v===3){for(let i=0;i<4;i++){let col=i%2,row=i>>1;g.box('40 mm stone plate '+(i+1),[(col-.5)*2.025,(row-.5)*1.025,0],[2,1,.04],limestone[i]);}g.box('Concrete wall behind stone joints',[0,0,-.28],[4.10,2.11,.24],poured);}
   else installation(g,v===4);

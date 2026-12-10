@@ -5,7 +5,7 @@ const plan=([x,z])=>[(x-277)*scale,(z-304)*scale];
 const archive=[[408,304],[626,304],[626,769],[472,769],[472,605],[408,605]].map(plan);
 const admin=[[277,286],[328,286],[328,277],[382,277],[382,857],[277,857]].map(plan);
 const east=plan([626,304])[0], west=plan([408,304])[0], south=96;
-const eastMap=['14666617066862666660626665266566','17266826178176656660666606617178','60178601766166633021786626856605'];
+export const eastMap=['14666617066862666660626665266566','17266826178176656660666606617178','60178601766166633021786626856605'];
 const northMap=['161661666161166','666056516626676','660662666266666'];
 // Digitised vertical support symbols in the published ground-floor plan.
 const columnRows=[
@@ -16,7 +16,7 @@ const columnRows=[
 function framing(g){
  for(const y of [0,6,12,17.95]){
   const outline=y===0?archive:[[west,0],[east,0],[east,south],[west,south]];
-  horizontal(g,'Archive repository floor outline',outline,y,.21,'#a4a5a1');
+  horizontal(g,'Archive repository floor outline',outline.map(([x,z])=>[Math.min(x,east-.17),z]),y,.21,'#a4a5a1');
  }
  for(const [py,cols] of columnRows)for(const px of cols){
   const [x,z]=plan([px,py]);g.box('Stack-wing support on the plan',[x,8.94,z],[.42,17.88,.42],'#8f928d');
@@ -28,7 +28,7 @@ function framing(g){
  const x1=plan([382,304])[0],x2=plan([408,304])[0];
  rectangle(g,'Glazed spine · floor',x1,x2,-.12,.04,0,96,'#aeb3b0');
 }
-function castUnit(g,side,u,y,w,h,type,c,fin){
+export function castUnit(g,side,u,y,w,h,type,c,fin,body=true){
  // Face breaks registered to the architectural elevation. The mold drawings do not specify depth.
  const profiles=[
  [.56,.035,.11,.34,.34],[.40,.055,.38,.05,.015],[.42,.09,.38,.02,.34],
@@ -36,22 +36,41 @@ function castUnit(g,side,u,y,w,h,type,c,fin){
  [.43,.10,.028,.018,.092],[.44,.38,.035,.045,.05],[.57,.04,.09,.37,.34]
  ];
  const p=profiles[type],a=h*p[0],uu=u+.012,ww=w-.024,yy=y+.013;
- const x1=uu+ww,mid=yy+a,top=yy+h-.026;
- const ring=[
-  [uu,yy,p[1]],[x1,yy,p[2]],[x1,mid,p[2]],[uu,mid,p[1]],
-  [uu,mid,p[3]],[x1,mid,p[4]],[x1,top,p[4]],[uu,top,p[3]],
-  [uu,yy,-.13],[x1,yy,-.13],[x1,top,-.13],[uu,top,-.13],
-  [x1,mid,-.13],[uu,mid,-.13]
- ];
- const faces=[[0,1,2,3],[4,5,6,7],[8,11,10,9],[8,9,1,0],
-  [7,6,10,11],[8,0,3,13],[13,4,7,11],[9,12,2,1],[12,10,6,5]];
- const leftStep=p[3]-p[1],rightStep=p[4]-p[2];
- if(leftStep*rightStep<0){
-  const t=leftStep/(leftStep-rightStep),cross=ring.length;
-  ring.push([uu+ww*t,mid,p[1]+(p[2]-p[1])*t]);
-  faces.push([3,cross,4],[cross,2,5]);
- }else faces.push([3,2,5,4]);
- g.mesh('Monolithic precast unit with cast relief',ring.map(([x,h,n])=>side.point(x,h,n)),faces,c);
+ const mid=yy+a,top=yy+h-.026;
+ if(body){
+  // The two slopes can cross at the ledge. Split both skins, roof, base and back
+  // at that station, so the tip of each triangular ledge shares one vertex.
+  const vertices=[],faces=[];
+  const splitConvex=indices=>{for(let i=1;i<indices.length-1;i++)faces.push([indices[0],indices[i],indices[i+1]]);};
+  const leftStep=p[3]-p[1],rightStep=p[4]-p[2];
+  const stations=leftStep*rightStep<0?[0,leftStep/(leftStep-rightStep),1]:[0,1];
+  const sections=stations.map(t=>{
+   const u=uu+ww*t,lower=p[1]+(p[2]-p[1])*t,upper=p[3]+(p[4]-p[3])*t;
+   const point=(y,d)=>{vertices.push(side.point(u,y,d));return vertices.length-1;};
+   const low=point(mid,lower);
+   return {base:point(yy,-.13),bottom:point(yy,lower),low,
+    high:Math.abs(upper-lower)<1e-10?low:point(mid,upper),
+    top:point(top,upper),back:point(top,-.13)};
+  });
+  for(let j=0;j<sections.length-1;j++){
+   const l=sections[j],r=sections[j+1];
+   for(const quad of [[l.bottom,r.bottom,r.low,l.low],[l.high,r.high,r.top,l.top],
+    [l.top,r.top,r.back,l.back],[l.base,l.back,r.back,r.base],
+    [l.base,r.base,r.bottom,l.bottom]])splitConvex(quad);
+   const ledge=[...new Set([l.low,r.low,r.high,l.high])];
+   if(ledge.length>=3)splitConvex(ledge);
+  }
+  // Each stepped end is concave. A fan from a point within its common
+  // thickness keeps both ledge corners and the original winding.
+  for(const [i,u,step,reverse] of [[0,uu,leftStep,false],[sections.length-1,uu+ww,rightStep,true]]){
+   const s=sections[i],loop=[...new Set([s.base,s.bottom,s.low,s.high,s.top,s.back])];
+   if(reverse)loop.reverse();
+   const center=vertices.length;
+   vertices.push(side.point(u,mid+Math.sign(step)*h*.04,-.122));
+   for(let k=0;k<loop.length;k++)faces.push([center,loop[k],loop[(k+1)%loop.length]]);
+  }
+  g.mesh('Monolithic precast unit with cast relief',vertices,faces,c);
+ }
  if(fin){
   const right=p[2]>=p[1],x=right?uu+ww:uu;
   const max=right?p[2]:p[1];

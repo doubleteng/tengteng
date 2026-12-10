@@ -16,3 +16,9 @@ export function rectangle(g,name,x0,x1,y0,y1,z0,z1,color) {
   g.box(name,[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],[x1-x0,y1-y0,z1-z0],color);
 }
 export const drive = id => 'https://drive.google.com/open?id='+id;
+
+export const spec=(basis,size,source)=>({basis,size,source});
+export function zoneBox(z,layer,unit,name,s,x0,x1,y0,y1,d0,d1,color){
+ if(x1<=x0||y1<=y0||d1<=d0)return;
+ z.part(layer,unit,name,s,g=>rectangle(g,name,x0,x1,y0,y1,d0,d1,color));
+}

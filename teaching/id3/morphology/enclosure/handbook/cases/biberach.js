@@ -18,7 +18,9 @@ function floor(g,n,p,y,t,c){slab(g,n,p.map(renderPt),y,t,c);}
 function solid(g,v){
  const concrete='#c0bcb1', steel='#606a70';
  floor(g,'Ground plate · school and entrance',school,0,.28,concrete);floor(g,'Ground plate · aula and refectory',north,0,.28,concrete);floor(g,'Shared entrance foyer',foyer,0,.28,concrete);
- for(let i=1;i<=3;i++)for(const p of parts)floor(g,'Teaching floor around central void · '+i,p,i*3.85,.27,concrete);
+ // The upper-level plan shows the east glazing in front of the slab edge.
+ const deckParts=parts.map(p=>p.map(([x,z])=>[x===397&&z>=451?x-.386/.143:x,z]));
+ for(let i=1;i<=3;i++)for(const p of deckParts)floor(g,'Teaching floor around central void · '+i,p,i*3.85,.27,concrete);
  for(let i=1;i<=2;i++){
   const s=(u,v)=>[north[0][0]+(north[1][0]-north[0][0])*u+(north[3][0]-north[0][0])*v,north[0][1]+(north[1][1]-north[0][1])*u+(north[3][1]-north[0][1])*v];
   for(const q of [[0,0,1,.35],[0,.35,.34,.71],[.66,.35,1,.71],[0,.71,1,1]]){const [a,b,c,d]=q;floor(g,'All-day wing floor around stair opening',[[a,b],[c,b],[c,d],[a,d]].map(p=>s(...p)),i*3.85,.27,concrete);}

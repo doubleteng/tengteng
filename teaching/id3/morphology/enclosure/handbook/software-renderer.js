@@ -58,13 +58,17 @@ export class SoftwareRenderer {
   }
   drawMesh(obj,m,ghost){
     const w=this.w,h=this.h, a=obj.geometry.attributes.position.array,n=obj.geometry.attributes.normal?.array;
-    const color=obj.material.color.getHex(),cut=obj.material.clippingPlanes?.[0]?.constant??Infinity;
+    const color=obj.material.color.getHex(),plane=obj.material.clippingPlanes?.[0];
+    const ids=obj.geometry.index?.array,count=Math.min(obj.geometry.drawRange.count,ids?ids.length:a.length/3);
+    const distance=(x,y,z)=>plane?plane.normal.x*x+plane.normal.y*y+plane.normal.z*z+plane.constant:1;
     const depth=ghost?this.ghostDepth:this.depth, pix=ghost?this.ghost:this.pixels;
     // Highlight meshes share their source triangles and sit very slightly in front.
     const bias=obj.material.polygonOffsetFactor<0?-.00012:0;
-    for(let i=0;i<a.length;i+=9){
-      const x=a[i],y=a[i+1],z=a[i+2], bx=a[i+3],by=a[i+4],bz=a[i+5],cx=a[i+6],cy=a[i+7],cz=a[i+8];
-      if(x>cut&&bx>cut&&cx>cut)continue;
+    for(let k=0;k<count;k+=3){
+      const i=(ids?ids[k]:k)*3,j=(ids?ids[k+1]:k+1)*3,t=(ids?ids[k+2]:k+2)*3;
+      const x=a[i],y=a[i+1],z=a[i+2], bx=a[j],by=a[j+1],bz=a[j+2],cx=a[t],cy=a[t+1],cz=a[t+2];
+      const qa=distance(x,y,z),qb=distance(bx,by,bz),qc=distance(cx,cy,cz);
+      if(qa<0&&qb<0&&qc<0)continue;
       const u=m[0]*x+m[1]*y+m[2]*z+m[3],v=m[4]*x+m[5]*y+m[6]*z+m[7],d=m[8]*x+m[9]*y+m[10]*z+m[11]+bias;
       const ub=m[0]*bx+m[1]*by+m[2]*bz+m[3],vb=m[4]*bx+m[5]*by+m[6]*bz+m[7],db=m[8]*bx+m[9]*by+m[10]*bz+m[11]+bias;
       const uc=m[0]*cx+m[1]*cy+m[2]*cz+m[3],vc=m[4]*cx+m[5]*cy+m[6]*cz+m[7],dc=m[8]*cx+m[9]*cy+m[10]*cz+m[11]+bias;
@@ -80,7 +84,7 @@ export class SoftwareRenderer {
         for(let px=minX,k=py*w+px;px<=maxX;px++,k++,s+=du1,t+=du2){
           if(s<-.000001||t<-.000001||s+t>1.000001)continue;
           const here=d+s*(db-d)+t*(dc-d);
-          if(here>=depth[k]||(ghost&&here>=this.depth[k])||x+s*(bx-x)+t*(cx-x)>cut)continue;
+          if(here>=depth[k]||(ghost&&here>=this.depth[k])||(plane&&qa+s*(qb-qa)+t*(qc-qa)<0))continue;
           depth[k]=here;pix[k]=shade;
         }
       }
@@ -88,21 +92,26 @@ export class SoftwareRenderer {
   }
   drawEdges(obj,m){
     const a=obj.geometry.attributes.position.array,w=this.w,h=this.h;
-    const cut=obj.material.clippingPlanes?.[0]?.constant??Infinity, faint=obj.material.opacity<.2;
-    for(let i=0;i<a.length;i+=6){
-      const x=a[i],y=a[i+1],z=a[i+2],X=a[i+3],Y=a[i+4],Z=a[i+5];
-      if(x>cut&&X>cut)continue;
+    const plane=obj.material.clippingPlanes?.[0], faint=obj.material.opacity<.2, top=obj.material.depthTest===false;
+    const ids=obj.geometry.index?.array,count=Math.min(obj.geometry.drawRange.count,ids?ids.length:a.length/3);
+    const color=obj.material.color.getHex(),r0=color>>16,g0=(color>>8)&255,b0=color&255;
+    for(let k=0;k<count;k+=2){
+      const i=(ids?ids[k]:k)*3,j=(ids?ids[k+1]:k+1)*3;
+      const x=a[i],y=a[i+1],z=a[i+2],X=a[j],Y=a[j+1],Z=a[j+2];
+      const qa=plane?plane.normal.x*x+plane.normal.y*y+plane.normal.z*z+plane.constant:1;
+      const qb=plane?plane.normal.x*X+plane.normal.y*Y+plane.normal.z*Z+plane.constant:1;
+      if(qa<0&&qb<0)continue;
       const u=m[0]*x+m[1]*y+m[2]*z+m[3],v=m[4]*x+m[5]*y+m[6]*z+m[7],d=m[8]*x+m[9]*y+m[10]*z+m[11];
       const du=m[0]*(X-x)+m[1]*(Y-y)+m[2]*(Z-z),dv=m[4]*(X-x)+m[5]*(Y-y)+m[6]*(Z-z),dd=m[8]*(X-x)+m[9]*(Y-y)+m[10]*(Z-z);
       const steps=Math.ceil(Math.max(Math.abs(du),Math.abs(dv)));
       if(!steps||Math.max(u,u+du)<0||Math.max(v,v+dv)<0||Math.min(u,u+du)>=w||Math.min(v,v+dv)>=h)continue;
-      const opacity=faint?.13:.32;
+      const opacity=top?.98:faint?.13:.32;
       for(let j=0;j<=steps;j++){
         const t=j/steps,px=Math.floor(u+t*du),py=Math.floor(v+t*dv);
-        if(px<0||px>=w||py<0||py>=h||x+t*(X-x)>cut)continue;
-        const k=py*w+px;if(d+t*dd>this.depth[k]+.00022 ||(faint&&d+t*dd>this.ghostDepth[k]+.00022))continue;
-        const p=this.pixels[k];if(!p){this.pixels[k]=faint?0x23474136:0x53534b3c;continue;}
-        const r=((p&255)*(1-opacity)+39*opacity)|0,g=(((p>>8)&255)*(1-opacity)+54*opacity)|0,b=(((p>>16)&255)*(1-opacity)+50*opacity)|0;
+        if(px<0||px>=w||py<0||py>=h||(plane&&qa+t*(qb-qa)<0))continue;
+        const k=py*w+px;if(!top&&(d+t*dd>this.depth[k]+.00022 ||(faint&&d+t*dd>this.ghostDepth[k]+.00022)))continue;
+        const p=this.pixels[k];if(!p){this.pixels[k]=((top?0xff000000:faint?0x23000000:0x53000000)|(b0<<16)|(g0<<8)|r0)>>>0;continue;}
+        const r=((p&255)*(1-opacity)+r0*opacity)|0,g=(((p>>8)&255)*(1-opacity)+g0*opacity)|0,b=(((p>>16)&255)*(1-opacity)+b0*opacity)|0;
         this.pixels[k]=(p&0xff000000)|(b<<16)|(g<<8)|r;
       }
     }

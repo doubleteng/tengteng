@@ -29,28 +29,62 @@ export function sheetMesh(g,name,faces,color){
 }
 export function facadeStrip(e,u,v,lo,hi,offset=0){return [e.p(u,lo,offset),e.p(v,lo,offset),e.p(v,hi,offset),e.p(u,hi,offset)];}
 export function vNote(title,note,source){return {title,note,source};}
-// A vertical slab decomposition preserves actual shaft and stair voids, including at re-entrant corners.
+// Split the footprint into strips at every shaft and perimeter vertex. Adjacent
+// strips use the same subdivision wherever a shaft starts or ends on their seam.
 export function slabWithVoids(g,name,outline,holes,y,t,color){
- const loops=[outline,...holes];
- const cuts=[...new Set(loops.flatMap(r=>r.map(p=>p[0])))].sort((a,b)=>a-b);
- const polygons=[];
+ const rings=[outline,...holes],epsilon=1e-9;
+ const edges=rings.flatMap(ring=>ring.map((a,i)=>[a,ring[(i+1)%ring.length]]));
+ const sorted=rings.flat().map(p=>p[0]).sort((a,b)=>a-b);
+ const cuts=sorted.filter((x,i)=>i===0||x-sorted[i-1]>epsilon);
+ const atX=([a,b],x)=>a[1]+(x-a[0])*(b[1]-a[1])/(b[0]-a[0]);
+ const levels=cuts.map(x=>{
+  const values=[];
+  for(const edge of edges){
+   const [a,b]=edge;
+   if(x<Math.min(a[0],b[0])-epsilon||x>Math.max(a[0],b[0])+epsilon)continue;
+   if(Math.abs(a[0]-b[0])<=epsilon)values.push(a[1],b[1]);
+   else values.push(atX(edge,x));
+  }
+  values.sort((a,b)=>a-b);
+  return values.filter((z,i)=>i===0||z-values[i-1]>epsilon);
+ });
+ const plan=[],pointIds=new Map(),bottom=[],rim=new Map();
+ function point(x,z){
+  const key=Math.round(x/epsilon)+','+Math.round(z/epsilon);
+  if(!pointIds.has(key)){pointIds.set(key,plan.length);plan.push([x,z]);}
+  return pointIds.get(key);
+ }
  for(let i=1;i<cuts.length;i++){
-  const left=cuts[i-1],right=cuts[i],mid=(left+right)/2,spans=[];
-  for(const r of loops)for(let k=0;k<r.length;k++){
-   const a=r[k],b=r[(k+1)%r.length];
-   if(Math.min(a[0],b[0])<mid&&Math.max(a[0],b[0])>mid){
-    const z=x=>a[1]+(x-a[0])/(b[0]-a[0])*(b[1]-a[1]);
-    spans.push([z(mid),z(left),z(right)]);
+  const left=cuts[i-1],right=cuts[i],mid=(left+right)/2;
+  const crossings=edges.filter(([a,b])=>mid>Math.min(a[0],b[0])&&mid<Math.max(a[0],b[0]))
+   .sort((a,b)=>atX(a,mid)-atX(b,mid));
+  for(let j=1;j<crossings.length;j+=2){
+   const lower=crossings[j-1],upper=crossings[j];
+   const range=(slice,x)=>levels[slice].filter(z=>z>=atX(lower,x)-epsilon&&z<=atX(upper,x)+epsilon).map(z=>point(x,z));
+   const ring=[...range(i,right),...range(i-1,left).reverse()];
+   const centre=point(mid,(atX(lower,mid)+atX(upper,mid))/2);
+   for(let k=0;k<ring.length;k++){
+    const a=ring[k],b=ring[(k+1)%ring.length];
+    if(a===b)continue;
+    bottom.push([centre,a,b]);
+    const key=a<b?a+','+b:b+','+a;
+    if(rim.has(key))rim.delete(key);
+    else rim.set(key,[a,b]);
    }
   }
-  spans.sort((a,b)=>a[0]-b[0]);
-  for(let j=1;j<spans.length;j+=2){
-   const lo=spans[j-1],hi=spans[j];
-   let q=[[left,lo[1]],[right,lo[2]],[right,hi[2]],[left,hi[1]]];
-   const pj=h=>q.map(([x,z])=>[x,h,z]);
-   polygons.push(pj(y),pj(y+t).reverse());
-  }
  }
- for(const r of loops)boundary(r,e=>polygons.push(facadeStrip(e,0,e.length,y,y+t)));
- sheetMesh(g,name,polygons,color);
+ const n=plan.length;
+ const vertices=[y,y+t].flatMap(h=>plan.map(([x,z])=>[x,h,z]));
+ const top=bottom.map(([a,b,c])=>[c+n,b+n,a+n]);
+ const sides=[...rim.values()].map(([a,b])=>[b,a,a+n,b+n]);
+ g.mesh(name,vertices,[...bottom,...top,...sides],color);
+}
+export function innerRing(ring,distance){
+ return ring.map((v,i)=>{
+  const prev=ring[(i+ring.length-1)%ring.length],next=ring[(i+1)%ring.length];
+  const incoming=edge(prev,v),outgoing=edge(v,next),a=incoming.p(incoming.length,0,-distance),b=outgoing.p(0,0,-distance);
+  const dx=v[0]-prev[0],dz=v[1]-prev[1],ex=next[0]-v[0],ez=next[1]-v[1];
+  const cross=dx*ez-dz*ex;if(Math.abs(cross)<1e-10)return [a[0],a[2]];
+  const t=((b[0]-a[0])*ez-(b[2]-a[2])*ex)/cross;return[a[0]+t*dx,a[2]+t*dz];
+ });
 }

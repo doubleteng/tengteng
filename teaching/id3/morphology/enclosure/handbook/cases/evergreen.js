@@ -3,7 +3,7 @@ const steel='#555d61', wood='#b67b49', clt='#d7b37d', glass='#53808b', metal='#b
 const floor=4.2672, mainX=32, mainW=23.1648, L=42, top=floor*4;
 const xRight=mainX+mainW;
 function deck(g,name,x0,x1,y,z0,z1,thick=.20,colour=clt){
- rectangle(g,name,x0,x1,y-thick,y,z0,z1,colour);
+ rectangle(g,name,x0,x1,y-thick,y,z0,(z1===L&&name.includes('CLT'))?L-.24:z1,colour);
 }
 function canopy(g,skin) {
  const start=mainX+.16,end=xRight-.16;
@@ -76,7 +76,7 @@ function endWall(g,zone) {
     hood(s,x,b+.62);
    }else{
     let n=Math.max(1,Math.round(w/1.45));
-    for(let m=0;m<n;m++)s.plate('Insulated metal end panel',x+w*m/n+.008,b+.009,w/n-.016,floor-.018,0,.10,zone?'#789b96':metal);
+    for(let m=0;m<n;m++)s.plate('Metal-clad insulated end wall',x+w*m/n+.008,b+.009,w/n-.016,floor-.018,0,.10,zone?'#789b96':metal);
    }
   }
  }
@@ -128,12 +128,18 @@ function section(g,v){
  const s=elevation(g,[0,0],[3.4,0]);const h=2.18,w=1.65,x=.85;
  if(v===3){
   for(let row=0;row<2;row++)for(let col=0;col<2;col++)
-   s.plate('Adjacent insulated metal wall panel',col*1.5+.008,row*1.35+.008,1.484,1.334,0,.12,metal);
+   s.plate('Visible metal wall facing',col*1.5+.008,row*1.35+.008,1.484,1.334,0,.12,metal);
   s.plate('Shade at adjoining glazed bay',3.00,.20,w,h,-.06,.035,glass);hood(s,3,.20);
  } else if(v===4){
-  s.plate('Exterior metal facing',0,0,1.6,2.2,.36,.012,metal);
-  s.plate('Thermal insulation · chemistry unresolved',0,0,1.6,2.2,0,.12,'#c2ab7b');
-  s.plate('Inner face of insulated panel',0,0,1.6,2.2,-.29,.014,'#8d999d');
+  s.plate('Exterior metal face',0,0,1.6,2.2,.32,.0015,metal);
+  for(const y of [.14,1.03,2.02]){
+   s.plate('Fibreglass Z girt · rear flange',0,y-.04,1.6,.04,.025,.003,'#8276a3');
+   s.plate('Fibreglass Z girt · web',0,y,1.6,.003,.028,.096,'#8276a3');
+   s.plate('Fibreglass Z girt · front flange',0,y,1.6,.039,.124,.003,'#8276a3');
+  }
+  s.plate('Continuous insulation board',0,0,1.6,2.2,-.14,.08,'#c7ad7d');
+  s.plate('Air and water barrier',0,0,1.6,2.2,-.24,.001,'#5c7d99');
+  s.plate('Exterior sheathing',0,0,1.6,2.2,-.32,.016,'#aca5b0');
  }else{
   s.plate('Insulated metal wall below the sill',0,0,3.35,.72,0,.12,metal);
   s.plate('Window at hood',x,.72,w,h,-.055,.036,glass);
@@ -146,14 +152,14 @@ function section(g,v){
  }
 }
 export default{
- title:'Evergreen Charter School',architect:'Martin Hopp Architect',system:'Insulated metal panels and orientation-specific timber shading',
- sources:[{label:'Design team · section, axonometric and built aerial, pp. 6–8',url:drive('1aXMfFYkYFHe0YhN97hppjuhHAUFbU_wN')},{label:'Architect and contractor · hybrid frame, floors and 76-foot pergola',url:'https://continuingeducation.bnpmedia.com/architect/courses/the-steel-institute-of-new-york/timber-steel-hybrid-buildings/2/'},{label:'End-wall hood and adjoining tall fins · construction photograph',url:drive('1VHz4S72VrmbVFxzTE7ihvkUvOM94uf43')},{label:'Entuitive · enclosure consultant',url:'https://www.entuitive.com/post/building-the-future-sustainable-design-at-evergreen-charter-school'}],
+ title:'Evergreen Charter School',architect:'Martin Hopp Architect',system:'Metal-clad insulated walls, slotted subframing and timber shading',
+ sources:[{label:'Design team · section, axonometric and built aerial, pp. 6–8',url:drive('1aXMfFYkYFHe0YhN97hppjuhHAUFbU_wN')},{label:'Architect and contractor · hybrid frame, floors and 76-foot pergola',url:'https://continuingeducation.bnpmedia.com/architect/courses/the-steel-institute-of-new-york/timber-steel-hybrid-buildings/2/'},{label:'End-wall hood and adjoining tall fins · construction photograph',url:drive('1VHz4S72VrmbVFxzTE7ihvkUvOM94uf43')},{label:'Entuitive · enclosure consultant',url:'https://www.entuitive.com/post/building-the-future-sustainable-design-at-evergreen-charter-school'},{label:'Cladiator · Evergreen installation photographs, p. 7',url:'https://cladiator.com/wp-content/uploads/2024/06/SlottedZ_RebrandedBrochure_V3.4-1.pdf#page=7'},{label:'Cladiator · slotted FRP girt and substrate fastening',url:'https://cladiator.com/wp-content/uploads/2025/08/Slotted-Z-Installation-Instructions-Guide.pdf'}],
  views:[
  {title:'CLT floors and hybrid frame',note:'A steel podium clears the double-height gym. Classroom floors have a 14-foot floor-to-floor height; glulam trusses span the upper cafeteria. The pergola spans 76 feet. Longitudinal bays and member sizes are proportional.',source:1},
  {title:'School wings and roof gardens',note:'The south-facing court separates the stepped cafeteria wing from the classroom wing and its rooftop pitch. The end face, timber shades and courtyard follow the built photographs; the north return is generalized.',source:0},
  {title:'Shade by orientation',note:'Vertical Douglas-fir blades screen east and west classroom glazing. Horizontal shades protect south-facing windows. Individual hoods project from the end wall.',source:0},
- {title:'End-wall joints at a window',note:'Vertical and horizontal joints divide the opaque end wall alongside a hooded window. The photograph records the joint lines and slatted hood. Panel interlocks and seals are unresolved.',source:2},
- {title:'Insulated metal panel',note:'The architect identifies highly insulated metal panels. This section separates the skins and core to explain the panel’s thermal function. The project core chemistry and individual gauges are unresolved.',source:0},
+ {title:'End-wall joints at a window',note:'Vertical and horizontal joints divide the opaque end wall alongside a hooded window. The photograph records the joint lines and slatted hood. Facing edges and seal geometry are unresolved.',source:2},
+ {title:'Metal face, Slotted-Z and insulated backing',note:'The supplier documents its Slotted-Z subframing on 30,000 square feet of this school. A separate metal face, ventilated girt, continuous insulation, air and water barrier and sheathing follow its system guide. Project gauges and exact end-wall sequence are unresolved.',source:4},
  {title:'Hood, window and classroom floor',note:'Five timber ribs make the hood visible in the photograph. The floor meets the facade behind it, with five-ply CLT, a ½-inch acoustic layer and a 2-inch concrete topping. Concealed hood and wall anchors are unresolved.',source:2}],
  build(g,v){if(v===0)structure(g);else if(v<3)outside(g,v===2);else section(g,v);}
 };

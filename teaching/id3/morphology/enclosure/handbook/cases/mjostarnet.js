@@ -21,6 +21,7 @@ function decks(g,y,top,index){
  const thick=index<11?.439:.3,c=index<11?clt:concrete, name=index<11?'Trä8 timber floor cassettes':'Precast concrete deck';
  const rows=[[0,11.25,0,15.3],[11.25,24.65,0,10.9],[24.65,35.9,0,15.3]];
  for(const [x0,x1,z0,z1] of rows)rectangle(g,name,x0,x1,y-thick,y,z0,z1,c);
+ for(const x of [0,35.9])for(const [a,b] of [[.7425,7.335],[7.965,14.5575]])rectangle(g,'B1 glulam end-wall beam',x-.3125,x+.3125,y-(index<11?.470:.585),y-(index<11?.031:0),a,b,timber);
  for(const x of axisX.slice(1,-1)) g.beam('Glulam beam below deck',[x,y-.35,0],[x,y-.35,15.3],.4,.58,timber);
 }
 function structure(g){

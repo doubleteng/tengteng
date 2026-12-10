@@ -1,4 +1,4 @@
-import {boundary,edge,face,floor,rect,sheetMesh,slabWithVoids,vNote} from './panel-geometry-four.js';
+import {boundary,edge,face,floor,rect,sheetMesh,innerRing,slabWithVoids,vNote} from './panel-geometry-four.js';
 const pt=([x,z])=>[(x-435)*.093,(z-365)*.093];
 const draw=pts=>pts.map(pt);
 const podium=draw([[96,522],[215,361],[351,361],[466,195],[573,296],[573,450],[504,522]]);
@@ -12,7 +12,7 @@ const structure='#b9b9b0',glass='#7194a4',copper='#92573e',darkCopper='#724e40',
 function primary(g){
  level.forEach((y,i)=>{
   const r=i<3?podium:i<=7?tower:cap;
-  slabWithVoids(g,'Slab at level '+(i+1)+' · core openings',r,holes.filter(h=>i<=7||h===holes[1]),y-.19,.19,structure);
+  slabWithVoids(g,'Slab at level '+(i+1)+' · core openings',innerRing(r,.30),holes.filter(h=>i<=7||h===holes[1]),y-.19,.19,structure);
  });
  for(const r of holes)boundary(r,e=>face(g,'Stair and lift core wall',e,0,e.length,-2.2,31.6,.17,structure));
  const col=[[151,521],[218,521],[285,521],[351,521],[419,521],[486,521],[571,449],[572,377],[572,301],[468,199],[351,363],[351,438]];
@@ -22,7 +22,7 @@ function primary(g){
  });
  for(let i=1;i<level.length;i++){
   let r=i<3?podium:i<8?tower:cap;
-  boundary(r,e=>g.beam('Perimeter beam at plate',e.p(0,level[i]-.23),e.p(e.length,level[i]-.23),.21,.35,structure));
+  boundary(innerRing(r,.36),e=>g.beam('Perimeter beam at plate',e.p(0,level[i]-.23),e.p(e.length,level[i]-.23),.21,.35,structure));
  }
 }
 function envelope(g,zone){
@@ -41,7 +41,7 @@ function envelope(g,zone){
     const westFront=i===0||i===r.length-1;
     const clear=type==='middle'?westFront||i===2:type==='pier'?((j%2===1)&&i!==3):type==='crown'?(i===2||i===3):false;
     const col=zone?(clear?'#76a8b8':type==='crown'?'#b46f49':type==='podium'?'#a07754':'#965b48'):(clear?glass:(j%3?copper:darkCopper));
-    face(g,clear?'Clear glazed office module':'Fixed copper envelope field',e,j*w+.015,(j+1)*w-.015,b+.045,t-.20,.04,col);
+    face(g,clear?'Clear glazed office module':'Fixed copper envelope field',e,j*w+.015,(j+1)*w-.015,b+.045,t-.20,clear?.024:.001,col);
     g.beam('Vertical frame at 1.35 m module',e.p(j*w,b+.02,.047),e.p(j*w,t-.16,.047),.037,.065,edgeSteel);
     if(clear){
      for(let lv of level)if(lv>b+.15&&lv<t-.2)g.beam('Glazed field transom',e.p(j*w,lv,.045),e.p((j+1)*w,lv,.045),.05,.05,edgeSteel);
@@ -49,15 +49,15 @@ function envelope(g,zone){
      for(let k=1;k<=2;k++)g.beam('Folded copper rib',e.p(w*(j+k/3),b+.06,.04),e.p(w*(j+k/3),t-.25,.04),.027,.065,zone?'#89593f':darkCopper);
     }
    }
-   face(g,'Copper spandrel / parapet band',e,0,e.length,t-.22,t+.02,.10,zone?'#ae754f':copper);
+   face(g,'Copper spandrel / parapet band',e,0,e.length,t-.22,t+.02,.001,zone?'#ae754f':copper);
   });
   if(type!=='pier')floor(g,'Roof or stepped terrace',r,t-.11,.11,'#92958c');
  }
 }
 // Construct each perforation as a through-hole in a single folded sheet.
-function pierced(g,name,x0,z0,width,height,wave){
- const nx=8,ny=18,quads=[];const pitchX=width/nx,pitchY=height/ny,r=Math.min(pitchX,pitchY)*.31;
- const surface=(x,y,back)=>[x0+x,y,z0+(wave?.055*(1-Math.abs(((x/.215)%1)*2-1)):0)-(back?.006:0)];
+export function pierced(g,name,x0,z0,width,height,wave,y0=0,thickness=.001,nx=8,ny=18){
+ const quads=[];const pitchX=width/nx,pitchY=height/ny,r=Math.min(pitchX,pitchY)*.31;
+ const surface=(x,y,back)=>[x0+x,y+y0,z0+(wave?.055*(1-Math.abs(((x/.215)%1)*2-1)):0)-(back?thickness:0)];
  for(let col=0;col<nx;col++)for(let row=0;row<ny;row++){
   const cx=(col+.5)*pitchX,cy=(row+.5)*pitchY,outer=[],inner=[];
   for(let m=0;m<8;m++){
@@ -70,6 +70,10 @@ function pierced(g,name,x0,z0,width,height,wave){
    quads.push([of,on,inn,inf],[ib,nb,surface(...outer[k],true),surface(...outer[m],true)],[inf,inn,nb,ib]);
   }
  }
+ // Close the four outside edges as well as every punched opening.
+ const rim=(x1,y1,x2,y2)=>quads.push([surface(x1,y1,false),surface(x2,y2,false),surface(x2,y2,true),surface(x1,y1,true)]);
+ for(let i=0;i<2*nx;i++){let u=width*i/(2*nx),w=width*(i+1)/(2*nx);rim(u,0,w,0);rim(w,height,u,height);}
+ for(let i=0;i<2*ny;i++){let v=height*i/(2*ny),w=height*(i+1)/(2*ny);rim(width,v,width,w);rim(0,w,0,v);}
  sheetMesh(g,name,quads,copper);
 }
 function channel(g,x,y,height,z){
@@ -99,7 +103,7 @@ export default {
  sources:[{label:'LAN · project dossier and façade grid',url:'https://s3-eu-west-1.amazonaws.com/lan-test/projects/project_files/lille/LAN_LILLE_EN-web.pdf'},{label:'LAN · lengthwise section, north and west elevations, plans',url:'https://s3-eu-west-1.amazonaws.com/lan-test/projects/project_files/lille/LAN_LILLE_EN-web.pdf'},{label:'CAUE · envelope fixed to metal U-sections',url:'https://www.caue-observatoire.fr/ouvrage/tour-euravenir-euralille/?export=fiche-pdf'},{label:'Floor plans, upper plan, building section and site photography',url:'https://drive.google.com/drive/folders/1XTGWHPK7Dq_M81IkEslfmJsx3jeWfKbc'}],
  views:[
  vNote('Tower over street podium','The first- and fourth-level plans register at the stair and lift. A third plan supplies the reduced upper footprint; the section sets the stepped heights. Columns at the perimeter and slab edges are proportional. The engineering member schedule is unresolved.',3),
- vNote('Faceted copper and glass envelope','The low street wing, middle office tower and upper crown have different polygonal outlines. The north and west elevations and photographs establish the broad glazed and copper zones. Individual infills on the remaining faces are schematic.',1),
+ vNote('Faceted copper and glass envelope','The low street wing, middle office tower and upper crown have different polygonal outlines. The north and west elevations and photographs establish the broad glazed and copper zones. The copper is shown as 1 mm sheet and glass as 24 mm glazing units. Both thicknesses and the infill on remaining faces are indicative.',1),
  vNote('Copper screens and clear office bays','The base, repeated copper piers, full-width glazed field and screened crown change with orientation. The 1.35 m frame organizes their vertical divisions. The street-level glazing recedes behind the portico.',0),
  vNote('Two panels at a U-section','Smooth and corrugated copper sample bays meet at the shared U-shaped vertical member on LAN’s 1.35 m grid. Open the model against the light to see through each perforation. The sample hole pitch, gauge and edge fasteners are unresolved.',1),
  vNote('Double skin at a screened window','The perforated exterior sheet controls daylight in front of the clear inner glazing. The exploded specimen separates sheet, carrier and window frame. The cavity width, glass build-up and perforation pattern are illustrative.',1),

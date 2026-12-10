@@ -9,7 +9,7 @@ const caseSources=[
 ];
 // Elevation coordinates are measured from the outside-left corner on each sheet.
 // Each tuple locates the two jambs and the storey; architectural levels set sill and head.
-const a1={
+export const a1={
  id:'a1',title:'A1 · Natural Brite',W:30.6,D:12.2,finish:'Natural Brite aluminium',metal:'#bec8ca',alternate:'#c5cdcd',
  cuts:[0,0,.7,.7], plan:'1qjo9ErJl6fMnZFzX8PWbpC-Pj8xB0Y4i',section:'1NFjaWs8OwFHP-hhCev6AX-C466vFq2ko',
  sheets:['1jEkTkt2CiSXGwWsdqXt4rm_BGH7TsRdO','19yEJH3TBK63GFsW3rM9pprEVSmyQvG6I','1WV7IOzrxdzHME7vV_S3plSKjD6EchH1-','1eqpDRkMi444-Ko4CMEkcRaDckvD8S1Kj'],
@@ -21,7 +21,7 @@ const a1={
  ],
  stair:[3.6,12.6,25.2,2.7],core:[10.7,19.8,2.2,7.6]
 };
-const d4={
+export const d4={
  id:'d4',title:'D4 · Black aluminium',W:26.6,D:11.6,finish:'Black-finished aluminium',metal:'#363c41',alternate:'#41474b',
  cuts:[.7,.7,.4,.4], plan:'1oA5_kV7Q9_55N98b8kihm4GPVx91-EHz',section:'1rylUQck9i1AD2Up4Uge8BIs4OhMxw7eR',
  sheets:['1BMIpzzlLbU0leoikBJgjstDceov9yqu9','1myoPwyzBij7j3FFzyW6dgnQ55j7WHawD','1bczcElelcywNbrsUjqUGSa1UBCSYGLIQ','1F8gh7NOqL6wnqHqLT6NZKhSnzIW8X_k4'],
@@ -37,7 +37,7 @@ function structure(g,p) {
  const {W,D,core:[l,r,f,b]}=p;
  for(const [i,y] of levels.entries()){
   const bays=i===0?[[0,W,0,D]]:[[0,W,0,f],[0,W,b,D],[0,l,f,b],[r,W,f,b]];
-  for(const [x0,x1,z0,z1] of bays)rectangle(g,'Reinforced-concrete floor '+(i+1),x0,x1,y-.26,y,z0,z1,concrete);
+  for(const [x0,x1,z0,z1] of bays)rectangle(g,'Reinforced-concrete floor '+(i+1),Math.max(x0,.245),Math.min(x1,W-.245),y-.26,y,Math.max(z0,.245),Math.min(z1,D-.245),concrete);
  }
  const colx=[.088,.363,.637,.912].map(t=>W*t),front=D*.198,rear=D*.802;
  for(const [x,z] of [...colx.map(x=>[x,rear]),[colx[0],front],[colx[3],front]])
@@ -58,7 +58,7 @@ function cladSide(g,p,from,to,index,zones) {
   const ys=[...new Set([0,4.2,8.4,12.6,16.2,19,...intervals.flatMap(o=>o.slice(2))])].sort((a,b)=>a-b);
   for(let j=0;j<ys.length-1;j++){
    const b=ys[j],t=ys[j+1];if(t-b<.015||intervals.some(o=>(b+t)/2>o[2]&&(b+t)/2<o[3]))continue;
-   side.plate(p.finish+' field',x+.0025,b+.0025,w-.005,t-b-.005,0,.008,zones?'#db9f64':(i%4===0?p.alternate:p.metal));
+   side.plate(p.finish+' field',x+.0025,b+.0025,w-.005,t-b-.005,.004,.004,zones?'#db9f64':(i%4===0?p.alternate:p.metal));
   }
  }
  for(const [l,r,b,t] of openings){
@@ -109,7 +109,8 @@ function detail(g,p,view){
   return;
  }
  const partial=view===5,h=partial?1.25:4;
- rectangle(g,p.finish+' face',0,.9,0,h,.25,.258,p.metal);
+ for(const [name,front,back,color] of [['Outer aluminium skin',.2535,.254,p.metal],['Composite panel core · grade unresolved',.2505,.2535,'#8b8981'],['Inner aluminium skin',.25,.2505,'#aab1ae']])
+  rectangle(g,name,0,.9,0,h,front,back,color);
  rectangle(g,'Outer rock wool',partial?.53:0,.9,0,h,partial?-.035:-.16,partial?.05:-.08,'#d4ba79');
  rectangle(g,'Inner rock wool',partial?.59:0,.9,0,h,partial?-.13:-.44,partial?-.045:-.36,'#b99868');
  if(partial){
@@ -120,13 +121,13 @@ function detail(g,p,view){
 function variant(p){
  const id=p.id.toUpperCase(),sources=[...caseSources,{label:id+' · first-floor plan',url:drive(p.plan)},
   {label:id+' · longitudinal section',url:drive(p.section)},
-  ...p.sheets.map((key,i)=>({label:id+' · '+['long elevation','external stair elevation','short elevation with second-floor corner glazing','short elevation with first-floor corner glazing'][i],url:drive(key)}))];
+  ...p.sheets.map((key,i)=>({label:id+' · '+['long elevation','external stair elevation','short elevation with second-floor corner glazing','short elevation with first-floor corner glazing'][i],url:drive(key)})),{label:'PCS Aluminium · installed A1 mirror composite sheet',url:'https://pcsaluminium.com/case-studies/greenwich-design-london/'}];
  const views=[
   {title:id+' · Concrete atelier',note:'The central core and six 250 × 600 mm columns support four floors. The section sets levels at 0, 4.2, 8.4 and 12.6 m and the parapet at 19 m. Floor and core-wall thicknesses are proportional.',source:2},
   {title:id+' · '+p.finish,note:'All four elevations register glazing against the 900 mm cladding module. The external stair reaches the first floor. Roof services, guards and small opening profiles are simplified.',source:4},
   {title:id+' · Sheet, glass and stair',note:'The orange field identifies the aluminium rainscreen. Glazed studio openings cross cladding courses and wrap selected corners. The entrance occupies the space beneath the external landing.',source:5},
   {title:id+' · Two adjacent sheets',note:'The architect specifies 900 × 4,000 mm sheets, a 5 mm open joint and steel face rivets. Rivet spacing and sheet gauge are illustrative.',source:0},
-  {title:id+' · Ventilated wall layers',note:'The '+p.finish.toLowerCase()+' face screens a ventilated cavity and two layers of rock wool. Separation is exploded. The individual insulation thicknesses are unresolved.',source:0},
+  {title:id+' · Ventilated wall layers',note:(p.id==='a1'?'PCS identifies A1’s mirror ALPOLIC composite cladding.':'The architect identifies ALUCOBOND C34 on D4.')+' Two aluminium skins enclose a bonded core. Two separate rock-wool layers sit behind the ventilated cavity. Core grade and project gauges are unresolved.',source:0},
   {title:id+' · Riveted face at floor edge',note:'The steel rivet, two rock-wool layers and concrete slab show the documented interfaces. The concealed support profile and its slab anchorage are unresolved.',source:0}
  ];
  return {id:p.id,title:p.title,sources,views,build(g,view){if(view===0)structure(g,p);else if(view<=2)enclosure(g,p,view===2);else detail(g,p,view);}};

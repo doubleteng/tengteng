@@ -1,4 +1,4 @@
-import {boundary,edge,face,facadeStrip,floor,rect,sheetMesh,vNote} from './panel-geometry-four.js';
+import {boundary,edge,face,floor,rect,vNote} from './panel-geometry-four.js';
 
 const scale=.131;
 const point=([x,z])=>[(x-450)*scale,(z-280)*scale];
@@ -44,14 +44,30 @@ function frame(g){
  for(let k=1;k<=4;k++)floor(g,'Retained warehouse floor line',warehouse,k*3.49-.2,.2,'#ae8569');
  boundary(warehouse,e=>{for(const u of [0,e.length/2])face(g,'Existing warehouse masonry pier',e,u,u+.63,0,14,.58,brick);});
 }
+const flashingGauge=.000607, glassBuild=.024,flashProjection=.2032;
+function solidFaces(g,name,panels,color){
+ if(!panels.length)return;
+ const vertices=[],faces=[];
+ for(const [front,back] of panels){
+  const n=front.length,j=vertices.length;
+  vertices.push(...front,...back);
+  faces.push(front.map((_,i)=>j+i),back.map((_,i)=>j+2*n-1-i));
+  for(let i=0;i<n;i++)faces.push([j+i,j+(i+1)%n,j+(i+1)%n+n,j+i+n]);
+ }
+ g.mesh(name,vertices,faces,color);
+}
+function foldProfile(v,base=.145,d=flashProjection){
+ let t=flashingGauge;
+ return [[v,base],[v+.043,base],[v+.043,base+.027],[v+.008,base+d],[v-.016,base+d],[v-.016,base+d-t],[v+.0075,base+d-t],[v+.043-t,base+.027],[v+.043-t,base+t],[v,base+t]];
+}
 function eaves(g,zone){
  for(const [n,p] of slopes.entries()){
   const [a,b,c,d]=p;const low=L[5],high=L[7];
   let slats=[];
   for(let j=0;j<20;j++){
-   let t=j/20,u=(j+.48)/20;slats.push([xyz(mix(a,d,t),low+(high-low)*t),xyz(mix(b,c,t),low+(high-low)*t),xyz(mix(b,c,u),low+(high-low)*u),xyz(mix(a,d,u),low+(high-low)*u)]);
+   let t=j/20,u=(j+.48)/20;const skin=[xyz(mix(a,d,t),low+(high-low)*t),xyz(mix(b,c,t),low+(high-low)*t),xyz(mix(b,c,u),low+(high-low)*u),xyz(mix(a,d,u),low+(high-low)*u)];slats.push([skin,skin.map(([x,y,z])=>[x,y-flashingGauge,z])]);
   }
-  sheetMesh(g,'Sloped trellis · wing '+(n+1),slats,zone?'#ce8e51':fold);
+  solidFaces(g,'Sloped trellis · wing '+(n+1),slats,zone?'#ce8e51':fold);
   let frameCount=Math.ceil(Math.max(edge(a,b).length,edge(d,c).length)/3.5);
   for(let j=0;j<=frameCount;j++)g.beam('Sloped galvanized trellis frame',xyz(mix(a,b,j/frameCount),low),xyz(mix(d,c,j/frameCount),high),.12,.13,clip);
  }
@@ -65,12 +81,12 @@ function enclosure(g,zone){
  ];
  entryZones.forEach(poly=>boundary(plan(poly.map(([x,z])=>[x,z-23])),e=>{
   const n=Math.max(1,Math.round(e.length/2.5));
-  for(let j=0;j<n;j++)face(g,'Recessed ground-floor occupied enclosure',e,j*e.length/n,(j+1)*e.length/n-.04,.1,L[1]-.21,.034,win);
+  for(let j=0;j<n;j++)face(g,'Recessed ground-floor occupied enclosure',e,j*e.length/n,(j+1)*e.length/n-.04,.1,L[1]-.21,glassBuild,win);
  }));
  roofs.forEach(p=>boundary(p,e=>{
   let n=Math.max(1,Math.round(e.length/3.65));
   for(let j=0;j<n;j++){
-   face(g,'Upper storey · glazing and cladding behind trellis',e,j*e.length/n+.015,(j+1)*e.length/n-.015,L[5],L[7]-.16,.042,j%2===0?win:coal);
+   face(g,'Upper storey · glazing and cladding behind trellis',e,j*e.length/n+.015,(j+1)*e.length/n-.015,L[5],L[7]-.16,j%2===0?glassBuild:flashingGauge,j%2===0?win:coal);
   }
  }));
  boundary(perimeter,(e,idx)=>{
@@ -78,17 +94,22 @@ function enclosure(g,zone){
   for(let k=1;k<=4;k++){
    const slats=[],glassPanels=[];
    for(let j=0;j<bays;j++){
-    const u=j*w,v=(j+1)*w;const punched=idx!==5 && ((j+k)%2===0);
-    if(punched)glassPanels.push(facadeStrip(e,u+.03,v-.03,L[k]+.56,L[k+1]-.26,-.11));
-    for(let r=0;r<14;r++){
-     const y=L[k]+r*(L[k+1]-L[k])/14;
+    const u=j*w,v=(j+1)*w;const punched=idx!==4 && ((j+k)%2===0);
+    if(punched){
+     const pane=z=>[e.p(u+.03,L[k]+.56,z),e.p(v-.03,L[k]+.56,z),e.p(v-.03,L[k+1]-.26,z),e.p(u+.03,L[k+1]-.26,z)];
+     glassPanels.push([pane(-.11),pane(-.11-glassBuild)]);
+    }
+    for(let r=0;r<17;r++){
+     const y=L[k]+(r+.28)*(L[k+1]-L[k])/17;
      if(punched&&y>L[k]+.48&&y<L[k+1]-.34)continue;
-     const d=(j+k)%2?.08:.15;
-     slats.push([e.p(u,y),e.p(v,y),e.p(v,y+.065,d),e.p(u,y+.065,d)],facadeStrip(e,u,v,y+.065,y+.125,d));
+     const left=j===0?u:u+(r%2?.075:-.075)+.004;
+     const right=j===bays-1?v:v+(r%2?.075:-.075)-.004;
+     const profile=foldProfile(y);
+     slats.push([profile.map(([v,d])=>e.p(left,v,d)),profile.map(([v,d])=>e.p(right,v,d))]);
     }
    }
-   sheetMesh(g,'Folded flashing courses · façade '+(idx+1),slats,zone?'#ba7851':fold);
-   sheetMesh(g,'Residential window openings',glassPanels,zone?'#589caa':win);
+   solidFaces(g,'Folded flashing courses · façade '+(idx+1),slats,zone?'#ba7851':fold);
+   solidFaces(g,'Residential window openings',glassPanels,zone?'#589caa':win);
   }
   face(g,'Lower slab fascia',e,0,e.length,L[1]-.25,L[1],.12,base);
  });
@@ -107,7 +128,7 @@ function enclosure(g,zone){
 }
 function brake(g,name,x,y,z,length,depth=.203,color=fold){
  // The bent profile is an extruded section. The eight-inch projection is documented.
- const section=[[0,0],[0,.041],[depth*.23,.041],[depth,.007],[depth,-.018],[depth-.012,-.018],[depth-.012,-.005],[depth*.23,.03],[.011,.03],[.011,0]];
+ const section=foldProfile(0,0,depth).map(([v,d])=>[d,v]);
  g.plate(name,section.map(([d,h])=>[x,y+h,z+d]),[length,0,0],color);
 }
 function detail(g,v){
@@ -137,7 +158,7 @@ export default {
  sources:[{label:'5468796 · project and street elevations',url:'https://5468796.ca/about/?pro_no=0258'},{label:'Architect’s cladding schematic · A–H',url:'https://drive.google.com/open?id=1otvjrTcL1TItTiS76k-9BiKLmc1Whv-s'},{label:'Project plans, sections and roof plan',url:'https://drive.google.com/drive/folders/1kT377qZWdZN5TLkbpT1Ww0_jnc9pXuKZ'},{label:'Archinect · architect’s construction drawings and completed photographs',url:'https://archinect.com/firms/project/77818/90-100-mixed-use-development/150557629'}],
  views:[
  vNote('Courts, plates and setbacks','Level 01 fixes the exposed column positions. Level 03 and the roof plan locate the courts and wings. The two building sections control the upper setbacks. Floor thicknesses and the warehouse interior framing are unresolved.',2),
- vNote('New wings and retained warehouse','The new residential wings fold around two open courts. The freestanding, four-storey masonry warehouse occupies the street court. Repeated window bays and terrace strips describe the photographed field proportionally.',0),
+ vNote('New wings and retained warehouse','The new residential wings fold around two open courts. The freestanding, four-storey masonry warehouse occupies the street court. The 8 in flashing projection is published. The 24 gauge (0.61 mm) sheet and 24 mm glazing here are indicative. Window bays and terrace strips are proportional.',0),
  vNote('Screen, checkerboard and roof trellis','The cladding drawing separates low-level screens, middle-floor checkerboards and sloping roof screens on a galvanized frame. The street-end face remains opaque while residential bays open in the longer fields.',1),
  vNote('Finger-jointed neighbouring modules','The architect’s 17-part example uses alternating flashing ends to interleave two separately serviceable modules. The colour change identifies the adjacent module. Joint clearances and plate gauge are diagrammatic.',1),
  vNote('Folded strips, clips and open support','The eight-inch brake shape is stiffened by a support clip. This exploded trellis specimen separates the folded strips from the clips and the galvanized frame. It is an open screen; the weathering wall behind occupied rooms has no published layer schedule here.',1),

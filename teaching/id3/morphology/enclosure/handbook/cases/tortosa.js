@@ -1,5 +1,6 @@
 const grc='#b98e75', smooth='#c3a491', concrete='#a8aaa2', glass='#8daab1', shadow='#555f61';
-const H=3.48, base=3.65, scale=.055;
+// The repeated south-bay pitch is 49.16 pixels on the plan; the panel sheet gives 0.99 + 1.99 m.
+const H=3.48, base=3.65, pitch=2.98, scale=pitch/49.16, firstSouth=(1033-1010)*scale;
 const boundary=[[139,96],[567,177],[745,210],[1033,332],[1033,451],[126,451],[148,323],[120,324]];
 const plan=(p)=>[(p[0]-126)*scale,(p[1]-451)*scale];
 const outer=boundary.map(plan);
@@ -29,9 +30,12 @@ function shellFrame(g){
  for(let i=0;i<outer.length;i++){
   const s=face(outer[i],outer[(i+1)%outer.length]);
   if(i===4){
-   const n=15;for(let j=0;j<n;j++){
-    const w=s.len/n, x=j*w;
-    for(let l=0;l<3;l++)part(g,s,'Concrete pier at recessed south bay',x,x+w*.42,base+l*H,base+(l+1)*H,-.30,-.10,concrete);
+   for(let j=0;j<17;j++){
+    const x=firstSouth+j*pitch;
+    for(let l=0;l<3;l++){
+      const u=l%2 ? x+1.99 : x;
+      part(g,s,'Concrete pier behind south GRC panel',u,u+.99,base+l*H,base+(l+1)*H,-.46,-.25,concrete);
+    }
    }
   }else if(i<4){part(g,s,'Interior concrete skin at perimeter · envelope extent',0,s.len,0,base+H,-.3,-.10,concrete)}
  }
@@ -72,11 +76,18 @@ function buildingSkin(g,zones){
    if(i!==3){part(g,s,'Cast-in-place street plinth',0,s.len,0,base-.02,-.29,0,cols[3])}
    else{part(g,s,'Plinth cheek at east entrance',0,s.len*.32,0,base-.02,-.29,0,cols[3]);part(g,s,'Recessed east entrance glass',s.len*.32,s.len,0,base-.02,-.63,-.58,glass)}
    if(i===4){
-     const n=15,w=s.len/n;
-     for(let l=0;l<3;l++)for(let j=0;j<n;j++){
-       const y=base+l*H,x=j*w,rib=.99,lo=(l%2===0);
-       if(lo){corrugated(g,s,x,y,rib,H-.02,.025,cols[0],8);recess(g,s,x+rib,y,w-rib-.012,H-.02,cols[1])}
-       else{recess(g,s,x,y,w-rib-.012,H-.02,cols[1],true);corrugated(g,s,x+w-rib,y,rib-.012,H-.02,.025,cols[0],8)}
+     for(let l=0;l<3;l++){
+      const y=base+l*H;
+      part(g,s,'East termination of south screen',0,firstSouth-.01,y,y+H-.018,-.12,.045,cols[0]);
+      part(g,s,'West termination of south screen',firstSouth+17*pitch+.01,s.len,y,y+H-.018,-.12,.045,cols[0]);
+      for(let j=0;j<17;j++){
+       const x=firstSouth+j*pitch,lo=(l%2===0),sw=l%2?x+1.99:x;
+       const openEnd=(j<5||j>14);
+       if(openEnd){fins(g,s,sw,y,.99,H-.02,.04,cols[2]);part(g,s,'Glazing at open GRC screen',sw,sw+.99,y,y+H-.02,-.40,-.37,glass)}
+       else corrugated(g,s,sw,y,.99,H-.02,.025,cols[0],8);
+       if(lo)recess(g,s,x+.99,y,1.99-.012,H-.02,cols[1]);
+       else recess(g,s,x,y,1.99-.012,H-.02,cols[1],true);
+      }
      }
    }else{
     const n=Math.max(1,Math.round(s.len/1.06)),w=s.len/n;

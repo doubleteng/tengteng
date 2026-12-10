@@ -121,6 +121,26 @@ function belt(g,zone){
   const deck=floorData[2],map=align(deck);
   piercedSlab(g,'Roof perimeter and oculus',[deck.perimeter.map(map),deck.atrium.map(map)],roofY,.13,'#b8b8a9');
 }
+// Position the six-unit teaching crop on the same photographed and plan-registered street arc.
+export function calgaryFieldPoint(k,n){
+ const rec=floorData[1],path=rec.perimeter.map(align(rec));
+ const street=[path[0],...path.slice(23).reverse()];
+ const length=street.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-street[i][0],p[1]-street[i][1]),0);
+ const p=pointOn(street,.105+k*half/length);
+ return [p[0],roofY-(n+3)*R,p[1]];
+}
+export function calgaryFieldPieces(left,right,top,bottom){
+ const pieces=[];
+ for(const cell of motifs.cells){
+  if(cell.k+1<left||cell.k-1>right||cell.n+1<top||cell.n-1>bottom)continue;
+  for(const part of cellParts(cell)){
+   const polygon=rect(part.polygon,left,right,top,bottom);
+   const area=Math.abs(polygon.reduce((s,a,i)=>{const b=polygon[(i+1)%polygon.length];return s+a[0]*b[1]-a[1]*b[0];},0));
+   if(area>.002)pieces.push({mat:part.mat,polygon,cell:cell.k+'/'+cell.n});
+  }
+ }
+ return pieces;
+}
 function units(g){
   for(let c=0;c<3;c++)for(let r=0;r<2;r++){
     const left=14+2*c,right=left+2,top=3+3*r,bot=top+3,focus=c===1&&r===0,z=focus?.20:0;
@@ -146,7 +166,7 @@ function layers(g){
   g.beam('Parent unit · lower horizontal stack rail',p(16,6),p(18,6),.055,.15,'#60767a');
   for(const x of [16,18])g.beam('Parent unit · cropped jamb',p(x,6),p(x,4.5),.055,.15,'#60767a');
 }
-function hanger(g){
+export function hanger(g){
   // Two orthogonal catalogue cuts: Trigon Unit L, sheet 113. Drawing 1:2, raster at 108 dpi.
   const sc=.0254*2/108, Z=x=>(88-x)*sc,Y=y=>(505-y)*sc,X=y=>(y-942)*sc;
   function planPart(name,poly,elev0,elev1,col){g.plate(name,poly.map(([x,y])=>[X(y),Y(elev0),Z(x)]),[0,Y(elev1)-Y(elev0),0],col);}

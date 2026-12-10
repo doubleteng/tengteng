@@ -6,6 +6,7 @@ const upper=[[222,96],[591,96],[591,170],[628,170],[628,244],[591,244],[591,465]
 const wells=[[296,170,332,206],[477,207,515,244],[296,332,332,369],[458,354,496,391]];
 const stairs=[[222,245,333,316],[480,245,591,316],[370,356,443,390]];
 const lanterns=[[296,170,369,244,4.7],[443,170,516,244,4.7],[296,318,369,391,2.7],[443,318,516,391,2.7],[369,244,443,318,2.5]];
+const roofOpenings=[...lanterns,[554,244,591,317],[222,244,259,317]];
 function interior(x,z,poly){
  let yes=false;
  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -33,7 +34,7 @@ function rectDeck(g,name,outline,holes,h,depth,color){
 function framing(g){
  rectDeck(g,'Ground slab · stepped footprint',ground,[],0,.19,'#b7b6a9');
  rectDeck(g,'Upper floor · stairs and light wells',upper,[...wells,...stairs],H,.27,'#b4b1a6');
- rectDeck(g,'Roof slab outline at five lanterns',upper,lanterns,2*H,.19,roof);
+ rectDeck(g,'Roof slab outline at five lanterns',upper,roofOpenings,2*H,.19,roof);
  for(const [x0,z0,x1,z1,extra] of lanterns){
    const [a,b]=coords(x0,z0),[u,v]=coords(x1,z1);
    const h=2*H+extra,w=u-a,d=v-b;
@@ -59,7 +60,17 @@ function skinBetween(g,p,q,low,high,role,col,deep=0){
 function ring(g,poly,low,high,zones,isUpper){
  const wlist=[3,5,2,7,4,3,8,2,4,6,3,7];
  for(let i=0;i<poly.length;i++){
- const p=poly[i],q=poly[(i+1)%poly.length],dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz);
+ let p=poly[i];const q=poly[(i+1)%poly.length];
+ if(isUpper&&p[0]===591&&p[1]===244&&q[1]===465){
+   // The entrance photograph records a copper screen in front of the recessed glazing.
+   const spans=[[319,329],[356,386],[422,467],[468,485],[486,499],[500,536],[536,556],[557,569],[590,603],[629,651],[652,671],[699,710],[710,729],[746,766],[766,786],[797,815],[816,825]];
+   const z=pixel=>317-(pixel-292)*73/550;
+   for(const [j,[a,b]] of spans.entries())
+     skinBetween(g,[591,z(a)],[591,z(b)],H,2*H,'Folded entrance screen plank',zones?'#b37550':copper[j%5]);
+   skinBetween(g,[591,244],[591,317],2*H-.40,2*H-.245,'Entrance screen head rail',steel,-.10);
+   p=[591,317];
+ }
+ const dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz);
  const midx=(p[0]+q[0])/2,midz=(p[1]+q[1])/2;
  const entry=!isUpper&&((midx<279&&midz>243&&midz<318)||(midx>535&&midz>243&&midz<318)||(midz>426&&midx>369&&midx<445));
  const insetGlazing=(isUpper&&((midx>588&&midz>244&&midz<318)||(midx<225&&midz>240&&midz<318)))||(!isUpper&&midz>500);
@@ -80,7 +91,7 @@ function ring(g,poly,low,high,zones,isUpper){
 }
 function envelope(g,zones){
  ring(g,ground,0,H,zones,false);ring(g,upper,H,2*H,zones,true);
- rectDeck(g,'Roof between lanterns',upper,lanterns,2*H,.16,roof);
+ rectDeck(g,'Roof between lanterns',upper,roofOpenings,2*H,.16,roof);
  for(const [a,b,c,d,extra] of lanterns){
    const points=[[a,b],[c,b],[c,d],[a,d]];
    for(let i=0;i<4;i++){

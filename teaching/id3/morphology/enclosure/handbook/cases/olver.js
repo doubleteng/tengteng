@@ -111,7 +111,7 @@ function windows(side,r){
  return ranges.sort((a,b)=>a[0]-b[0]);
 }
 function enclosure(g,zoning){
- const outer=[[205,149],[740,149],[718,217],[724,284],[736,375],[741,497],[330,617],[273,509],[374,480],[374,419],[205,419]];
+ const outer=[[200.2,149],[740,149],[718,217],[724,284],[736,375],[741,497],[330,617],[273,509],[374,480],[374,419],[200.2,419]];
  const metal=zoning?'#c17b52':copper,gl=zoning?'#6094a3':glass,unknown='#a8a59c';
  const eastEdges=[0,.202,.391,.653,1];
  for(let i=0;i<outer.length;i++){
@@ -163,8 +163,9 @@ function enclosure(g,zoning){
    pane('Window-head cladding',0,1,head,high,field);
   }
  }
- studioRoofPlates(g,north,'Rising studio roof · long wing','#a4a7a0');
- studioRoofPlates(g,west,'Rising studio roof · west return','#a4a7a0');
+ const westEave=poly=>poly.map(([x,y])=>[x===205?200.2:x,y]);
+ studioRoofPlates(g,westEave(north),'Rising studio roof · long wing','#a4a7a0');
+ studioRoofPlates(g,westEave(west),'Rising studio roof · west return','#a4a7a0');
  for(const [name,p] of [['Workyard roof',east],['Oblique wing roof',south]])floor(g,name,p,12.65,'#a4a7a0',.13);
  floor(g,'Learning courtyard above the Commons',[[374,302],[609,302],[609,414],[374,480]],8.45,'#889573',.22);
 }

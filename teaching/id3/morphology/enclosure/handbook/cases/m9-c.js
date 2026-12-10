@@ -26,6 +26,12 @@ function shellStructure(g){
    segmentWall(g,[x+dx,z-1.35],[x+dx,z+1.35],0,21.15,'Concrete stair core');
  for(const [a,b] of [[[258,107],[258,187]],[[403,107],[403,187]],[[499,104],[499,279]],[[700,100],[700,278]],[[110,456],[293,456]],[[111,539],[292,539]],[[110,624],[291,624]],[[110,746],[293,746]]])
    segmentWall(g,plan(a),plan(b),7.1,21.15,'Apartment crosswall');
+ for(const pts of [[[2.8,13.4],[8,15.2],[13.2,14],[18.8,15.5],[24.2,14],[30,15.4],[35.5,14],[41.6,15.5],[46.2,14.1],[51.6,15.4]],[[14,50.5],[15.4,44.5],[14.1,38.4],[15.5,32.1],[14,26.0],[15.6,20.2],[13.4,16.9]]]){
+  for(let i=0;i<pts.length-1;i++){
+   const edge=elevation(g,pts[i],pts[i+1]);
+   for(const y of levels.slice(0,-1))edge.plate('Reinforced-concrete balcony at the folded edge',0,y,edge.length,.20,-1.15,1.18,rc);
+  }
+ }
  const theatre=elevation(g,[10.7,31],[36,31]);theatre.plate('Raked auditorium section',0,-12.85,24.8,.32,-4,8,rc);
  for(let i=0;i<12;i++)rectangle(g,'Theatre seating tier',12.8+i*.88,13.68+i*.88,-12.62,-12.53+.46*i,24,31,'#96938d');
 }
@@ -51,9 +57,9 @@ function courtyard(g,pts,zone){
    const y=levels[j];s.plate('Recessed apartment glazing',0,y,s.length,2.75,-1.15,.04,glass);
    s.plate('Balcony slab edge',0,y,s.length,.2,-1.15,1.18,rc);
    for(let n=0;n<bays;n++){
-    const pos=n*w,fold=(i+n+j)%4===0?.61:.035;
+    const pair=shutterPair(n*w,w,(i+n+j)%4===0);
     for(let k=0;k<2;k++){
-     const p0=s.point(pos+k*w/2,y+.17,k?fold:0),p1=s.point(pos+(k+1)*w/2-.025,y+.17,k?0:fold);
+     const p0=s.point(pair[k][0],y+.17,pair[k][1]),p1=s.point(pair[k+1][0],y+.17,pair[k+1][1]);
      g.plate('Folding aluminium shutter leaf',[p0,p1,[p1[0],y+2.69,p1[2]],[p0[0],y+2.69,p0[2]]],[.012,0,.012],zone?'#d7aa66':alum);
     }
    }
@@ -78,7 +84,7 @@ function enclosing(g,zones){
  }
 }
 // Cut real holes into the sheet. Tapered radii sample the photographed gradient.
-function pierced(g,a,b,y,h){
+export function pierced(g,a,b,y,h){
  const w=Math.hypot(b[0]-a[0],b[1]-a[1]),side=elevation(g,a,b),vertices=[],faces=[];
  const nx=5,ny=16;
  for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++) {
@@ -89,18 +95,33 @@ function pierced(g,a,b,y,h){
    vertices.push(side.point(cx+c*f*U/2,cy+s*f*V/2,.002));
    vertices.push(side.point(cx+c*r,cy+s*r,.002));
    vertices.push(side.point(cx+c*r,cy+s*r,0));
+   vertices.push(side.point(cx+c*f*U/2,cy+s*f*V/2,0));
   }
   for(let n=0;n<8;n++){
-   const p=k+n*3,q=k+((n+1)%8)*3;
-   faces.push([p,q,q+1,p+1],[p+1,q+1,q+2,p+2]);
+   const p=k+n*4,q=k+((n+1)%8)*4;
+   faces.push([p,q,q+1,p+1],[p+1,q+1,q+2,p+2],[p+3,p+2,q+2,q+3]);
+   if((ix===nx-1&&(n===0||n===7))||(ix===0&&(n===3||n===4))||(iy===ny-1&&(n===1||n===2))||(iy===0&&(n===5||n===6)))faces.push([p,p+3,q+3,q]);
   }
  }
  g.mesh('Perforated folded aluminium · 2 mm sheet',vertices,faces,'#c0c9ca');
+ // Fold the perimeter against the outside of the square-tube frame.
+ for(const x of [-.002,w])side.plate('Folded sheet jamb return · 2 mm',x,y,.002,h,-.028,.030,'#adb8b8');
+ for(const v of [y-.002,y+h])side.plate('Folded sheet head / sill return · 2 mm',0,v,w,.002,-.028,.030,'#adb8b8');
 }
-function frame(g,a,b,y,h){
- const side=elevation(g,a,b);
- for(const u of [0,side.length-.03])side.plate('30 × 30 × 3 mm aluminium tube',u,y,.03,h,-.031,.03,'#7e898b');
- for(const v of [y,y+h-.03])side.plate('Aluminium shutter frame rail',.03,v,side.length-.06,.03,-.031,.03,'#7e898b');
+export function frame(g,a,b,y,h){
+ const side=elevation(g,a,b),c='#7e898b',t=.003,size=.03;
+ for(const u of [0,side.length-size]){
+  for(const d of [-size,-t])side.plate('SHS broad wall',u,y,size,h,d,t,c);
+  for(const x of [u,u+size-t])side.plate('SHS side wall',x,y,t,h,-size+t,size-2*t,c);
+ }
+ for(const v of [y,y+h-size]){
+  for(const d of [-size,-t])side.plate('SHS broad wall',size,v,side.length-2*size,size,d,t,c);
+  for(const yy of [v,v+size-t])side.plate('SHS side wall',size,yy,side.length-2*size,t,-size+t,size-2*t,c);
+ }
+}
+export function shutterPair(pos,bay,open){
+ const leaf=(bay-.03)/2,angle=open?Math.PI*.265:0,run=leaf*Math.cos(angle),rise=leaf*Math.sin(angle),a=pos+.015;
+ return [[a,0],[a+run,rise],[a+2*run,0]];
 }
 function leaf(g,a,b,y,h){pierced(g,a,b,y,h);frame(g,a,b,y,h);}
 function details(g,v) {

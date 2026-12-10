@@ -1,4 +1,4 @@
-import {boundary,edge,face,floor,rect,steel,vNote} from './panel-geometry-four.js';
+import {boundary,edge,face,floor,innerRing,rect,steel,vNote} from './panel-geometry-four.js';
 
 const s=275*.3048/622;
 const pt=([x,z])=>[(x-470)*s,(z-190)*s];
@@ -24,7 +24,7 @@ function frame(g){
  floor(g,'Lower-level concrete floor',basement,-4.4,.30,concrete);
  boundary(basement,e=>face(g,'Below-grade perimeter wall',e,0,e.length,-4.4,0,.24,concrete));
  for(let y of [0,4.9,top-.35]){
-  floor(g,'Exposed concrete pavilion slab',pavilion,y-.23,.23,concrete);
+  floor(g,'Exposed concrete pavilion slab',innerRing(pavilion,.22),y-.23,.23,concrete);
   floor(g,'Gallery slab on steel',gallery,y-.18,.18,'#cbcbc1');
  }
  boundary(gallery,e=>{for(let y of [4.65,top-.42])g.beam('Perimeter gallery steel beam',e.p(0,y),e.p(e.length,y),.19,.38,steel);});
@@ -34,7 +34,7 @@ function frame(g){
   for(let y of [4.66,top-.40])g.beam('Gallery beam across room depth',V(pt([x,235]),y),V(pt([x,344]),y),.19,.42,steel);
  }
  const columns=[[201,33],[200,129],[255,129],[350,129],[401,129],[454,129],[506,129],[559,129],[611,129],[663,129],[714,129],[735,150],[735,194],[735,231],[735,263],[830,264],[830,35]];
- for(const p of columns)g.box('Pavilion / court-edge concrete support',V(pt(p),top/2),[.5,top,.48],concrete);
+ for(const p of columns)g.box('Pavilion / court-edge concrete support',V(pt([p[0],Math.max(p[1],36.6)]),top/2),[.5,top,.48],concrete);
  lightFrame(g);
 }
 // Elevation coordinates are retained so openings and changing super-panel widths stay registered.

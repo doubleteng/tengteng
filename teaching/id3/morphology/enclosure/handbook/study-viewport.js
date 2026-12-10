@@ -14,7 +14,7 @@ function makeGeometry(data,normals){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data,3));if(normals)g.computeVertexNormals();return g;
 }
 function transmission(p){
-  if(/clip|spacer|bracket|gasket|frame|backpan|pressure plate|edge rail|retainer|insulat|opaque|outrigger|socket|clamp/i.test(p.name))return 1;
+  if(/glass[- ]mat|glass[- ]fi(?:ber|bre)|gypsum|clip|spacer|bracket|gasket|frame|backpan|pressure plate|edge rail|retainer|insulat|opaque|outrigger|socket|clamp/i.test(p.name))return 1;
   if(/\bETFE\b/i.test(p.name))return .22;
   if(/glass|glazed|glazing|\blite\b/i.test(p.name))return .52;
   return 1;

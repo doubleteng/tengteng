@@ -27,7 +27,7 @@ function sheet(z,id,a,b,c,d){
   for(let i=0;i<count;i++){const x=a+w*(i+.5)/count;g.tube('Cassette head screw',[x,d+.016,face-.023],[x,d+.016,face-.054],.00275,frame);g.tube('Screw head',[x,d+.016,face-.023],[x,d+.016,face-.026],.0052,frame);}
  });
 }
-function faceRow(z,row){
+function faceRow(z,row,runs){
  const y=[0,4.25][row],top=[4.25,8.45][row];
  const sill=y+.48,head=top-.29;
  const data=row===0?[[65,5],[85,6],[113,7],[145,7],[167,7],[186,12],[214,9],[249,10],[302,14]]:[[53,5],[80,6],[105,7],[128,10],[143,7],[165,8],[203,10],[240,10],[274,15],[301,13]];
@@ -57,14 +57,9 @@ function faceRow(z,row){
  for(const x of axes){
   const opening=openings.find(([a,b])=>x>a&&x<b);
   const intervals=opening?[[y,sill],[head,top]]:[[y,top]];
-  for(const [bottom,end] of intervals){
-   const leg=x-.0185,tip=x+.0215,front=-.1001,back=-.2521,gauge=.0012;
-   const section=[[leg,back],[tip,back],[tip,back+gauge],[leg+gauge,back+gauge],
-    [leg+gauge,front-gauge],[tip,front-gauge],[tip,front],[leg,front],[leg,back]];
-   z.part('support','West wall stud '+row+' / '+x.toFixed(3),'Cold-formed steel stud backup',
-    spec('estimated','The university documents the steel-stud backup. The 152 mm web, 40 mm flanges, 1.2 mm gauge and stud lengths are indicative. West-wall splice locations are unpublished.',erection),
-    g=>g.mesh('Cold-formed steel C-stud',...planPrism([section],[bottom,end]),frame));
-  }
+  const key=x.toFixed(7);
+  if(!runs.has(key))runs.set(key,{x,intervals:[]});
+  runs.get(key).intervals.push(...intervals);
  }
  for(const [idx,[a,b,c,d]] of rects.entries()){
   if(b-a<.04)continue;
@@ -99,13 +94,31 @@ function faceRow(z,row){
 
  }
 }
+function studBackup(z,runs){
+ for(const {x,intervals} of runs.values()){
+  const spans=[];
+  for(const [start,end] of intervals){
+   const prior=spans.at(-1);
+   if(prior&&Math.abs(prior[1]-start)<1e-6)prior[1]=end;
+   else spans.push([start,end]);
+  }
+  const leg=x-.0185,tip=x+.0215,front=-.1001,back=-.2521,gauge=.0012;
+  const section=[[leg,back],[tip,back],[tip,back+gauge],[leg+gauge,back+gauge],
+   [leg+gauge,front-gauge],[tip,front-gauge],[tip,front],[leg,front],[leg,back]];
+  for(const [start,end] of spans)
+   z.part('support','West wall stud '+x.toFixed(3)+' / '+start.toFixed(3),'Cold-formed steel stud backup',
+    spec('estimated','The university documents the steel-stud backup. The model traces aligned stud runs through the opaque wall. Individual stock lengths, splice locations and floor anchors on this elevation are unconfirmed. The 152 mm web, 40 mm flanges and 1.2 mm gauge are indicative.',erection),
+    g=>g.mesh('Cold-formed steel C-stud',...planPrism([section],[start,end]),frame));
+ }
+}
 export default {
  captions:{3:'Fold each sheet at its head and foot. The concealed upstand screws to horizontal furring and the course above covers it. The joint profile follows Dri-Design’s standard detail.',4:'The 2.03 mm aluminium skin sits outside a drained cavity, fibreglass clips and 101.6 mm of mineral wool. The air barrier continues across the gypsum behind the sheet joints.',5:'From the screw in the upstand, follow the furring to the fibreglass clip and the steel stud. The glulam and composite slab sit immediately inboard. The stud-to-floor anchor is undocumented.'},
  label:'West studio wall · two storeys of one glulam bay',origin:[-.456,4.2,12.825],along:[0,1],outward:[-1,0],
  extent:[0,width,0,8.45],skin:[-.265,.088],focus:[3.37,4.25],detail:[1.65,1.55],source:erection,
  note:'Two rows of west-facing windows are registered to the construction frame. The aluminium sheets fold into the course below. Their concealed fixings land on horizontal furring held by fibreglass Z-clips outside 4 inches of mineral wool. The stud backup stands outside the composite floor edge. Its exact floor anchor and the panel shop schedule are unresolved.',
  build(z){
-  faceRow(z,0);faceRow(z,1);
+  const runs=new Map();
+  faceRow(z,0,runs);faceRow(z,1,runs);studBackup(z,runs);
   for(const x of [0,width])z.part('primary','West glulam grid '+x,'Glulam perimeter column',spec('estimated','S102 locates the column. Estimated 350 × 410 mm section.',plan),g=>bx(g,'Glulam perimeter column',x-.205,x+.205,-.22,8.68,-.631,-.281,grain));
   for(const y of [0,4.25,8.45]){
    z.part('primary','Beam '+y,'Glulam floor-edge beam',spec('estimated','S102 locates the framing. Estimated 280 × 530 mm edge member.',plan),g=>bx(g,'Glulam edge member',.205,width-.205,y-.831625,y-.301625,-.596,-.316,grain));

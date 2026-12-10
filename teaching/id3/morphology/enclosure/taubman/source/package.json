@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "esbuild viewer.js --bundle --minify --target=es2020 --outfile=../app.js"
+    "build": "node build.mjs"
   },
   "dependencies": {
     "three": "0.160.1"

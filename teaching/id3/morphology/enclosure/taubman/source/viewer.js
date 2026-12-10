@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {prepareFeatureEdges, shadeFeatureEdges, drawFeatureFaces, sizeSoftwareCanvas} from './edge-renderer.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -49,7 +50,9 @@ function getSceneData(file){
  if(!assetCache.has(file))assetCache.set(file,(async()=>{let ab;
    if(standalone){let b64=standalone.models[file];if(!b64)throw Error('Missing embedded model');ab=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer}
    else {let r=await fetch(asset(file));if(!r.ok)throw Error('Model unavailable');ab=await r.arrayBuffer()}
-   const parsed=await loader.parseAsync(ab,'');return parsed.scene;
+   const parsed=await loader.parseAsync(ab,'');
+   prepareFeatureEdges(parsed.scene,renderer?.getPixelRatio()||1);
+   return parsed.scene;
  })().catch(e=>{assetCache.delete(file);throw e}));
  return assetCache.get(file);
 }
@@ -65,7 +68,7 @@ function clearSelection(){
 function choose(o){
  clearSelection();if(!o)return;
  selection=o;const meta=getMeshMeta(o);$('part-title').textContent=meta.title||meta.role||o.name;$('part-description').textContent=meta.description||'';$('selection').hidden=false;
- const old=o.material,temp=(Array.isArray(old)?old:[old]).map(m=>{const c=m.clone(); if(c.emissive){c.emissive.set(0xf0a544);c.emissiveIntensity=.37}return c});o.material=Array.isArray(old)?temp:temp[0];activeMaterials.push([o,old,temp]);render();
+ const old=o.material,temp=(Array.isArray(old)?old:[old]).map(m=>{const c=shadeFeatureEdges(m.clone(),renderer?.getPixelRatio()||1); if(c.emissive){c.emissive.set(0xf0a544);c.emissiveIntensity=.37}return c});o.material=Array.isArray(old)?temp:temp[0];activeMaterials.push([o,old,temp]);render();
 }
 function visibleToRoot(n){while(n){if(!n.visible)return false;n=n.parent}return true}
 function selectAt(event){
@@ -81,7 +84,7 @@ function render(){
 controls.addEventListener('change',()=>{if(!settingView)render()});
 function resize(){
  const r=els.box.getBoundingClientRect();if(!r.width||!r.height)return;camera.aspect=r.width/r.height;camera.updateProjectionMatrix();
- if(renderer)renderer.setSize(r.width,r.height,false);else{softwareCanvas.width=Math.round(r.width*Math.min(window.devicePixelRatio||1,1.5));softwareCanvas.height=Math.round(r.height*Math.min(window.devicePixelRatio||1,1.5))}
+ if(renderer)renderer.setSize(r.width,r.height,false);else sizeSoftwareCanvas(softwareCanvas,els.box.clientWidth,els.box.clientHeight,Boolean(flight))
  if(active&&home&&!home.userMoved&&!flight&&requested===stage)fit(false);else render();
 }
 const foot=0.3048;
@@ -91,6 +94,23 @@ const registration=[[0,0,0],[9,9,0],[18,15,1.75],[18,13.5,0]].map(v=>new THREE.V
 const models=new Map();
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 let flight=null, requested=0, frameNumber=0, settingView=false;
+const playback=make('div','motion-dock'), commands=make('div','motion-commands');
+const replay=make('button','motion-replay','Replay animation'),pause=make('button','','Pause'),skip=make('button','','Skip');
+replay.id='replay-stage';pause.id='pause-stage';skip.id='skip-stage';
+for(const b of [replay,pause,skip])b.type='button';
+const cue=make('span','motion-cue');cue.id='motion-status';cue.setAttribute('role','status');
+const progress=make('progress');progress.id='motion-progress';progress.max=1;progress.setAttribute('aria-label','Animation progress');
+commands.append(replay,pause,skip);playback.append(commands,cue,progress);els.viewer.append(playback);
+replay.hidden=true;pause.hidden=true;skip.hidden=true;cue.hidden=true;progress.hidden=true;
+function playbackUI(playing){
+ replay.hidden=playing||!active;pause.hidden=!playing;skip.hidden=!playing;
+ cue.hidden=!playing;progress.hidden=!playing;
+ playback.classList.toggle('is-playing',playing);pause.textContent='Pause';pause.setAttribute('aria-pressed','false');
+}
+replay.onclick=()=>go(requested,{replay:true,userAction:true});
+pause.onclick=()=>{if(!flight)return;flight.paused=!flight.paused;flight.lastTime=null;pause.textContent=flight.paused?'Resume':'Pause';pause.setAttribute('aria-pressed',String(flight.paused));if(flight.paused)cancelAnimationFrame(frameNumber);else frameNumber=requestAnimationFrame(flight.tick)};
+skip.onclick=()=>{if(flight)flight.finish()};
+const setCue=t=>{if(cue.textContent!==t)cue.textContent=t};
 function worldPoint(values,i){return new THREE.Vector3(...values).add(registration[i])}
 function getRecord(index,model){
  if(models.has(index))return models.get(index);
@@ -98,7 +118,7 @@ function getRecord(index,model){
  model.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material]){
    if(!originals.has(m))originals.set(m,{opacity:m.opacity,transparent:m.transparent,depthWrite:m.depthWrite});
  }});
- const r={index,model,originals,open:1,seat:0,alpha:0};
+ const r={index,model,originals,open:1,seat:0,veil:0,alpha:0};
  model.position.copy(registration[index]);model.visible=false;
  models.set(index,r);scene.add(model);
  if(softwareCanvas)r.parts=softwareParts(model);
@@ -115,14 +135,28 @@ function articulate(r,open=1,seat=0){
  r.open=open;r.seat=seat;r.model.position.copy(registration[r.index]);
  if(r.index===2)r.model.position.z-=seat*1.75*foot;
  for(const n of r.model.children){
-   const k=n.userData.role,s=1-open;
-   if(r.index===1&&k==='focus')n.position.z=-1.75*foot*s;
-   if(r.index===2&&k==='inner')n.position.set(1.15,-.12,1.97).multiplyScalar(foot*s);
-   if(r.index===2&&k==='outer')n.position.set(-1.15,.12,-1.969).multiplyScalar(foot*s);
-   if(r.index===3&&k==='installed')n.position.set(0,.26*Math.sin(Math.PI*open)*foot,-1.7*s*foot);
+   const k=n.userData.role, at=(a,b)=>THREE.MathUtils.smootherstep(open,a,b);
+   if(r.index===0&&k==='zone')n.position.z=2.8*foot*(1-at(0,.58));
+   if(r.index===0&&k==='screen'){
+     const separate=1-at(.30,1);
+     n.position.set(0,(3.8*separate+21*r.veil)*foot,(5.6*separate+3*r.veil)*foot);n.visible=r.veil<.995;
+   }
+   if(r.index===1&&k==='focus'){
+     // Lift the unit free of its lower seam, then slide it toward the street.
+     const v=at(.06,.94);
+     n.position.set(0,Math.sin(Math.PI*v)*.58*foot,-1.75*(1-v)*foot);
+   }
+   if(r.index===2&&k==='outer')n.position.set(-1.15,.12,-1.969).multiplyScalar(foot*(1-at(.02,.55)));
+   if(r.index===2&&k==='inner')n.position.set(1.15,-.12,1.97).multiplyScalar(foot*(1-at(.42,.97)));
+   if(r.index===3&&k==='installed'){
+     const v=at(.02,.66);
+     n.position.set(0,.53*Math.sin(Math.PI*v)*foot,-1.7*(1-v)*foot);
+   }
    if(r.index===3&&k==='fixing'){
-     // In this study, the fastener travel is diagrammatic. The clip stays on its girt.
-     n.traverse(child=>{if(child.isMesh&&child.material.name==='Fasteners')child.position.z=.22*Math.sin(Math.PI*open)*foot});
+     // The drawing does not certify the installed screw or its travel. Here a
+     // typical fastener moves along its own axis, then returns to its fixing.
+     const out=at(.49,.70),back=at(.84,.98);
+     n.traverse(child=>{if(child.isMesh&&child.material.name==='Fasteners')child.position.z=.65*(out-back)*foot});
    }
  }
  r.model.updateMatrixWorld(true);
@@ -174,64 +208,127 @@ function lockModel(lock){
  for(const key of ['minus','plus','reset'])$(key).disabled=lock;
  $('actions').querySelectorAll('button').forEach(b=>b.disabled=lock);
 }
+function markFinished(){
+ delete document.documentElement.dataset.transition;
+ if(requested===stage){actionsFor(stage);lockModel(false);document.documentElement.dataset.loadedStage=String(stage+1)}
+ else{lockModel(true);delete document.documentElement.dataset.loadedStage}
+ playbackUI(false);render();
+}
 function settle(r){
  flight=null;cancelAnimationFrame(frameNumber);
  for(const other of models.values())opacity(other,other===r?1:0);
- articulate(r,1,0);for(const n of r.model.children)if(n.userData.role==='screen')n.visible=true;
+ r.veil=0;articulate(r,1,0);
  active=r.model;home={...manifest.stages[r.index],userMoved:false};stage=r.index;
  veilHidden=false;backView=false;joined=false;fixClose=false;
- const v=homeView(stage);controls.minDistance=Math.max(.07,v.distance*.026);controls.maxDistance=v.distance*8;applyView(v);
- delete document.documentElement.dataset.transition;setStatus('');
- if(requested===stage){actionsFor(stage);lockModel(false);document.documentElement.dataset.loadedStage=String(stage+1)}
- else{lockModel(true);delete document.documentElement.dataset.loadedStage}
- render();
+ const v=homeView(stage);controls.minDistance=Math.max(.04,v.distance*.011);controls.maxDistance=v.distance*10;applyView(v);
+ setStatus('');markFinished();
 }
-function beginFlight(to){
+function startTrack(to,from,duration,draw,done,kind){
+ cancelAnimationFrame(frameNumber);
+ const state={to,paused:false,lastTime:null,elapsed:0,duration,draw,finish:null,tick:null};flight=state;
+ document.documentElement.dataset.transition=String(from+1)+'-'+String(to.index+1);
+ document.documentElement.dataset.motionKind=kind;delete document.documentElement.dataset.loadedStage;
+ lockModel(true);playbackUI(true);setStatus('');progress.value=0;
+ state.finish=()=>{if(flight!==state)return;cancelAnimationFrame(frameNumber);draw(1);progress.value=1;flight=null;done()};
+ state.tick=time=>{
+   if(flight!==state||state.paused)return;
+   if(state.lastTime!==null)state.elapsed+=Math.min(85,Math.max(0,time-state.lastTime));state.lastTime=time;
+   const p=Math.min(1,state.elapsed/state.duration);progress.value=p;
+   if(p>=1){state.finish();return}draw(p);render();frameNumber=requestAnimationFrame(state.tick);
+ };
+ draw(0);render();frameNumber=requestAnimationFrame(state.tick);
+}
+function firstAndLast(i){
+ return [
+   ['Separate the three façade zones','Align the middle belt and upper screen'],
+   ['Find one 9′ × 3′ panel','Lift one panel out of its course'],
+   ['Locate the bonded unit','Peel the metal facings from its core'],
+   ['Locate the panel at the frame','Draw out the panel and expose its fixing']
+ ][i];
+}
+function detailView(i,end){
+ const v={...end,target:end.target.clone(),direction:end.direction.clone()};
+ if(i===0){v.target=worldPoint([26*foot,16*foot,.4*foot],0);v.distance*=.81}
+ if(i===1){v.target=worldPoint([13.5*foot,7.5*foot,1.4*foot],1);v.distance*=.57}
+ if(i===2){v.target=worldPoint([4.6*foot,1.55*foot,.12*foot],2);v.distance*=.77}
+ if(i===3){
+   v.target=worldPoint([4.5*foot,4.60*foot,.12*foot],3);
+   v.direction=new THREE.Vector3(.59,.55,1).normalize();v.distance=motionPreference.matches?end.distance*.62:Math.max(1.25,Math.min(2.1,end.distance*.35));
+ }
+ return v;
+}
+function showStageCue(i,p,replaying){
+ const [first,last]=firstAndLast(i);
+ if(p<.33)setCue(replaying&&i===2?'Bring the three layers together':first);
+ else if(i===2&&p>.72)setCue('Separate the inner liner from the core');
+ else if(i===3&&p>.70)setCue('Follow the fixing into the vertical girt');
+ else setCue(last);
+}
+function stageReplay(r,initial=false){
+ const end=homeView(r.index),short=motionPreference.matches;
+ let start=initial?{...end,target:end.target.clone(),direction:end.direction.clone(),distance:end.distance*(short?1.08:1.22)}:currentView();
+ if(initial){active=r.model;stage=r.index;home={...manifest.stages[r.index],userMoved:false};opacity(r,1);r.veil=0;articulate(r,0);applyView(start)}
+ const wasOpen=r.open,wasVeil=r.veil,wasSeat=r.seat;const inspect=detailView(r.index,end);
+ const duration=short?(initial?1650:2100):(initial?3000:3850);
+ startTrack(r,r.index,duration,p=>{
+   const close=initial?0:ramp(p,0,.28),apart=ramp(p,initial?.11:.34,.87);
+   let open=THREE.MathUtils.lerp(wasOpen,0,close);if(initial)open=0;
+   open=THREE.MathUtils.lerp(open,1,apart);r.veil=wasVeil*(1-ramp(p,0,.34));articulate(r,open,wasSeat*(1-p));
+   const approach=mixView(start,inspect,ramp(p,0,.39));applyView(mixView(approach,end,ramp(p,.79,1)));
+   showStageCue(r.index,p,true);
+ },()=>settle(r),initial?'introduction':'replay');
+}
+function beginFlight(to,replayRequested=false){
  const start=currentView();cancelAnimationFrame(frameNumber);
  const sources=[...models.values()].filter(r=>r.alpha>.001);
  const dominant=sources.reduce((a,b)=>a.alpha>b.alpha?a:b);
- if(dominant===to&&sources.length===1&&to.alpha>.998&&!flight)return settle(to);
- const from=dominant.index, wasPresent=to.alpha>.001;
- // A newly loaded detail initially occupies exactly the same plane as its
- // counterpart in the outgoing representation. Visible parts retain their pose
- // when a reader interrupts and retargets a transition.
- if(!wasPresent){
-   const open=to.index===1&&from>=2?1:0,seat=to.index===2&&from===3?1:0;
-   for(const n of to.model.children)if(n.userData.role==='screen')n.visible=true;
-   articulate(to,open,seat);
- }
- const records=sources.map(r=>({r,alpha:r.alpha,open:r.open,seat:r.seat}));
- if(!wasPresent)records.push({r:to,alpha:0,open:to.open,seat:to.seat});
- const end=homeView(to.index),bridge=bridgeView(from,to.index,start,end);
- const flightState={to,records,start,bridge,end,lastTime:null,elapsed:0,duration:Math.abs(from-to.index)>1?2300:2000};
- flight=flightState;document.documentElement.dataset.transition=(from+1)+'-'+(to.index+1);delete document.documentElement.dataset.loadedStage;
- lockModel(true);setStatus('');
- function tick(time){
-   if(flight!==flightState)return;
-   // A long frame after a shader compile or a background tab should not skip
-   // the entire movement of a facing or a fixing.
-   if(flightState.lastTime!==null)flightState.elapsed+=Math.min(90,Math.max(0,time-flightState.lastTime));
-   flightState.lastTime=time;
-   const p=Math.min(1,flightState.elapsed/flightState.duration);
-   const dissolve=ramp(p,.32,.66);
+ if(dominant===to&&sources.length===1&&to.alpha>.998)return stageReplay(to);
+ const from=dominant.index,wasPresent=to.alpha>.001;
+ if(!wasPresent){to.veil=0;articulate(to,to.index===1&&from>=2?1:0,to.index===2&&from===3?1:0)}
+ // Always animate an arriving unit. If a wider scene arrives from a more
+ // detailed stage, first seat its matching panel, then lift it into view.
+ const records=sources.map(r=>({r,alpha:r.alpha,open:r.open,seat:r.seat,veil:r.veil}));
+ if(!wasPresent)records.push({r:to,alpha:0,open:to.open,seat:to.seat,veil:0});
+ const end=homeView(to.index),bridge=bridgeView(from,to.index,start,end),inspect=detailView(to.index,end);
+ const short=motionPreference.matches;
+ if(short){bridge.direction=mixView(start,end,.50).direction;bridge.distance=Math.max(bridge.distance,Math.min(start.distance,end.distance)*.87)}
+ const duration=short?2450:Math.abs(from-to.index)>1?4350:3950;
+ startTrack(to,from,duration,p=>{
+   const dissolve=ramp(p,.25,.43);
    for(const entry of records){
-     const {r,alpha,open,seat}=entry,arriving=r===to;
+     const {r,alpha,open,seat,veil}=entry,arriving=r===to;
      opacity(r,arriving?THREE.MathUtils.lerp(alpha,1,dissolve):alpha*(1-dissolve));
-     const goalOpen=arriving?1:r.index===1&&to.index>=2?1:0;
-     const goalSeat=!arriving&&r.index===2&&to.index===3?1:0;
-     const move=arriving?ramp(p,.49,.95):ramp(p,.02,.47);
-     articulate(r,THREE.MathUtils.lerp(open,goalOpen,move),THREE.MathUtils.lerp(seat,goalSeat,move));
+     let opening,depth;
+     if(arriving){
+       const seated=THREE.MathUtils.lerp(open,0,ramp(p,.14,.44));
+       opening=THREE.MathUtils.lerp(seated,1,ramp(p,.43,.91));depth=seat*(1-ramp(p,.43,.85));
+     }else{
+       const close=ramp(p,.03,.38),goal=r.index===1&&to.index>=2?1:0;
+       opening=THREE.MathUtils.lerp(open,goal,close);depth=THREE.MathUtils.lerp(seat,r.index===2&&to.index===3?1:0,close);
+     }
+     r.veil=veil*(1-ramp(p,0,.47));articulate(r,opening,depth);
    }
-   // Compose two overlapping eased moves so the camera continues through the
-   // matched view. A camera cut or a blank frame would break the scale cue.
-   const approach=mixView(start,bridge,ramp(p,0,.58));
-   const view=mixView(approach,end,ramp(p,.47,1)); applyView(view);render();
-   if(p<1){frameNumber=requestAnimationFrame(tick)}else settle(to);
- }
- frameNumber=requestAnimationFrame(tick);
+   const approach=mixView(start,bridge,ramp(p,0,.36));
+   const observation=mixView(approach,inspect,ramp(p,.36,.64));
+   applyView(mixView(observation,end,ramp(p,.79,1)));showStageCue(to.index,p,false);
+ },()=>settle(to),replayRequested?'replay':'stage');
 }
-motionPreference.addEventListener?.('change',e=>{if(e.matches&&flight)settle(flight.to)});
-
+function animateControl(title,options={}){
+ if(!active||flight)return;
+ clearSelection();const r=models.get(stage),start=currentView(),end=options.view||start;
+ const fromOpen=r.open,fromVeil=r.veil,toOpen=options.open??fromOpen,toVeil=options.veil??fromVeil,seat=r.seat;
+ const duration=motionPreference.matches?1300:options.view?1800:2100;
+ const draw=p=>{
+   const t=ramp(p,0,.94);r.veil=THREE.MathUtils.lerp(fromVeil,toVeil,t);
+   articulate(r,THREE.MathUtils.lerp(fromOpen,toOpen,t),seat);
+   applyView(mixView(start,end,t));setCue(title);
+ };
+ startTrack(r,stage,duration,draw,()=>{
+   if(options.done)options.done();
+   if(home&&options.view)home.userMoved=true;
+   markFinished();
+ },'inspection');
+}
 function zoom(factor){if(!home||flight)return;home.userMoved=true;let d=camera.position.clone().sub(controls.target);let len=THREE.MathUtils.clamp(d.length()*factor,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).addScaledVector(d.normalize(),len);controls.update();render()}
 controls.addEventListener('start',()=>{if(home)home.userMoved=true});
 $('minus').onclick=()=>zoom(1.24);$('plus').onclick=()=>zoom(.805);$('reset').onclick=()=>{backView=false;fixClose=false;fit(true);actionsFor(stage)};
@@ -250,13 +347,14 @@ function softwareParts(model){
    const tris=[];for(let j=0;j<(index?index.count:positions.count);j+=3){
      const a=index?index.getX(j):j,b=index?index.getX(j+1):j+1,c=index?index.getX(j+2):j+2;
      const normal=new THREE.Vector3().fromBufferAttribute(geom.attributes.normal,a);
-     tris.push([a*3,b*3,c*3,col.clone().multiplyScalar(.68+.32*Math.abs(normal.dot(dir))).getStyle()]);
+     tris.push([a*3,b*3,c*3,col.clone().multiplyScalar(.68+.32*Math.abs(normal.dot(dir))).getStyle(),geom.userData.faceEdgeMasks?.[j/3]||0]);
    }
    parts.push({o,positions,tris,projected:new Float32Array(positions.count*3)});
  });return parts;
 }
 function drawSoftware(){
  if(!softwareCanvas)return;
+ sizeSoftwareCanvas(softwareCanvas,els.box.clientWidth,els.box.clientHeight,Boolean(flight));
  const ctx=softwareCanvas.getContext('2d'),w=softwareCanvas.width,h=softwareCanvas.height;ctx.clearRect(0,0,w,h);
  camera.updateMatrixWorld();const faces=[],vp=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),m=new THREE.Matrix4(),v=new THREE.Vector3();
  for(const r of models.values()){
@@ -265,28 +363,62 @@ function drawSoftware(){
      const {o,positions,tris,projected:q}=part;if(!visibleToRoot(o))continue;
      m.multiplyMatrices(vp,o.matrixWorld);
      for(let i=0;i<positions.count;i++){v.fromBufferAttribute(positions,i).applyMatrix4(m);q[3*i]=v.x;q[3*i+1]=v.y;q[3*i+2]=v.z}
-     for(const [a,b,c,color] of tris){
+     for(const [a,b,c,color,edgeMask] of tris){
        if(Math.min(q[a+2],q[b+2],q[c+2]) < -1||Math.max(q[a+2],q[b+2],q[c+2])>1)continue;
        if((q[b]-q[a])*(q[c+1]-q[a+1])-(q[b+1]-q[a+1])*(q[c]-q[a])<=0)continue;
-       faces.push({q,a,b,c,z:q[a+2]+q[b+2]+q[c+2],color:o===selection?'#e6aa62':color,alpha:o.material.opacity});
+       faces.push({q,a,b,c,edgeMask,z:q[a+2]+q[b+2]+q[c+2],color:o===selection?'#e6aa62':color,alpha:o.material.opacity});
      }
    }
  }
- faces.sort((a,b)=>b.z-a.z);for(const f of faces){const {q,a,b,c}=f;
-   ctx.globalAlpha=f.alpha;ctx.beginPath();ctx.moveTo((q[a]+1)*w/2,(1-q[a+1])*h/2);ctx.lineTo((q[b]+1)*w/2,(1-q[b+1])*h/2);ctx.lineTo((q[c]+1)*w/2,(1-q[c+1])*h/2);ctx.closePath();ctx.fillStyle=ctx.strokeStyle=f.color;ctx.lineWidth=.35;ctx.fill();ctx.stroke();
- }ctx.globalAlpha=1;
+ drawFeatureFaces(ctx,faces,w,h,softwareCanvas.width/Math.max(1,els.box.clientWidth));
 }
 
-function actionsFor(i){
- const wrap=$('actions');wrap.replaceChildren();const btn=(title,cb)=>{const el=make('button','action',title);el.type='button';el.onclick=()=>{if(!active||flight)return;cb(el)};wrap.append(el);return el};
- if(i===0)btn(veilHidden?'Replace outer screen':'Look behind the screen',el=>{veilHidden=!veilHidden;findRoles(['screen'],n=>n.visible=!veilHidden);el.textContent=veilHidden?'Replace outer screen':'Look behind the screen';updateGeometry()});
- if(i===1||i===3)btn(backView?'View from the street':'View from behind',el=>{backView=!backView;fixClose=false;clearSelection();if(backView){
-   let pos=i===1?[-3.1,4.7,-8.2]:[4.65,3.0,-4.15],tgt=i===1?[4.12,1.95,-.19]:[1.35,.92,-.21];toCamera(pos,tgt)}else fit(true);actionsFor(i);render()});
- if(i===2)btn(joined?'Separate layers':'Assemble the panel',el=>{joined=!joined;articulate(models.get(stage),joined?0:1);el.textContent=joined?'Separate layers':'Assemble the panel';updateGeometry()});
- if(i===3)btn(fixClose?'Fit connection':'Inspect concealed fixing',el=>{fixClose=!fixClose;backView=false;clearSelection();if(fixClose){toCamera([1.63,1.62,.48],[1.3716,1.365,.032])}else fit(true);actionsFor(i);render()});
+// Sidebar controls sit below the canvas on a phone. Start a reader-requested
+// motion where it can be watched; initial page loading never changes scroll.
+function revealModelIfNeeded(){
+ const rect=els.viewer.getBoundingClientRect();
+ let top=window.visualViewport?.offsetTop||0,bottom=top+(window.visualViewport?.height||window.innerHeight);
+ // If the handbook embeds this case, a parent scroller can clip a canvas
+ // that still looks visible inside its own frame.
+ let frameWindow=window,origin=0,scale=1;
+ try{
+   while(frameWindow!==frameWindow.parent&&frameWindow.frameElement){
+     const frame=frameWindow.frameElement,fr=frame.getBoundingClientRect();
+     const localScale=fr.height/(frame.offsetHeight||fr.height||1);
+     origin=fr.top+(frame.clientTop+origin)*localScale;scale*=localScale;
+     frameWindow=frameWindow.parent;
+     const edge=frameWindow.visualViewport?.offsetTop||0;
+     const height=frameWindow.visualViewport?.height||frameWindow.innerHeight;
+     top=Math.max(top,(edge-origin)/scale);bottom=Math.min(bottom,(edge+height-origin)/scale);
+   }
+ }catch{}
+ const visible=Math.max(0,Math.min(rect.bottom,bottom)-Math.max(rect.top,top));
+ const capacity=Math.min(rect.height,window.visualViewport?.height||window.innerHeight);
+ if(visible>=capacity*.78)return;
+ els.viewer.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
 }
-function updateGeometry(){if(!active)return;clearSelection();active.updateMatrixWorld(true);render()}
-function toCamera(pos,tgt){camera.position.copy(worldPoint(pos,stage));controls.target.copy(worldPoint(tgt,stage));controls.update();if(home)home.userMoved=true;render()}
+function actionsFor(i){
+ const wrap=$('actions');wrap.replaceChildren();const btn=(title,cb)=>{const el=make('button','action',title);el.type='button';el.onclick=()=>{if(!active||flight)return;revealModelIfNeeded();cb(el)};wrap.append(el);return el};
+ if(i===0)btn(veilHidden?'Replace outer screen':'Look behind the screen',()=>{
+   const hide=!veilHidden;animateControl(hide?'Lift the outer screen to reveal the clerestory':'Return the ETFE screen to its frame',{veil:hide?1:0,done:()=>{veilHidden=hide}});
+ });
+ if(i===1||i===3)btn(backView?'View from the street':'View from behind',()=>{
+   const behind=!backView;
+   const pos=i===1?[-3.1,4.7,-8.2]:[4.65,3,-4.15],tgt=i===1?[4.12,1.95,-.19]:[1.35,.92,-.21];
+   animateControl(behind?'Rotate around the wall to the steel frame':'Return to the weather face',{view:behind?localCamera(pos,tgt):homeView(i),done:()=>{backView=behind;fixClose=false}});
+ });
+ if(i===2)btn(joined?'Separate layers':'Assemble the panel',()=>{
+   const bond=!joined;animateControl(bond?'Bring both metal facings onto the core':'Separate the outer face, then the inner liner',{open:bond?0:1,done:()=>{joined=bond}});
+ });
+ if(i===3)btn(fixClose?'Fit connection':'Inspect concealed fixing',()=>{
+   const close=!fixClose;animateControl(close?'Move in to the concealed clip and fastener':'Return to the panel and supporting frame',{view:close?localCamera([1.63,1.62,.48],[1.3716,1.365,.032]):homeView(i),done:()=>{fixClose=close;backView=false}});
+ });
+
+}
+function localCamera(pos,tgt){
+ const target=worldPoint(tgt,stage),offset=worldPoint(pos,stage).sub(target);
+ return {target,direction:offset.clone().normalize(),distance:offset.length(),fov:camera.fov};
+}
 function populateStage(i){
  const st=study.stages[i];$('view-title').textContent=st.short;$('step-mark').textContent='Stage '+(i+1)+' of '+study.stages.length;$('question').textContent=st.question;$('explanation').textContent=st.explanation;$('look').textContent=st.look;
  $('legend').replaceChildren(...st.facts.map(s=>make('span','',s)));for(const b of els.stages.children){if(Number(b.dataset.stage)===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')}
@@ -295,28 +427,25 @@ function populateStage(i){
  $('evidence-grid').replaceChildren(...cards);
  const focused=st.evidence[0],pic=study.evidence[focused],f=make('button','study-image');f.type='button';const img=make('img');img.alt='';img.src=asset(pic.file);const caption=make('span');caption.append(make('small','minor','Study '+(pic.type.toLowerCase().includes('photo')?'photograph':'drawing')),make('strong','',pic.title));f.append(img,caption);f.onclick=()=>cards[0].click();$('study-figure').replaceChildren(f);
 }
-async function go(i){
+async function go(i,options={}){
  if(!Number.isInteger(i)||i<0||i>=study.stages.length)return;
- if((flight?.to.index===i||(!flight&&active&&stage===i))&&requested===i)return;
- const req=++serial;requested=i;
- const deferReading=Boolean(active&&motionPreference.matches);
- if(deferReading){for(const b of els.stages.children){if(Number(b.dataset.stage)===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')}}
- else{populateStage(i);actionsFor(i)}
+ const repeat=options.replay||Boolean(active&&requested===i&&!flight&&stage===i);
+ const req=++serial;requested=i;populateStage(i);actionsFor(i);
+ if(options.userAction)revealModelIfNeeded();
  if(active){clearSelection();lockModel(true)}else setStatus('Loading the 3D model…');
  try{
    if(!manifest)manifest=standalone?.manifest||(await (await fetch(asset('camera.json'))).json());
    const obj=await getSceneData(manifest.stages[i].file);if(req!==serial)return;
    const r=getRecord(i,obj);
-   if(deferReading){populateStage(i);actionsFor(i)}
-   if(!active||motionPreference.matches)settle(r);else beginFlight(r);
+   if(!active)stageReplay(r,true);else beginFlight(r,repeat);
  }catch(e){
    if(req!==serial)return;
-   if(active){requested=stage;populateStage(stage);actionsFor(stage);lockModel(false)}
+   if(active){requested=stage;populateStage(stage);actionsFor(stage);lockModel(Boolean(flight))}
    setStatus('The model could not be loaded. Select the stage again to retry.');console.error(e)
  }
 }
-study.stages.forEach((s,i)=>{const b=make('button');b.type='button';b.dataset.stage=String(i);b.append(make('span','num',String(i+1).padStart(2,'0')),document.createTextNode(s.label));b.onclick=()=>go(i);els.stages.append(b)});
-$('prev').onclick=()=>go(requested-1);$('next').onclick=()=>go((requested+1)%study.stages.length);
+study.stages.forEach((s,i)=>{const b=make('button');b.type='button';b.dataset.stage=String(i);b.append(make('span','num',String(i+1).padStart(2,'0')),document.createTextNode(s.label));b.onclick=()=>go(i,{userAction:true});els.stages.append(b)});
+$('prev').onclick=()=>go(requested-1,{userAction:true});$('next').onclick=()=>go((requested+1)%study.stages.length,{userAction:true});
 function fullLabel(on){$('full').setAttribute('aria-label',on?'Exit full screen':'Enter full screen');$('full').title=on?'Exit full screen':'Full screen'}
 $('full').onclick=async()=>{
  if(document.fullscreenElement){await document.exitFullscreen();return}

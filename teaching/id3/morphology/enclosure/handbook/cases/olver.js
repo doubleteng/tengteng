@@ -126,7 +126,7 @@ function framing(g){
      beam(g,'Oblique-wing transverse glulam beam',a,b,y-(y===12.65?.509475:.566625));register(a,yRoof);register(b,yRoof);
    }
  }
- for(const [p,h] of cols.values())g.beam('Glulam column at framing axis',to(p,0),to(p,h),.35,.41,wood);
+ for(const [p,h] of cols.values())g.beam('Glulam column at framing axis',to(p,0),to(p,h-.244475),.35,.41,wood);
  for(const [name,poly] of [['North wing',north],['West wing',west],['East return',east],['Oblique wing',south]]){
   for(const y of [4.2,8.45])occupiedFloor(g,name,poly,y);
   if(poly===north||poly===west){

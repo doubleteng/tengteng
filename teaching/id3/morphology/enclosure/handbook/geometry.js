@@ -14,7 +14,8 @@ export function triangulate(points) {
   }
   const n=normal.toArray().map(Math.abs), drop=n.indexOf(Math.max(...n));
   const flat=points.map(p=>new T.Vector2(p[(drop+1)%3],p[(drop+2)%3]));
-  return T.ShapeUtils.triangulateShape(flat, []);
+  const tris=T.ShapeUtils.triangulateShape(flat, []);
+  return normal.getComponent(drop)<0?tris.map(([a,b,c])=>[a,c,b]):tris;
 }
 
 const cube = [
@@ -38,6 +39,7 @@ export class GeometryBuilder {
       const polygon=face.map(i=>vertices[i]);
       const triangles=triangulate(polygon);
       for(const [a,b,c] of triangles) {
+        if(xyz(polygon[b]).sub(xyz(polygon[a])).cross(xyz(polygon[c]).sub(xyz(polygon[a]))).lengthSq()<1e-28)continue;
         batch.pos.push(...polygon[a],...polygon[b],...polygon[c]);batch.ids.push(id);
       }
       if (!triangles.length) continue;
@@ -59,6 +61,17 @@ export class GeometryBuilder {
         for(let i=0;i<replacement.length;i+=9)batch.ids.push(id);
       }
     }
+    if(batch.pos.length===start)return;
+    // World/local elevation frames may be reflections. Keep exterior normals outward
+    // after either transformation; use an origin on the part for numerical stability.
+    let volume=0;const o=vertices[0],p=batch.pos;
+    for(let i=start;i<p.length;i+=9){
+      const x=p[i]-o[0],y=p[i+1]-o[1],z=p[i+2]-o[2];
+      const a=p[i+3]-o[0],b=p[i+4]-o[1],c=p[i+5]-o[2];
+      const u=p[i+6]-o[0],v=p[i+7]-o[1],w=p[i+8]-o[2];
+      volume+=x*(b*w-c*v)+y*(c*u-a*w)+z*(a*v-b*u);
+    }
+    if(volume<0)for(let i=start;i<p.length;i+=9)for(let k=i+3;k<i+6;k++)[p[k],p[k+3]]=[p[k+3],p[k]];
     const edgeStart=batch.edges.length;
     for(const edge of edgeMap.values()){
       if(edge.count===1 || edge.crease) batch.edges.push(...vertices[edge.a],...vertices[edge.b]);

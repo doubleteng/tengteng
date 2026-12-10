@@ -1,3 +1,4 @@
+import {projectRecords} from './project-records.js';
 import {StudyViewport} from './study-viewport.js';
 import {annotation} from './material-labels.js';
 import {BASES,LAYERS} from './integrated-model.js';
@@ -63,10 +64,11 @@ class CasePage{
       const links=new Map(this.data.sources.map(s=>[s.url,s.label]));
       if(study.audit?.source)links.set(study.audit.source,'Structural drawing or engineering record');
       for(const [label,url] of study.audit?.records||[])links.set(url,label);
+      if(projectRecords[id]){const [label,url]=projectRecords[id];links.set(url,label);}
       links.set(zone.source,'Façade detail or project record');links.set(this.item.folder,'Course drawings and photographs');
       for(const p of this.viewport.building.zoneParts)if(p.spec.source&&!links.has(p.spec.source))links.set(p.spec.source,p.assembly);
       const ul=this.get('.hb-sources ul');ul.replaceChildren();for(const [url,n] of links)if(url){const li=el('li');li.append(link(n,url));ul.append(li);}
-      this.evidence=this.data.evidence||this.item.evidence;pickOption(this.get('.hb-reference select'),this.evidence.map((e,i)=>[e.title,i]));
+      this.evidence=[...(this.data.additionalEvidence||[]),...(this.data.evidence||this.item.evidence)];pickOption(this.get('.hb-reference select'),this.evidence.map((e,i)=>[e.title,i]));
       this.loading=false;this.go(this.pendingStage);
     }catch(e){if(ticket!==this.ticket)return;this.loading=false;this.get('.hb-status').hidden=false;this.get('.hb-status').textContent='Model could not load. '+e.message;console.error(id,e);}
   }
@@ -80,15 +82,24 @@ class CasePage{
   change(){
     const vp=this.viewport,s=vp?.selection;if(!s||vp.stage==null)return;
     const i=vp.stage,scope=i>=2?s.scope(i,vp.wide):null;
-    const ctx=this.get('.study-context');ctx.querySelector('strong').textContent=i<2?titles[i]:s.family.material;
-    ctx.querySelector('span').textContent=i<2?'Whole building':i===2?s.cluster.length+' panels · '+s.family.label:i===3?s.pair.map(m=>m.id).join('  /  '):i===4?s.unit.id:vp.wide?s.cluster.length+' panels · zone attachment':s.unit.id+' · panel attachment';
-    const rail=this.get('.study-reading h2');rail.textContent=i===0?'Structural system':i===1?'Choose a façade zone':s.family.label;
+    const ctx=this.get('.study-context');ctx.querySelector('strong').textContent=i<2?titles[i]:i===2?s.region.label:s.family.material;
+    ctx.querySelector('span').textContent=i===0?'Whole building':i===1?'Principal elevation':i===2?'Selected panel · '+s.family.material:i===3?s.pair.map(m=>m.id).join('  /  '):i===4?s.unit.id:vp.wide?s.region.label+' · zone attachment':s.unit.id+' · panel attachment';
+    const rail=this.get('.study-reading h2');rail.textContent=i===0?'Structural system':i===1?'Choose a façade zone':i===2?'Façade zone':s.family.label;
     const learn=this.data.views?.[i]?.note||'',captions=vp.zone.captions||{},familyNotes=s.family.captions||{};
-    const text=i===0?this.study.audit?.findings||learn:i===1?'Click a façade on the model or choose its material below.':i===2?vp.zone.label+'. Select a panel to follow it through the next three views.':i===4&&vp.rows.length&&!vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001))?'This unit is one physical piece. Rotate it to see its edges and thickness. Its attachments appear in the next view.':familyNotes[i]||(s.family===s.families[0]?captions[i]:null)||(i===3?'Separate the adjacent units to read their mating edges and the support behind the seam.':i===4?'The layers separate along the depth of the selected panel.':'Zoom out to see the receiving structure and the supports for the entire cluster.');
+    const text=i===0?this.study.audit?.findings||learn:i===1?'Click a façade on the model or choose its material below.':i===2?'Select a panel within this area to inspect its joint, layers and attachment.':i===4&&vp.rows.length&&!vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001))?'This unit is one physical piece. Rotate it to see its edges and thickness. Its attachments appear in the next view.':familyNotes[i]||(s.family===s.families[0]?captions[i]:null)||(i===3?'Separate the adjacent units to read their mating edges and the support behind the seam.':i===4?'The layers separate along the depth of the selected panel.':'Zoom out to see the receiving structure and the supports for the entire cluster.');
     this.get('.stage-note').textContent=text;
     const nav=this.get('.family-list');nav.replaceChildren();nav.hidden=i!==1&&i!==2;
-    if(!nav.hidden)for(const f of s.families){
-      const b=button(f.label+' · '+f.material,()=>{vp.activate(f);this.go(2);});
+    if(!nav.hidden&&vp.zone.regions)for(const region of vp.zone.regions){
+      const modules=s.families.flatMap(f=>f.modules).filter(m=>{const x=(m.bounds.lo[0]+m.bounds.hi[0])/2;return x>=region.from&&x<region.to;});
+      if(!modules.length)continue;
+      const choose=modules.reduce((a,b)=>Math.abs(a.bounds.lo[0]-(region.from+region.to)/2)<Math.abs(b.bounds.lo[0]-(region.from+region.to)/2)?a:b);
+      const b=button(region.label,()=>{vp.activate(choose.family,choose.id);this.go(2);});
+      b.setAttribute('aria-pressed',String(i===2&&s.region===region));nav.append(b);
+    }
+    if(!nav.hidden&&(i===2||!vp.zone.regions))for(const f of s.families){
+      const near=i===2?f.modules.filter(m=>s.inRegion(m.bounds)):f.modules;
+      if(!near.length)continue;
+      const b=button(f.label+' · '+f.material,()=>{vp.activate(f,i===2?near[0].id:undefined);this.go(2);});
       b.setAttribute('aria-pressed',String(i===2&&s.family===f));nav.append(b);
     }
     const canExplode=i>=3&&vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001));

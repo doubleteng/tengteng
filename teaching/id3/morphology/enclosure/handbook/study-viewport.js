@@ -84,7 +84,7 @@ export class StudyViewport{
   select(id){
     const row=this.byId.get(id);if(!row)return;
     if(this.stage===1){const matched=this.selection.match(row.p,this.at||middle(row.p.localBounds));if(matched){this.events.zone(matched);return;}}
-    if(this.stage===2){const mod=this.selection.owner.get(id)?.find(m=>m.family===this.selection.family);if(mod){this.selection.activate(mod.family,mod.id);this.prepared=null;}}
+    if(this.stage===2){const mod=this.selection.match(row.p,this.at||middle(row.p.localBounds))?.unit;if(mod){this.activate(mod.family,mod.id);this.selected=id;this.prepare();this.events.pick?.(this.byId.get(id));return;}}
     if(this.stage===1)return;this.selected=id;this.rebuild();this.events.pick?.(row);
   }
   pick(e){

@@ -82,14 +82,16 @@ function structure(g,p) {
  rectangle(g,'Recessed roof over service core',l,r,15.52,15.78,f,b,concrete);
  for(const y of levels.slice(0,4)){
   const high=y===12.6?18.6:y+4.2;
-  shaftWalls(g,stair,y,high,'right',.96);
-  shaftWalls(g,lift,y,Math.min(high,15.78),'left',.86);
+  shaftWalls(g,stair,y,high-.26,'right',.96);
+  shaftWalls(g,lift,y,Math.min(high-.26,15.52),'left',.86);
  }
  const [sl,sr,sf,sb]=stair;
- rectangle(g,'Upper stair landing',sl,sr,12.42,12.6,sb-.88,sb,concrete);
+ rectangle(g,'Upper stair landing at level four',sl,sr,12.42,12.6,sb-.88,sb,concrete);
  const colx=[.088,.363,.637,.912].map(t=>p.W*t),front=p.D*.198,rear=p.D*.802;
- for(const [x,z] of [...colx.map(x=>[x,rear]),[colx[0],front],[colx[3],front]])
-  g.box('250 × 600 mm concrete column',[x,9.3,z],[.60,18.6,.25],'#9c9f9a');
+ for(const [x,z] of [...colx.map(x=>[x,rear]),[colx[0],front],[colx[3],front]])for(let i=1;i<levels.length;i++){
+  const foot=levels[i-1],head=levels[i]-.26;
+  g.box('250 × 600 mm concrete column',[x,(foot+head)/2,z],[.60,head-foot,.25],'#9c9f9a');
+ }
 }
 function cladSide(g,p,from,to,index,zones) {
  const side=elevation(g,from,to),openings=p.faces[index].map(([l,r,f])=>[l,r,levels[f],levels[f]+(f===3?5.4:3.6)]);

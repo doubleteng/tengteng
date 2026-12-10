@@ -39,7 +39,7 @@ function ground(g){
   }
   // Register the foot to level one and carry an outlying support just inside the upper plate.
   const head=inside||dist<.001?foot:nearest.map((v,i)=>v+.16*(v-foot[i])/dist);
-  g.beam(inside?'Ground-floor concrete column from plan':'Inclined concrete support · head registration indicative',xyz(foot,0),xyz(head,L[1]-.10),.39,.48,base);
+  g.beam(inside?'Ground-floor concrete column from plan':'Inclined concrete support · head registration indicative',xyz(foot,0),xyz(head,L[1]-.19),.39,.48,base);
  });
 }
 function shellWall(g,a,b,lo,hi,col,name){
@@ -68,7 +68,7 @@ function frame(g){
   face(g,'Warehouse rubblestone foundation wall',e,0,e.length,-1.9,.62,.51,'#a99c89',-.51);
   const n=[6,5,5,5][idx],bay=e.length/n;
   for(let k=0;k<4;k++){
-   face(g,'Load-bearing brick spandrel at plank floor',e,0,e.length,k*3.5,k*3.5+1,.33,brick,-.33);
+   face(g,'Load-bearing brick spandrel at plank floor',e,0,e.length,Math.max(.62,k*3.5),k*3.5+1,.33,brick,-.33);
    for(let j=0;j<n;j++)face(g,'Historic brick pier at window bay',e,j*bay,(j+.32)*bay,k*3.5+1,(k+1)*3.5,.33,brick,-.33);
   }
  });

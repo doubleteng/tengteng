@@ -34,7 +34,7 @@ function frame(g) {
     if(z===167&&(x===246||x===275))continue;
     g.box(z===113||z===249?'Existing balcony-line concrete post':'Existing office/corridor concrete post',[cx(x),3.5*story,cz(z)],[2.4*bay,7*story,6*bay],'#858b84');
   }
-  for(const x of [276,290,304])g.box('Lift shaft wall around the paired wells',[cx(x),3.5*story,cz(153.5)],[.13,7*story,29*bay],concrete);
+  for(const x of [276,290,304])g.box('Lift shaft wall around the paired wells',[cx(x),3.5*story,cz(153.5)+.0325],[.13,7*story,29*bay-.065],concrete);
   g.box('Lift shaft back wall',[cx(290),3.5*story,cz(139)],[28*bay,7*story,.13],concrete);
   for(const [xl,xr,zl,zr] of [[.55,.57,.12,.61],[.93,.95,.12,.61],[.57,.93,.12,.14],[.57,.93,.59,.61]])
     g.box('Rooftop headhouse wall · envelope proportional to sections',[(xl+xr)*len/2,7*story+.63,(zl+zr)*dep/2],[(xr-xl)*len,1.26,(zr-zl)*dep],concrete);

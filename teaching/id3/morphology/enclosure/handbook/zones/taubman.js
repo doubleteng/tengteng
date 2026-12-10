@@ -31,12 +31,12 @@ export default {
     g.box('Column web',[x,height/2,-.44],[.012,height,.28-.036],steel);
    });
   }
-  const ys=D.levels.map(y=>y-bottom);
+  const ys=D.levels.map((y,j)=>y-bottom-(j===2?.14:.18)-.23);
   for(const [j,y] of ys.entries()){
    horizontal('primary','Edge '+j,'Perimeter girder between column flanges',member,0,y,-.44,end,.46,.23,.011,.017,steel);
    for(let k=0;k<=6;k++)z.part('secondary','Beam '+k+' / '+j,'Secondary beam entering the edge girder',s('estimated','9 ft grid documented. Representative 150 × 320 mm I-section.',classSet),g=>{
-    for(const yy of [y-.16+.007,y+.16-.007])g.box('Secondary beam flange',[k*panelW,yy,-.87],[.15,.014,.86],rails);
-    g.box('Secondary beam web',[k*panelW,y,-.87],[.009,.292,.86],rails);
+    const primary=k%3===0,h=primary?.50:.32,cy=y+.23-h/2;
+    g.wideFlange(primary?'Transverse primary girder':'Secondary floor beam',[k*panelW,cy,-.555],[k*panelW,cy,-1.30],primary?.34:.15,h,primary?.012:.009,primary?.018:.014,rails);
    });
   }
   for(let k=0;k<=12;k++){
@@ -45,7 +45,7 @@ export default {
     g.box('Girt face',[x,height/2,-.079],[half*2,height,.006],rails);
     g.box('Girt web',[x,height/2,-.182],[.006,height,.2],rails);
     g.box('Girt return flange',[x,height/2,-.285],[half*2,height,.006],rails);
-    for(const y of ys)g.box('Steel girt seat back to edge girder',[x,y,-.307],[half*2,.105,.05],rails);
+    for(const y of ys)g.box('Steel girt seat back to edge girder',[x,y+.23-.017,-.307],[half*2,.05,.05],rails);
    });
   }
   // The projecting wall ends between the 4 ft 6 in stations. Its cropped last

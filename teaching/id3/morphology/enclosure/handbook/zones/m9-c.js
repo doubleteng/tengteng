@@ -75,7 +75,7 @@ function leafGroup(z,row,n){
   }
  });
 }
-export default {label:base,origin:[start[0],7.1,start[1]],along,outward:[-along[1],along[0]],extent:[0,len,0,11.2],
+export default {principal:name=>name.startsWith('north ·'),label:base,origin:[start[0],7.1,start[1]],along,outward:[-along[1],along[0]],extent:[0,len,0,11.2],
  skin:[-2.37,.83],focus:[bay,2.74],detail:[2.5,2.1],source:drawing,
  captions:{
   3:'Two framed perforated leaves meet at each folding hinge. Their outer pivots sit in common floor-edge guides. As a pair folds, one end slides along the rail and the two leaf lengths stay constant.',

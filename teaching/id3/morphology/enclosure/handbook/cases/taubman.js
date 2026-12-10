@@ -38,19 +38,20 @@ function frame(g){
   for(let c=0;c<=10;c++)for(const z of stops){
     const x=c*bay,probe=Math.max(.08,Math.min(length-.08,x)),localZ=z;
     const lower=insidePlan(floors[0],probe,localZ,.24),floor2=insidePlan(floors[1],probe,localZ,.28);
-    if(lower||c>=8&&z===.44)locate(x,z,0,yroof,'Steel column · occupied ground footprint or drawing-registered outer bay');
-    else if(floor2)locate(x,z,ys[1],yroof,'Steel column above the recessed ground storey');
-    else if(c===0||c===10)locate(x,z,0,yroof,'End-frame column visible in the course axon');
+    if(lower||c>=8&&z===.44)locate(x,z,0,yroof-.14,'Steel column · occupied ground footprint or drawing-registered outer bay');
+    else if(floor2)locate(x,z,ys[1],yroof-.14,'Steel column above the recessed ground storey');
+    else if(c===0||c===10)locate(x,z,0,yroof-.14,'End-frame column visible in the course axon');
   }
   for(let i=0;i<3;i++){
-    const rings=levels[i],y=ys[i+1];
+    const rings=levels[i],soffit=ys[i+1]-(i===2?.14:.18);
     for(const z of stops){
-      for(const [a,b] of frameSpans(rings,1,z))g.wideFlange('Longitudinal edge or spine girder terminating at opening',[a,y,z],[b,y,z],.23,.46,.011,.017,steel);
+      for(const [a,b] of frameSpans(rings,1,z))g.wideFlange('Longitudinal edge or spine girder terminating at opening',[a,soffit-.23,z],[b,soffit-.23,z],.23,.46,.011,.017,steel);
     }
     for(let k=0;k<=30;k++){
       const x=9*ft*k,probe=Math.max(.04,Math.min(length-.04,x)),isPrimary=k%3===0;
       for(const [a,b] of frameSpans(rings,0,probe)){
         const start=Math.max(a,.44),end=Math.min(b,width-.44);
+        const y=soffit-(isPrimary?.25:.16);
         if(end-start>.10)g.wideFlange(isPrimary?'Transverse primary girder on 27 ft grid':'Secondary floor or roof beam · 9 ft grid',[x,y,start],[x,y,end],isPrimary?.34:.15,isPrimary?.5:.32,isPrimary?.012:.009,isPrimary?.018:.014,isPrimary?steel:girt);
       }
     }

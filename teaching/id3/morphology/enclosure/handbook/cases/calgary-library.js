@@ -76,12 +76,18 @@ function primary(g){
   for(const r of [left,right])for(let i=1;i<r.length;i++)wall(g,'Concrete sidewall · curved LRT encapsulation',r[i-1],r[i],-.8,4.45,.30,'#8e9a98');
   for(let i=0;i<53;i++){
     const l=pointOn(left,i/53),r=pointOn(right,i/53),L=pointOn(left,(i+1)/53),R=pointOn(right,(i+1)/53);
-    const p=(q,y)=>[q[0],y,q[1]];
-    g.plate('Precast double-tee flange '+(i+1)+' · graded curved transfer deck',[l,r,R,L].map(q=>p(q,4.45)),[0,.13,0],'#a1aeaa');
-    for(const t of [.27,.73]){
-      const a=blend(l,L,t),b=blend(r,R,t);
-      g.beam('Precast double-tee stem · clear span across the tracks',p(a,4.23),p(b,4.23),.16,.44,'#839593');
+    function endProfile(a,b){
+      const half=.08/Math.hypot(b[0]-a[0],b[1]-a[1]);
+      return [[0,4.58],[1,4.58],[1,4.45],[.73+half,4.45],[.73+half,4.01],
+        [.73-half,4.01],[.73-half,4.45],[.27+half,4.45],[.27+half,4.01],
+        [.27-half,4.01],[.27-half,4.45],[0,4.45]].map(([t,y])=>{
+          const p=blend(a,b,t);return [p[0],y,p[1]];
+        });
     }
+    const leftEnd=endProfile(l,L),rightEnd=endProfile(r,R),n=leftEnd.length;
+    const ring=Array.from({length:n},(_,j)=>j);
+    const fs=[ring.slice().reverse(),ring.map(j=>j+n),...ring.map(j=>[j,(j+1)%n,(j+1)%n+n,j+n])];
+    g.mesh('Precast double tee '+(i+1)+' · continuous flange and twin stems',[...leftEnd,...rightEnd],fs,'#99a6a3');
   }
   // Source identifies the 55 m curved and 30 m supporting-span relationship;
   // panel stations follow the three-storey depth and the plan’s exterior curvature.

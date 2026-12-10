@@ -8,15 +8,37 @@ const estimated=(size,source=installation)=>({basis:'estimated',size,source});
 function box(g,n,x0,x1,y0,y1,d0,d1,c){g.box(n,[(x1+x0)/2,(y1+y0)/2,(d1+d0)/2],[x1-x0,y1-y0,d1-d0],c);}
 function diamonds(g,x0,x1,y0,y1){
  const cols=8,p=(x1-x0)/cols,rows=Math.round((y1-y0)/(.27*p)),h=(y1-y0)/rows;
- const vertices=[],faces=[];
- for(let j=0;j<rows;j++)for(let k=-1;k<=cols;k++)for(const s of [-1,1]){
-  const u=x0+(k+(j%2?.5:0))*p,w=u+s*p/2;if(Math.min(u,w)<x0-1e-8||Math.max(u,w)>x1+1e-8)continue;
-  const v=y0+j*h,dy=h,dx=w-u,l=Math.hypot(dx,dy),x=dy/l*.0045,y=-dx/l*.0045,idx=vertices.length;
-  // A strip has a sloping face and two solid cut edges. The reverse strand meets it at a node.
-  const front=[[u-x,v-y,-.076],[u+x,v+y,-.081],[w+x,v+dy+y,-.081],[w-x,v+dy-y,-.076]];
-  vertices.push(...front,...front.map(p=>[p[0],p[1],p[2]-.0023]));
-  for(const face of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]])faces.push(face.map(t=>t+idx));
+ const points=[],ids=new Map(),skin=[],boundary=new Map();
+ const vertex=([x,y])=>{
+  const key=[x,y].map(n=>Math.round(n*1e7)).join(',');
+  if(!ids.has(key)){ids.set(key,points.length);points.push([x,y,-.079+.0025*Math.cos(Math.PI*(y-y0)/h)]);}
+  return ids.get(key);
+ };
+ function trim(poly,axis,value,sign){
+  const out=[];
+  for(let j=0;j<poly.length;j++){
+   const a=poly[j],b=poly[(j+1)%poly.length],da=(a[axis]-value)*sign,db=(b[axis]-value)*sign;
+   if(da>=0)out.push(a);
+   if(da*db<0)out.push(a.map((v,i)=>v+(b[i]-v)*da/(da-db)));
+  }return out;
  }
+ for(let j=0;j<=rows;j++)for(let k=-1;k<=cols;k++){
+   const x=x0+(k+(j%2?.5:0))*p,y=y0+j*h;
+   const ring=[[x+p/2,y],[x,y+h],[x-p/2,y],[x,y-h]];
+   const inner=ring.map(([u,v])=>[x+.78*(u-x),y+.78*(v-y)]);
+   for(let i=0;i<4;i++){
+    const n=(i+1)%4;let poly=[ring[i],ring[n],inner[n],inner[i]];
+    for(const [axis,val,sign] of [[0,x0,1],[0,x1,-1],[1,y0,1],[1,y1,-1]])poly=trim(poly,axis,val,sign);
+    const f=[...new Set(poly.map(vertex))];if(f.length<3)continue;skin.push(f);
+    for(let k=0;k<f.length;k++){
+     const a=f[k],b=f[(k+1)%f.length],key=a<b?a+':'+b:b+':'+a;
+     if(!boundary.delete(key))boundary.set(key,[a,b]);
+    }
+   }
+ }
+ const count=points.length,vertices=[...points,...points.map(([x,y,z])=>[x,y,z-.0023])];
+ const faces=[...skin,...skin.map(f=>f.map(i=>i+count).reverse())];
+ for(const [a,b] of boundary.values())faces.push([a,a+count,b+count,b]);
  g.mesh('Open expanded-metal sheet',vertices,faces,'#abbb6b');
 }
 function frame(z,x,u,level,index){

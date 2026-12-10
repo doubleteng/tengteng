@@ -1,162 +1,122 @@
-const dmd='https://dmd-world.com/projects/bruce-springsteen-archives';
-const installed='https://debrief.zakwof.com/storage/figures/3c/3caa9bdacb4040954c81dc8f5909cf06590902ed035ae95aa88e705afd886328.jpg';
-const eng='https://a.storyblok.com/f/286912221026844/x/aae01aac87/springsteen_desimone-fact-sheet.pdf';
-const glass='https://www.innovationglass.com/vs1-projects/bruce-springsteen-center-for-american-music';
-const vs='https://www.innovationglass.com/vs1-product-systems';
-const plan='https://www.archdaily.com/1183556/bruce-springsteen-center-for-american-music-cookfox';
-const baseLength=206*.3048,width=74*.3048,height=30*.3048,stageHeight=26*.3048,steel='#5f6a6b';
-const spec=(basis,size,source)=>({basis,size,source});
-function bx(g,n,a,b,c,d,e,f,col){
- if(b>a&&d>c&&f>e)g.box(n,[(a+b)/2,(c+d)/2,(e+f)/2],[b-a,d-c,f-e],col);
+// The two nearly frontal COOKFOX photographs share the jambs of the boardwalk entrance.
+// Stations increase from the archive corner (left in the photographs) towards the theater.
+const maker='https://dmd-world.com/projects/bruce-springsteen-archives';
+const process='https://debrief.zakwof.com/storage/figures/3c/3caa9bdacb4040954c81dc8f5909cf06590902ed035ae95aa88e705afd886328.jpg';
+const length=206*.3048,height=30*.3048;
+const station=px=>(px-132)*length/771;
+const bands=[.28,2.82,5.54,height];
+const ticks=[132,214,270,371,438,466,503,531,598,629,703,776,852,903];
+const joints=ticks.flatMap((a,i)=>{
+ if(i===ticks.length-1)return [a];
+ const b=ticks[i+1],count=Math.round((b-a)/9.35);
+ return Array.from({length:count},(_,k)=>a+(b-a)*k/count);
+});
+const source=(size,url=maker)=>({basis:'estimated',size,source:url});
+const patina=['#9c6041','#a96a46','#8f573d','#a46443','#ad7250','#965b3c'];
+const steel='#555e5d',glass='#72979e';
+function block(g,n,a,b,c,d,e,f,color){
+ if(b>a&&d>c&&f>e)g.box(n,[(a+b)/2,(c+d)/2,(e+f)/2],[b-a,d-c,f-e],color);
 }
-function ring(g,n,a,b,c,d,r,z0,z1,col){
- bx(g,n,a,a+r,c,d,z0,z1,col);bx(g,n,b-r,b,c,d,z0,z1,col);
- bx(g,n,a+r,b-r,c,c+r,z0,z1,col);bx(g,n,a+r,b-r,d-r,d,z0,z1,col);
+function profile(g,name,points,bottom,top,color){
+ g.plate(name,points.map(([x,d])=>[x,bottom,d]),[0,top-bottom,0],color);
 }
-// Rectification anchors: solar-screen right edge at 81.8% on the upper plan,
-// and the archive end at 100%. The two corners have unequal apparent heights.
-const p2x=p=>{const f=(p-558)/575;return baseLength*(.818+.182*f/(1.75-.75*f));};
-const start=p2x(390),end=baseLength-start;
-const screenStart=.739*baseLength-start,screenEnd=.818*baseLength-start;
-const plateColor=['#985d42','#b47855','#a46947','#915a41'];
-function face(z,id,a,b,c,d,kind,color){
- const gauge=.003;
- if(kind==='fold'){
-  z.part('panel',id,'Angled weathering-steel panel',spec('estimated','DMD confirms formed weathering steel. Estimated 3 mm sheet, 180 mm projection and crease position.',dmd),g=>{
-   const m=a+(b-a)*.70;
-   const face1=[[a,c,0],[m,c,.18],[m,d,.025],[a,d,0]],face2=[[m,c,.18],[b,c,0],[b,d,0],[m,d,.025]];
-   for(const q of [face1,face2])for(const tri of [[q[0],q[1],q[2]],[q[0],q[2],q[3]]])g.plate('Bent weathering-steel face',tri,[0,0,-gauge],color);
-  });
- }else{
-  z.part('panel',id,kind==='screen'?'Vertical plate in front of glazing':'Flat weathering-steel face',spec('estimated','Metal type and finish documented by DMD. Estimated 3 mm panel steel and 6 mm louver plate.',dmd),g=>{
-   if(kind==='screen'){
-    const blade=Math.min(.22,(b-a)*.43);
-    bx(g,'Shading plate face',a,a+blade,c,d,.017,.023,color);
-    bx(g,'Perpendicular plate return',a,a+.006,c,d,-.10,.023,color);
-   }else bx(g,'Weathering-steel sheet',a,b,c,d,-gauge,0,color);
-  });
- }
- z.part('joint',id,'Visible bottom edge at the course break',spec('estimated','The open horizontal joint and projecting metal lip appear in the construction photograph. Return depth estimated at 32 mm.',installed),g=>{
-  const w=kind==='screen'?Math.min(.22,(b-a)*.43):b-a;
-  bx(g,'Turned plate edge',a,a+w,c,c+.003,-.031,kind==='screen'?.017:0,color);
+function metal(z,id,a,b,y,h,kind,hand,colour){
+ const gauge=.003,projection=kind==='angled'?.21:0;
+ const def=source('Station and type traced from completed elevation. Sheet gauge 3 mm, edge return and projection are indicative.');
+ z.part('panel',id,kind==='angled'?'Inclined steel cassette':'Flat steel cassette',def,g=>{
+  // A single brake-formed section extruded through the course, with a planar face
+  // and end returns. The projection is constant over its height.
+  const back=-.032,l=hand>0?0:projection,r=hand>0?projection:0;
+  const slope=(r-l)/(b-a),inset=gauge*Math.hypot(1,slope);
+  profile(g,'Weathering-steel face and integral side returns',[[a,back],[a,l],[b,r],[b,back],[b-gauge,back],[b-gauge,r-slope*gauge-inset],[a+gauge,l+slope*gauge-inset],[a+gauge,back]],y,h,colour);
  });
- z.part('fixing',id,'Exposed fixing at the lower panel edge',spec('estimated','COOKFOX’s close-up shows circular heads near the lower edge of the exposed plates. Approximate 9 mm head. Concealed shank is unresolved.',dmd),g=>{
-  const x=kind==='screen'?a+Math.min(.10,(b-a)/4):b-.055;
-  const dep=kind==='screen'?.023:kind==='fold'?.022:0;
-  g.tube('Visible fixing head',[x,c+.060,dep-.001],[x,c+.060,dep+.0035],.0045,'#766558');
+ z.part('backing',id,'Continuous insulation behind rainscreen',source('Fibrous boards and dark backing visible during erection. Depth of insulation and membrane thickness are indicative.',process),g=>{
+  block(g,'Fibrous insulation board',a,b,y,h,-.178,-.078,'#b8ac8f');
+  block(g,'Dark continuous backing',a,b,y,h,-.1795,-.178,'#505453');
+ });
+ z.part('fixing',id,'Rainscreen edge retention',source('Head visible on the exposed panel edge. Fastener size and concealed engagement are indicative.',process),g=>{
+  const x=hand>0?a+.035:b-.035,front=kind==='angled'?projection*.035/(b-a):0;
+  g.tube('Lower fixing head and shank',[x,y+.045,-.05],[x,y+.045,front+.003],.0045,steel);
  });
 }
-function weather(z){
- const xs=[...new Set([0,end,screenStart,screenEnd,...[416,464,615,671,729,1047].map(p=>p2x(p)-start),...Array.from({length:25},(_,i)=>(baseLength/56)*i-.28)])].filter(x=>x>=0&&x<=end).sort((a,b)=>a-b);
+function rail(z,id,a,b,y){
+ z.part('support',id,'Horizontal rainscreen rail',source('Course rail visible during erection. Folded section dimensions proportional.',process),g=>{
+  const w=.053,t=.002;
+  g.plate('Folded metal course rail',[[a,y-.026,-.032],[a,y+.027,-.032],[a,y+.027,-.032-t],[a,y-.026+t,-.032-t],[a,y-.026+t,-.032-w+t],[a,y+.005,-.032-w+t],[a,y+.005,-.032-w],[a,y-.026,-.032-w]],[b-a,0,0],steel);
+ });
+}
+function curtain(z,id,a,b,y,h,entry){
+ const desc=source('Bay subdivision and transoms read from the finished entrance photograph. Glass make-up, frame sections and recess are indicative.');
+ z.part('panel',id,entry?'Entrance insulating glass':'Screened window glazing',desc,g=>{
+  const leafPair=entry&&/^entry-(2|4)-0$/.test(id),center=(a+b)/2;
+  const edges=leafPair?[[a+.063,center-.023],[center+.023,b-.063]]:[[a+.025,b-.025]];
+  for(const [left,right] of edges)for(const d of [-.277,-.253])block(g,'Glazing leaf',left,right,leafPair?.095:y+.025,h-.025,d,d+.006,glass);
+ });
+ z.part('support',id,'Glazing edge support',desc,g=>{
+  block(g,'Vertical glazing mullion',a-.025,a+.025,y,h,-.355,-.247,steel);
+  block(g,'Glazing transom',a+.025,b-.025,h-.025,h,-.33,-.247,steel);
+ });
+}
+const ranges=[[132,466,'Archive frontage'],[466,629,'Boardwalk entrance'],[629,903,'Theater frontage']];
+function build(z){
  for(let k=0;k<3;k++){
-  const bottom=k===0?.29:k*height/3,top=(k+1)*height/3;
-  for(let j=0;j<xs.length-1;j++){
-   const a=xs[j],b=xs[j+1],u=(a+b)/2,id='W-'+k+'-'+j;
-   if(b-a<.018)continue;
-   const door=k===0&&u>p2x(464)-start&&u<p2x(615)-start;
-   const screen=k===2&&u>screenStart&&u<screenEnd;
-   // The final sheets in the photographed field had not yet been installed.
-   const knownOpen=k<2&&u>p2x(1047)-start;
-   const fold=(k===0)||(k===1&&u>p2x(464)-start&&u<p2x(671)-start)||(k===2&&(u<p2x(416)-start||u>p2x(729)-start));
-   if(door||screen){
-    z.part('backing',id,door?'Recessed service opening':'Glazing behind the shading plates',spec('estimated','Openings follow the plan and installation image. Estimated 28 mm glass thickness and 95 mm recess.',installed),g=>{
-     bx(g,'Glazing unit',a+.006,b-.006,bottom+.015,top-.015,-.125,-.097,'#8faeb4');
-     if(door)bx(g,'Service-opening jamb',a,a+.04,bottom,top,-.19,-.089,steel);
+  const y=bands[k],h=bands[k+1];
+  for(let i=1;i<joints.length;i++){
+   const left=joints[i-1],right=joints[i],px=(left+right)/2;
+   const a=station(left)+.006,b=station(right)-.006,id='W-'+k+'-'+i;
+   const entrance=px>531&&px<598;
+   const screened=(k===2&&(entrance||px>703&&px<776))||(k===0&&px>466&&px<503);
+   if(entrance&&k<2)continue;
+   if(screened){
+    const w=(b-a)*.53;
+    z.part('panel',id,'Weathering-steel window blade',source('Blade spacing and width-to-opening ratio from the front view. Plate thickness and rotation are proportional.'),g=>{
+     profile(g,'Shading plate',[[a,-.10],[a+w,.11],[a+w+.002,.105],[a+.002,-.105]],y+.009,h-.009,patina[i%6]);
     });
-    if(door)continue;
+    curtain(z,'window-'+k+'-'+i,a,b,y,h,false);
    }else{
-    z.part('backing',id,'Outer layer of fibrous insulation',spec('estimated','Visible fibrous boards stand behind horizontal rails. Model depth estimated at 100 mm; exact insulation specification is unpublished.',installed),g=>bx(g,'Fibrous insulation board',a,b,bottom,top,-.185,-.085,'#b6aa87'));
-    z.part('backing',id,'Dark backing membrane behind insulation',spec('estimated','Dark layer exposed at base of unfinished end bay. Estimated 1.5 mm membrane. Composition is unconfirmed.',installed),g=>bx(g,'Dark continuous backing',a,b,bottom,top,-.1865,-.185,'#464e48'));
-    z.part('fixing',id,'Board retention washers',spec('estimated','Point retainers visible in exposed fibrous boards. Approximate 35 mm diameter, pitch inferred from the photograph.',installed),g=>{
-     for(const y of [bottom+.30,(bottom+top)/2,top-.28])g.tube('Insulation washer',[u,y,-.085],[u,y,-.081],.0175,'#c1bca8');
+    const inclined=k===2?(px<270||px>371&&px<466||px>776):k===1?(px>214&&px<438||px>598&&px<776):(px<214||px>503&&px<531||px>598&&px<704||px>852);
+    metal(z,id,a,b,y+.009,h-.009,inclined?'angled':'flat',k===1?-1:1,patina[(i*5+k*3)%6]);
+    const x=a+.035,concrete=px>598;
+    const receiver=concrete?-.40:-.30;
+    z.part('support','carrier-'+id,'Indicative support behind opaque panel',source('Section and anchorage are a teaching reconstruction. The erection photograph shows the rail and boards; concealed connections are not published.',process),g=>{
+      if(!concrete)profile(g,'Indicative vertical channel behind insulation',[[x-.032,-.181],[x+.032,-.181],[x+.032,receiver],[x+.029,receiver],[x+.029,-.184],[x-.029,-.184],[x-.029,receiver],[x-.032,receiver]],y,h,steel);
+      const depth=concrete?receiver:-.183;
+      block(g,'Indicative rail cleat to backing support',x-.026,x+.026,y+.043,y+.048,depth,-.033,steel);
+      block(g,'Indicative cleat bearing leg',x-.026,x+.026,y+.048,y+.094,depth,depth+.004,steel);
+    });
+    if(!concrete&&k===2)z.part('fixing','seat-'+id,'Indicative roof restraint at perimeter girder',source('Steel edge beam is documented. Bracket section, material and bolt pattern are unpublished.'),g=>{
+      block(g,'Indicative restraint to perimeter steel',x-.032,x+.032,height-.519,height-.515,-.361,-.296,steel);
     });
    }
-   if(!knownOpen)face(z,id,a+.006,b-.006,bottom+.009,top-.009,screen?'screen':fold?'fold':'flat',plateColor[j%4]);
+  }
+  // Each installation zone owns its own profiled rail. Stop at the entrance void.
+  for(const [left,right] of ranges)for(const [a,b] of (k<2?[[left,Math.min(right,531)],[Math.max(left,598),right]]:[[left,right]])){
+   if(b>a)rail(z,'rail-'+k+'-'+a,station(a),station(b),y+.048);
   }
  }
- for(let k=0;k<=3;k++){
-  const y=k===0?.29:k*height/3,id='course-girt-'+k;
-  z.part('support',id,'Horizontal metal support at course edge',spec('estimated','Horizontal channel visible in the open end bay. Approximate 2 mm metal, 55 mm depth and 50 mm face. Bracket to steel frame is concealed.',installed),g=>{
-   bx(g,'Rail face',0,end,y-.023,y+.027,-.033,-.031,steel);
-   bx(g,'Folded rail web',0,end,y-.023,y-.021,-.085,-.031,steel);
-   bx(g,'Rail inner flange',0,end,y-.045,y-.021,-.085,-.083,steel);
-  });
- }
- for(const px of [728,818]){
-  const u=(px-278)*baseLength/540-start;
-  z.part('primary','Archive grid '+px,'Perimeter structural steel column',spec('estimated','Perimeter steel documented by the engineer. Section reconstructed as 260 mm deep × 260 mm wide.',eng),g=>{
-   for(const depth of [-.49,-.241])bx(g,'Column flange',u-.13,u+.13,0,height,depth,depth+.011,steel);
-   bx(g,'Column web',u-.004,u+.004,0,height,-.479,-.241,steel);
-  });
- }
- for(const y of [4.48,height])z.part('primary','edge-'+y,'Steel edge girder and timber floor or roof',spec('estimated','Erection photo and engineering team identify the hybrid frame. Girder size and CLT thickness are proportional.',eng),g=>{
-  for(const v of [y-.26,y+.247])bx(g,'Perimeter girder flange',0,end,v,v+.013,-.52,-.25,steel);
-  bx(g,'Perimeter girder web',0,end,y-.247,y+.247,-.390,-.380,steel);
-  bx(g,'Mass timber deck edge',0,end,y+.033,y+.223,-.99,-.52,'#d2af7c');
- });
-}
-const j=.83,clear=width-2*j,bay=clear/20,sill=.38,top=sill+stageHeight,glassFace=.095325,glassRear=.035,vert=stageHeight/2+sill;
-function glazing(z){
- const n=5,right=j+n*bay;
- z.part('joint','jamb','Metal-lined jamb and closure at the theater corner',spec('estimated','Jamb width and folded return traced from COOKFOX’s frontal photograph. Estimated 3 mm outer lining.',glass),g=>{
-  bx(g,'Dark outside jamb face',0,j,0,height,.093,.096,'#55595a');
-  bx(g,'Jamb folded reveal',j-.003,j,sill,top,-.15,.095,'#505758');
- });
- for(let i=0;i<n;i++){
-  const u=j+i*bay,r=u+bay;
-  for(const [k,[a,b]] of [[sill,vert],[vert,top]].entries()){
-   const id='IGU-'+i+'-'+k;
-   z.part('panel',id,'Acoustic insulating glass unit',spec('drawing','2⅜ in (60.325 mm) overall IGU, confirmed for this theater. Two 12 mm glass leaves visualise the unspecified individual make-up.',glass),g=>{
-    for(const d of [glassRear,glassFace-.012])bx(g,'Glass leaf',u+.006,r-.006,a+.006,b-.006,d,d+.012,'#8caeb8');
-    ring(g,'Spacer and insulating cavity edge',u+.006,r-.006,a+.006,b-.006,.013,glassRear+.012,glassFace-.012,'#748180');
-   });
-   z.part('joint',id,'Weather seal at adjoining glass edges',spec('estimated','Sealant butt joints visible at mid-height and on the vertical axes. Model width 12 mm. No horizontal mullion.',glass),g=>{
-    bx(g,'Vertical sealant line',u-.006,u+.006,a,b,glassFace-.011,glassFace-.002,'#525d5c');
-    if(k===0)bx(g,'Mid-height glass-to-glass weather seal',u+.006,r-.006,vert-.006,vert+.006,glassFace-.011,glassFace-.002,'#525d5c');
-   });
-  }
- }
- for(let i=0;i<=n;i++){
-  const u=j+i*bay,id='Knife-'+i;
-  z.part('support',id,'Two-storey theater curtain-wall knife plate',spec('estimated','21 vertical steel knife plates span from roof to ground floor. Estimated 26 mm thick and 300 mm deep.',eng),g=>bx(g,'Steel knife plate',u-.013,u+.013,0,height,-.355,-.055,steel));
-  z.part('support',id,'VS1-A100 hollow aluminium mullion',spec('product','Product uses a hollow extrusion with glass offset 50.8 mm. Extrusion depth and its steel interface are proportional.',vs),g=>{
-   const front=glassRear-.0508;
-   ringInPlan(g,u,sill,top,-.082,front,.048,.0033);
-  });
-  z.part('fixing',id,'Through-joint fitting and external patch',spec('product','VS1-A100 uses 2¼ × 3 in external patches with a 2 in glass offset. Thickness and vertical pitch are approximate.',vs),g=>{
-   for(const y of [sill+.13,sill+stageHeight*.25,vert,top-stageHeight*.25,top-.13]){
-    bx(g,'Exterior patch fitting',u-.028575,u+.028575,y-.0381,y+.0381,glassFace,glassFace+.006,steel);
-    bx(g,'Through-joint pinch body',u-.0045,u+.0045,y-.022,y+.022,glassRear-.052,glassFace,steel);
+ const start=station(531),stop=station(598);
+ const bays=[0,.09,.47,.55,.91,1];
+ for(let j=1;j<bays.length;j++){
+  const a=start+bays[j-1]*(stop-start),b=start+bays[j]*(stop-start);
+  for(const [k,[y,h]] of [[0,2.82],[2.82,5.54]].entries()){
+   const id='entry-'+j+'-'+k;
+   curtain(z,id,a,b,y,h,true);
+   if(k===0&&(j===2||j===4)){
+    z.part('panel',id,'Framed pair of glazed entrance doors',source('Door pair and stiles visible in the frontal entrance photograph. Frame and glass dimensions are proportional.'),g=>{
+     for(const x of [a+.04,(a+b)/2,b-.04])block(g,'Door stile',x-.023,x+.023,.04,2.77,-.301,-.239,steel);
+     block(g,'Door bottom rail',a+.045,b-.045,.03,.095,-.301,-.239,steel);
+    });
    }
-  });
+  }
  }
- for(const y of [sill,top]){
-  z.part('joint','perimeter-'+y,'Perimeter glazing receiver',spec('estimated','Channel at sill or head of the glazed aperture. Cross-section estimated from frontal photograph.',glass),g=>{
-   bx(g,'Glazing channel sole',j,right,y-.003,y+.003,.022,.109,steel);
-   for(const d of [.022,.106])bx(g,'Channel return',j,right,y-(y===sill?0:.03),y+(y===sill?.03:0),d,d+.003,steel);
-  });
- }
- z.part('primary','aperture-head','Roof steel and concrete floor at ends of knife plates',spec('estimated','Knife plates span between floor and roof per DeSimone. Connection plates and bolts are unpublished.',eng),g=>{
-  bx(g,'Roof steel frame',0,right,height-.25,height+.18,-.49,-.18,steel);
-  bx(g,'Concrete stage edge',0,right,-.22,0,-.62,.03,'#aaa89f');
+ for(const [start,end] of [[132,531],[598,903]])z.part('backing','plinth-'+start,'Exposed concrete plinth',source('Base course and entrance break from photographs. Exposed height estimated.'),g=>{
+  block(g,'Concrete upstand',station(start),station(end),0,.28,-.19,-.035,'#a6a39a');
  });
 }
-function ringInPlan(g,u,v,h,back,front,w,t){
- bx(g,'Hollow mullion front',u-w/2,u+w/2,v,h,front-t,front,steel);
- bx(g,'Hollow mullion back',u-w/2,u+w/2,v,h,back,back+t,steel);
- for(const x of [u-w/2,u+w/2-t])bx(g,'Extruded mullion wall',x,x+t,v,h,back+t,front-t,steel);
-}
-const theater={
- captions:{3:'Two vertically stacked IGUs meet at the horizontal silicone joint about halfway up the opening. Continuous knife plates are visible behind the vertical joints.',4:'Each acoustic unit is 60.325 mm thick overall. The two glass leaves, perimeter spacer and sealed cavity are separately selectable; the project does not publish the individual glazing plies.',5:'A100 external patch fittings pass through the glass joints to the vertical aluminium member. Twenty-one structural knife plates span between roof and floor. The concealed steel end connections are unresolved.'},
- label:'North theater · jamb and first five glazing bays',origin:[0,0,0],along:[0,1],outward:[-1,0],
- extent:[0,j+5*bay,0,height],skin:[-.36,.105],focus:[j+2*bay,vert],detail:[1.4,1.18],source:glass,
- note:'The north wall clear-spans 26 ft on 21 steel knife plates. The frontal photograph locates the midpoint glass joint. The 60.325 mm IGUs are clamped through their joints by A100 point fittings on the vertical mullions. Plate bolts at the roof and sill, glass ply composition and fitting elevations are unresolved.',
- build:glazing
-};
-export default{
- captions:{3:'The folds stop at the horizontal rail. At the upper window strip, spaced weathering-steel plates admit daylight. The erection photograph shows the course joint and the unsheathed end bay.',4:'The exposed end shows three physical layers behind the weathering steel: horizontal metal rails, fibrous insulation with retainers, and a dark backing. The exact insulation and backing specifications are unpublished.',5:'Visible heads fasten the plate edges at the horizontal course. The rail and the perimeter steel can be located in three dimensions. DMD’s concealed bracket between them remains undocumented.'},
- label:'Archive end · weathering steel, solar screen and service entrance',origin:[start,0,width],along:[1,0],outward:[0,1],
- extent:[0,end,0,height],skin:[-.197,.205],focus:[screenEnd,2*height/3],detail:[2.0,1.70],source:installed,
- note:'The 2025 construction photograph records differently folded courses, screened windows and service doors. The last open bay exposes fibrous insulation, point retainers, a dark membrane and a horizontal rail. Small visible fixings reach the rail. DMD identifies shop details for the concealed rail-to-building connection, but their profiles and fixing schedule are unpublished.',
- build:weather,variants:{'theater-glazing':theater}
+export default {
+ completeElevation:true,label:'Boardwalk entrance elevation',origin:[length,0,0],along:[-1,0],outward:[0,-1],
+ extent:[0,length,0,height],skin:[-.36,.22],focus:[station(513),4.1],detail:[1.6,1.8],source:maker,
+ regions:ranges.map(([a,b,label])=>({label,from:station(a)-1e-8,to:station(b)})),
+ captions:{3:'Compare the two installed panel edges and the course rail behind them.',4:'The angled face and its returned edges are one formed steel sheet. The backing stays behind the ventilated cavity.',5:'The erection photograph locates the course rail ahead of the fibrous insulation. The concealed rail-to-building connection is unpublished.'},
+ note:'The finished boardwalk elevation is traced from COOKFOX photographs published by DMD. Panel widths and course elevations are scaled. Concealed fasteners, sheet gauge, and individual glass plies are indicative.',build
 };

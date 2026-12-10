@@ -3,6 +3,15 @@ const doc='https://www.stadt-zuerich.ch/content/dam/stzh/kultur/Deutsch/Ausschre
 const view=(title,note,source)=>({title,note,source,...(source===5?{direction:[-.56,.41,-1.05]}:{})});
 const perimeter=[[30,1],[102,1],[102,38],[270,38],[270,123],[174,123],[174,110],[148,110],[148,124],[126,124],[126,86],[101,86],[101,62],[78,62],[78,85],[54,85],[54,62],[30,62]];
 const point=(p,y)=>[(p[0]-30)*pitch/24,y,(p[1]-1)*pitch/24];
+function hollowPier(g,name,x,z,w,d,h){
+ const t=.006; // Shell gauge is indicative; the boundary dimensions are measured.
+ const outer=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
+ const inner=outer.map(([u,v])=>[u-Math.sign(u)*t,v-Math.sign(v)*t]);
+ const verts=[0,h].flatMap(y=>[...outer,...inner].map(([u,v])=>[x+u,y,z+v]));
+ const faces=[];
+ for(let i=0;i<4;i++){const j=(i+1)%4;faces.push([i,j,j+8,i+8],[i+4,i+12,j+12,j+4],[i,i+4,j+4,j],[i+8,j+8,j+12,i+12]);}
+ g.mesh(name,verts,faces,steel);
+}
 function umbrella(g,frame){
  // Each canopy is four planar quadrants. Folds alternate between ridge and
  // valley. A separate link bridges the 2.3 m interval between their edges.
@@ -28,7 +37,7 @@ function umbrella(g,frame){
   for(const [u,v] of [[j?6:-6,0],[0,-6],[0,6]]){
    const [gx,y,gz]=r(u,v);
    if(y>base)g.tube('Round steel canopy support · high point',[gx,0,gz],[gx,y,gz],.11,steel);
-   else g.box('420 × 2260 mm hollow steel canopy wall · low point',[gx,y/2,gz],u?[.42,y,2.26]:[2.26,y,.42],steel);
+   else hollowPier(g,'420 × 2260 mm hollow steel canopy wall · low point',gx,gz,u?.42:2.26,u?2.26:.42,y);
   }
  }
  const left=x0+12,right=left+2.3;
@@ -38,7 +47,7 @@ function umbrella(g,frame){
  }
  for(const v of [0,6,12]){
   const y=(roof(0,left,z0+v)[1]+roof(1,right,z0+v)[1])/2;
-  g.box('Hollow steel canopy wall at linking bay',[(left+right)/2,y/2,z0+v],[2.26,y,.42],steel);
+  hollowPier(g,'Hollow steel canopy wall at linking bay',(left+right)/2,z0+v,2.26,.42,y);
  }
 }
 // Course sheet "images (1).jpg" combines all four straight-on elevations with
@@ -127,7 +136,7 @@ function zones(g,mode){
      const ua=faceU(a),ub=faceU(b),segMin=Math.min(ua,ub),segMax=Math.max(ua,ub);
      const at=(u,y)=>{const t=(u-ua)/(ub-ua);return[a[0]+dx*t,y,a[2]+dz*t];};
      const nd=[dz/l,0,-dx/l];
-     const part=(n,u0,u1,y0,y1,c)=>{if(u1-u0<.002||y1-y0<.002)return;g.plate(n,[at(u0,y0),at(u1,y0),at(u1,y1),at(u0,y1)],nd.map(a=>a*.034),c);};
+     const part=(n,u0,u1,y0,y1,c)=>{if(u1-u0<.002||y1-y0<.002)return;g.plate((type==='pool'?'Poolside · ':'')+n,[at(u0,y0),at(u1,y0),at(u1,y1),at(u0,y1)],nd.map(a=>a*.034),c);};
      const pitchU=pitch/domain*extent;
      const grid=[segMin];for(let x=Math.ceil(segMin/pitchU+.002)*pitchU;x<segMax-.002;x+=pitchU)grid.push(x);grid.push(segMax);
      for(const u of grid)g.beam('Module upright',at(u,h),at(u,h+pitch),.12,.12,steel);

@@ -47,7 +47,7 @@ function cutToFootprint(model,p,boxes){
 const dimension=(b,i)=>b.hi[i]-b.lo[i];
 export function studyParts(selection,stage,wide){
   const model=selection.model;
-  if(stage<2)return model.parts.filter(p=>stage===1||p.wholeStructure||(p.scope==='structure'&&['primary','secondary'].includes(p.layer))).map(p=>({p,base:p.bb,delta:[0,0,0]}));
+  if(stage<2)return model.parts.filter(p=>p.wholeStructure||p.scope==='structure'&&['primary','secondary'].includes(p.layer)||stage===1&&p.scope!=='structure'&&(p.scope==='enclosure'||!['primary','secondary'].includes(p.layer))).map(p=>({p,base:p.bb,delta:[0,0,0]}));
   const s=selection.scope(stage,wide),rows=[];
   const attachment=stage===5?attachmentScope(selection,s,wide):null;
   for(const p of attachment?.parts||s.parts){
@@ -65,7 +65,7 @@ export function studyParts(selection,stage,wide){
       if(crop.lo.every((n,i)=>n<=crop.hi[i]))focusBox=worldBox(model.zone,crop);
     }
     rows.push({p,owner,clipped,localBox,frameContext:!!(frameMember||carrier),focusBox,carrier:!!carrier,base:clipped?limits(clipped.pos.reduce((v,n,i,a)=>{if(i%3===0)v.push(a.slice(i,i+3));return v;},[])):p.bb,
-      info:annotation(p,selection.family),delta:[0,0,0]});
+      info:annotation(p,owner?.family||selection.family),delta:[0,0,0]});
   }
   if(stage===2){
     const selected=new Set(rows.map(r=>r.p.id));

@@ -48,7 +48,7 @@ function steelGrid(g,outline,openings,y){
      const end=solid?stops[i]:stops[i-1];
      const [a,b]=horizontal?coords(start,station):coords(station,start);
      const [u,v]=horizontal?coords(end,station):coords(station,end);
-     if(end>start)g.beam(name,[a,y,b],[u,y,v],.18,.28,steel);
+     if(end>start)g.wideFlange(name,[a,y,b],[u,y,v],.18,.28,.008,.012,steel);
      start=null;
     }
    }
@@ -65,8 +65,8 @@ function framing(g){
  rectDeck(g,'Roof deck of the projecting one-storey hall',singleStorey,[],H,.24,roof);
  rectDeck(g,'Upper floor · stairs and light wells',upper,[...wells,...stairs],H,.27,'#b4b1a6');
  rectDeck(g,'Roof plate around four daylight wells and beneath central mechanical room',upper,roofOpenings,2*H,.19,roof);
- steelGrid(g,upper,[...wells,...stairs],H-.23);
- steelGrid(g,upper,roofOpenings,2*H-.20);
+ steelGrid(g,upper,[...wells,...stairs],H-.27/2-.14);
+ steelGrid(g,upper,roofOpenings,2*H-.19/2-.14);
  for(const [x0,z0,x1,z1,extra] of lanterns){
    const [a,b]=coords(x0,z0),[u,v]=coords(x1,z1);
    const h=2*H+extra,w=u-a,d=v-b;

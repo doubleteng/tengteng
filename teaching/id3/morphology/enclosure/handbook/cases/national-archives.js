@@ -32,7 +32,10 @@ function framing(g){
   horizontal(g,'Archive repository floor outline',outline.map(([x,z])=>[Math.min(x,east-.17),z]),y,.21,'#a4a5a1');
  }
  for(const [py,cols] of columnRows)for(const px of cols){
-  const [x,z]=plan([px,py]);g.box('Stack-wing support on the plan',[x,8.94,z],[.42,17.88,.42],'#8f928d');
+  const [x,z]=plan([px,py]);for(let i=1;i<archiveFloors.length;i++){
+   const base=archiveFloors[i-1]+.21,soffit=archiveFloors[i];
+   g.box('Stack-wing support on the plan',[x,(base+soffit)/2,z],[.42,soffit-base,.42],'#8f928d');
+  }
  }
  for(const y of [0,5.0,10.0])horizontal(g,'Preservation and office wing · plate',admin,y,.16,'#aeb3af');
  // The spine abuts the warehouse west interface; the adjacent service strips step.

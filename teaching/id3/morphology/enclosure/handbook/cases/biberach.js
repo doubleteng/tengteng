@@ -43,8 +43,8 @@ function sports(g,structure){
  floor(g,'Piled concrete base below four sports courts',hall,-2.4,.32,concrete);
  floor(g,'Upper spectator concourse beside the courts',hallLow,2.81,.24,concrete);
  for(let k=0;k<=16;k++){
-  const z=521+k*396/16,l=575,r=779,top=7.48,bottom=5.48;
-  for(const x of [l,r])g.beam('Court roof bearing post',point(x,-2.4,z),point(x,bottom,z),.24,.30,steel);
+  const z=521+k*396/16,l=575,r=779,top=7.65-.16-.095,bottom=5.48;
+  for(const x of [l,r])g.beam('Court roof bearing post',point(x,-2.4,z),point(x,bottom-.08,z),.24,.30,steel);
   g.beam('Steel truss · top chord',point(l,top,z),point(r,top,z),.19,.19,steel);
   g.beam('Steel truss · bottom chord',point(l,bottom,z),point(r,bottom,z),.16,.16,steel);
   for(let j=0;j<=10;j++){

@@ -29,6 +29,11 @@ function frame(g){
         g.beam(name+' · timber box rib, pitch indicative',world(x,lo,bottom+skin0+rib/2),world(x,hi,bottom+skin0+rib/2),.08,rib,'#ac825c');
       }
     }
+    if(opening)for(let e=0;e<opening.length;e++){
+      // Close the exposed box ends at the stair well just as at the perimeter.
+      const a=opening[e],b=opening[(e+1)%opening.length];
+      wall(g,name+' · closing rib along stair opening (indicative)',a,b,bottom+skin0,bottom+skin0+rib,.08,'#a27a54');
+    }
     for(let e=0;e<ring.length;e++){
       const a=ring[e],b=ring[(e+1)%ring.length];
       wall(g,name+' · perimeter closing rib',a,b,bottom+skin0,bottom+skin0+rib,.08,'#a27a54',-.08);

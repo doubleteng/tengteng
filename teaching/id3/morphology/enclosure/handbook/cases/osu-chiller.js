@@ -1,3 +1,5 @@
+import polygons from '../vendor/polygon-clipping.js';
+import {planPrism} from '../structural-plates.js';
 import {facade,deck,drive} from './drawing-geometry.js';
 const width=26.1,length=60.1;
 const levels=[0,9.144,18.288,27.432,38.10];
@@ -31,11 +33,11 @@ function structure(g){
   g.wideFlange('Galvanized steel column on plan symbol',[x,0,z],[x,levels[3],z],.21,.31,.016,.018,cc);
  }
  for(const [f,yPlate] of [[1,levels[1]],[2,levels[2]],[3,levels[3]]]){
-  const y=yPlate-.33;
-  for(const x of xs)g.wideFlange('Continuous equipment-level longitudinal girder',[x,y,zgrid[0]],[x,y,zgrid.at(-1)],.29,.47,.018,.022,cc);
+  const soffit=yPlate-[0,.18,.20,.23][f],y=soffit-.235;
+  for(const x of xs)g.wideFlange('Continuous equipment-level longitudinal girder',[x,y,zgrid[0]],[x,y,f===1&&x===xs[0]?gz(273):zgrid.at(-1)],.29,.47,.018,.022,cc);
   for(const [i,z] of zgrid.entries()){
    const x0=f===1&&i>2?xs[1]:xs[0];
-   g.wideFlange('Equipment-level transverse steel framing',[x0,y,z],[xs[2],y,z],.24,.43,.014,.018,cc);
+   g.wideFlange('Equipment-level transverse steel framing',[x0,soffit-.215,z],[xs[2],soffit-.215,z],.24,.43,.014,.018,cc);
   }
  }
  deck(g,'Ground equipment slab',0,width,0,length,0,.28,'#c2c3b8');
@@ -66,13 +68,24 @@ function structure(g){
 function shell(g,zone){
  for(const [side,[a,b,cols]] of Object.entries(elevations)){
   const f=facade(g,a,b,true), pitch=f.length/cols,low='#7c959a',high='#666f72';
-  f.rect('Equipment-hall apertures · enclosure behind precast',0,f.length,0,levels[3],-.36,.055,zone?'#75afb8':low);
+  const cladding=new Map();
   f.rect('Cooling-tower intake zone',0,f.length,levels[3],levels[4],-.42,.07,zone?'#d3a05c':high);
   for(const [row,col,points] of outlines[side]){
    const low=levels[3-row],high=levels[4-row];
    const u=(n)=>n<=6?.004:n>=95?.996:n*.01;
    const ring=points.map(([x,y])=>[(col+u(x))*pitch,high-(high-low)*u(y)]);
+   const edge=n=>n<=6?0:n>=95?1:n*.01;
+   const coverage=points.map(([x,y])=>[(col+edge(x))*pitch,high-(high-low)*edge(y)]);
+   const key=row+'-'+col;if(!cladding.has(key))cladding.set(key,[]);cladding.get(key).push([coverage]);
    f.prism('Polished precast · '+side+' elevation',ring,0,.3048,zone?'#bec3ae':'#d0ccc1');
+  }
+  for(let row=1;row<4;row++)for(let col=0;col<cols;col++){
+   const a=col*pitch,b=(col+1)*pitch,y=levels[3-row],h=levels[4-row];
+   const exposed=polygons.difference([[[a,y],[b,y],[b,h],[a,h]]],...(cladding.get(row+'-'+col)||[]));
+   for(const shape of exposed){
+    const [v,faces]=planPrism(shape,[-.415,-.36]);
+    g.mesh('Recessed equipment-hall opening',v.map(([u,d,h])=>f.point(u,h,d)),faces,zone?'#75afb8':low);
+   }
   }
   const ar=finArrays[side];
   for(const [x,y,h] of ar.p){

@@ -55,7 +55,7 @@ function structure(g){
  }
  for(const z of [0.4,10.55,21,31.45,L-.4]) {
   for(const x of [mainX+.25,xRight-.25])g.box('Steel podium support at gym perimeter',[x,0,z],[.26,2*floor,.26],steel);
-  g.beam('Girder over gym',[mainX,floor-.35,z],[xRight,floor-.35,z],.29,.65,steel);
+  g.wideFlange('Transfer girder over gym · indicative rolled section',[mainX,floor-.525,z],[xRight,floor-.525,z],.29,.65,.012,.018,steel);
   for(const x of [mainX+.25,mainX+10.05,mainX+13.3,xRight-.25])g.box('Classroom column line',[x,floor*2.5,z],[.23,3*floor,.23],steel);
   for(const y of [2*floor,3*floor,top])g.beam('Encased classroom girder',[mainX,y-.29,z],[xRight,y-.29,z],.33,.46,'#969ba0');
  }
@@ -67,7 +67,7 @@ function structure(g){
  for(const x of [mainX+.25,mainX+10.05,mainX+13.3,xRight-.25])for(const y of [floor,2*floor,3*floor,top])
   g.beam('Longitudinal classroom girder · proportional', [x,y-.25,.4],[x,y-.25,L-.4],.23,.36,steel);
  for(const x of [cafeLeft,cafeRight])for(const y of [floor,2*floor,3*floor])
-  g.beam('Cafeteria wing edge girder · proportional',[x,y-.25,.5],[x,y-.25,23.5],.23,.37,steel);
+  g.wideFlange('Cafeteria wing edge girder · proportional',[x,y-.385,.5],[x,y-.385,23.5],.23,.37,.009,.014,steel);
  for(const x of [cafeLeft,cafeRight])for(const z of [1,8.3,15.6,23])
   g.box('Lower frame under cafeteria truss line',[x,1.5*floor,z],[.25,3*floor,.25],steel);
  for(const y of [0,floor,2*floor]){

@@ -56,15 +56,32 @@ export class StudySelection{
     const modules=family.modules,selected=modules.find(m=>m.id===unitId)||modules.reduce((a,b)=>distance(middle(a.bounds),q)<distance(middle(b.bounds),q)?a:b);
     this.family=family;this.unit=selected;
     const ranked=modules.filter(m=>m!==selected).map(m=>({m,...neighboring(selected,m)})).sort((a,b)=>Number(b.connected)-Number(a.connected)||a.score-b.score);
-    const closest=ranked[0];this.pair=closest?[selected,closest.m]:[selected];this.axis=closest?.axis??0;
-    // A separated area of the same material is a different cluster.
-    const found=new Set([selected]),pending=[selected];
-    while(pending.length){
-      const a=pending.pop();
-      for(const b of modules){if(found.has(b))continue;if(neighboring(a,b).connected){found.add(b);pending.push(b);}}
+    let closest=ranked[0];
+    if(!closest?.connected||closest.score>.58){
+      const other=this.families.filter(f=>f!==family).flatMap(f=>f.modules)
+        .filter(m=>gap(selected.bounds,m.bounds,2)<.25)
+        .map(m=>({m,...neighboring(selected,m)})).filter(c=>c.connected&&c.score<.48).sort((a,b)=>a.score-b.score)[0];
+      if(other&&(!closest||other.score<closest.score))closest=other;
     }
-    if(closest)found.add(closest.m);
-    this.cluster=[...found];this.cache?.clear();
+    this.pair=closest?[selected,closest.m]:[selected];this.axis=closest?.axis??0;
+    const zone=this.model.zone;
+    const u=middle(selected.bounds)[0];
+    this.region=zone.regions?.find(r=>u>=r.from&&u<r.to)||{label:zone.label,from:-Infinity,to:Infinity};
+    this.cluster=this.families.flatMap(f=>f.modules).filter(m=>this.inRegion(m.bounds));
+    this.cache?.clear();
+  }
+  inRegion(b){
+    const x=(b.lo[0]+b.hi[0])/2;
+    return x>=this.region.from&&x<this.region.to;
+  }
+  regionScope(){
+    const region=this.region,model=this.model;
+    const owned=new Map();
+    for(const m of this.cluster)for(const p of m.pieces)if(!owned.has(p.id))owned.set(p.id,m);
+    const parts=model.zoneParts.filter(p=>p.localBounds.hi[0]>region.from+1e-6&&p.localBounds.lo[0]<region.to-1e-6);
+    const b=mergeBoxes(parts.map(p=>p.localBounds)),bounds={lo:[Math.max(region.from,b.lo[0]),b.lo[1],b.lo[2]],hi:[Math.min(region.to,b.hi[0]),b.hi[1],b.hi[2]]};
+    const faceBox=mergeBoxes(this.cluster.map(m=>m.bounds));
+    return {units:this.cluster,parts,unitOwner:owned,faceBox,bounds,windows:[bounds]};
   }
   match(p,at){
     if(!p)return null;
@@ -80,6 +97,9 @@ export class StudySelection{
   }
   scope(stage,wide=false){
     const key=stage+'-'+wide;if(this.cache?.has(key))return this.cache.get(key);
+    if(stage===2||stage===5&&wide){
+      const result=this.regionScope();this.cache?.set(key,result);return result;
+    }
     const units=stage===3?this.pair:stage===4||stage===5&&!wide?[this.unit]:this.cluster;
     const faceBox=mergeBoxes(units.map(m=>m.bounds)),parts=new Map(),unitOwner=new Map();
     for(const m of units)for(const p of m.pieces){

@@ -1,3 +1,5 @@
+import {planPrism} from '../structural-plates.js';
+import polygons from '../vendor/polygon-clipping.js';
 import {drive,elevation,horizontal,rectangle,openDeck} from './five-wall.js';
 const clay='#61464a',alum='#bfcbcf',glass='#61828a',rc='#aba9a4',timber='#b48358';
 const plan=([x,y])=>[(x-108)/13.8,(y-98)/13.8];
@@ -49,7 +51,13 @@ function shellStructure(g){
   rectangle(g,'Railway support line visible in Section B',7.36,7.86,-10.1,-3.09,z-.31,z+.31,'#999d99');
   rectangle(g,'Railway support capital',7.16,8.06,-3.09,-2.84,z-.56,z+.56,'#999d99');
  }
- for(const y of [3.7,7.1])for(const o of [schoolWing,crossWing])horizontal(g,'Two-storey school wing',o,y,.21,rc);
+ for(const y of [3.7,7.1])for(const o of [schoolWing,crossWing]){
+  const footprint=y===7.1?polygons.difference([o],[outerA],[outerB]):[[o]];
+  for(const poly of footprint){
+   const rings=poly.map(r=>r[0][0]===r.at(-1)[0]&&r[0][1]===r.at(-1)[1]?r:[...r,r[0]]);
+   g.mesh('Two-storey school wing',...planPrism(rings,[y,y+.21]),rc);
+  }
+ }
  for(const [y,oa,ob] of [[7.1,outerA,outerB],[9.9,outerA,outerB],[12.7,outerA,outerB],[15.5,outerA,outerB],[18.3,upperA,upperB],[21.1,upperA,upperB]]){
   openDeck(g,'Housing slab · Jeanne Chauvin',oa,y===21.1?[]:holesA.map(inMetres),y,.20,rc);
   openDeck(g,'Housing slab · Grands Moulins',ob,y===21.1?[]:holesB.map(inMetres),y,.20,rc);
@@ -88,13 +96,14 @@ function courtyard(g,pts,zone,wing,upper=false){
   const s=elevation(g,pts[i],pts[i+1]),bays=Math.max(1,Math.round(s.length/1.8)),w=s.length/bays;
   for(const j of upper?[4]:[0,1,2,3]){
    const y=levels[j],a=setbackAt(s,0,wing,upper),b=setbackAt(s,s.length,wing,upper);
-   wallStrip(g,s,0,s.length,y,2.75,a,b,.035,'Recessed apartment glazing',glass);
+   wallStrip(g,s,0,s.length,y,2.75,a,b,.035,wing+' · Recessed apartment glazing',glass);
    balconyDeck(g,s,y,wing,upper);
    for(let n=0;n<bays;n++){
     const pair=shutterPair(n*w,w,(i+n+j)%4===0);
     for(let k=0;k<2;k++){
      const p0=s.point(pair[k][0],y+.17,pair[k][1]),p1=s.point(pair[k+1][0],y+.17,pair[k+1][1]);
-     g.plate('Folding aluminium shutter leaf',[p0,p1,[p1[0],y+2.69,p1[2]],[p0[0],y+2.69,p0[2]]],[.012,0,.012],zone?'#d7aa66':alum);
+     const dx=p1[0]-p0[0],dz=p1[2]-p0[2],run=Math.hypot(dx,dz);
+     g.plate(wing+' · Folding aluminium shutter leaf',[p0,p1,[p1[0],y+2.69,p1[2]],[p0[0],y+2.69,p0[2]]],[-.012*dz/run,0,.012*dx/run],zone?'#d7aa66':alum);
     }
    }
   }

@@ -30,8 +30,8 @@ function lightFrame(g){
  const westEnd=114,root=244,braceY=roofY-.22;
  for(const [outer,inner] of [[135,145],[229,219]]){
   for(const [z,width,shape] of [[outer,.165,'W12×26'],[inner,.204,'W12×40']]){
-   for(const y of [braceY-.146,braceY+.146])g.beam(shape+' cantilever beam flange',at(westEnd,z,y),at(root,z,y),width,.013,steel);
-   g.beam(shape+' cantilever beam web',at(westEnd,z,braceY),at(root,z,braceY),.008,.279,steel);
+   const large=shape==='W12×40';
+   g.wideFlange(shape+' cantilever beam',at(westEnd,z,braceY),at(root,z,braceY),large?.2037:.1648,large?.3033:.3104,large?.00749:.00584,large?.01308:.00965,steel);
   }
   for(const [a,b] of [[westEnd,179],[179,root]]){
    g.beam('Cantilever cross-brace between edge and inner beam',at(a,outer,braceY),at(b,inner,braceY),.07,.08,steel);

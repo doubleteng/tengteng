@@ -15,7 +15,8 @@ function loc(k,n,d=0){
  const p=calgaryFieldPoint(k,n),x=p[0]-p0[0],z=p[2]-p0[2];
  return [x*side[0]+z*side[1],p[1]-p0[1],x*normal[0]+z*normal[1]+d];
 }
-export default {label:'Curved street front · six adjoining factory cassettes',origin:p0,along:side,outward:normal,extent:[0,span,0,full],skin:[-.51,.04],focus:[span*.50,4.72],detail:[2.75,2.10],source:hoist,note:'The six cassette boundaries cut through the photographed Y-shaped infill. Their alignment on the curved plan is proportional. Vitro identifies two 6 mm lites, the third lite and each opaque-panel gauge remain indicative. HUECK’s system suspension is a reference for the installed product family.',
+export default {
+ principal:name=>/asymmetric street motif|Adjacent curtain-wall volume/i.test(name),label:'Curved street front · six adjoining factory cassettes',origin:p0,along:side,outward:normal,extent:[0,span,0,full],skin:[-.51,.04],focus:[span*.50,4.72],detail:[2.75,2.10],source:hoist,note:'The six cassette boundaries cut through the photographed Y-shaped infill. Their alignment on the curved plan is proportional. Vitro identifies two 6 mm lites, the third lite and each opaque-panel gauge remain indicative. HUECK’s system suspension is a reference for the installed product family.',
  captions:{
   "3": "Follow a diagonal through the neighboring cassettes, then find where the rectangular jamb and horizontal stack joint interrupt it. The diagonal is an infill boundary inside the factory frame.",
   "4": "The photographed pale fields are modeled as insulated metal infill. In the glazed fields, a Starphire centre lite sits between Solarban 72 and Solarban 60, with two separate cavities.",

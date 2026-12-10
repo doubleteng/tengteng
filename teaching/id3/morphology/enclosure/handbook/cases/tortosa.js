@@ -1,3 +1,6 @@
+import {piercedSlab} from './facade-solid-helpers.js';
+import polygons from '../vendor/polygon-clipping.js';
+import {planPrism} from '../structural-plates.js';
 const grc='#b98e75', smooth='#c3a491', concrete='#a8aaa2', glass='#8daab1', shadow='#555f61';
 // The repeated south-bay pitch is 49.16 pixels on the plan; the panel sheet gives 0.99 + 1.99 m.
 const H=3.48, base=3.65, pitch=2.98, scale=pitch/49.16, firstSouth=(1033-1010)*scale;
@@ -19,19 +22,20 @@ function part(g,s,name,x0,x1,y0,y1,d0,d1,col){
 function slab(g,points,y,name){g.plate(name,points.map(([x,z])=>[x,y,z]),[0,-.32,0],concrete)}
 // Cut the circulation wells out of the irregular plate using non-overlapping trapezoids.
 function openSlab(g,outline,y,voids,name){
- const rings=[outline,...voids.map(r=>r.map(plan))];
- const edges=rings.flatMap(r=>r.map((p,i)=>[p,r[(i+1)%r.length]]));
- const xs=[...new Set(rings.flat().map(p=>p[0]))].sort((a,b)=>a-b);
- const at=(e,x)=>e[0][1]+(x-e[0][0])*(e[1][1]-e[0][1])/(e[1][0]-e[0][0]);
- for(let i=1;i<xs.length;i++){
-   const l=xs[i-1],r=xs[i],mid=(l+r)/2;
-   const cross=edges.filter(([a,b])=>Math.min(a[0],b[0])<mid&&mid<Math.max(a[0],b[0])).sort((a,b)=>at(a,mid)-at(b,mid));
-   for(let j=1;j<cross.length;j+=2){
-    const low=cross[j-1],high=cross[j];
-    const q=[[l,at(low,l)],[r,at(low,r)],[r,at(high,r)],[l,at(high,l)]];
-    const distinct=q.filter((p,k)=>Math.hypot(p[0]-q[(k+3)%4][0],p[1]-q[(k+3)%4][1])>.00001);
-    if(distinct.length>=3)slab(g,distinct,y,name);
-   }
+ const shape=polygons.difference([outline],...voids.map(v=>[v.map(plan)]));
+ const pockets=[];
+ if(y>=base){
+  const corner=(1033-126)*scale-firstSouth-9*pitch;
+  const module=pitch/3;
+  for(let row=0;row<3;row++)for(let col=0;col<9;col++){
+   const x=corner+col*module+.07,z=-1.32-(row+1)*module;
+   pockets.push([[[x,z],[x+module-.14,z],[x+module-.14,z+module-.14],[x,z+module-.14]]]);
+  }
+ }
+ if(!pockets.length){for(const poly of shape)g.mesh(name,...planPrism(poly,[y-.32,y]),concrete);return;}
+ for(const poly of shape)g.mesh(name+' · continuous topping',...planPrism(poly,[y-.075,y]),concrete);
+ for(const poly of polygons.difference(shape,...pockets)){
+  piercedSlab(g,name+' · waffle at south study bay, layout indicative',poly.map(r=>r.slice(0,-1)),y-.32,.245,concrete);
  }
 }
 const floorWells=[

@@ -29,12 +29,12 @@ export function attachmentScope(selection,scope,wide){
   const vertical=interval(levels.map(p=>p.localBounds.hi[1]),lo[1],hi[1],1.45,5.5);
   const bayDepth=Math.min(9,Math.max(3.2,(along[1]-along[0])*.6));
   const bay={lo:[along[0],vertical[0],Math.min(model.zone.skin[0],lo[2])-bayDepth],hi:[along[1],vertical[1],Math.max(model.zone.skin[1],hi[2])+.2]};
-  const wholePath=model.zoneParts.filter(p=>family.through?.(p,units));
+  const wholePath=wide?[]:model.zoneParts.filter(p=>family.through?.(p,units));
   for(const p of wholePath){
     for(let i=0;i<3;i++){bay.lo[i]=Math.min(bay.lo[i],p.localBounds.lo[i]-.025);bay.hi[i]=Math.max(bay.hi[i],p.localBounds.hi[i]+.025);}
   }
   const required=new Set(wholePath);
-  const parts=new Map(scope.parts.map(p=>[p.id,p])), carrier=new Set(), framing=new Set();
+  const parts=new Map(scope.parts.filter(p=>!structural(p)).map(p=>[p.id,p])), carrier=new Set(), framing=new Set();
   // A board, louver or window may belong to a transport cassette which is also a selectable family.
   // Recover its real parent rails and fixings even when they are owned by the other family.
   for(const p of model.zoneParts){

@@ -53,14 +53,15 @@ function decks(g,y,index){
    for(const [l,r] of ranges){
     const bounds=[l,...axisX.filter(x=>x>l+.01&&x<r-.01),r];
     for(let i=1;i<bounds.length;i++){
-     const x=bounds[i-1]+.20,right=bounds[i]-.20;
+     const bearingEdge=x=>x===0||x===35.9?.3125:axisX.includes(x)?.395/2:0;
+     const x=bounds[i-1]+bearingEdge(bounds[i-1]),right=bounds[i]-bearingEdge(bounds[i]);
      rectangle(g,'66 × 360 mm Trä8 joist',x,right,y-.391,y-.031,z-.033,z+.033,timber);
      rectangle(g,'148 × 48 mm lower timber flange',x,right,y-.439,y-.391,z-.074,z+.074,clt);
     }
    }
   }
  }
- const top=y-(woodFloor?.031:0);
+ const top=y-(woodFloor?.031:.30);
  for(const x of [0,35.9])for(const [a,b] of [[.7425,7.335],[7.965,14.5575]])rectangle(g,'B1 glulam end-wall beam',x-.3125,x+.3125,top-(woodFloor?.439:.585),top,a,b,timber);
  for(const x of axisX.slice(1,-1))for(const [z0,z1,center] of [[.3125,4.085,false],[4.715,10.585,true],[11.215,14.9875,false]]){
    const w=woodFloor?.395:.625,d=center?(woodFloor?.675:.720):.585;

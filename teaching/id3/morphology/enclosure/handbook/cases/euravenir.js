@@ -52,7 +52,7 @@ function primary(g){
  }
  for(let i=1;i<level.length-1;i++){
   const r=i<3?podium:i===3?mezzanine:i<8?tower:cap;
-  boundary(innerRing(r,.36),e=>g.beam('Perimeter beam at plate',e.p(0,level[i]-.23),e.p(e.length,level[i]-.23),.21,.35,structure));
+  boundary(innerRing(r,.36),e=>g.beam('Perimeter beam at plate',e.p(0,level[i]-.27),e.p(e.length,level[i]-.27),.21,.16,structure));
  }
 }
 function envelope(g,zone){

@@ -53,7 +53,7 @@ function canopyPosts(g,p,h,n,cuts){
  for(let k=1;k<n;k+=2)for(const t of [.08,.92]){
    const s=k/n,aperture=cuts.find(([a,b,c,d])=>a<s&&s<b&&c<t&&t<d);
    const station=aperture?(t<.5?aperture[3]:aperture[2]):t;
-   g.tube('Steel column supporting roof girder · station proportional',p(s,station,0),p(s,station,h-.20),.11,steel);
+   g.tube('Steel column supporting roof girder · station proportional',p(s,station,0),p(s,station,h-.39),.11,steel);
  }
 }
 function framing(g){
@@ -63,12 +63,12 @@ function framing(g){
    for(let k=0;k<=n;k++){
      const s=k/n;
      for(const [c,d] of spans(0,1,cuts.filter(r=>r[0]<s&&s<r[1]).map(r=>r.slice(2))))
-       g.beam('Transverse roof steel terminating at opening',p(s,c,h-.075),p(s,d,h-.075),.13,.22,steel);
+       g.wideFlange('Transverse roof steel terminating at opening',p(s,c,h-.060),p(s,d,h-.060),.13,.22,.007,.010,steel);
    }
    for(const t of [.08,.92]){
      const openings=cuts.filter(r=>r[2]<t&&t<r[3]);
      for(const [a,b] of spans(0,1,openings.map(r=>r.slice(0,2))))
-       g.beam('Steel girder on the column line',p(a,t,h-.28),p(b,t,h-.28),.20,.22,steel);
+       g.wideFlange('Steel girder on the column line',p(a,t,h-.28),p(b,t,h-.28),.20,.22,.008,.012,steel);
      for(const [a,b,c,d] of openings){
        const bypass=t<.5?d:c;
        for(const s of [a,b])g.beam('Girder header turning beside rooflight · layout proportional',p(s,t,h-.28),p(s,bypass,h-.28),.20,.22,steel);

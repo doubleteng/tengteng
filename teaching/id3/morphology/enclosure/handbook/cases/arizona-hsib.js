@@ -61,9 +61,8 @@ function primary(g){
     for(const x of westMarks.slice(1,-1)){
       // The western seats establish position. The 90 ft girder spans to the
       // continuous concrete receiver at the porch, without posts in the loft.
-      const beamHeight=.60,web=.017,fl=.026,z=loft/2;
-      for(const off of [-1,1])g.box('90 ft clear-span steel girder · flange',[x,y-.28-beamHeight/2+off*(beamHeight-fl)/2,z],[.30,fl,loft],'#657a7e');
-      g.box('90 ft clear-span steel girder · web',[x,y-.28-beamHeight/2,z],[web,beamHeight-2*fl,loft],'#657a7e');
+      const center=y-11*.0254-.30;
+      g.wideFlange('90 ft clear-span steel girder',[x,center,0],[x,center,loft],.30,.60,.017,.026,'#657a7e');
     }
   }
 }

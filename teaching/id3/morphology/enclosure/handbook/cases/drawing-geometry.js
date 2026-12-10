@@ -18,8 +18,6 @@ export function slab(g,name,poly,y,t,c='#bab9ae'){
 export function deck(g,n,x0,x1,z0,z1,y,t,c){slab(g,n,[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],y,t,c)}
 export function iBeam(g,n,x0,x1,y,z,depth,width,color='#52616a'){
   const t=depth*.075;
-  g.box(n+' · lower flange',[(x0+x1)/2,y+t/2,z],[x1-x0,t,width],color);
-  g.box(n+' · web',[(x0+x1)/2,y+depth/2,z],[x1-x0,depth-2*t,t*.8],color);
-  g.box(n+' · upper flange',[(x0+x1)/2,y+depth-t/2,z],[x1-x0,t,width],color);
+  g.wideFlange(n,[x0,y+depth/2,z],[x1,y+depth/2,z],width,depth,t*.8,t,color);
 }
 export function drive(label,id){return {label,url:'https://drive.google.com/file/d/'+id+'/view'};}

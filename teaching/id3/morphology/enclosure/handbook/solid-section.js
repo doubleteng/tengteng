@@ -102,12 +102,12 @@ export function split(polys,axis,value){
   return [lower,upper];
 }
 export function subtractBox(polys,bb,cut){
-  if(!intersects(bb,cut)||bb.lo.some((v,i)=>v>=cut.hi[i]-EPS||bb.hi[i]<=cut.lo[i]+EPS))return polys;
+  if(!intersects(bb,cut)||bb.lo.some((v,i)=>v>=cut.hi[i]-EPS||bb.hi[i]<=cut.lo[i]+EPS))return [polys];
   if(bb.lo.every((v,i)=>v>=cut.lo[i]-EPS&&bb.hi[i]<=cut.hi[i]+EPS))return [];
   let inside=polys;const kept=[];
   for(let i=0;i<3&&inside.length;i++){
-    if(bb.lo[i]<cut.lo[i]-EPS){const [out,rest]=split(inside,i,cut.lo[i]);kept.push(...out);inside=rest;}
-    if(bb.hi[i]>cut.hi[i]+EPS && inside.length){const [rest,out]=split(inside,i,cut.hi[i]);kept.push(...out);inside=rest;}
+    if(bb.lo[i]<cut.lo[i]-EPS){const [out,rest]=split(inside,i,cut.lo[i]);if(out.length)kept.push(out);inside=rest;}
+    if(bb.hi[i]>cut.hi[i]+EPS && inside.length){const [rest,out]=split(inside,i,cut.hi[i]);if(out.length)kept.push(out);inside=rest;}
   }
   return kept;
 }

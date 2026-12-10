@@ -65,6 +65,7 @@ function infill(z,id,rect,colour,glazing){
 }
 export default {
  captions:{3:'A separate perimeter carrier receives each enamel pan. The corrugated neoprene gasket bears against the cruciform steel frame. The visible six-millimetre slit belongs to the frame itself.',4:'The factory unit contains the enamel pan, acoustic backing, approximately 40 mm of insulation and a vapour barrier. The installers add the oak-veneered inner board after fastening the unit.',5:'The pan return screws to its carrier. Installation screws fix that carrier into the steel opening across a corrugated neoprene gasket. Four 57 × 57 × 3 mm angles form the receiving post.'},
+ principal:name=>name.startsWith('Poolside ·'),
  label:'Poolside wall · west three modules', origin:[0,0,0],along:[1,0],outward:[0,-1],
  extent:[0,3*mod,0,2*mod],skin:[-.05,.068],focus:[2.38,3.55],detail:[1.2,1.25],source:enamel,
  note:'The ground-floor glass and upper coloured pans follow the poolside elevation. Zürich’s conservation survey records the 2.38 m grid, 2.26 m clear modules, 6–12–6 glass, steel angles and original assembly sequence. Secondary profiles and fixing positions are estimated. The oak-veneered lining was screwed on inside after the factory-built panel was installed.',

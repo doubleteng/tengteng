@@ -98,8 +98,10 @@ function frame(g){
   }
   const openEW=f<3&&j===3&&(openAt(f+1,i,2)||(f===-1&&i>=7&&i<9));
   const openNS=f<3&&j>=2&&j<4&&((i===2&&f>=0)||((i===6||i===7)&&f>=1)||(f===-1&&(i===7||i===8||i===9)));
-  if(i<10&&!openEW)g.box('Concrete beam · east–west',[(i+.5)*b,high-.19,z],[b,.38,.30],stone);
-  if(j<6&&!openNS)g.box('Concrete beam · north–south',[x,high-.19,(j+.5)*b],[.30,.38,b],stone);
+  // The cast slab already occupies the upper 220 mm. Model the exposed downstand below it.
+  const hasSlab=f<3,depth=hasSlab?.16:.38,cy=high-(hasSlab?.22:0)-depth/2;
+  if(i<10&&!openEW)g.box('Concrete beam · east–west',[(i+.5)*b,cy,z],[b,depth,.30],stone);
+  if(j<6&&!openNS)g.box('Concrete beam · north–south',[x,cy,(j+.5)*b],[.30,depth,b-.30],stone);
  }
  core(g);roof(g,false);
 }
@@ -137,7 +139,6 @@ function skin(g,zones){
  const boundaries=[[[0,0],[L,0],front],[[L,0],[L,D],side],[[L,D],[0,D],null],[[0,D],[0,0],null]];
  for(const [a,c,chart] of boundaries){
   const f=facade(g,a,c,true),n=Math.round(f.length/b);
-  for(let i=0;i<=n;i++)f.rect('Exposed concrete facade column',Math.max(0,i*b-.15),Math.min(f.length,i*b+.15),0,levels[4],0,.30,stone);
   for(let j=1;j<=4;j++)f.rect('Exposed horizontal concrete edge',0,f.length,levels[j]-.25,levels[j],0,.30,stone);
   for(let i=0;i<n;i++){
    const u0=i*b+.16,u1=(i+1)*b-.16,mid=(u0+u1)/2;

@@ -34,16 +34,21 @@ function supports(g){
  // Section A–A records a basement floor about 4.6 m below the plaza.
  // The perimeter beneath the plaza is a proportional reconstruction from that cut.
  const baseY=-4.55;
- floor(g,'Basement floor below plaza · indicative perimeter',plaza,baseY-.25,.25,poured);
- walls(g,'Basement retaining wall below plaza',plaza,baseY,-.37,poured,.25);
+ const sublevels=[baseY-3*3.15,baseY-2*3.15,baseY-3.15,baseY];
+ for(const [i,y] of sublevels.entries()){
+  const wells=i?shaftCuts(0):[];
+  slabWithVoids(g,'Below-grade concrete floor '+(4-i)+' · indicative footprint',plaza,wells,y-.25,.25,poured);
+  walls(g,'Basement retaining wall below plaza',plaza,y,(sublevels[i+1]??-.12)-.25,poured,.25);
+ }
+
  slabWithVoids(g,'Raised plaza and exposed white concrete edge',plaza,shaftCuts(0),-.37,.37,poured);
  columns.forEach((p,i)=>g.tube('Plaza column '+(i+1),V(p,0),V(p,levels[1]-.32),.55,poured));
  cores.forEach((r,i)=>{
   const finish=i===2?levels[3]-.32:levels[4];
   boundary(r,(e,j)=>{
-   const lo=baseY,depth=.23;
+   const lo=sublevels[0],depth=.23;
    if(j!==0){face(g,i===2?'Stair core wall':'Elevator and service core wall',e,0,e.length,lo,finish,depth,poured);return;}
-   const starts=[lo,0,levels[1],levels[2],levels[3]].filter(y=>y<finish);
+   const starts=[...sublevels,0,levels[1],levels[2],levels[3]].filter(y=>y<finish);
    starts.forEach((y,k)=>{
     const top=starts[k+1]??finish,opening=Math.min(1.25,e.length*.48),mid=e.length*.52;
     face(g,'Core wall beside access opening',e,0,mid-opening/2,y,top,depth,poured);

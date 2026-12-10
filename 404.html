@@ -5,6 +5,13 @@ permalink: /404.html
 <script>
 (() => {
   const path = location.pathname;
+  if (path.startsWith('/teaching/id3/morphology/enclosure/') && /\.(?:webp|png|svg)$/i.test(path)) {
+    import('/teaching/id3/morphology/enclosure/handbook/case-media.js').then(({caseImageId}) => {
+      const id = caseImageId(decodeURI(path));
+      if (id) location.replace('https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view');
+    }).catch(() => {});
+    return;
+  }
   if (!/^\/assets\/(?:img|media|videos)\//.test(path)) return;
   fetch('/assets/portfolio-media.json').then(response => response.ok ? response.json() : {}).then(files => {
     const id = files[decodeURI(path)];

@@ -1,3 +1,4 @@
+import {caseImage} from './case-media.js';
 import {memberContinuity} from './member-continuity.js';
 import {floorSections} from './floor-sections.js';
 import {readFittings} from './fitted-interfaces.js';
@@ -180,7 +181,7 @@ class CasePage{
   }
   reference(){
     const r=this.evidence[Number(this.get('.hb-reference select').value)];if(!r)return;this.ref=r;const img=this.get('.hb-image-open img');
-    img.alt=r.title;img.src=r.src?new URL(r.src,base):new URL('../'+this.item.slug+'/assets/'+r.file,base);
+    img.alt=r.title;img.src=caseImage(r.src?new URL(r.src,base):new URL('../'+this.item.slug+'/assets/'+r.file,base));
     const c=this.get('figcaption');c.replaceChildren();if(r.url)c.append(link('Open original',r.url));c.append(el('span','',r.kind));
   }
   enlarge(){const d=el('dialog','hb-dialog');const h=el('div','hb-dialogtop');h.append(el('strong','',this.ref.title),button('Close',()=>d.close()));const i=el('img');i.src=this.get('.hb-image-open img').src;i.alt=this.ref.title;d.append(h,i,el('p','',this.ref.credit));document.body.append(d);d.onclose=()=>d.remove();d.showModal();}

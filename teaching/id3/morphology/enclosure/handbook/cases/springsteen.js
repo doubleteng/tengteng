@@ -57,10 +57,12 @@ function frame(g){
   }
   for(const px of [617,669,728]){
    const [x]=local(px,150);
-   for(const [a,b] of [[0,local(0,198)[1]],[local(0,198)[1],local(0,264)[1]],[local(0,264)[1],width]])
+   for(const [a,b] of [[.36,local(0,198)[1]],[local(0,198)[1],local(0,264)[1]],[local(0,264)[1],width]])
     g.beam('Glulam floor beam below CLT panels',[x,floor-.49,a],[x,floor-.49,b],.23,.50,timber);
   }
- for(const z of [.36,width-.36]){
+ // Set the indicative steel axis behind the recessed glazing pocket; the
+ // front flange is 360 mm inboard of the boardwalk cladding datum.
+ for(const z of [.495,width-.495]){
    for(const [px] of [[494],[548],[617],[669],[728],[818]]){
     const [x]=local(px,150);
     g.wideFlange('Steel column on perimeter framing line',[x,0,z],[x,height-.52,z],.26,.26,.010,.014,steel);

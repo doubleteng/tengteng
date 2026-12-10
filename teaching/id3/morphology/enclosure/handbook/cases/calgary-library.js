@@ -1,3 +1,4 @@
+import polygons from '../vendor/polygon-clipping.js';
 import {insidePlan} from './surveyed-framing.js';
 import {wall,piercedSlab,blend} from './facade-solid-helpers.js';
 import {developedElevation} from './calgary-developed-elevation.js';
@@ -35,6 +36,23 @@ const shafts=[
  [[679,195],[724,195],[725,245],[679,245]]
 ].map(r=>r.map(level3Point));
 const footprintMarks=[[66,424],[139,368],[142,460],[211,484],[282,501],[355,511],[429,513],[645,476],[714,449],[779,417],[298,381],[362,365],[427,356],[492,354],[556,361],[619,369],[348,289],[421,279],[494,277],[419,259],[486,235],[549,218],[613,206],[752,195],[808,195],[867,200],[752,297],[808,297],[865,245]];
+// The architectural outline runs along the weather face. Locate the street-side
+// slab behind the curtain-wall frame using the setback of the registered edge detail.
+function streetSlab(g,name,rings,y,thickness,color){
+ const r=floorData[1],outline=r.perimeter.map(align(r)),street=[outline[0],...outline.slice(23).reverse()];
+ const leftNormal=(a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);return [-dz/l,dx/l];};
+ function edge(distance){
+  return street.map((p,i)=>{
+    const a=leftNormal(street[Math.max(0,i-1)],street[Math.max(1,i)]);
+    const b=leftNormal(street[Math.min(i,street.length-2)],street[Math.min(i+1,street.length-1)]);
+    const denominator=1+a[0]*b[0]+a[1]*b[1];
+    return p.map((x,j)=>x+distance*(a[j]+b[j])/denominator);
+  });
+ }
+ const sign=leftNormal(street[0],street[1])[1]>0?1:-1;
+ const setback=[...edge(-.26*sign),...edge(5*sign).reverse()];
+ for(const polygon of polygons.difference(rings,[setback]))piercedSlab(g,name,polygon.map(loop=>loop.slice(0,-1)),y,thickness,color);
+}
 function primary(g){
   const lowerRings=lower.map(rec=>rec.outlines.map(ring=>ring.map(p=>lowerMap(rec,p))));
   const present=(ring,shaft)=>shaft.every(([x,z])=>insidePlan([ring],x,z));
@@ -44,10 +62,10 @@ function primary(g){
   }
   for(const [i,rec] of floorData.entries()){
     const xy=align(rec),outline=rec.perimeter.map(xy),atrium=rec.atrium.map(xy);
-    piercedSlab(g,'Level '+rec.level+' · atrium and service-core openings',[outline,atrium,...shafts.filter(s=>present(outline,s))],levels[i]-.23,.23,slab);
+    streetSlab(g,'Level '+rec.level+' · atrium and service-core openings',[outline,atrium,...shafts.filter(s=>present(outline,s))],levels[i]-.23,.23,slab);
   }
   const top=floorData[2],map=align(top),outer=top.perimeter.map(map),eye=top.atrium.map(map);
-  piercedSlab(g,'Roof plate · outside edge and skylight opening',[outer,eye],roofY,.18,'#c6c4b5');
+  streetSlab(g,'Roof plate · outside edge and skylight opening',[outer,eye],roofY,.18,'#c6c4b5');
   for(const [k,ring] of shafts.entries()){
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length];

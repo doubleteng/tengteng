@@ -82,7 +82,7 @@ function build(z){
     const inclined=k===2?(px<270||px>371&&px<466||px>776):k===1?(px>214&&px<438||px>598&&px<776):(px<214||px>503&&px<531||px>598&&px<704||px>852);
     metal(z,id,a,b,y+.009,h-.009,inclined?'angled':'flat',k===1?-1:1,patina[(i*5+k*3)%6]);
     const x=a+.035,concrete=px>598;
-    const receiver=concrete?-.40:-.30;
+    const receiver=concrete?-.40:-.225;
     z.part('support','carrier-'+id,'Indicative support behind opaque panel',source('Section and anchorage are a teaching reconstruction. The erection photograph shows the rail and boards; concealed connections are not published.',process),g=>{
       if(!concrete)profile(g,'Indicative vertical channel behind insulation',[[x-.032,-.181],[x+.032,-.181],[x+.032,receiver],[x+.029,receiver],[x+.029,-.184],[x-.029,-.184],[x-.029,receiver],[x-.032,receiver]],y,h,steel);
       const depth=concrete?receiver:-.183;
@@ -90,7 +90,7 @@ function build(z){
       block(g,'Indicative cleat bearing leg',x-.026,x+.026,y+.048,y+.094,depth,depth+.004,steel);
     });
     if(!concrete&&k===2)z.part('fixing','seat-'+id,'Indicative roof restraint at perimeter girder',source('Steel edge beam is documented. Bracket section, material and bolt pattern are unpublished.'),g=>{
-      block(g,'Indicative restraint to perimeter steel',x-.032,x+.032,height-.519,height-.515,-.361,-.296,steel);
+      block(g,'Indicative restraint to perimeter steel',x-.032,x+.032,height-.524,height-.520,-.361,-.221,steel);
     });
    }
   }

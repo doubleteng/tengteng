@@ -424,6 +424,7 @@ function reviewedActions(i){
    reviewButton(wrap,'Return to model',()=>go(i,{replay:true,userAction:true}));return;
  }
  reviewButton(wrap,'Compare with drawing / photo',()=>{if(flight)flight.finish();setReference(i,rec.reference);reviewedActions(i)});
+ if(rec.overlay)reviewButton(wrap,'Overlay model on drawing',()=>{if(flight)flight.finish();setReference(i,rec.overlay);reviewedActions(i)});
  if(active?.children.some(n=>(n.userData.travel||[]).some(v=>Math.abs(v)>.0001))&&i>=2){
    reviewButton(wrap,joined?'Separate the parts':'Assemble the parts',()=>{if(flight)return;const next=!joined;animateControl(next?'Assemble':'Separate',{open:next?0:1,done:()=>{joined=next}})});
  }

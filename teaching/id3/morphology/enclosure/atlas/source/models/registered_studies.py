@@ -173,7 +173,8 @@ def barnes():
 
 def arizona():
     out=[]
-    s=.3048*32/(755-660)
+    from surveyed_context import Sheet
+    sheet=Sheet(out,'survey-plan',.3048*32/(755-660),(104,235))
     footprints=[
         ('West stair enclosure',[(104,280),(104,245),(199,245),(220,276),(198,281)]),
         ('Mechanical enclosure 1',[(234,279),(234,251),(309,250),(315,278)]),
@@ -182,8 +183,7 @@ def arizona():
         ('Service enclosure',[(513,279),(505,261),(515,245),(588,245),(588,279)]),
         ('Stair enclosure at end of service range',[(626,279),(626,245),(700,245),(700,279)])]
     for name,pts in footprints:
-        xyz=[((x-104)*s,0,(y-235)*s) for x,y in pts]
-        trace(out,'Level 7 · '+name,xyz+[xyz[0]],.045)
+        sheet.boundary('Level 7 · '+name,pts)
     return out
 
 def level_three():

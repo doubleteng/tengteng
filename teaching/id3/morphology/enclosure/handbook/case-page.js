@@ -45,7 +45,7 @@ class CasePage{
     this.get('.hb-reference select').onchange=()=>this.reference();this.get('.hb-image-open').onclick=()=>this.enlarge();
   }
   async start(stage,variant,familyIndex,unit){
-    const id=this.item.slug,ticket=this.ticket=(this.ticket||0)+1;
+    const id=this.item.slug,ticket=this.ticket=(this.ticket||0)+1;this.loading=true;this.pendingStage=stage;
     try{
       const [cf,zf,sf]=await Promise.all([import('./cases/'+id+'.js'),import('./zones/'+id+'.js'),import('./studies/'+id+'.js')]);
       if(ticket!==this.ticket)return;
@@ -66,11 +66,11 @@ class CasePage{
       for(const p of this.viewport.building.zoneParts)if(p.spec.source&&!links.has(p.spec.source))links.set(p.spec.source,p.assembly);
       const ul=this.get('.hb-sources ul');ul.replaceChildren();for(const [url,n] of links)if(url){const li=el('li');li.append(link(n,url));ul.append(li);}
       this.evidence=this.data.evidence||this.item.evidence;pickOption(this.get('.hb-reference select'),this.evidence.map((e,i)=>[e.title,i]));
-      this.go(stage);
-    }catch(e){this.get('.hb-status').hidden=false;this.get('.hb-status').textContent='Model could not load. '+e.message;console.error(id,e);}
+      this.loading=false;this.go(this.pendingStage);
+    }catch(e){if(ticket!==this.ticket)return;this.loading=false;this.get('.hb-status').hidden=false;this.get('.hb-status').textContent='Model could not load. '+e.message;console.error(id,e);}
   }
   go(stage){
-    if(!this.viewport.selection)return;this.stage=stage;this.stages.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)));
+    if(this.loading||!this.viewport.selection){this.pendingStage=stage;this.stages.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)));return;}this.stage=stage;this.stages.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)));
     this.get('.study-explode').hidden=stage<3;this.get('.study-distance').hidden=stage!==5;
     this.get('.selected-part').hidden=true;this.viewport.setStage(stage);
     const refkey=(this.data.initialRefs||this.item.initialRefs)?.[stage],ref=this.evidence.findIndex(e=>e.key===refkey);

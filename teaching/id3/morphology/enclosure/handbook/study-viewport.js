@@ -58,7 +58,9 @@ export class StudyViewport{
   rebuild(){
     release(this.meshes);const batches=new Map();
     for(const row of this.rows){
-      const p=row.p,opacity=row.context?.055:transmission(p),tint=row.context?'#bdc8c7':this.selected===p.id?'#df9938':p.color;
+      const p=row.p,opacity=row.context?.055:transmission(p);
+      const overview=this.stage===1&&p.scope==='enclosure';
+      const tint=row.context?'#bdc8c7':this.selected===p.id?'#df9938':overview?'#'+new T.Color(p.color).lerp(new T.Color('#a9afaa'),.65).getHexString():p.color;
       const k=[tint,opacity,...row.delta].join('|');
       if(!batches.has(k))batches.set(k,{pos:[],edges:[],hits:[],tint,opacity,delta:row.delta});
       const b=batches.get(k),source=row.clipped||this.building.geometry.batches.get(p.key);
@@ -94,9 +96,11 @@ export class StudyViewport{
     if(!hits.length)return;
     let hit=hits[0];
     if(this.stage===1){
-      // A ray can hit an outer translucent screen before the wall behind it; honor a mapped outer screen first.
-      const mapped=hits.find(h=>{const p=this.building.parts[h.object.userData.hits[h.faceIndex]];return this.selection.match(p,local(this.zone,h.point.toArray()));});
-      if(mapped)hit=mapped;
+      for(const h of hits){
+        const p=this.building.parts[h.object.userData.hits[h.faceIndex]];
+        if(this.selection.match(p,local(this.zone,h.point.toArray()))){hit=h;break;}
+        if(transmission(p)===1)return;
+      }
     }
     this.at=local(this.zone,hit.point.toArray());this.select(hit.object.userData.hits[hit.faceIndex]);this.at=null;
   }

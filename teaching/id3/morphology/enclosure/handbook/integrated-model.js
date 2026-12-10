@@ -57,7 +57,7 @@ export class BuildingModel{
       const data=zoneReceiver.meta;if(!data)throw Error('Zone geometry requires a physical layer and unit.');
       if(!(data.layer in LAYERS)||!(data.spec.basis in BASES))throw Error('Invalid source or layer for '+name);
       const w=verts.map(p=>world(zone,p));tokens.add(signature(w,faces));
-      const qualified=/indicative|illustrativ|conceptual|assum|proportional|estimated|schematic|unconfirmed|unverified|not documented|not given|unknown gauge|unpublished gauge/i.test(data.spec.size);
+      const qualified=/indicative|illustrativ|conceptual|assum|proportion|estimat|approx|schematic|representative|unconfirm|unverifi|undisclosed|unresolved|unavailable|unknown|unpublished|not (?:documented|given|published|dimensioned|specified|confirmed)|no (?:published |documented )?(?:gauge|dimension|thickness)|model(?:ed|led)? (?:at |depth|thickness|gauge|section|width)|graphical gauge|scaled from/i.test(data.spec.size);
       add(name||data.name,w,faces,color,{...data,verified:data.spec.basis==='drawing'&&!qualified},limits(verts));
       this.parts.at(-1).localSolid={verts,faces};
     });

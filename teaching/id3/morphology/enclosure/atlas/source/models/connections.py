@@ -34,11 +34,13 @@ def assembly(c,corner=False):
  ca,sa=cos(turn),sin(turn);outer=.19;run=.43*tan(turn/2)
  tx=w/2+(w/2+run)*ca-outer*sa
  tz=outer-(w/2+run)*sa-outer*ca
+ if i==11 and corner:tx+=.33
  def returning(e):
   x,y,z=e.pos;mx,my,mz=e.move
   return e._replace(key=(e.key,'return'),pos=(tx+x*ca+z*sa,y,tz-x*sa+z*ca),yaw=turn,move=(mx*ca+mz*sa,my,-mx*sa+mz*ca))
  if corner:out.extend([returning(e) for e in list(out)])
  y=-h*.34;beamz=-.71;fc={'steel':'steel','timber':'wood','concrete':'concrete'}[c['frame']]
+ if i==11:y=-h*.5-.015;beamz=-.04
  # Actual position in the cut: deck stops behind the wall, flanges under the deck.
  slab=Parts();th=.20 if c['frame']!='timber' else .16;dep=max(1.05,w*.66)
  deck='c5c2b7' if c['frame']!='timber' or i==22 else 'cbaa78'
@@ -61,7 +63,15 @@ def assembly(c,corner=False):
    m(length,.29,.034) if axis=='x' else m(.034,.29,length)
    for sign in [-1,1]:primary.box('primary',fc,cx,cy+sign*.15,cz,length if axis=='x' else .23,.025,.23 if axis=='x' else length)
   else:m(length,.33,.27) if axis=='x' else m(.27,.33,length)
- if i==8:
+ if i==11:
+  # At Yale the exposed concrete beam and corner pier visibly frame the infill.
+  primary.box('primary',fc,0,y-.21,beamz,w+.03,.42,.44)
+  if corner:
+   primary.box('primary',fc,w/2+.162,0,-.019,.337,h+.46,.455)
+   rb=Parts();rb.box('primary',fc,0,y-.21,beamz,w+.03,.42,.44)
+   out.append(returning(elem('return-spandrel',rb,'primary','Exposed concrete spandrel · return face')))
+  else:primary.box('primary',fc,-w/2-.162,0,-.019,.337,h+.46,.455)
+ elif i==8:
   primary.box('primary','concrete',0,0,-.05,w*.99,h*.99,.12)
   if corner:primary.box('primary','concrete',w/2-.12,0,-w*.42,.20,h*.99,.84*w)
  else:
@@ -80,6 +90,84 @@ def assembly(c,corner=False):
   parts={'secondary':Parts(),'fixing':Parts()}
   def put(role,col,xx,yy,zz,bb,hh,dd):
    parts[role].box(role,col,xx,yy,zz,bb,hh,dd)
+  both=['Secondary cladding carrier',labs['fixing']]
+  def box(role,col,x,yc,z,a,b,d):put(role,col,x,yc,z,a,b,d)
+  def timber(x,yc,z,a,b,d):box('secondary','ad8965',x,yc,z,a,b,d)
+  def metal(x,yc,z,a,b,d):box('secondary','566e72',x,yc,z,a,b,d)
+  def clip(x,yc,z,a,b,d):box('fixing','a77858',x,yc,z,a,b,d)
+  def bolt(x,yc,z,d=.15):
+   parts['fixing'].shaft('fixing','646c69',(x,yc,z-d/2),(x,yc,z+d/2),.014)
+  def add():
+   for role,label in zip(('secondary','fixing'),both):
+    e=elem((role,len(out)),parts[role],role,label+(' · return face' if returned else ''))
+    out.append(returning(e) if returned else e)
+  if i==11:
+   # Angle section viewed end on at the exposed concrete. Individual anchors are schematic.
+   both=['Continuous steel edge angle','Angle anchorage to the concrete']
+   metal(0,y+.053,.079,w*.997,.098,.012)
+   metal(0,y+.006,.035,w*.997,.012,.10)
+   for x in [-.36*w,0,.36*w]:
+    parts['fixing'].shaft('fixing','976746',(x,y-.096,.036),(x,y+.016,.036),.014)
+   add();return
+  if i==7:
+   both=['Panel perimeter receiver and gasket','Screwed connection to the steel grid']
+   for sign in [-1,1]:
+    metal(0,sign*h*.48,.0,w*.97,.048,.085)
+    metal(sign*w*.48,0,.0,.048,h*.96,.085)
+    box('secondary','464e48',0,sign*h*.471,.051,w*.95,.018,.023)
+    for x in [-.34*w,0,.34*w]:bolt(x,sign*h*.48,-.018,.14)
+   # Steel shelf under the frame connects the perimeter receiver to the beam.
+   clip(0,y-.18,-.31,w*.94,.046,.75)
+   add();return
+  if i in (1,3,6,19):
+   both=['Timber wall posts and sill','Sill connection at the floor edge']
+   timber(0,y+.01,-.11,w*.98,.102,.14)
+   for x in [-.46*w,.46*w]:
+    timber(x,0,-.112,.061,h*.96,.14)
+    clip(x,y-.12,-.29,.12,.035,.75)
+    clip(x,y-.052,-.09,.12,.165,.022)
+    bolt(x,y-.032,-.118)
+   add();return
+  if i in (5,9,12,14,15,21):
+   # Discrete seat and upper lateral restraint. No fictitious full-height girts.
+   both=['Panel bearing plates and upper restraints','Seats and anchors into the supporting frame']
+   for x in [-.3*w,.3*w]:
+    metal(x,y-.011,.004,.19,.086,.15)
+    metal(x,y+.135,-.043,.13,.22,.026)
+    clip(x,y-.073,-.294,.19,.058,.72)
+    clip(x,y-.208,-.608,.17,.30,.042)
+    bolt(x,y-.193,-.62)
+    metal(x,y+.53,-.003,.13,.115,.092)
+    clip(x,y+.47,-.24,.10,.032,.52)
+    clip(x,y+.15,-.504,.09,.68,.038)
+    clip(x,y-.16,-.567,.11,.047,.16)
+   if i==15:
+    both[0]='Stone super-panel carrier and bearing plates'
+    for x in [-.3*w,.3*w]:metal(x,0,.045,.063,h*.91,.052)
+   add();return
+  if i==18:
+   both=['Curtain-wall frame at the facet perimeter','Unit anchor at the floor edge']
+   for x in [-.27*w,.27*w]:
+    # Projecting steel seats meet the lower return of the aluminium frame.
+    metal(x,y+.04,.02,.085,.22,.115)
+    clip(x,y-.077,-.29,.145,.04,.73)
+    clip(x,y-.192,-.612,.16,.26,.044)
+    bolt(x,y-.18,-.616)
+   add();return
+  if i==22:
+   both=['Z-girts, steel studs and floor track','Girt fasteners and floor-track restraint']
+   for level in [-.37*h,0,.37*h]:
+    metal(0,level,.013,w*.98,.014,.110)
+    metal(0,level+.026,.065,w*.98,.064,.008)
+    metal(0,level-.026,-.040,w*.98,.064,.008)
+   for x in [-.32*w,0,.32*w]:
+    metal(x,0,-.125,.012,h*.96,.135)
+    for z in [-.057,-.193]:metal(x+.020,0,z,.052,h*.96,.012)
+    for level in [-.37*h,0,.37*h]:bolt(x,level-.026,-.057,.065)
+    clip(x,y-.103,-.29,.102,.035,.72)
+    bolt(x,y-.17,-.61)
+   metal(0,y-.081,-.128,w*.98,.014,.165)
+   add();return
   for xx in ([-w*.49,0,w*.49] if i==0 else [-w*.26,w*.26]):
    # Continuous carrier at the wall. Seat meets it and overlaps the structural flange.
    put('secondary','506f72',xx,0,.055,.044,h*.90,.050)
@@ -107,7 +195,14 @@ def assembly(c,corner=False):
   supports(True)
   # Cut of the receiver and its steel seats on both orthogonal elevations.
   ext=Parts()
-  if i in (5,9,12,14,15,21):
+  if i==11:
+   ext.box('joint','595d58',w/2+.002,0,.149,.012,h,.049)
+   e=elem('return-seal',ext,'joint','Seal between return infill and corner pier')
+   # The second seal is at the opposite end of the returning panel.
+   ret=Parts();ret.box('joint','595d58',-w/2,0,.149,.012,h,.049)
+   out.append(returning(e._replace(template=ret)))
+   title='Infill-to-concrete reveal'
+  elif i in (5,9,12,14,15,21):
    ext.box('joint','535a55',w/2-.015,0,-.039,.023,h*.978,.40)
    title='Recessed butt joint and corner return'
   elif i in (1,3,6,19):

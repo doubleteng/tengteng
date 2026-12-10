@@ -29,8 +29,8 @@ function traceStep(i){
  const next=(traceIndex+1)%5;clearSelection();resetTrace();
  if(next===4){actionsFor(i);render();return}
  const mass=study.slug==='arizona-hsib';
- const roles=mass?[['front'],['back','insulation'],['slab'],['primary','overview']]:[['front'],['secondary','middle'],['fixing'],['primary','overview','slab']];
- const label=mass?['Formed concrete','Inside the thermal line','Slab at the wall','Primary concrete structure']:['Panel / facing','Secondary carrier','Fixing at the support','Primary structure and floor'];
+ const roles=mass?[['slab'],['slab','front'],['front','primary'],['primary','overview','slab']]:[['front'],['secondary','middle'],['fixing'],['primary','overview','slab']];
+ const label=mass?['Floor slab','Slab-to-wall junction','Cast concrete wall','Concrete floor and core']:['Panel / facing','Secondary carrier','Fixing at the support','Primary structure and floor'];
  traceIndex=next;
  for(const group of active.children){
   const chosen=roles[next].includes(group.userData.role);
@@ -41,7 +41,7 @@ function traceStep(i){
    mesh.material=m;traceMaterials.push([mesh,before,m]);
   });
  }
- $('selection').hidden=false;$('part-title').textContent=label[next];$('part-description').textContent=mass?['Follow the exposed concrete wall.','The inboard lining is an illustrative study.','The slab meets the wall directly.','The two faces return into one core.'][next]:['Start at the outer piece on the elevation.','Follow the rail or framed edge behind the face.','Find the connection between the carrier and the building.','The floor or perimeter member receives the load.'][next];actionsFor(i);render();
+ $('selection').hidden=false;$('part-title').textContent=label[next];$('part-description').textContent=mass?['Start at the cut floor edge.','Trace the floor to the adjoining cast wall.','The cast wall receives the floor reaction.','At the corner the walls return into the same core.'][next]:['Start at the outer piece on the elevation.','Follow the rail or framed edge behind the face.','Find the connection between the carrier and the building.','The floor or perimeter member receives the load.'][next];actionsFor(i);render();
 }
 function sv(type,attrs){const e=document.createElementNS(svgNS,type);for(const [key,val] of Object.entries(attrs))e.setAttribute(key,val);return e}
 function drawLabels(){

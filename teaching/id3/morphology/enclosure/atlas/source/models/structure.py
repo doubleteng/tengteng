@@ -183,9 +183,13 @@ def overview(c):
  component(objs,p,'overview',c['parts'][4]);component(objs,floors,'slab','Floor plates and openings')
  # Accent one actual wall patch, with its own outer rails and seats, at the model edge.
  ox=min(1.9,.5*w+.20);oy=floor+c['height']*.34
+ zshift=.51
+ if i==11:oy=floor+c['height']*.50+.015;zshift=.04
+ if i==8:zshift=-.055
  for e in assembly(c,False):
   if e.role in ('primary','slab'):continue
-  xx,yy,zz=e.pos;objs.append(e._replace(key=('focus',e.key),pos=(xx+ox,yy+oy,zz+.51),move=(0,0,0)))
- for xx in [ox-w*.32,ox+w*.32]:sec.box('secondary','577f81',xx,oy,.47,.06,c['height']*1.03,.09)
+  xx,yy,zz=e.pos;objs.append(e._replace(key=('focus',e.key),pos=(xx+ox,yy+oy,zz+zshift),move=(0,0,0)))
+ if i not in (1,3,5,6,7,8,9,11,12,14,15,18,19,21,22):
+  for xx in [ox-w*.32,ox+w*.32]:sec.box('secondary','577f81',xx,oy,.47,.06,c['height']*1.03,.09)
  component(objs,sec,'secondary','Secondary framing at the selected wall')
  return objs

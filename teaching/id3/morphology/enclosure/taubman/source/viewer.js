@@ -69,7 +69,7 @@ function choose(o){
 }
 function visibleToRoot(n){while(n){if(!n.visible)return false;n=n.parent}return true}
 function selectAt(event){
- if(flight||!active||!lastClick||Math.hypot(event.clientX-lastClick.x,event.clientY-lastClick.y)>5)return;
+ if(!controls.enabled||flight||!active||!lastClick||Math.hypot(event.clientX-lastClick.x,event.clientY-lastClick.y)>5)return;
  const r=surface.getBoundingClientRect(),p=new THREE.Vector2(((event.clientX-r.left)/r.width)*2-1,-((event.clientY-r.top)/r.height)*2+1);
  ray.setFromCamera(p,camera);const hit=ray.intersectObject(active,true).find(x=>x.object.isMesh&&visibleToRoot(x.object)&&!x.object.userData.ignorePick);choose(hit?.object||null);
 }
@@ -82,7 +82,7 @@ controls.addEventListener('change',()=>{if(!settingView)render()});
 function resize(){
  const r=els.box.getBoundingClientRect();if(!r.width||!r.height)return;camera.aspect=r.width/r.height;camera.updateProjectionMatrix();
  if(renderer)renderer.setSize(r.width,r.height,false);else{softwareCanvas.width=Math.round(r.width*Math.min(window.devicePixelRatio||1,1.5));softwareCanvas.height=Math.round(r.height*Math.min(window.devicePixelRatio||1,1.5))}
- if(active&&home&&!home.userMoved&&!flight)fit(false);else render();
+ if(active&&home&&!home.userMoved&&!flight&&requested===stage)fit(false);else render();
 }
 const foot=0.3048;
 // All study models share the real bay origin. The panel demonstration happens at
@@ -156,7 +156,7 @@ function applyView(v){
  camera.updateProjectionMatrix(); controls.target.copy(v.target);
  settingView=true;controls.update();settingView=false;camera.updateMatrixWorld();
 }
-function fit(mark){if(!home||flight)return;const v=homeView(stage);applyView(v);if(mark)home.userMoved=false;render()}
+function fit(mark){if(!home||flight||requested!==stage)return;const v=homeView(stage);applyView(v);if(mark)home.userMoved=false;render()}
 function bridgeView(from,to,start,end){
  const lo=Math.min(from,to),hi=Math.max(from,to);
  const clip=lo===2&&hi===3;
@@ -298,12 +298,16 @@ function populateStage(i){
 async function go(i){
  if(!Number.isInteger(i)||i<0||i>=study.stages.length)return;
  if((flight?.to.index===i||(!flight&&active&&stage===i))&&requested===i)return;
- const req=++serial;requested=i;populateStage(i);actionsFor(i);
+ const req=++serial;requested=i;
+ const deferReading=Boolean(active&&motionPreference.matches);
+ if(deferReading){for(const b of els.stages.children){if(Number(b.dataset.stage)===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')}}
+ else{populateStage(i);actionsFor(i)}
  if(active){clearSelection();lockModel(true)}else setStatus('Loading the 3D model…');
  try{
    if(!manifest)manifest=standalone?.manifest||(await (await fetch(asset('camera.json'))).json());
    const obj=await getSceneData(manifest.stages[i].file);if(req!==serial)return;
    const r=getRecord(i,obj);
+   if(deferReading){populateStage(i);actionsFor(i)}
    if(!active||motionPreference.matches)settle(r);else beginFlight(r);
  }catch(e){
    if(req!==serial)return;

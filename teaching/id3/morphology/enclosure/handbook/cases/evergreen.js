@@ -4,6 +4,13 @@ const floor=4.2672, mainX=32, mainW=23.1648, L=42, top=floor*4;
 const xRight=mainX+mainW;
 const cafeSpan=48*.3048,cafeLeft=19.45-cafeSpan/2,cafeRight=19.45+cafeSpan/2;
 function deck(g,name,x0,x1,y,z0,z1,thick=.20,colour=clt){
+ if(name==='Teaching wing over gym'||name==='Classroom wing · CLT deck'){
+  const edge=z1===L?L-.24:z1;
+  rectangle(g,name,x0,x1,y-.23,y-.0635,z0,edge,colour);
+  rectangle(g,name+' · rubber acoustic underlayment',x0,x1,y-.0635,y-.0508,z0,edge,'#505855');
+  rectangle(g,name+' · concrete topping',x0,x1,y-.0508,y,z0,edge,'#a6a9a5');
+  return;
+ }
  rectangle(g,name,x0,x1,y-thick,y,z0,(z1===L&&name.includes('CLT'))?L-.24:z1,colour);
 }
 function canopy(g,skin) {

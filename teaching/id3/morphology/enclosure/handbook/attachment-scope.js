@@ -1,12 +1,13 @@
 // All distances are metres in the façade's registered (along, height, outward) axes.
 const supportLayers=new Set(['support','fixing']);
-const structural=p=>p.layer==='primary'||p.layer==='secondary';
+const structural=p=>p.buildingFloor||p.floorDetail||p.layer==='primary'||p.layer==='secondary';
 const overlaps=(a,b)=>a.lo.every((x,i)=>x<=b.hi[i]&&b.lo[i]<=a.hi[i]);
 const width=(b,i)=>b.hi[i]-b.lo[i];
 const mid=(b,i)=>(b.hi[i]+b.lo[i])/2;
 function reach(b,point,i){return Math.max(0,b.lo[i]-point,point-b.hi[i]);}
 function component(p){return p.name+' '+(p.assembly||'');}
 function type(p){
+  if(p.buildingFloor||p.floorDetail)return 'floor';
   const n=component(p);
   if(/column|bearing post|perimeter post|concrete pier|jamb post/i.test(n))return 'column';
   if(/slab|deck|floor plate/i.test(n))return 'floor';
@@ -60,10 +61,10 @@ export function attachmentScope(selection,scope,wide){
     }
   }
   for(const p of primary){
-    if(!overlaps(p.localBounds,bay))continue;
+    if(p.floorDetail||!overlaps(p.localBounds,bay))continue;
     // Where a drawing-scale section already models a beam, column or slab, retain that section.
     const kind=type(p);
-    if(p.scope==='structure'&&kind&&detailed.some(q=>type(q)===kind&&overlaps(q.localBounds,p.localBounds)))continue;
+    if(p.scope==='structure'&&!p.buildingFloor&&kind&&detailed.some(q=>!q.floorDetail&&type(q)===kind&&overlaps(q.localBounds,p.localBounds)))continue;
     parts.set(p.id,p);framing.add(p.id);
   }
   return {parts:[...parts.values()],carrier,framing,bay,receivingBay};

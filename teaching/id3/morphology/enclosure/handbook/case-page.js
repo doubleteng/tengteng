@@ -1,11 +1,29 @@
+import {floorSections} from './floor-sections.js';
 import {readFittings} from './fitted-interfaces.js';
 import {projectRecords} from './project-records.js';
 import {StudyViewport} from './study-viewport.js';
 import {annotation} from './material-labels.js';
 import {BASES,LAYERS} from './integrated-model.js';
 const base=new URL('.',import.meta.url),hub='/teaching/id3/enclosure/';
-const titles=['Structure','Enclosure','Façade zones','Panel joints','Panel layers','Attachment'];
-const ids=['structure','enclosure','zones','joints','layers','attachment'];
+// The two detail scales share one teaching step and one bookmarked joint.
+const steps=[
+  {label:'Structure',id:'structure',view:0},
+  {label:'Enclosure',id:'enclosure',view:1},
+  {label:'Façade zones',id:'zones',view:2},
+  {label:'Panel joints & layers',id:'panels',view:3},
+  {label:'Attachment',id:'attachment',view:5}
+];
+const detailView=view=>view===3||view===4;
+const stepFor=view=>steps.find(s=>s.view===view)||(view===4?steps[3]:steps[0]);
+function route(params,suffix=''){
+  const value=params.get('view'+suffix);
+  if(value==='layers')return {view:4,slot:0};
+  if(value==='joints')return {view:3,slot:0};
+  const step=steps.find(s=>s.id===value)||steps[0];
+  const focus=Number(params.get('focus'+suffix));
+  if(step.view===3&&(focus===1||focus===2))return {view:4,slot:focus-1};
+  return {view:step.view,slot:0};
+}
 const $=(root,s)=>root.querySelector(s);
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function link(label,url){const a=el('a','hb-external',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
@@ -19,8 +37,11 @@ class CasePage{
     root.innerHTML=`<header class="study-title"><div><a class="back-index" href="${hub}">Case index</a><h1></h1><p class="hb-byline"></p></div><p class="hb-system"></p></header>
     <div class="study-bar"><div class="hb-stages" role="group" aria-label="Model views"></div><label class="study-variant" hidden>Assembly<select aria-label="Building or assembly"></select></label></div>
     <div class="study-content"><div class="study-main"><div class="study-context" aria-live="polite"><strong></strong><span></span></div>
-    <div class="hb-screen"><div class="hb-glyphs"></div><div class="hb-status" role="status">Loading 3D model…</div></div>
-    <section class="hb-label-dock" aria-label="Component annotation" hidden></section>
+    <div class="hb-panel-focus" role="group" aria-label="Panel detail scale" hidden>
+      <button type="button" class="hb-joint-focus">Joint</button>
+      <button type="button" class="hb-unit-focus">Panel 1</button><button type="button" class="hb-unit-focus">Panel 2</button>
+    </div>
+    <div class="hb-screen"><div class="hb-status" role="status">Loading 3D model…</div></div>
     <div class="hb-tools"><label>Camera<select aria-label="Camera"><option value="perspective">Perspective</option><option value="axon">Axon</option></select></label>
     <div class="hb-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button><button type="button">Fit</button></div>
     <div class="study-explode" hidden><button type="button" class="assembled">Assembled</button><button type="button" class="exploded">Exploded</button><input aria-label="Explosion distance" type="range" min="0" max="100" value="0"></div>
@@ -33,8 +54,11 @@ class CasePage{
     <figure class="hb-reference"><label>Drawing or photograph<select aria-label="Drawing or photograph"></select></label><button type="button" class="hb-image-open" aria-label="Enlarge drawing or photograph"><img alt=""></button><figcaption></figcaption></figure>
     </aside></div><details class="hb-sources"><summary>Project drawings and model scope</summary><p class="audit"></p><p class="limits"></p><ul></ul></details>`;
     this.get('h1').textContent=item.title;this.get('.hb-byline').textContent=[item.architect,item.location].filter(Boolean).join(' · ');
-    this.stages=titles.map((t,i)=>{const b=button(t,()=>this.go(i));b.className='hb-stage';this.get('.hb-stages').append(b);return b;});
-    this.viewport=new StudyViewport(this.get('.hb-screen'),{change:()=>this.change(),pick:r=>this.inspect(r),zone:({family,unit,point})=>{this.viewport.activate(family,unit?.id,point);this.go(2);}});
+    this.stages=steps.map(step=>{const b=button(step.label,()=>this.go(step.view));b.className='hb-stage';this.get('.hb-stages').append(b);return b;});
+    this.viewport=new StudyViewport(this.get('.hb-screen'),{change:()=>this.change(),pick:r=>this.inspect(r),panel:(unit,id)=>{this.openPanel(unit);this.viewport.select(id);},zone:({family,unit,point})=>{this.viewport.activate(family,unit?.id,point);this.go(2);}});
+    this.get('.hb-joint-focus').onclick=()=>this.go(3);
+    this.panelButtons=[...root.querySelectorAll('.hb-unit-focus')];
+    this.panelButtons.forEach((b,i)=>{b.onclick=()=>this.openPanel(this.joint?.[i]);});
     this.get('select[aria-label=Camera]').onchange=e=>this.viewport.projection(e.target.value);
     const [minus,plus,fit]=this.root.querySelectorAll('.hb-zoom button');minus.onclick=()=>this.viewport.zoom(1/1.32);plus.onclick=()=>this.viewport.zoom(1.32);fit.onclick=()=>this.viewport.fit();
     this.get('.near').onclick=()=>this.viewport.attachmentScale(false);this.get('.far').onclick=()=>this.viewport.attachmentScale(true);
@@ -47,8 +71,8 @@ class CasePage{
     this.get('.study-variant select').onchange=e=>this.start(this.stage,e.target.value);
     this.get('.hb-reference select').onchange=()=>this.reference();this.get('.hb-image-open').onclick=()=>this.enlarge();
   }
-  async start(stage,variant,familyIndex,unit){
-    const id=this.item.slug,ticket=this.ticket=(this.ticket||0)+1;this.loading=true;this.pendingStage=stage;
+  async start(stage,variant,familyIndex,unit,slot=0){
+    const id=this.item.slug,ticket=this.ticket=(this.ticket||0)+1;this.loading=true;this.pendingStage=stage;this.joint=null;this.jointPose=null;
     try{
       const [cf,zf,sf]=await Promise.all([import('./cases/'+id+'.js'),import('./zones/'+id+'.js'),import('./studies/'+id+'.js')]);
       if(ticket!==this.ticket)return;
@@ -57,7 +81,7 @@ class CasePage{
       const zone={...zf.default,...zf.default.variants?.[v?.id]},study={...sf.default,...sf.default.variants?.[v?.id]};
       const key=id+(this.variant?'_'+this.variant:'');
       const packed=await import('./joinery/'+key+'.js');
-      zone.fittings=await readFittings(packed.default);
+      [zone.fittings,zone.floorSections]=await Promise.all([readFittings(packed.default),floorSections[key]?readFittings(floorSections[key]):null]);
       if(ticket!==this.ticket)return;
       this.data={...main,...v};this.study=study;
       this.get('.study-variant').hidden=variants.length<2;const variantSelect=this.get('.study-variant select');
@@ -75,25 +99,56 @@ class CasePage{
       for(const p of this.viewport.building.zoneParts)if(p.spec.source&&!links.has(p.spec.source))links.set(p.spec.source,p.assembly);
       const ul=this.get('.hb-sources ul');ul.replaceChildren();for(const [url,n] of links)if(url){const li=el('li');li.append(link(n,url));ul.append(li);}
       this.evidence=[...(this.data.additionalEvidence||[]),...(this.data.evidence||this.item.evidence)];pickOption(this.get('.hb-reference select'),this.evidence.map((e,i)=>[e.title,i]));
-      this.loading=false;this.go(this.pendingStage);
+      this.loading=false;
+      if(this.pendingStage===4){this.joint=s.pair.slice();this.openPanel(this.joint[slot]||this.joint[0]);}
+      else this.go(this.pendingStage);
     }catch(e){if(ticket!==this.ticket)return;this.loading=false;this.get('.hb-status').hidden=false;this.get('.hb-status').textContent='Model could not load. '+e.message;console.error(id,e);}
   }
+  openPanel(unit){
+    if(!unit||!this.joint?.includes(unit))return;
+    if(this.stage===3)this.jointPose=this.viewport.capturePose();
+    this.viewport.activate(unit.family,unit.id);
+    this.go(4);
+  }
   go(stage){
-    if(this.loading||!this.viewport.selection){this.pendingStage=stage;this.stages.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)));return;}this.stage=stage;this.stages.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===stage)));
+    const step=stepFor(stage);
+    this.stages.forEach((b,i)=>b.setAttribute('aria-pressed',String(steps[i]===step)));
+    if(this.loading||!this.viewport.selection){this.pendingStage=stage;return;}
+    const vp=this.viewport,previous=this.stage;
+    let pose=null;
+    if(stage===3){
+      if(previous===4&&this.joint){
+        const root=this.joint[0];vp.activate(root.family,root.id);pose=this.jointPose;
+      }
+      this.joint=vp.selection.pair.slice();
+    }else if(stage!==4){this.joint=null;this.jointPose=null;}
+    this.stage=stage;
+    this.get('.hb-panel-focus').hidden=!detailView(stage);
     this.get('.study-explode').hidden=stage<3;this.get('.study-distance').hidden=stage!==5;
-    this.get('.selected-part').hidden=true;this.viewport.setStage(stage);
+    this.get('.selected-part').hidden=true;vp.setStage(stage);
+    if(pose){vp.restorePose(pose);vp.setExplosion(pose.explosion);}
     const refkey=(this.data.initialRefs||this.item.initialRefs)?.[stage],ref=this.evidence.findIndex(e=>e.key===refkey);
     this.get('.hb-reference select').value=String(Math.max(0,ref));this.reference();this.explode(this.viewport.explosion);this.save?.();
   }
   change(){
     const vp=this.viewport,s=vp?.selection;if(!s||vp.stage==null)return;
-    const i=vp.stage,scope=i>=2?s.scope(i,vp.wide):null;
-    const ctx=this.get('.study-context');ctx.querySelector('strong').textContent=i<2?titles[i]:i===2?s.region.label:s.family.material;
+    const i=vp.stage;
+    if(detailView(i)&&this.joint){
+      this.get('.hb-joint-focus').setAttribute('aria-pressed',String(i===3));
+      this.panelButtons.forEach((button,k)=>{
+        const unit=this.joint[k];button.hidden=!unit;
+        if(!unit)return;
+        button.title=unit.id;
+        button.setAttribute('aria-label','Panel '+(k+1)+' assembly, '+unit.id);
+        button.setAttribute('aria-pressed',String(i===4&&s.unit===unit));
+      });
+    }
+    const ctx=this.get('.study-context');ctx.querySelector('strong').textContent=i<2?stepFor(i).label:i===2?s.region.label:s.family.material;
     ctx.querySelector('span').textContent=i===0?'Whole building':i===1?'Principal elevation':i===2?'Selected panel · '+s.family.material:i===3?s.pair.map(m=>m.id).join('  /  '):i===4?s.unit.id:vp.wide?s.region.label+' · zone attachment':s.unit.id+' · panel attachment';
     const rail=this.get('.study-reading h2');rail.textContent=i===0?'Structural system':i===1?'Choose a façade zone':i===2?'Façade zone':s.family.label;
     const learn=this.data.views?.[i]?.note||'',captions=vp.zone.captions||{},familyNotes=s.family.captions||{};
     const text=i===0?this.study.audit?.findings||learn:i===1?'Select a full-color study area on the elevation, or choose its name below.':i===2?'Select a panel within this area to inspect its joint, layers and attachment.':i===4&&vp.rows.length&&!vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001))?'This unit is one physical piece. Rotate it to see its edges and thickness. Its attachments appear in the next view.':familyNotes[i]||(s.family===s.families[0]?captions[i]:null)||(i===3?'Separate the adjacent units to read their mating edges and the support behind the seam.':i===4?'Bring the components together to follow the assembly of this unit. Select a component to trace its material and function.':'Zoom out to see the receiving structure and the supports for the entire cluster.');
-    this.get('.stage-note').textContent=text;
+    this.get('.stage-note').textContent=i===3?text+' Select a panel to open its assembly.':text;
     const nav=this.get('.family-list');nav.replaceChildren();nav.hidden=i!==1&&i!==2;
     const regions=vp.zone.regions||[{label:vp.zone.label,from:vp.zone.extent[0],to:vp.zone.extent[1]}];
     if(i===1||i===2&&regions.length>1)for(const region of regions){
@@ -132,19 +187,26 @@ class CasePage{
 export async function startCase(root,slug){
   const catalog=await (await fetch(new URL('catalog.json',base))).json();const item=catalog.find(c=>c.slug===slug);if(!item)throw Error('Unknown case');
   const u0=new URL(location.href);let other=null;
+  function writeView(params,study,suffix=''){
+    const view=study.stage;
+    const origin=detailView(view)?study.joint?.[0]:study.viewport.selection?.unit;
+    params.set('view'+suffix,stepFor(view).id);
+    if(view===4)params.set('focus'+suffix,study.joint.indexOf(study.viewport.selection.unit)+1);
+    else params.delete('focus'+suffix);
+    if(study.variant)params.set('unit'+suffix,study.variant);else params.delete('unit'+suffix);
+    if(origin&&view>=2){params.set('zone'+suffix,origin.family.index);params.set('panel'+suffix,origin.id);}
+    else{params.delete('zone'+suffix);params.delete('panel'+suffix);}
+  }
   const save=()=>{
-    const u=new URL(location.href),s=page.viewport.selection;u.searchParams.set('view',ids[page.stage]);
-    if(page.variant)u.searchParams.set('unit',page.variant);else u.searchParams.delete('unit');
-    if(s&&page.stage>=2){u.searchParams.set('zone',s.family.index);u.searchParams.set('panel',s.unit.id);}else{u.searchParams.delete('zone');u.searchParams.delete('panel');}
+    const u=new URL(location.href);writeView(u.searchParams,page);
     if(other&&other.stage!=null){
-      u.searchParams.set('compare',other.item.slug);u.searchParams.set('view2',ids[other.stage]);
-      if(other.variant)u.searchParams.set('unit2',other.variant);else u.searchParams.delete('unit2');
-      if(other.stage>=2){u.searchParams.set('panel2',other.viewport.selection.unit.id);u.searchParams.set('zone2',other.viewport.selection.family.index);}
-    }else{for(const key of ['compare','view2','unit2','panel2','zone2'])u.searchParams.delete(key);}
+      u.searchParams.set('compare',other.item.slug);writeView(u.searchParams,other,'2');
+    }else{for(const key of ['compare','view2','unit2','panel2','zone2','focus2'])u.searchParams.delete(key);}
     history.replaceState(null,'',u);
   };
   const page=new CasePage(root,item,save);
-  await page.start(Math.max(0,ids.indexOf(query.get('view'))),query.get('unit'),Number(query.get('zone')??-1),query.get('panel'));
+  const mainRoute=route(query);
+  await page.start(mainRoute.view,query.get('unit'),Number(query.get('zone')??-1),query.get('panel'),mainRoute.slot);
   const compare=el('details','case-compare'),title=el('summary','','Compare cases'),label=el('label','','Second building '),pick=el('select');
   pickOption(pick,[['Choose a building',''],...catalog.filter(c=>c.slug!==slug).map(c=>[c.title,c.slug])]);label.append(pick);compare.append(title,label);root.after(compare);
   async function compareCase(id){
@@ -153,7 +215,8 @@ export async function startCase(root,slug){
     if(partner){
       const secondary=el('article','case-second');root.after(secondary);root.parentElement.classList.add('two-cases');
       other=new CasePage(secondary,partner,save);
-      await other.start(Math.max(0,ids.indexOf(query.get('view2'))),query.get('unit2'),Number(query.get('zone2')??-1),query.get('panel2'));
+      const partnerRoute=route(query,'2');
+      await other.start(partnerRoute.view,query.get('unit2'),Number(query.get('zone2')??-1),query.get('panel2'),partnerRoute.slot);
     }
     save();
   }

@@ -31,7 +31,7 @@ class Capture extends GeometryBuilder {
 }
 function defaultLayer(name,skin){
   if(skin)return 'panel';
-  if(/rigid acoustic insulation/i.test(name))return 'backing';
+  if(/rigid acoustic insulation|rubber acoustic underlayment/i.test(name))return 'backing';
   return /secondary|joist|purlin|rib|deck panel/i.test(name)?'secondary':'primary';
 }
 function corners(b){const p=[];for(const x of [b.lo[0],b.hi[0]])for(const y of [b.lo[1],b.hi[1]])for(const z of [b.lo[2],b.hi[2]])p.push([x,y,z]);return p;}
@@ -48,11 +48,14 @@ export class BuildingModel{
     if(!zone.completeElevation)project.build(new Capture((name,verts,faces,color)=>{
       const tag={label:name,color};zoning.set(signature(verts,faces),tag);named.set(name,tag);
     }),2);
+    const floorLinks=zone.floorSections?.[2]||{};
+    const floorMembers=new Set(Object.values(floorLinks).flat());
     const add=(name,vertices,faces,color,meta,loc)=>{
       if(!vertices.length || !faces.length)return;
       const base=[meta.scope,meta.unit,name].join('/');
       const i=ordinal.get(base)||0,uid=base+'/'+i;
-      const fit=fittedPart(zone.fittings,uid,limits(vertices));
+      const originalBounds=limits(vertices);
+      const fit=fittedPart(zone.floorSections,uid,originalBounds)||fittedPart(zone.fittings,uid,originalBounds);
       if(fit){vertices=fit.vertices;faces=fit.faces;}
       const b=limits(vertices);
       this.geometry.role=meta.scope+'|'+meta.layer;
@@ -60,6 +63,8 @@ export class BuildingModel{
       const p=this.parts[start];if(!p)return null;
       ordinal.set(base,i+1);
       Object.assign(p,meta,{id:start,uid,bb:b,localBounds:loc});
+      if(floorLinks[uid])p.floorDetail=true;
+      if(floorMembers.has(uid))p.buildingFloor=true;
       if(fit){
         const pts=vertices.map(q=>local(zone,q));
         p.localBounds=limits(pts);p.localSolid={verts:pts,faces};p.fitted=true;

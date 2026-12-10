@@ -1,11 +1,10 @@
 import {panelAxes} from './panel-assembly.js';
-import {ModelCallouts} from './model-callouts.js';
 import * as T from '../../../lib/three.module.min.js';
 import {OrbitControls} from '../../../lib/controls/OrbitControls.js';
 import {SoftwareRenderer} from './software-renderer.js';
 import {BuildingModel,local} from './integrated-model.js';
 import {StudySelection,middle} from './study-selection.js';
-import {studyParts,makeLegend} from './display-parts.js';
+import {studyParts} from './display-parts.js';
 
 const vec=p=>new T.Vector3(...p);
 function release(group){
@@ -31,7 +30,7 @@ export class StudyViewport{
     this.camera=this.perspective;this.controls=new OrbitControls(this.camera,canvas);this.controls.screenSpacePanning=true;
     this.controls.addEventListener('change',()=>{this.draw();if(!this.fitting)this.checkDistance();});
     this.scene.add(new T.HemisphereLight(0xffffff,0xe0e3d8,1.8));const sun=new T.DirectionalLight(0xfffbf0,1.65);sun.position.set(5,9,5);this.scene.add(sun);
-    this.ray=new T.Raycaster();this.layerOff=new Set();this.glyphs=host.querySelector('.hb-glyphs');this.labelDock=host.parentElement.querySelector('.hb-label-dock');this.showLeader=true;
+    this.ray=new T.Raycaster();this.layerOff=new Set();
     canvas.addEventListener('pointerdown',e=>{this.down=[e.clientX,e.clientY];});
     canvas.addEventListener('pointerup',e=>{if(e.button===0&&this.down&&Math.hypot(e.clientX-this.down[0],e.clientY-this.down[1])<5)this.pick(e);});
     canvas.addEventListener('keydown',e=>{if(e.key==='Home')this.fit();else if(e.key==='+'||e.key==='=')this.zoom(1.3);else if(e.key==='-')this.zoom(1/1.3);else return;e.preventDefault();});
@@ -42,7 +41,7 @@ export class StudyViewport{
     this.layerOff.clear();this.confirmedOnly=false;this.selected=null;this.prepared=null;this.wide=false;
   }
   setStage(stage){
-    this.stage=stage;this.calloutStart=0;this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
+    this.stage=stage;this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
     this.prepare();
     if(stage===4&&!this.rows.some(r=>r.delta.some(v=>Math.abs(v)>1e-5))){this.explosion=0;this.applyOffsets();}
     this.fit();
@@ -53,7 +52,6 @@ export class StudyViewport{
     if(this.prepared!==id){this.original=studyParts(this.selection,this.stage,this.wide);this.prepared=id;}
     this.rows=this.original.filter(r=>(!this.confirmedOnly||r.p.verified)&&!this.layerOff.has(r.p.layer)&&(!this.isolated||r.p.id===this.selected));
     this.byId=new Map(this.rows.map(r=>[r.p.id,r]));
-    this.legend=this.stage>=3?makeLegend(this.rows,this.stage):[];
     this.rebuild();this.events.change?.();
   }
   rebuild(){
@@ -75,19 +73,17 @@ export class StudyViewport{
       m.userData.hits=b.hits;m.userData.context=b.opacity<.1;const line=new T.LineSegments(makeGeometry(b.edges,false),new T.LineBasicMaterial({color:b.opacity<.1?0x91a5a6:0x243538,transparent:true,opacity:b.opacity<.1?.16:b.opacity<1?.45:.52,depthWrite:false}));
       m.userData.offset=line.userData.offset=b.delta;this.meshes.add(m,line);
     }
-    this.applyOffsets();this.updateLabels();this.draw();
+    this.applyOffsets();this.draw();
   }
   applyOffsets(){for(const o of this.meshes.children)o.position.fromArray(o.userData.offset).multiplyScalar(this.explosion);}
   setExplosion(num){this.explosion=num;this.applyOffsets();this.draw();}
-  updateLabels(){
-    this.glyphs?.replaceChildren();this.labelDock.replaceChildren();this.labelDock.hidden=true;this.callouts=null;
-    if(this.glyphs&&this.stage>=3&&this.legend.length)this.callouts=new ModelCallouts(this,this.legend);
-  }
-  positionLabels(){this.callouts?.position();}
   select(id){
     const row=this.byId.get(id);if(!row)return;
     if(this.stage===1){const matched=this.selection.match(row.p,this.at||middle(row.p.localBounds));if(matched){this.events.zone(matched);return;}}
     if(this.stage===2){const mod=this.selection.match(row.p,this.at||middle(row.p.localBounds))?.unit;if(mod){this.activate(mod.family,mod.id);this.selected=id;this.prepare();this.events.pick?.(this.byId.get(id));return;}}
+    if(this.stage===3&&row.owner&&['panel','finish','backing'].includes(row.p.layer)){
+      this.events.panel(row.owner,id);return;
+    }
     if(this.stage===1)return;this.selected=id;this.rebuild();this.events.pick?.(row);
   }
   pick(e){
@@ -104,6 +100,16 @@ export class StudyViewport{
       }
     }
     this.at=local(this.zone,hit.point.toArray());this.select(hit.object.userData.hits[hit.faceIndex]);this.at=null;
+  }
+  capturePose(){
+    return {projection:this.camera,position:this.camera.position.clone(),target:this.controls.target.clone(),
+      zoom:this.camera.zoom,span:this.baseSpan,near:this.camera.near,far:this.camera.far,explosion:this.explosion};
+  }
+  restorePose(pose){
+    if(this.camera!==pose.projection)return;
+    this.camera.position.copy(pose.position);this.controls.target.copy(pose.target);
+    this.camera.zoom=pose.zoom;this.camera.near=pose.near;this.camera.far=pose.far;this.baseSpan=pose.span;
+    this.project();this.controls.update();this.draw();
   }
   frame(allExploded=true){
     const frame=new T.Box3();
@@ -150,6 +156,6 @@ export class StudyViewport{
     this.camera.updateProjectionMatrix();this.controls.update();this.checkDistance();this.draw();}
   resize(){if(!this.host.clientWidth||!this.host.clientHeight)return;this.renderer.setSize(this.host.clientWidth,this.host.clientHeight,false);this.project();this.draw();}
   draw(){if(this.request||this.closed)return;this.request=requestAnimationFrame(()=>{this.request=0;if(this.closed)return;
-    this.renderer.render(this.scene,this.camera);this.positionLabels();});}
+    this.renderer.render(this.scene,this.camera);});}
   destroy(){this.closed=true;cancelAnimationFrame(this.request);this.resizeObserver.disconnect();this.controls.dispose();release(this.meshes);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

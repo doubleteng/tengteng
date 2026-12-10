@@ -48,10 +48,11 @@ function cutToFootprint(model,p,boxes){
 const dimension=(b,i)=>b.hi[i]-b.lo[i];
 export function studyParts(selection,stage,wide){
   const model=selection.model;
-  if(stage<2)return model.parts.filter(p=>p.wholeStructure||p.scope==='structure'&&['primary','secondary'].includes(p.layer)||stage===1&&p.scope!=='structure'&&(p.scope==='enclosure'||!['primary','secondary'].includes(p.layer))).map(p=>({p,base:p.bb,delta:[0,0,0]}));
+  if(stage<2)return model.parts.filter(p=>!p.floorDetail&&(p.wholeStructure||p.scope==='structure'&&['primary','secondary'].includes(p.layer)||stage===1&&(p.buildingFloor||p.scope!=='structure'&&(p.scope==='enclosure'||!['primary','secondary'].includes(p.layer))))).map(p=>({p,base:p.bb,delta:[0,0,0]}));
   const s=selection.scope(stage,wide),rows=[];
   const attachment=stage===5?attachmentScope(selection,s,wide):null;
   for(const p of attachment?.parts||s.parts){
+    if((stage===3||stage===4)&&(p.floorDetail||p.buildingFloor))continue;
     const owner=s.unitOwner.get(p.id);
     const bb=p.localBounds;
     const shared=stage!==4&&!owner;
@@ -98,21 +99,4 @@ export function studyParts(selection,stage,wide){
     for(const r of rows)r.delta=toWorld([0,0,(r.frameContext?0:r.owner&&['panel','finish','backing'].includes(r.p.layer)?1.4:step[r.p.layer])*space*1.8]);
   }
   return rows;
-}
-export function makeLegend(rows,stage){
-  const kinds=new Map();
-  for(const r of rows){
-    if(!r.info)continue;
-    // Location suffixes distinguish identical instances in the source elevation.
-    const name=r.info.name.replace(/ · -?\d+(?:\.\d+)? \/ -?\d+(?:\.\d+)?$/,'').replace(/Ramon Gray stone \d+ · super-panel \d+/,'Ramon Gray stone');
-    const k=[name,r.info.material,r.info.job,r.p.spec?.basis].join('|');
-    if(!kinds.has(k))kinds.set(k,{...r.info,name,key:k,rows:[]});
-    const entry=kinds.get(k);entry.rows.push(r);r.legend=entry;
-  }
-  const entries=[...kinds.values()];
-  if(stage!==5)return entries;
-  const order=[['panel','finish'],['fixing'],['support'],['primary'],['secondary'],['backing'],['joint']];
-  // Put a representative of each link in the load path on the first screen.
-  const first=order.map(layers=>entries.find(e=>layers.includes(e.rows[0].p.layer))).filter(Boolean);
-  return [...first,...entries.filter(e=>!first.includes(e))];
 }

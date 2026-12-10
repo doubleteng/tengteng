@@ -104,8 +104,8 @@ export default {
    });
    z.part('secondary','deck-'+i,'Trä8 floor edge and cantilevered top flange',s('drawing','439 mm total, 31 mm LVL-C top flange, 66 × 360 mm joists at 600 mm centres. Cut shows 1.25 m depth.',wcte),g=>{
     bx(g,'LVL top flange seated on glulam beam',.74,14.56,y-.031,y,-1.98,-.44,'#d1ad7d');
-    for(let u=.8;u<14.56;u+=.6)bx(g,'Glulam floor joist',u,u+.066,y-.391,y-.031,-1.98,-.713,wood);
-    for(let u=.8;u<14.56;u+=.6)bx(g,'148 × 48 mm timber lower flange',u-.041,u+.107,y-.439,y-.391,-1.98,-.713,'#d6b583');
+    for(let u=.8;u<14.56;u+=.6)bx(g,'Glulam floor joist',u-.033,u+.033,y-.391,y-.031,-1.98,-.713,wood);
+    for(let u=.8;u<14.56;u+=.6)bx(g,'148 × 48 mm timber lower flange',u-.074,u+.074,y-.439,y-.391,-1.98,-.713,'#d6b583');
    });
   }
  }

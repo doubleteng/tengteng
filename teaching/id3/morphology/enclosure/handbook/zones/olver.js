@@ -1,3 +1,4 @@
+import {planPrism} from '../structural-plates.js';
 const erection='https://www.umass.edu/bct/about-us/the-design-building-at-umass-amherst/design-building-virtual-construction-site-visit/exterior/';
 const plan='https://www.woodworks.org/wp-content/uploads/presentation_slides-CHUNG-UMass-Design-Building-WDS-191016.pdf#page=29';
 const assembly='https://www.umass.edu/bct/wp-content/uploads/2018/01/UMass-Amherst-Olver-Design-Building-WoodWorks-Case-Study-2017.pdf#page=10';
@@ -44,6 +45,27 @@ function faceRow(z,row){
   });
  }
  if(start<width)rects.push([start,width,sill,head]);
+ // Lay out the backup independently of the sheet and insulation rectangles.
+ // Jamb studs run past heads and sills. Only studs inside an opening are interrupted.
+ const jambs=[.035,width-.035];
+ for(const [left,right] of openings){
+  if(left>.04)jambs.push(left-.035);
+  if(right<width-.04)jambs.push(right+.035);
+ }
+ const axes=[...new Set(jambs)];
+ for(let x=.05;x<width;x+=.61)if(axes.every(other=>Math.abs(other-x)>.045))axes.push(x);
+ for(const x of axes){
+  const opening=openings.find(([a,b])=>x>a&&x<b);
+  const intervals=opening?[[y,sill],[head,top]]:[[y,top]];
+  for(const [bottom,end] of intervals){
+   const leg=x-.0185,tip=x+.0215,front=-.1001,back=-.2521,gauge=.0012;
+   const section=[[leg,back],[tip,back],[tip,back+gauge],[leg+gauge,back+gauge],
+    [leg+gauge,front-gauge],[tip,front-gauge],[tip,front],[leg,front],[leg,back]];
+   z.part('support','West wall stud '+row+' / '+x.toFixed(3),'Cold-formed steel stud backup',
+    spec('estimated','The university documents the steel-stud backup. The 152 mm web, 40 mm flanges, 1.2 mm gauge and stud lengths are indicative. West-wall splice locations are unpublished.',erection),
+    g=>g.mesh('Cold-formed steel C-stud',...planPrism([section],[bottom,end]),frame));
+  }
+ }
  for(const [idx,[a,b,c,d]] of rects.entries()){
   if(b-a<.04)continue;
   const nr=Math.max(1,Math.round((b-a)/.52)),id='west-field-'+row+'-'+idx;
@@ -61,9 +83,7 @@ function faceRow(z,row){
     bx(g,'Horizontal channel web',a,b,v-.018,v-.0164,.018,.0436,frame);
     bx(g,'Girt fixing leg',a,b,v-.034,v-.018,.018,.0196,frame);
    });
-   const studs=new Set([a+.035,b-.035]);
-   for(let i=0;i<=Math.ceil(width/.61);i++){const x=.05+i*.61;if(x>a+.04&&x<b-.04)studs.add(x);}
-   for(const x of studs){
+   for(const x of axes.filter(x=>x>a&&x<b)){
     const sw=Math.min(.060,(b-a)/4);
     z.part('support',id,'Fibreglass thermal-isolation Z clip',spec('estimated','Working depth follows the 101.6 mm insulation. Estimated 4 mm fibreglass and 60 mm crosspiece.',erection),g=>{
      bx(g,'Clip inside leg',x-sw/2,x+sw/2,v-.073,v-.014,-.0836,-.0796,'#638653');
@@ -76,13 +96,7 @@ function faceRow(z,row){
     });
    }
   }
-  z.part('support',id,'Cold-formed steel stud backup',spec('estimated','Project confirms a steel-stud wall. Estimated 152 mm web, 41 mm flanges and 1.2 mm gauge.',erection),g=>{
-   const xs=new Set([a+.035,b-.035]);for(let i=0;i<=Math.ceil(width/.61);i++){const x=.05+i*.61;if(x>a+.04&&x<b-.04)xs.add(x);}
-   for(const x of xs){
-    bx(g,'Stud web',x-.0185,x-.0173,c,d,-.2521,-.1001,frame);
-    for(const depth of [-.2521,-.1013])bx(g,'Stud flange carrying clip screw',x-.0185,x+.0215,c,d,depth,depth+.0012,frame);
-   }
-  });
+
  }
 }
 export default {

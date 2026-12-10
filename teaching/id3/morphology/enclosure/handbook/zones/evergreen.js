@@ -1,3 +1,4 @@
+import {planPrism} from '../structural-plates.js';
 import {drive,spec,rectangle,glazingSpacer,zoneBox as box} from '../cases/five-wall.js';
 
 const project='https://cladiator.com/wp-content/uploads/2024/06/SlottedZ_RebrandedBrochure_V3.4-1.pdf#page=7';
@@ -86,9 +87,11 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
    window(z,y);
    for(const u of sites){
     const key='Stud '+u.toFixed(2)+'-'+row;
-    for(const [b,t] of [[y,y+h]])z.part('support',key,'Steel stud between decks',sub,g=>{
-     rectangle(g,'Stud web',u,u+.0015,b,t,-.195,-.045,steel);
-     for(const d of [-.195,-.0465])rectangle(g,'Stud flange',u-.019,u+.019,b,t,d,d+.0015,steel);
+    z.part('support',key,'Steel stud between decks',sub,g=>{
+     const left=u-.019,right=u+.019,back=-.195,face=-.045,t=.0015;
+     const section=[[left,back],[right,back],[right,back+t],[left+t,back+t],
+      [left+t,face-t],[right,face-t],[right,face],[left,face],[left,back]];
+     g.mesh('Cold-formed steel C-stud',...planPrism([section],[y,y+h]),steel);
     });
    }
    for(const [b,t,l,r,key] of [[y,y+h,0,startWindow,'field'],[y,y+.62,startWindow,W,'sill'],[y+2.8,y+h,startWindow,W,'head']]){

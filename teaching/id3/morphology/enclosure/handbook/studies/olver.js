@@ -1,5 +1,6 @@
 const source='https://www.umass.edu/bct/wp-content/uploads/2018/01/UMass-Amherst-Olver-Design-Building-WoodWorks-Case-Study-2017.pdf#page=7';
 function role(p){
+ if(/C-stud/i.test(p.name))return ['Cold-formed steel','Supports the sheathing and receives the clip fasteners. The web and both flanges belong to the same folded section.'];
  if(/screw/i.test(p.name))return ['Metal screw, alloy unconfirmed',/head screw/i.test(p.name)?'Connects the aluminium upstand to furring':'Transfers the clip or rail reaction into the backup'];
  if(/cassette|aluminium|side return|hook|fixing upstand|turn/i.test(p.name))return ['Copper-anodized aluminium sheet','Folded rainscreen face and drained mechanical interlock'];
  if(/mineral wool/i.test(p.name))return ['Mineral wool','Continuous exterior thermal layer'];

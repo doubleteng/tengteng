@@ -59,7 +59,7 @@ function canopyPosts(g,p,h,n,cuts){
 function framing(g){
  for(const [i,w] of wings.entries()){
    const p=mapper(w),h=w.height,n=[18,19,13][i],cross=[7,6,6][i],cuts=rooflights[i];
-   flat(g,'Floor of enclosed wing',p,w.closed[0],w.closed[1],0,1,0,.13,concrete);
+   flat(g,'Floor of enclosed wing',p,w.closed[0],w.closed[1],0,1,-.13,.13,concrete);
    for(let k=0;k<=n;k++){
      const s=k/n;
      for(const [c,d] of spans(0,1,cuts.filter(r=>r[0]<s&&s<r[1]).map(r=>r.slice(2))))

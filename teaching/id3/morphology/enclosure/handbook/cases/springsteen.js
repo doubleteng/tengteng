@@ -16,8 +16,19 @@ function frame(g){
  box(g,'Composite steel and concrete theater roof',0,aud,height,height+.18,0,width,deck);
  const inner=[617,669,728].map(x=>local(x,198));
  for(const [x,z] of inner){box(g,'Gallery glulam column · upper plan',x-.19,x+.19,0,height,z-.19,z+.19,timber);g.beam('Glulam girder across gallery',[x,height,0],[x,height,width],.24,.62,timber);}
- g.beam('Longitudinal glulam girder', [inner[0][0],height,inner[0][1]],[inner[2][0],height,inner[2][1]],.27,.57,timber);
- for(const z of [0,width])g.beam('Gallery steel edge beam',[aud,height,z],[length,height,z],.27,.52,steel);
+ for(const [px,pz] of [[494,198],[548,198],[494,264],[548,264],[617,264],[669,264],[728,264],[617,302],[669,302],[728,302]]){
+   const [x,z]=local(px,pz);
+   box(g,'Column on the upper gallery or hall grid',x-.17,x+.17,0,height,z-.17,z+.17,timber);
+ }
+ for(const pz of [198,264]){const [x,z]=local(494,pz);g.beam('Longitudinal gallery girder',[x,height,z],[inner[2][0],height,z],.27,.57,timber);}
+ for(const z of [0,width]){
+   for(const [px] of [[494],[548],[617],[669],[728],[818]]){
+    const [x]=local(px,150);
+    box(g,'Steel column on the perimeter framing line',x-.13,x+.13,0,height,z-.13,z+.13,steel);
+   }
+   for(const y of [floor,height])g.beam('Gallery steel edge beam',[aud,y,z],[length,y,z],.27,.52,steel);
+ }
+ box(g,'Gallery and hall CLT roof plane',aud,length,height,height+.16,0,width,clt);
  for(const [p,q] of [[[592,266],[614,266]],[[592,298],[614,298]],[[592,266],[592,298]]]){
    const a=local(...p),b=local(...q);g.plate('Lift shaft at central stair',[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],height,b[1]],[a[0],height,a[1]]],a[0]===b[0]?[.15,0,0]:[0,0,.15],'#a39e94');
  }
@@ -40,15 +51,54 @@ function facades(g,zones){
    for(let j=0;j<21;j++)plane('Full-height steel knife plate',len*j/20-.014,len*j/20+.014,0,7.925,-.31,.30,steel);
    plane('Metal fascia above theater glass',0,len,7.925,height,0,.08,rust);continue;
   }
-  const n=i===1?14:42;
-  for(let k=0;k<3;k++)for(let j=0;j<n;j++){
-    const u0=j*len/n+.012,u1=(j+1)*len/n-.012,y0=k*height/3+.014,y1=(k+1)*height/3-.014;
-    const center=i===0?j/n:1-j/n;
-    if(i!==1&&center>.394&&center<.495){plane('Entry hall glazing',u0,u1,y0,y1,-.045,.055,glass);continue;}
+  // Window groups are plotted against each architect’s floor plan.
+  // Each perimeter line has a separate registration in building coordinates.
+  // 0.00 is the glazed theater end of each long wall.
+  const galleryEnd=i===1;
+  const ground=i===0?[[.395,.497],[.55,.603]]:i===2?[[.395,.497],[.809,.828],[.86,.895]]:[];
+  const upper=i===0?[[.16,.262],[.40,.495]]:i===2?[[.16,.262],[.40,.495],[.739,.818]]:[[.005,.151]];
+  const n=galleryEnd?21:56;
+  const toU=f=>(i===2?1-f:f)*len;
+  function part(n,a,b,y0,y1,z,t,c){
+   const u=toU(a),v=toU(b);
+   plane(n,Math.min(u,v),Math.max(u,v),y0,y1,z,t,c);
+  }
+  let cursor=0;
+  for(const [a,b] of ground){
+    if(a>cursor)part('Exposed concrete base below the metal wall',cursor,a,-.12,.29,0,.06,deck);
+    cursor=b;
+  }
+  if(cursor<1)part('Exposed concrete base below the metal wall',cursor,1,-.12,.29,0,.06,deck);
+  for(let k=0;k<3;k++){
+   const lines=k===0?ground:k===1?[...ground,...upper]:upper;
+   const divisions=new Set([0,1,...lines.flat(),...Array.from({length:n-1},(_,j)=>(j+1)/n)]);
+   const ticks=[...divisions].sort((a,b)=>a-b);
+   for(let j=0;j<ticks.length-1;j++){
+    const a=ticks[j],b=ticks[j+1],f=(a+b)/2;
+    if(b-a<.0004)continue;
+    const u0=Math.min(toU(a),toU(b))+.006,u1=Math.max(toU(a),toU(b))-.006;
+    if(u0>=u1)continue;
+    const entry=!galleryEnd&&f>.395&&f<.497;
+    const service=ground.some(([a,b])=>f>a&&f<b);
+    const strip=upper.some(([a,b])=>f>a&&f<b);
+    const y0=k===0?(service?0:.29):k*height/3+.013,y1=(k+1)*height/3-.013;
+    if(entry&&k<2||service&&k===0){
+     plane(entry?'Recessed glazed entry hall':'Ground-floor plan opening',u0,u1,y0,y1,-.20,.055,glass);
+     if(entry)plane('Recessed entry vertical mullion',u0,u0+.04,y0,y1,-.18,.06,steel);
+     continue;
+    }
+    if(strip&&k>=1){
+     plane('Upper window ribbon behind fins',u0,u1,y0,y1,-.075,.045,glass);
+     if(!galleryEnd){
+      const fin=Math.min(.065,(u1-u0)*.28);
+      plane('Weathering-steel plate shading fin',u0,u0+fin,y0,y1,-.06,.34,zones?'#885e40':rust);
+     }
+     continue;
+    }
     if(k===1){
-      foldedPanel(g,'Angled weathering-steel face',p,u0,u1,y0,y1,.20,zones?'#c7924e':darkRust);
-      if(j%2===0)plane('Plate fin / louver',u0,u0+.038,y0,y1,.02,.24,zones?'#916640':rust);
-    }else plane('Flat weathering-steel face',u0,u1,y0,y1,0,.033,zones?'#aa7861':rust);
+     foldedPanel(g,'Angled plate in the middle register',p,u0,u1,y0,y1,.20,zones?'#c7924e':darkRust);
+    }else plane('Flat weathering-steel panel',u0,u1,y0,y1,0,.033,zones?'#aa7861':rust);
+   }
   }
  }
  box(g,'Roof',0,length,height,height+.13,0,width,'#9d9f97');
@@ -72,9 +122,9 @@ const project={
  {label:'Innovation Glass · theater façade, glazing thickness and VS1-A100 system',url:'https://innovationglass-v2.squarespace.com/vs1-projects/bruce-springsteen-center-for-american-music'},
  {label:'Course photographs · adjacent sheet edges and timber / steel junction',url:'https://drive.google.com/drive/folders/1gcvzFNJa71-CHsDHRLfbZnvnlgNcGQT8'}],
  views:[
- view('A steel theater beside a mass-timber gallery','The upper plan sets the gallery footprint, bridge, open hall, supports and U-shaped auditorium gallery. Steel and masonry enclose the double-height theater. Deck thicknesses and member sections are proportional. The secondary framing plan is unavailable.',0),
- view('Three metal elevations and a glazed theater end','The 206 by 74 ft plan encloses a theater glazed at its north end. The long wall separates flat steel, angled plates and entry glazing. Panel counts on the steel elevations are illustrative.',0),
- view('Flat steel, folds, projecting fins and glazing','Metal panels change section along the horizontal bands. Blue glazing marks the stage backdrop and the entry hall. The bands follow the project photographs. Individual shop panel widths are unresolved.',2),
+ view('A steel theater beside a mass-timber gallery','The upper plan sets the gallery footprint, bridge, open hall, supports and U-shaped auditorium gallery. Steel and masonry enclose the double-height theater. Deck thicknesses and member sections are proportional. Perimeter beam and column lines correspond to the erection photograph. The secondary framing plan is unavailable.',0),
+ view('Three metal elevations and a glazed theater end','The 206 by 74 ft plan encloses a theater glazed at its north end. Both floor plans locate separate strips of screened windows, service openings, the entrance hall and the archive end-wall window. Three registers of metal follow the exterior photograph. Steel panel widths are proportional.',0),
+ view('Flat steel, folds, projecting fins and glazing','Metal panels change section along the horizontal bands. Blue glazing marks the stage backdrop and the entry hall. Narrow steel fins screen separate openings on the two long walls. The second-floor plan sets their extents. Fold depths and individual panel widths remain unresolved.',2),
  view('Folded and flat metal courses','The photograph records a projecting angled course immediately below a flatter series. The two sloping faces of each fold cast different shadows. Reveal widths, folded returns and crease angles are proportional.',4),
  view('Theater glazing · insulated acoustic unit','The north wall uses a 2⅜ in insulating glass unit. The separated outer lite, spacer perimeter and inner lite identify its airspace. Individual glass plies, coatings and spacer dimensions are unconfirmed. The opaque steel wall build-up is unpublished.',3),
  view('The north curtain wall from floor to roof','The theater glazing spans 26 ft without a horizontal mullion. The engineer identifies 21 structural knife plates on the full elevation. This two-bay cut isolates the vertical load path. Connection plates and fastener geometry were unavailable.',1)],

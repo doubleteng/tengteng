@@ -1,0 +1,126 @@
+const timber='#c7976a',steel='#596a72',deck='#adb0aa',clt='#dfbd91',glass='#8eafb9',rust='#ad603f',darkRust='#844a35';
+const length=206*.3048,width=74*.3048,height=30*.3048, floor=4.48;
+const plate=(g,n,xy,y,t,c)=>g.plate(n,xy.map(([x,z])=>[x,y,z]),[0,t,0],c);
+const box=(g,n,x0,x1,y0,y1,z0,z1,c)=>g.box(n,[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],[x1-x0,y1-y0,z1-z0],c);
+const local=(x,z)=>[(x-278)*length/540,(z-150)*width/198];
+function planPanel(g,n,points,y,t,c){plate(g,n,points.map(([x,z])=>local(x,z)),y,t,c);}
+function frame(g){
+ box(g,'Ground floor',0,length,-.24,0,0,width,deck);
+ planPanel(g,'Upper CLT floor · archive and gallery',[[548,150],[818,150],[818,348],[548,348]],floor-.24,.24,clt);
+ planPanel(g,'Upper bridge · central double-height hall',[[494,234],[548,234],[548,264],[494,264]],floor-.24,.24,clt);
+ planPanel(g,'Upper service core',[[424,150],[494,150],[494,348],[424,348]],floor-.24,.24,deck);
+ planPanel(g,'Upper theater gallery · open to below',[[334,150],[424,150],[424,226],[414,226],[414,272],[424,272],[424,347],[333,347],[333,325],[340,317],[393,317],[395,312],[395,183],[389,178],[340,178],[334,174]],floor-.24,.24,deck);
+ const [aud]=local(424,150);
+ for(const z of [0,width]){box(g,'Auditorium masonry / steel perimeter',0,aud,0,height,z-.11,z+.11,'#b4aea3');g.beam('Theater steel perimeter girder',[0,height,z],[aud,height,z],.26,.48,steel);}
+ for(const x of [0,aud])g.beam('Steel header spanning between theater walls',[x,height,0],[x,height,width],.28,.51,steel);
+ box(g,'Composite steel and concrete theater roof',0,aud,height,height+.18,0,width,deck);
+ const inner=[617,669,728].map(x=>local(x,198));
+ for(const [x,z] of inner){box(g,'Gallery glulam column · upper plan',x-.19,x+.19,0,height,z-.19,z+.19,timber);g.beam('Glulam girder across gallery',[x,height,0],[x,height,width],.24,.62,timber);}
+ g.beam('Longitudinal glulam girder', [inner[0][0],height,inner[0][1]],[inner[2][0],height,inner[2][1]],.27,.57,timber);
+ for(const z of [0,width])g.beam('Gallery steel edge beam',[aud,height,z],[length,height,z],.27,.52,steel);
+ for(const [p,q] of [[[592,266],[614,266]],[[592,298],[614,298]],[[592,266],[592,298]]]){
+   const a=local(...p),b=local(...q);g.plate('Lift shaft at central stair',[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],height,b[1]],[a[0],height,a[1]]],a[0]===b[0]?[.15,0,0]:[0,0,.15],'#a39e94');
+ }
+}
+function foldedPanel(g,name,transform,x0,x1,y0,y1,d,c){
+ const a=x0+(x1-x0)*.67;
+ // The long crease rises from the plate face to the course above.
+ const A=transform(x0,y0,0),B=transform(a,y0,d),C=transform(x1,y0,0),D=transform(x1,y1,0),E=transform(a,y1,.015),F=transform(x0,y1,0);
+ const off=transform(0,0,-.016).map((v,i)=>v-transform(0,0,0)[i]);
+ for(const f of [[A,B,E],[A,E,F],[B,C,D],[B,D,E]])g.plate(name,f,off,c);
+}
+function facades(g,zones){
+ const corners=[[0,0],[length,0],[length,width],[0,width]];
+ for(const [i,start] of corners.entries()){
+  const end=corners[(i+1)%4],dx=end[0]-start[0],dz=end[1]-start[1],len=Math.hypot(dx,dz);
+  const p=(u,y,v)=>[start[0]+(dx*u+dz*v)/len,y,start[1]+(dz*u-dx*v)/len];
+  function plane(n,u0,u1,y0,y1,v,t,c){g.plate(n,[p(u0,y0,v),p(u1,y0,v),p(u1,y1,v),p(u0,y1,v)],[t*dz/len,0,-t*dx/len],c);}
+  if(i===3){
+   for(let j=0;j<20;j++)plane('North theater glazing',len*j/20+.007,len*(j+1)/20-.007,0,7.925,.035,.06,glass);
+   for(let j=0;j<21;j++)plane('Full-height steel knife plate',len*j/20-.014,len*j/20+.014,0,7.925,-.31,.30,steel);
+   plane('Metal fascia above theater glass',0,len,7.925,height,0,.08,rust);continue;
+  }
+  const n=i===1?14:42;
+  for(let k=0;k<3;k++)for(let j=0;j<n;j++){
+    const u0=j*len/n+.012,u1=(j+1)*len/n-.012,y0=k*height/3+.014,y1=(k+1)*height/3-.014;
+    const center=i===0?j/n:1-j/n;
+    if(i!==1&&center>.394&&center<.495){plane('Entry hall glazing',u0,u1,y0,y1,-.045,.055,glass);continue;}
+    if(k===1){
+      foldedPanel(g,'Angled weathering-steel face',p,u0,u1,y0,y1,.20,zones?'#c7924e':darkRust);
+      if(j%2===0)plane('Plate fin / louver',u0,u0+.038,y0,y1,.02,.24,zones?'#916640':rust);
+    }else plane('Flat weathering-steel face',u0,u1,y0,y1,0,.033,zones?'#aa7861':rust);
+  }
+ }
+ box(g,'Roof',0,length,height,height+.13,0,width,'#9d9f97');
+}
+function aperture(g,attach){
+ const h=26*.3048, w=1.08;
+ for(const x of [-w,0])box(g,'Acoustic IGU · 2⅜ inches overall',x+.007,x+w-.007,0,h,0,.060325,glass);
+ for(const x of [-w,0,w]){
+   box(g,'Full-height structural steel knife plate',x-.016,x+.016,0,h,-.37,-.07,steel);
+   box(g,'VS1-A100 vertical glazing member',x-.036,x+.036,0,h,-.076,-.018,'#79888b');
+ }
+ if(attach){box(g,'Theater steel head',-1.28,1.28,h,h+.35,-.47,.08,steel);box(g,'Ground floor support',-1.28,1.28,-.3,0,-.7,.06,deck);}
+}
+const view=(title,note,source)=>({title,note,source});
+const project={
+ title:'Bruce Springsteen Center for American Music',architect:'COOKFOX',system:'Weathering-steel rainscreen and point-supported theater glazing',
+ sources:[
+ {label:'COOKFOX · both floor plans, north–south section and building dimensions',url:'https://www.archdaily.com/1183556/bruce-springsteen-center-for-american-music-cookfox'},
+ {label:'DeSimone · steel / mass timber structure and 21 knife plates',url:'https://a.storyblok.com/f/286912221026844/x/aae01aac87/springsteen_desimone-fact-sheet.pdf#page=1'},
+ {label:'Dissimilar Metal Design · flat panels, angled panels and plate fins',url:'https://dmd-world.com/projects/bruce-springsteen-archives'},
+ {label:'Innovation Glass · theater façade, glazing thickness and VS1-A100 system',url:'https://innovationglass-v2.squarespace.com/vs1-projects/bruce-springsteen-center-for-american-music'},
+ {label:'Course photographs · adjacent sheet edges and timber / steel junction',url:'https://drive.google.com/drive/folders/1gcvzFNJa71-CHsDHRLfbZnvnlgNcGQT8'}],
+ views:[
+ view('A steel theater beside a mass-timber gallery','The upper plan sets the gallery footprint, bridge, open hall, supports and U-shaped auditorium gallery. Steel and masonry enclose the double-height theater. Deck thicknesses and member sections are proportional. The secondary framing plan is unavailable.',0),
+ view('Three metal elevations and a glazed theater end','The 206 by 74 ft plan encloses a theater glazed at its north end. The long wall separates flat steel, angled plates and entry glazing. Panel counts on the steel elevations are illustrative.',0),
+ view('Flat steel, folds, projecting fins and glazing','Metal panels change section along the horizontal bands. Blue glazing marks the stage backdrop and the entry hall. The bands follow the project photographs. Individual shop panel widths are unresolved.',2),
+ view('Folded and flat metal courses','The photograph records a projecting angled course immediately below a flatter series. The two sloping faces of each fold cast different shadows. Reveal widths, folded returns and crease angles are proportional.',4),
+ view('Theater glazing · insulated acoustic unit','The north wall uses a 2⅜ in insulating glass unit. The separated outer lite, spacer perimeter and inner lite identify its airspace. Individual glass plies, coatings and spacer dimensions are unconfirmed. The opaque steel wall build-up is unpublished.',3),
+ view('The north curtain wall from floor to roof','The theater glazing spans 26 ft without a horizontal mullion. The engineer identifies 21 structural knife plates on the full elevation. This two-bay cut isolates the vertical load path. Connection plates and fastener geometry were unavailable.',1)],
+ build(g,v){
+  if(v===0)frame(g);
+  if(v===1||v===2)facades(g,v===2);
+  if(v===3){
+   const p=(x,y,z)=>[x,y,z];for(let j=0;j<3;j++){const a=j*.77;foldedPanel(g,'Tapered weathering-steel panel',p,a,a+.755,0,1.6,.22,rust);box(g,'Flat upper course',a,a+.755,1.62,2.88,-.013,0,'#bc7956');}
+  }
+  if(v===4){box(g,'Outer glazing surface',-.5,.5,-.7,.7,.31,.322,glass);box(g,'Inner glazing surface',-.5,.5,-.7,.7,-.18,-.168,'#a8c3c9');for(const x of [-.49,.49])box(g,'Spacer / perimeter seal',x-.01,x+.01,-.7,.7,.058,.088,steel);for(const y of [-.69,.69])box(g,'Spacer / perimeter seal',-.48,.48,y-.01,y+.01,.058,.088,steel);}
+  if(v===5)aperture(g,true);
+ }
+};
+
+
+function metalDetails(g,v){
+ const p=(x,y,z)=>[x,y,z];
+ if(v===3){project.build(g,3);return;}
+ if(v===4){
+    // An exposed cut in the angled face. Patina belongs to the metal surface.
+    // It is modelled as a thin offset for legibility, not a detachable laminate.
+    foldedPanel(g,'Cut piece · formed weathering-steel sheet',p,0,.78,0,1.35,.18,'#745448');
+    const lift=(x,y,z)=>[x+.13,y+.08,z+.22];
+    foldedPanel(g,'Patinated exterior surface · displaced for inspection',lift,0,.78,0,1.35,.18,rust);
+    box(g,'Separate projecting weathering-steel fin',.98,1.005,.04,1.25,-.02,.21,darkRust);
+    return;
+ }
+ foldedPanel(g,'Angled rainscreen panel at perimeter',p,-.42,.42,0,1.5,.16,rust);
+ box(g,'Steel perimeter column · published hybrid frame',-.07,.07,-.15,1.85,-.57,-.4,steel);
+ box(g,'Glulam beam end at steel perimeter',-.095,.095,.94,1.20,-1.15,-.57,timber);
+}
+function glazedDetails(g,v){
+ if(v===3){aperture(g,false);return;}
+ if(v===4){project.build(g,4);return;}
+ aperture(g,true);
+}
+project.variants=[
+ {id:'weathering-steel',initialRefs:['3','0','upper-floor','2','folds','3'],title:'Weathering steel',system:'Flat and angled rainscreen panels with plate fins',
+  views:[...project.views.slice(0,4),
+    view('Weathering steel · finish and formed sheet','The fabricator identifies a proprietary weathered finish applied to formed steel. The offset face exposes the finished side of the sheet. The separate fin projects from the cladding field. The opaque wall’s insulated backing is unresolved.',2),
+    view('Weathering steel at the hybrid frame','The engineer coordinated the metal façade against the hybrid timber and steel structure. A visible interval marks the missing panel support detail. The concealed rail, clips and bolts cannot be reconstructed from the erection photograph.',1)],
+  build(g,v){if(v<3)project.build(g,v);else metalDetails(g,v);}},
+ {id:'theater-glazing',initialRefs:['3','theater-end','upper-floor','theater-end','theater-corner','theater-end'],title:'Theater glazing',system:'Point-supported VS1-A100 theater curtain wall',
+  views:[...project.views.slice(0,3),
+    view('Two adjoining acoustic glazing units','The narrow vertical seam separates two insulating glass units. The manufacturer identifies a 26 ft clear span with no horizontal mullions. The vertical member widths and bay spacing are proportional.',3),
+    project.views[4],project.views[5]],
+  build(g,v){if(v<3)project.build(g,v);else glazedDetails(g,v);}}
+];
+export default project;

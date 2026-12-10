@@ -1,0 +1,87 @@
+import {wall,piercedSlab} from './facade-solid-helpers.js';
+const ft=.3048,pitch=5*ft,story=15*ft,L=45*pitch,loft=90*ft,porch=12.1,rc='#b8b2a3',clay='#ae614c',steel='#617982',glass='#8aafbc';
+const cores=[[[110,294],[110,258],[209,258],[231,291],[213,297]],[[247,295],[247,262],[328,262],[333,295]],[[348,294],[359,266],[373,266],[405,275],[405,295]],[[433,295],[423,265],[488,248],[503,248],[516,295]],[[539,295],[532,275],[545,258],[620,258],[620,295]],[[659,295],[659,258],[739,258],[739,295]]];
+const coord=([x,z])=>[(x-110)*L/655,(z-295)*loft/248];
+const apexes=[.097,.294,.493,.694,.893];
+function taperedLeg(g,name,a,b){
+  const ring=(p,w,d)=>[[p[0]-w,p[1],p[2]-d],[p[0]+w,p[1],p[2]-d],[p[0]+w,p[1],p[2]+d],[p[0]-w,p[1],p[2]+d]];
+  const vs=[...ring(a,.24,.30),...ring(b,.50,.47)],fs=[[0,1,2],[0,2,3],[4,6,5],[4,7,6]];
+  for(let j=0;j<4;j++){const k=(j+1)%4;fs.push([j,k,k+4],[j,k+4,j+4]);}
+  g.mesh(name,vs,fs,rc);
+}
+function shellCore(g,i,height){
+  const ring=cores[i].map(coord);
+  for(let n=0;n<ring.length;n++)wall(g,'West cast enclosure · level 7 traced footprint',ring[n],ring[(n+1)%ring.length],0,height,.508,rc);
+}
+function primary(g){
+  const h=9*story;
+  for(let i=0;i<6;i++)shellCore(g,i,h);
+  const elevator=[[437,543],[614,543],[614,598],[437,598]].map(coord);
+  for(let n=0;n<4;n++)wall(g,'Eastern elevator / circulation core',elevator[n],elevator[(n+1)%4],0,h,.508,rc);
+  for(const t of apexes)for(const sign of [-1,1])taperedLeg(g,'Two-storey V-column · cast concrete',[L*t,0,loft+porch-1.5],[L*(t+sign*.068),2*story,loft+porch-.2]);
+  for(let n=1;n<=9;n++){
+    const y=n*story;
+    g.box('Composite teaching loft floor · 11 in concrete topping',[L/2,y-.14,loft/2],[L,11*.0254,loft], '#abb7b4');
+    if(n>=2)g.box('Cast-in-place porch slab',[L/2,y-.16,loft+porch/2],[L,.32,porch],rc);
+    for(const t of apexes)g.beam('90 ft clear-span steel girder · axis shown proportionally',[L*t,y-.42,0],[L*t,y-.42,loft],.29,.58,steel);
+  }
+}
+function fin(g,name,x,y,z,h,width,a,b,shade){
+  const vertices=[],faces=[],N=8;
+  for(let k=0;k<=N;k++){
+    const angle=(a+(b-a)*k/N)*Math.PI/180;
+    for(const [u,v] of [[0,0],[width,0],[width,.032],[0,.032]])vertices.push([x+u*Math.cos(angle)-v*Math.sin(angle),y+k*h/N,z+u*Math.sin(angle)+v*Math.cos(angle)]);
+    if(k)for(let j=0;j<4;j++){const s=(k-1)*4+j,t=(k-1)*4+(j+1)%4;faces.push([s,t,t+4],[s,t+4,s+4]);}
+  }
+  faces.push([0,2,1],[0,3,2],[N*4,N*4+1,N*4+2],[N*4,N*4+2,N*4+3]);
+  g.mesh(name,vertices,faces,shade);
+}
+function module(g,code,x,y,z,zone,local=false){
+  const hi=Number(code[0]),lo=Number(code[1]),solid=(Math.min(hi,lo)+1)*ft, a=lo>hi?0:90,b=90-a;
+  g.box('Insulating glass inside unitized curtain wall',[x+pitch/2,y+story/2,z-.12],[pitch-.016,story-.025,.028],zone?'#488da0':glass);
+  for(let n=0;n<(local?3:1);n++){
+    const h=story/(local?3:1),r=local?n/3:0;
+    g.box('Fixed terra-cotta field',[x+solid/2,y+(n+.5)*h,z],[solid-.016,h-.012,.07],zone?'#c67e57':'#b26750');
+    fin(g,'Twisted edge · transition '+code,x+solid,y+n*h+.005,z+.035,h-.010,ft,a+(b-a)*r,local?a+(b-a)*(r+1/3):b,zone?'#ac5345':clay);
+  }
+}
+function envelope(g,zone){
+  const front=loft+porch;
+  const base=story;
+  for(let r=0;r<8;r++)for(let c=0;c<45;c++)module(g,codes[r][c],pitch*c,base+(7-r)*story,front,zone);
+  const h=9*story;
+  for(let i=0;i<6;i++)shellCore(g,i,h);
+  for(let n=0;n<9;n++){
+    for(const [x,s] of [[0,-1],[L,1]]){
+      g.box(s===1?'North glazed elevation':'South fritted glazing',[x,n*story+story*.55,front/2],[.041,story*.79,front],zone?'#79abb7':glass);
+      g.box('Recessed metal spandrel',[x-s*.14,n*story+.19,front/2],[.065,.38,front],steel);
+      if(s<0)g.box('Projecting south solar shade',[x-.25,n*story+story*.91,front/2],[.52,.08,front],girtColor);
+    }
+  }
+  g.box('Recessed Forum glazing',[L/2,base*.48,front-2.0],[L,base*.96,.04],glass);
+  for(const t of apexes)for(const sign of [-1,1])taperedLeg(g,'Porch support · five V-column pairs',[L*t,0,front-1.5],[L*(t+sign*.068),2*story,front-.20]);
+  g.plate('Sloping roof above top-floor offices',[[0,h+.10,0],[L,h+.10,0],[L,h+.94,loft],[0,h+.94,loft]],[0,.12,0],'#a5a99f');
+  g.box('Top-level clerestory · height proportional',[L/2,h+.46,loft],[L,.88,.035],glass);
+}
+const girtColor='#6b7b7c';
+function cut(g,v){
+  if(v===3){module(g,'12',0,0,0,false,true);module(g,'23',pitch,0,0,false,true);return;}
+  const offset=v===4?.32:0;
+  const rings=p2.map(r=>r.map(([u,w])=>[(u-76)*(11.625*.0254)/410,(265-w)*(11.625*.0254)/410+offset]));
+  piercedSlab(g,'Boston Valley P2 · actual hollow extrusion',rings,0,.68,clay);
+  g.box('Solarban 90 Starphire · exterior lite',[.39,.33,-.13-offset],[.76,.66,.006],glass);
+  g.box('Inner lite · insulating glass unit',[.39,.33,-.155-2*offset],[.76,.66,.006],'#a6c4c7');
+  if(v===5){
+    g.box('Unitized curtain-wall mullion · envelope of profile',[0,.37,-.23],[.055,.85,.15],steel);
+    g.box('Unitized curtain-wall transom',[.39,0,-.23],[.81,.065,.15],steel);
+    g.box('Cast concrete porch floor edge',[.39,.0,-.70],[.93,.16,.66],rc);
+  }
+}
+export default{title:'Health Sciences Innovation Building',architect:'CO Architects with Swaim Associates',system:'Twisted terra-cotta fins on a unitized curtain wall',
+sources:[{label:'Baker / ACI · five V-columns, west cores and 90 ft steel girders',url:'https://aciexcellence.secure-platform.com/a/gallery/rounds/79/details/5103'},{label:'CO Architects · 5 ft modules and east elevation design matrix',url:'https://coarchitects.com/news/p/the-making-of-an-undulating-terracotta-facade/'},{label:'Boston Valley · P2 dimensioned section and fabrication',url:'https://static1.squarespace.com/static/5d14eae46f8add00017cf2fc/t/60e75a8f93a9c20ad2723b91/1625774745473/BVTC-University-of-Arizona-CaseStudy_Digital.pdf'},{label:'Vitro · orientation-specific facade construction',url:'https://projects.vitroglazings.com/university-of-arizona-health-sciences-innovation-building-hsib'},{label:'CO Architects · level 7 plan and scale',url:'https://drive.google.com/file/d/1N_Q1QuU_4NLZk2oHAmXkyVAwu8XYzMy8/view'},{label:'MWG · 20 in shear walls and two-storey V columns',url:'https://www.mwgstructural.com/portfolio-items/university-of-arizona-health-sciences-innovation-building/'}],
+views:[{title:'Concrete porch and column-free steel loft',source:0,note:'The level 7 plan locates the polygonal west service enclosures. Five tapered V supports carry the east porch. The 90 ft clear span is documented; individual girder positions, non-typical floor openings and foundations are unresolved.'},{title:'Four orientation-specific elevations',source:3,note:'The eastern porch, concrete western service cores and glazed ends follow the project drawings. East module widths follow the design matrix. Final module revisions, end mullion spacing and clerestory dimensions remain unresolved.'},{title:'Shading by orientation',source:1,note:'Program changes tune how much of each east bay exposes glass. West service spaces create deep concrete recesses; the glazed south elevation carries horizontal shading.'},{title:'Two adjoining unitized bays',source:1,note:'The five-foot modules sit side by side. Three nominal 60-inch ceramic lengths make one storey. The end fin rotates in stages while its edge meets the next module.'},{title:'Hollow ceramic and insulated glass',source:2,note:'P2 is traced from the manufacturer’s dimensioned profile, including the hollow webs. The cut separates it from the insulating glazing behind. The glass manufacturer identifies Solarban 90 Starphire.'},{title:'Porch edge and custom facade system',source:2,note:'The clay attaches to the unitized curtain wall at the concrete porch. The custom cleat geometry and slab-anchor schedule have not been published. These interfaces are left open; the mullion shows its envelope.'}],
+build(g,v){if(v===0)primary(g);else if(v<3)envelope(g,v===2);else cut(g,v);}
+};
+
+const p2=[[[76,207.0],[78,198.0],[80,190.0],[82,181.0],[84,172.0],[86,164.0],[88,156.0],[90,148.0],[92,140.0],[94,132.0],[96,124.0],[98,116.0],[100,108.0],[102,102.0],[104,98.0],[106,95.0],[108,93.0],[110,92.0],[112,90.0],[114,89.0],[116,86.0],[118,86.0],[120,86.0],[122,86.0],[124,86.0],[126,86.0],[128,86.0],[130,86.0],[132,87.0],[134,87.0],[136,88.0],[138,89.0],[140,90.0],[142,91.0],[144,93.0],[146,95.0],[148,97.0],[150,101.0],[152,109.0],[154,118.0],[156,126.0],[158,133.0],[160,140.0],[162,147.0],[164,153.0],[166,159.0],[168,164.0],[170,168.0],[172,171.0],[174,174.0],[176,177.0],[178,180.0],[180,182.0],[182,184.0],[184,186.0],[186,188.0],[188,190.0],[190,192.0],[192,193.0],[194,195.0],[196,196.0],[198,197.0],[200,199.0],[202,200.0],[204,201.0],[206,202.0],[208,203.0],[210,204.0],[212,204.0],[214,205.0],[216,206.0],[218,206.0],[220,207.0],[222,207.0],[224,208.0],[226,208.0],[228,208.0],[230,209.0],[232,209.0],[234,209.0],[236,209.0],[238,209.0],[240,209.0],[242,209.0],[244,209.0],[246,209.0],[248,209.0],[250,208.0],[252,208.0],[254,208.0],[256,207.0],[258,207.0],[260,206.0],[262,206.0],[264,205.0],[266,204.0],[268,204.0],[270,203.0],[272,202.0],[274,201.0],[276,200.0],[278,199.0],[280,198.0],[282,196.0],[284,195.0],[286,193.0],[288,192.0],[290,190.0],[292,188.0],[294,187.0],[296,185.0],[298,182.0],[300,180.0],[302,177.0],[304,174.0],[306,172.0],[308,170.0],[310,168.0],[312,167.0],[314,166.0],[316,166.0],[318,165.0],[320,165.0],[322,165.0],[324,165.0],[326,165.0],[328,166.0],[330,167.0],[332,168.0],[334,170.0],[336,172.0],[338,175.0],[340,177.0],[342,180.0],[344,182.0],[346,184.0],[348,186.0],[350,188.0],[352,190.0],[354,192.0],[356,193.0],[358,195.0],[360,196.0],[362,197.0],[364,199.0],[366,200.0],[368,201.0],[370,202.0],[372,203.0],[374,204.0],[376,204.0],[378,205.0],[380,206.0],[382,206.0],[384,207.0],[386,207.0],[388,208.0],[390,208.0],[392,208.0],[394,209.0],[396,209.0],[398,209.0],[400,209.0],[402,209.0],[404,209.0],[406,209.0],[408,209.0],[410,209.0],[412,209.0],[414,209.0],[416,209.0],[418,209.0],[420,209.0],[422,209.0],[424,209.0],[426,209.0],[428,209.0],[430,209.0],[432,209.0],[434,209.0],[436,209.0],[438,209.0],[440,209.0],[442,209.0],[444,209.0],[446,209.0],[448,209.0],[450,209.0],[452,209.0],[454,209.0],[456,209.0],[458,209.0],[460,209.0],[462,209.0],[464,209.0],[466,209.0],[468,209.0],[470,209.0],[472,209.0],[474,209.0],[476,209.0],[478,209.0],[480,209.0],[482,209.0],[484,210.0],[486,212],[486,227],[483,230],[434,230],[432,233],[432,242],[434,245],[448,245],[450,247],[450,262],[448,265],[79,265],[76,262]],[[94,209.0],[96,201.0],[98,195.6],[100,184.0],[102,176.0],[104,168.0],[106,160.0],[108,152.0],[110,144.0],[112,136.0],[114,127.0],[116,118.0],[118,110.0],[120,108.0],[122,106.0],[124,105.0],[126,105.0],[128,105.0],[130,106.0],[132,107.0],[134,110.0],[136,117.0],[138,125.0],[140,134.0],[142,142.0],[144,149.0],[146,155.0],[148,162.0],[150,166.0],[152,171.0],[154,175.0],[156,179.0],[158,182.0],[160,186.0],[162,188.0],[164,191.0],[166,193.0],[168,195.0],[170,198.0],[172,199.0],[174,201.0],[176,203.0],[178,205.0],[180,207.0],[182,208.0],[184,209.0],[184,214],[94,214]],[[294,209.0],[296,208.0],[298,207.0],[300,205.0],[302,203.0],[304,201.0],[306,200.0],[308,197.0],[310,195.0],[312,193.0],[314,191.0],[316,188.0],[318,185.0],[320,183.0],[322,183.0],[324,185.0],[326,188.0],[328,190.0],[330,193.0],[332,195.0],[334,197.0],[336,199.0],[338,201.0],[340,203.0],[342,205.0],[344,206.0],[346,208.0],[348,209.0],[348,214],[294,214]],[[95,230],[133,230],[135,232],[135,245],[133,247],[95,247],[93,245],[93,232]],[[151,230],[189,230],[191,232],[191,245],[189,247],[151,247],[149,245],[149,232]],[[207,230],[245,230],[247,232],[247,245],[245,247],[207,247],[205,245],[205,232]],[[263,230],[301,230],[303,232],[303,245],[301,247],[263,247],[261,245],[261,232]],[[319,230],[356,230],[358,232],[358,245],[356,247],[319,247],[317,245],[317,232]],[[374,230],[412,230],[414,232],[414,245],[412,247],[374,247],[372,245],[372,232]]];
+const codes=[["23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","23","12","21"],["32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","12"],["23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23"],["32","21","32","21","32","21","32","21","32","21","32","21","32","21","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32","23","32"],["21","10","21","10","21","10","21","10","21","10","21","12","21","12","21","32","21","32","21","32","21","32","21","32","21","32","21","32","21","32","21","32","21","32","21","32","21","32","23","32","23","32","23","32","21"],["12","01","12","01","12","01","12","01","12","01","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","21","12","21","12","21","32","21","32","21","32","21","12"],["21","10","21","10","21","10","21","10","21","10","01","10","01","10","01","12","01","12","01","12","01","12","01","12","01","12","01","12","01","12","01","12","01","12","21","10","21","10","21","10","21","10","21","10","21"],["10","01","10","01","10","01","10","01","10","01","10","01","10","01","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","21","10","01","10","01","12","01","12","01","12","01","10"]];

@@ -649,7 +649,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}bu
   .me-head{gap:.23rem}
 }
 
-</style></head><body>
+</style><link rel="stylesheet" href="enclosure/handbook/handbook.css"></head><body>
 <a class="skip" href="#main-content">Skip to content</a>
 <header class="mast"><div class="shell mastrow"><a href="/teaching/id3/#top" class="school" aria-label="Integrated Design III home"><img src="ltu.png" alt="Lawrence Technological University College of Architecture and Design"></a><nav id="mainNav" aria-label="Course navigation"><a href="#about">About Studio</a><div class="course-dropdown" id="morphMenu"><button type="button" class="course-menu-trigger" id="morphTrigger" aria-expanded="false" aria-controls="morphOptions">Morphology<span class="nav-chevron" aria-hidden="true"></span></button><div class="course-subnav" id="morphOptions" hidden><a href="#structure">Structure</a><a href="#program-organization">Program Organization</a></div></div><a href="#enclosure">Enclosure</a><a href="#energy">Energy</a><a href="#programsite">Program/Site</a><a href="#synthesis">Final Synthesis &amp; Analysis</a><a href="/teaching/id3/#collection">Student Work</a></nav></div></header>
 <main id="main-content" tabindex="-1"><div class="shell">
@@ -25536,14 +25536,18 @@ function enclosurePrecedents(groups) {
   </section>`;
 }
 function courseScreen(k){
+ if(k==='enclosure'){
+  const host=$('#coursePage');
+  host.innerHTML='<p role="status">Loading the enclosure handbook…</p>';
+  import('./enclosure/handbook/handbook.js').then(module=>{
+   if(location.hash==='#enclosure')return module.mount(host);
+  }).catch(()=>{if(location.hash==='#enclosure')host.textContent='The enclosure handbook could not load. Please refresh the page.'});
+  return;
+ }
  const c=window.COURSE[k];const notes=k==='work'?'<section class="below"><div class="sectionhead"><h2>Student projects and cases</h2></div><div class="casegrid">'+window.COURSE.projects.map(p=>'<article class="casecard projectcard"><a href="'+h(p.url)+'" target="_blank" rel="noopener"><img src="'+h(p.image)+'" alt="'+h(p.alt)+'" loading="lazy"></a><div class="casebody"><small>'+h(p.status)+'</small><h3>'+h(p.name)+'</h3><strong>'+h(p.author)+'</strong><p>'+h(p.description)+'</p><div class="reviewlinks"><a href="'+h(p.url)+'" target="_blank" rel="noopener">Open model</a>'+(p.film?'<a href="'+h(p.film)+'" target="_blank" rel="noopener">Film studio</a>':'')+'</div></div></article>').join('')+'</div></section>':'';
  $('#coursePage').innerHTML='<section class="courseintro"><p class="crumb">ARC 3114 <span>/</span> Integrated Design III</p><h1>'+h(k==='synthesis'?navNames.synthesis:c.title)+'</h1><p class="lede">'+h(c.intro)+'</p></section><div class="coursebody '+(!c.image?'noimg':'')+'"><div><p>'+h(c.body)+'</p><div class="courseactions">'+(k==='about'?'<a class="outline" href="#morphology">Open Morphology</a>':'')+c.links.map(a=>'<a class="outline" href="'+h(a.url)+'" target="_blank" rel="noopener">'+h(a.label)+' '+icon('external')+'</a>').join('')+'</div></div>'+(c.image?'<img src="'+h(c.image)+'" alt="'+h(c.alt)+'">':'')+'</div>'+notes;
  if(c.precedentGroups){
   $('#coursePage .courseintro').insertAdjacentHTML('afterend', enclosurePrecedents(c.precedentGroups));
- }
- if(k==='enclosure'){
-  const host=$('#coursePage');
-  import('./enclosure/atlas/directory-3f2dbd1c7b.js').then(module=>{if(location.hash==='#enclosure')module.mount(host,c)}).catch(()=>{});
  }
  if(k==='programsite'){
   const site=document.createElement('iframe');

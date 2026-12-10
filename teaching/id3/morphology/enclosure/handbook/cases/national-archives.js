@@ -1,0 +1,130 @@
+import {drive,elevation,horizontal,rectangle} from './five-wall.js';
+const concrete='#b2aea4', trim='#a44e4a', alu='#bec5c4', glass='#7b9d9e';
+const scale=96/465;
+const plan=([x,z])=>[(x-277)*scale,(z-304)*scale];
+const archive=[[408,304],[626,304],[626,769],[472,769],[472,605],[408,605]].map(plan);
+const admin=[[277,286],[328,286],[328,277],[382,277],[382,857],[277,857]].map(plan);
+const east=plan([626,304])[0], west=plan([408,304])[0], south=96;
+const eastMap=['14666617066862666660626665266566','17266826178176656660666606617178','60178601766166633021786626856605'];
+const northMap=['161661666161166','666056516626676','660662666266666'];
+// Digitised vertical support symbols in the published ground-floor plan.
+const columnRows=[
+ [325,[472,521,569,618]],[370,[472,521,569,618]],[416,[472,521,569,618]],
+ [461,[424,472,521,569,618]],[507,[424,472,521,569,618]],[552,[424,472,521,569,618]],
+ [597,[424,472,521,569,618]],[643,[472,521,569,618]],[688,[472,521,569,618]],[733,[472,521,569,618]]
+];
+function framing(g){
+ for(const y of [0,6,12,17.95]){
+  const outline=y===0?archive:[[west,0],[east,0],[east,south],[west,south]];
+  horizontal(g,'Archive repository floor outline',outline,y,.21,'#a4a5a1');
+ }
+ for(const [py,cols] of columnRows)for(const px of cols){
+  const [x,z]=plan([px,py]);g.box('Stack-wing support on the plan',[x,8.94,z],[.42,17.88,.42],'#8f928d');
+ }
+ for(const y of [0,5.0,10.0])horizontal(g,'Preservation and office wing · plate',admin,y,.16,'#aeb3af');
+ // The spine abuts the warehouse west interface; the adjacent service strips step.
+ const a=elevation(g,plan([408,304]),plan([408,769]));
+ a.plate('Spine-side wall line',0,0,a.length,17.95,0,.15,'#999e99');
+ const x1=plan([382,304])[0],x2=plan([408,304])[0];
+ rectangle(g,'Glazed spine · floor',x1,x2,-.12,.04,0,96,'#aeb3b0');
+}
+function castUnit(g,side,u,y,w,h,type,c,fin){
+ // Face breaks registered to the architectural elevation. The mold drawings do not specify depth.
+ const profiles=[
+ [.56,.035,.11,.34,.34],[.40,.055,.38,.05,.015],[.42,.09,.38,.02,.34],
+ [.55,.17,.17,.02,.02],[.39,.36,.055,.02,.34],[.60,.04,.08,.29,.08],
+ [.43,.10,.028,.018,.092],[.44,.38,.035,.045,.05],[.57,.04,.09,.37,.34]
+ ];
+ const p=profiles[type],a=h*p[0],uu=u+.012,ww=w-.024,yy=y+.013;
+ const x1=uu+ww,mid=yy+a,top=yy+h-.026;
+ const ring=[
+  [uu,yy,p[1]],[x1,yy,p[2]],[x1,mid,p[2]],[uu,mid,p[1]],
+  [uu,mid,p[3]],[x1,mid,p[4]],[x1,top,p[4]],[uu,top,p[3]],
+  [uu,yy,-.13],[x1,yy,-.13],[x1,top,-.13],[uu,top,-.13],
+  [x1,mid,-.13],[uu,mid,-.13]
+ ];
+ const faces=[[0,1,2,3],[4,5,6,7],[8,11,10,9],[8,9,1,0],
+  [7,6,10,11],[8,0,3,13],[13,4,7,11],[9,12,2,1],[12,10,6,5]];
+ const leftStep=p[3]-p[1],rightStep=p[4]-p[2];
+ if(leftStep*rightStep<0){
+  const t=leftStep/(leftStep-rightStep),cross=ring.length;
+  ring.push([uu+ww*t,mid,p[1]+(p[2]-p[1])*t]);
+  faces.push([3,cross,4],[cross,2,5]);
+ }else faces.push([3,2,5,4]);
+ g.mesh('Monolithic precast unit with cast relief',ring.map(([x,h,n])=>side.point(x,h,n)),faces,c);
+ if(fin){
+  const right=p[2]>=p[1],x=right?uu+ww:uu;
+  const max=right?p[2]:p[1];
+  const ring=[side.point(x,yy+.025,.012),side.point(x,yy+a-.02,.012),side.point(x,yy+a-.02,max-.003),side.point(x,yy+.025,max-.003)];
+  const e=side.point(.007,0),o=side.point(0,0);
+  g.plate('Anodised trim at inside return',ring,[e[0]-o[0],0,e[2]-o[2]],fin);
+ }
+}
+function castFace(g,side,columns,map,zone,edge){
+ const w=side.length/columns;
+ for(let row=0;row<3;row++)for(let col=0;col<columns;col++){
+  if(edge==='east'&&row===0&&(col===15||col===16)){
+   side.plate('Low service opening in archive frontage',col*w,0,w-.012,3.05,-.05,.04,'#976b42');
+   side.plate('Precast panel above opening',col*w,3.08,w-.02,2.9,-.13,.19,concrete);
+   continue;
+  }
+  const type=map?Number(map[2-row][col]):6;
+  if(map)castUnit(g,side,col*w,row*6,w,6,type,zone?'#c5956b':concrete,(type===1||type===4)?(col<columns/2?'#b36536':trim):null);
+  else side.plate('Precast panel · unregistered mould',col*w+.012,row*6+.012,w-.024,5.976,-.13,.19,zone?'#c5956b':concrete);
+ }
+}
+function stair(g,side,u,w,c){
+ side.plate('External escape stair · anodised mesh screen',u,0,w,12.9,.15,.03,c);
+ for(let i=0;i<3;i++)side.plate('Landing visible behind mesh',u,i*4.1,w,.15,.18,1.4,'#92908b');
+}
+function building(g,zone){
+ const e=elevation(g,[east,south],[east,0]),n=elevation(g,[east,0],[west,0]);
+ castFace(g,e,32,eastMap,zone,'east');castFace(g,n,15,northMap,zone,'north');
+ castFace(g,elevation(g,[west,south],[east,south]),15,null,zone,'south');
+ horizontal(g,'Repository roof',[[west,0],[east,0],[east,south],[west,south]],17.91,.10,'#a3a7a4');
+ // CCAA places terracotta on the repository side of the glazed access spine.
+ const spine=elevation(g,[west,0],[west,south]);const sw=spine.length/36;
+ for(let i=0;i<36;i++)for(let j=0;j<5;j++)
+  spine.plate('Terracotta along the access spine',i*sw+.014,j*3.5+.016,sw-.028,3.47,-.04,.09,['#a77b6a','#a45553','#aba29a','#ac9365','#767d75'][(i*2+j*3)%5]);
+ const x1=plan([382,304])[0],x2=west;
+ for(let i=0;i<18;i++)rectangle(g,'Glazed roof over circulation spine',x1,x2,16.8,16.88,i*south/18+.02,(i+1)*south/18-.02,glass);
+ for(let i=0;i<admin.length;i++){
+  const s=elevation(g,admin[i],admin[(i+1)%admin.length]);const bays=Math.max(1,Math.round(s.length/2.9)),w=s.length/bays;
+  for(let b=0;b<bays;b++){
+   s.plate('Interlocking extruded aluminium facade',b*w+.012,0,w-.024,1.1,0,.08,zone?'#8e9c9c':alu);
+   for(const y of [1.1,6.0]) {
+    s.plate('Office glazing',b*w+.08,y,w-.16,2.2,-.08,.04,glass);
+    s.plate('Extruded aluminium spandrel',b*w+.01,y+2.2,w-.02,2.7,0,.07,zone?'#8e9c9c':alu);
+   }
+  }
+ }
+ horizontal(g,'Administration roof',admin,10.9,.12,'#aeb4b2');
+ stair(g,n,n.length*.55,4.1,'#ae7095');stair(g,elevation(g,[west,south],[east,south]),4.1,4.1,'#c38250');
+}
+function detail(g,v) {
+ const side=elevation(g,[0,0],[6,0]);
+ if(v===3){
+  castUnit(g,side,0,0,3,6,1,concrete,trim);castUnit(g,side,3,0,3,6,7,concrete,null);
+  castUnit(g,side,0,6,3,6,6,concrete,null);castUnit(g,side,3,6,3,6,8,concrete,'#ba673b');
+ }else if(v===4){
+  castUnit(g,side,0,0,3,6,2,concrete,null);
+  // Only the metal trim separates; concrete relief is integral with the cast unit.
+  g.plate('Exploded custom anodised fin',[[3.36,.02,.02],[3.36,2.48,.02],[3.36,2.48,.37],[3.36,.02,.37]],[.008,0,0],'#b36a43');
+ }else{
+  castUnit(g,side,0,0,3,6,2,concrete,trim);
+  rectangle(g,'Repository floor interface',-.02,3.04,-.19,.0,-1.62,-.14,'#a5a8a6');
+  rectangle(g,'Repository floor above',-.02,3.04,5.76,5.98,-1.62,-.14,'#a5a8a6');
+ }
+}
+export default{
+ title:'National Archives Preservation Facility',architect:'May + Russell Architects',system:'Moulded precast concrete, anodised fins and an extruded aluminium office wing',
+ sources:[{label:'Ground-floor plan · storage bays, access spine and administration',url:drive('1qDIeEB7B0P2jASvVzeZRSYj1mdcYrDiL')},{label:'East elevation · three precast tiers and opening',url:drive('1Q0wZG5iHqsnY82GlesU39FJ1fqPqQLEV')},{label:'North elevation · stair, access spine and office range',url:drive('1olkb862OBxq2OLgL3eH-XyldBthmx_iM')},{label:'CCAA · precast moulds, logistics and aluminium fins',url:'https://www.ccaa.com.au/common/Uploaded%20files/Futureproof%20Website/Case%20Studies/National_Archives_Case_Study.pdf'},{label:'Sapphire Aluminium · custom trims and stair finishes',url:'https://sapphirealuminium.com.au/project/national-archives-preservation-facility/'}],
+ views:[
+ {title:'Archive stacks and workspaces',note:'The ground-floor plan fixes the support positions and stepped edge of the storage rooms. Three repository levels rise beside the circulation spine. Upper support continuation and office plates are proportional; member schedules are unresolved.',source:0},
+ {title:'Two wings and a glazed spine',note:'East and north elevations position the cast panel tiers. Their relief depths are proportional. The south panel field, office window spacing and interior terracotta pattern are schematic.',source:1},
+ {title:'Storage, circulation and workrooms',note:'Warm precast encloses the archive on three sides. Terracotta faces the spine under a glazed roof. Extruded aluminium and larger windows distinguish the preservation offices.',source:3},
+ {title:'Precast stack joints',note:'The fabricator shipped approximately 6 × 3 m units, two per truck. Three vertical tiers form the wall; nine moulds served 210 panels. This group compares neighbouring edge reliefs. Joint width and internal seals are unresolved.',source:3},
+ {title:'Integral relief and applied fin',note:'The angled face is cast into the concrete. The separate anodised aluminium fin sits on an inside edge of the relief. Pulling the fin away exposes the return. Interior wall layers are unresolved.',source:4},
+ {title:'Panel at repository floors',note:'The 6 m unit spans one building tier. The slabs establish the floor-edge interface and the fin shows the secondary face attachment. Published sources do not locate the panel bearings or lateral anchors.',source:3}],
+ build(g,v){if(v===0)framing(g);else if(v<3)building(g,v===2);else detail(g,v);}
+};

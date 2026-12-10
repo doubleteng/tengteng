@@ -2,6 +2,7 @@ import struct,json,gzip,sys,math
 import numpy as np
 from records import CASES,SITE,ROOT
 from scenes import scene
+from wall import names,specification
 import rhino3dm as rh
 from concurrent.futures import ProcessPoolExecutor
 def array_geom(raw):
@@ -40,8 +41,8 @@ def glb(elems,case,stage):
    rm=np.array([[math.cos(el.yaw),0,-math.sin(el.yaw)],[0,1,0],[math.sin(el.yaw),0,math.cos(el.yaw)]])
    pts=vals@rm+np.asarray(el.pos);mv=np.asarray(el.move)
    bounds[0]=np.minimum(bounds[0],np.min(pts,axis=0)+np.minimum(mv,0));bounds[1]=np.maximum(bounds[1],np.max(pts,axis=0)+np.maximum(mv,0))
-   nm=(dict(zip(['front','middle','back','fixing','primary'],case['parts'])).get(kind,el.title or kind))
-   child=len(doc['nodes']);doc['nodes'][root]['children'].append(child);doc['nodes'].append(dict(name=nm,mesh=meshkeys[key],extras={'title':nm,'description':case['text'][stage][0]}))
+   nm=(names(case).get(kind,el.title or kind))
+   child=len(doc['nodes']);doc['nodes'][root]['children'].append(child);doc['nodes'].append(dict(name=nm,mesh=meshkeys[key],extras={'title':nm,'description':case['text'][min(stage,3)][0]}))
  doc['buffers']=[{'byteLength':len(buf)}];buf.extend(bytes((-len(buf))%4))
  j=json.dumps(doc,ensure_ascii=False,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
  raw=b'glTF'+struct.pack('<II',2,28+len(j)+len(buf))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(buf),b'BIN\0')+buf
@@ -53,8 +54,8 @@ def rhino(c,scenes,target):
  # Placed examples let all four teaching scales be inspected in one Rhino file.
  groups={};w,h=c['width'],c['height'];midx={}
  for idx,elems in enumerate(scenes):
-  parent=rh.Layer();parent.Name=['01 Facade zones','02 Panel layout','03 Inside the panel','04 Panel to frame'][idx];pi=len(model.Layers);model.Layers.Add(parent)
-  offset=[0,w*(c['cols']*.55+3.3),w*(c['cols']*.55+6.2),w*(c['cols']*.55+8.6)][idx]
+  parent=rh.Layer();parent.Name=['01 Facade zones','02 Panel layout','03 Inside the panel','04 Floor edge','04 Outside corner','04 Structural context'][idx];pi=len(model.Layers);model.Layers.Add(parent)
+  offset=[0,w*(c['cols']*.55+3.3),w*(c['cols']*.55+6.2),w*(c['cols']*.55+9.2),w*(c['cols']*.55+13.2),w*(c['cols']*.55+17.6)][idx]
   # Aggregate identical finish meshes within each stage without duplicating document objects.
   stages={}
   for el in elems:
@@ -67,14 +68,14 @@ def rhino(c,scenes,target):
     for a,b,d in faces:mesh.Faces.AddFace(n+a,n+b,n+d)
   for (role,col),mesh in stages.items():
    if (idx,role) not in groups:
-    layer=rh.Layer();layer.Name=role.title();layer.ParentLayerId=model.Layers[pi].Id;groups[idx,role]=len(model.Layers);model.Layers.Add(layer)
+    layer=rh.Layer();layer.Name=names(c).get(role,role.title()).replace(':',' ').replace('/','-');layer.ParentLayerId=model.Layers[pi].Id;groups[idx,role]=len(model.Layers);model.Layers.Add(layer)
    if col not in midx:
     m=rh.Material();m.Name='Finish '+col;rgb=tuple(int(col[k:k+2],16) for k in [0,2,4]);m.DiffuseColor=rgb+(255,);midx[col]=len(model.Materials);model.Materials.Add(m)
-   att=rh.ObjectAttributes();att.LayerIndex=groups[idx,role];att.Name=role+' '+col;att.MaterialIndex=midx[col];att.MaterialSource=rh.ObjectMaterialSource.MaterialFromObject
+   att=rh.ObjectAttributes();att.LayerIndex=groups[idx,role];att.Name=names(c).get(role,role)+' '+col;att.MaterialIndex=midx[col];att.MaterialSource=rh.ObjectMaterialSource.MaterialFromObject
    mesh.Normals.ComputeNormals();mesh.Compact();model.Objects.AddMesh(mesh,att)
  assert model.Write(str(target),7)
 def run(c):
- dest=SITE/c['slug']/'assets';dest.mkdir(exist_ok=True,parents=True);scenes=[scene(c,k) for k in range(4)]
+ dest=SITE/c['slug']/'assets';dest.mkdir(exist_ok=True,parents=True);scenes=[scene(c,k) for k in range(6)]
  records=[]
  for k,e in enumerate(scenes):
   data,rec=glb(e,c,k);records.append(rec)

@@ -1,0 +1,117 @@
+{
+  "crac": {
+    "kind": "stud",
+    "insulation": "Insulation between studs",
+    "source": "https://www.houtinfobois.be/realisations/isolation-de-facade-avec-des-caissons-en-ossature-bois/"
+  },
+  "south-mountain": {
+    "kind": "continuous",
+    "insulation": "Insulation behind copper",
+    "source": "https://www.usmodernist.org/AJ/A-2011-11.pdf#page=112"
+  },
+  "spiez": {
+    "kind": "stud",
+    "insulation": "280 mm cavity insulation",
+    "source": "https://bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Detail_2016.pdf#page=4"
+  },
+  "van-buren": {
+    "kind": "continuous",
+    "insulation": "Insulation in backup wall",
+    "source": "https://www.riversidegroup.net/projects/van-buren-u-s-land-point-of-entry/"
+  },
+  "tortosa": {
+    "kind": "continuous",
+    "insulation": "Insulation at opaque backing",
+    "source": "https://revistes.upc.edu/index.php/Palimpsesto/article/download/8533/850#page=1"
+  },
+  "mjostarnet": {
+    "kind": "stud",
+    "insulation": "Mineral wool between studs",
+    "source": "https://gottsteintrust.org/upload/documents/projects-reports/240911091828_240428_Strang_GottsteinFundReport.pdf#page=15"
+  },
+  "pavillon-le-corbusier": {
+    "kind": "infill",
+    "insulation": "Approx. 40 mm cavity insulation",
+    "source": "https://www.stadt-zuerich.ch/content/dam/stzh/kultur/Deutsch/Ausschreibung%20Le%20Corbusier/Pavillon%20Le%20Corbusier%20ZH_Bauprojektdokumentation_170323.pdf#page=15"
+  },
+  "arizona-hsib": {
+    "kind": "mass",
+    "insulation": "Interior thermal zone · schematic",
+    "source": "https://aciexcellence.secure-platform.com/a/gallery/rounds/79/details/5103"
+  },
+  "erie": {
+    "kind": "sandwich",
+    "insulation": "Insulation between concrete wythes",
+    "source": "https://www.jrarch.com/erie-elementary-charter-school-10"
+  },
+  "biberach": {
+    "kind": "continuous",
+    "insulation": "Insulation behind opaque school wall",
+    "source": "https://www.kub-fassadentechnik.at/referenzen/rbz-realschule-mit-bildungszentrum"
+  },
+  "yale-british-art": {
+    "kind": "infill",
+    "insulation": "Rigid insulation",
+    "source": "https://www.usmodernist.org/PA/PA-1978-02.pdf#page=70"
+  },
+  "osu-chiller": {
+    "kind": "open",
+    "insulation": "Concealed thermal build-up unverified",
+    "source": "https://galvanizeit.org/uploads/default/SouthCampusCentralChillerPlant.pdf"
+  },
+  "90-100": {
+    "kind": "continuous",
+    "insulation": "Insulation behind the solid wall",
+    "source": "https://www.theplan.it/eng/architecture/90-100-5468796-architecture"
+  },
+  "museo-jumex": {
+    "kind": "continuous",
+    "insulation": "Insulation at gallery wall",
+    "source": "https://davidchipperfield.com/projects/museo-jumex"
+  },
+  "barnes": {
+    "kind": "continuous",
+    "insulation": "Rigid insulation at backup",
+    "source": "https://www.marybethrobbins.com/uploads/1/0/9/2/109214257/lowe_robbins_barnesfoundation.pdf#page=3"
+  },
+  "euravenir": {
+    "kind": "continuous",
+    "insulation": "Opaque-wall insulation",
+    "source": "https://s3-eu-west-1.amazonaws.com/lan-test/projects/project_files/lille/LAN_LILLE_FR-web.pdf?mtime=20160425193854#page=2"
+  },
+  "artists-ateliers": {
+    "kind": "continuous",
+    "insulation": "Insulation at wall pier",
+    "source": "https://pcsaluminium.com/case-studies/greenwich-design-london/"
+  },
+  "calgary-library": {
+    "kind": "infill",
+    "insulation": "Insulation behind opaque facet",
+    "source": "https://lumiflonusa.com/download/595/brochures/8991/lumiflon-resins-for-architectural-applications#page=17"
+  },
+  "evergreen": {
+    "kind": "continuous",
+    "insulation": "Wall insulation · representative",
+    "source": "https://martinhopp.com/client-uploads/2025_0516_MHA-Mass-Timber-Gala_Insert.pdf#page=1"
+  },
+  "m9-c": {
+    "kind": "continuous",
+    "insulation": "Exterior thermal insulation",
+    "source": "https://bfv.team/media/pages/projects/superposition/d4c66bcca2-1724961029/dossier-de-presse-m9-c.pdf#page=19"
+  },
+  "national-archives": {
+    "kind": "continuous",
+    "insulation": "Thermal zone · schematic",
+    "source": "https://www.ccaa.com.au/common/Uploaded%20files/Futureproof%20Website/Case%20Studies/National_Archives_Case_Study.pdf#page=1"
+  },
+  "olver": {
+    "kind": "double",
+    "insulation": "4 in. exterior mineral wool",
+    "source": "https://www.woodworks.org/wp-content/uploads/UMass-Amherst-Olver-Design-Building-WoodWorks-Case-Study.pdf#page=10"
+  },
+  "springsteen": {
+    "kind": "continuous",
+    "insulation": "Insulation behind enclosed wall",
+    "source": "https://a.storyblok.com/f/286912221026844/x/aae01aac87/springsteen_desimone-fact-sheet.pdf#page=1"
+  }
+}

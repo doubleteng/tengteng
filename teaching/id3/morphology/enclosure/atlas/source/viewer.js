@@ -20,12 +20,35 @@ if(renderer){const pm=new THREE.PMREMGenerator(renderer),room=new RoomEnvironmen
 const loader=new GLTFLoader(), ray=new THREE.Raycaster(),assetCache=new Map();
 const svgNS='http://www.w3.org/2000/svg', overlay=document.createElementNS(svgNS,'svg');overlay.classList.add('model-labels');overlay.setAttribute('aria-hidden','true');els.box.append(overlay);let showLabels=true;
 let veilHidden=false,backView=false,joined=false,fixClose=false;
+let traceIndex=-1, traceMaterials=[];
+function resetTrace(){
+ for(const [mesh,previous,highlight] of traceMaterials){mesh.material=previous;highlight.dispose()}
+ traceMaterials=[];traceIndex=-1;
+}
+function traceStep(i){
+ const next=(traceIndex+1)%5;clearSelection();resetTrace();
+ if(next===4){actionsFor(i);render();return}
+ const mass=study.slug==='arizona-hsib';
+ const roles=mass?[['front'],['back','insulation'],['slab'],['primary','overview']]:[['front'],['secondary','middle'],['fixing'],['primary','overview','slab']];
+ const label=mass?['Formed concrete','Inside the thermal line','Slab at the wall','Primary concrete structure']:['Panel / facing','Secondary carrier','Fixing at the support','Primary structure and floor'];
+ traceIndex=next;
+ for(const group of active.children){
+  const chosen=roles[next].includes(group.userData.role);
+  group.traverse(mesh=>{
+   if(!mesh.isMesh||mesh.userData.ignorePick||Array.isArray(mesh.material))return;
+   const before=mesh.material,m=before.clone();if(chosen){m.emissive?.setHex(0xbb6b29);m.emissiveIntensity=.30}
+   else{m.transparent=true;m.opacity=.10;m.depthWrite=false}
+   mesh.material=m;traceMaterials.push([mesh,before,m]);
+  });
+ }
+ $('selection').hidden=false;$('part-title').textContent=label[next];$('part-description').textContent=mass?['Follow the exposed concrete wall.','The inboard lining is an illustrative study.','The slab meets the wall directly.','The two faces return into one core.'][next]:['Start at the outer piece on the elevation.','Follow the rail or framed edge behind the face.','Find the connection between the carrier and the building.','The floor or perimeter member receives the load.'][next];actionsFor(i);render();
+}
 function sv(type,attrs){const e=document.createElementNS(svgNS,type);for(const [key,val] of Object.entries(attrs))e.setAttribute(key,val);return e}
 function drawLabels(){
  overlay.replaceChildren();if(!showLabels||!active||!home||flight)return;
  const w=els.box.clientWidth,h=els.box.clientHeight;if(w<100||h<120)return;
  overlay.setAttribute('viewBox','0 0 '+w+' '+h);
- const roles=stage<2?['focus']:stage===2?['front','middle','back']:['front','fixing','primary'];
+ const roles=stage<2?['focus']:stage===2?(active.children.some(n=>n.userData.role==='insulation')?['front','insulation','back']:['front','middle','back']):stage===5?['secondary','slab','overview']:stage===4?['joint','fixing','primary']:['secondary','slab','primary'];
  const placed=[];
  roles.forEach((role,j)=>{
   const node=active.children.find(n=>n.userData.role===role);if(!node)return;
@@ -60,6 +83,7 @@ function getMeshMeta(obj){
  return {title:obj.name.replace(/_/g,' ')}
 }
 function clearSelection(){
+ if(traceIndex>=0)resetTrace();
  for(const [n,m,temp] of activeMaterials){n.material=m;for(const t of temp)t.dispose()}
  activeMaterials=[];selection=null;$('selection').hidden=true;render();
 }
@@ -85,7 +109,7 @@ function resize(){
  if(renderer)renderer.setSize(r.width,r.height,false);else sizeSoftwareCanvas(softwareCanvas,els.box.clientWidth,els.box.clientHeight,Boolean(flight))
  if(active&&home&&!home.userMoved&&!flight&&requested===stage)fit(false);else render();
 }
-const registration=Array.from({length:4},()=>new THREE.Vector3());
+const registration=Array.from({length:6},()=>new THREE.Vector3());
 const models=new Map();
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 let flight=null, requested=0, frameNumber=0, settingView=false;
@@ -144,6 +168,7 @@ function articulate(r,open=1,seat=0){
 function homeView(index){
  const entry=manifest.stages[index], target=worldPoint(entry.target,index);
  const direction=new THREE.Vector3().fromArray(entry.camera).sub(new THREE.Vector3().fromArray(entry.target)).normalize();
+ if(index===3||index===4)direction.set(index===3?.79:-.84,.49,-1).normalize();
  const frame=new THREE.PerspectiveCamera(entry.fov,els.box.clientWidth/Math.max(1,els.box.clientHeight),.003,1000);
  frame.position.copy(target);frame.lookAt(target.clone().sub(direction));frame.updateMatrixWorld();
  const [min,max]=entry.bounds,point=new THREE.Vector3(),ty=Math.tan(THREE.MathUtils.degToRad(entry.fov*.5)),tx=ty*frame.aspect;
@@ -213,13 +238,14 @@ function startTrack(to,from,duration,draw,done,kind){
  draw(0);render();frameNumber=requestAnimationFrame(state.tick);
 }
 function detailView(i,end){
+ if(i>=4)return {...end,distance:end.distance*.87};
  const factor=[.66,.58,.80,.65][i];
  return {target:new THREE.Vector3(0,i===3?-.15*study.size[1]:0,.12),direction:end.direction.clone(),distance:end.distance*factor,fov:end.fov};
 }
 function showStageCue(i,p){
  const begin=['Find the selected façade field','Follow the joints around one unit','Move in to the selected assembly','Locate the wall at the structure'];
  const finish=['Bring the selected field forward','Lift the unit out of its neighbours','Separate the components in depth','Expose the fixing and supporting frame'];
- setCue(p<.40?begin[i]:finish[i]);
+ setCue(i===5?'Locate the selected wall within the primary structure':i===4?'Trace both faces around the corner':p<.40?begin[i]:finish[i]);
 }
 function stageReplay(r,initial=false){
  const end=homeView(r.index),short=motionPreference.matches;
@@ -356,14 +382,22 @@ function revealModelIfNeeded(){
 }
 function actionsFor(i){
  const wrap=$('actions');wrap.replaceChildren();const btn=(title,cb)=>{const el=make('button','action',title);el.type='button';el.onclick=()=>{if(!active||flight)return;revealModelIfNeeded();cb(el)};wrap.append(el);return el};
+ if(i>=3){
+  const views=document.createElement('div');views.className='connection-views';views.setAttribute('role','group');views.setAttribute('aria-label','Connection view');wrap.append(views);
+  ['Floor edge','Outside corner','Structural context'].forEach((name,j)=>{
+   const button=make('button','action',name);button.type='button';button.setAttribute('aria-pressed',String(i===j+3));
+   button.onclick=()=>{if(!flight&&i!==j+3){revealModelIfNeeded();go(j+3,{userAction:true})}};views.append(button);
+  });
+ }
+ if(i>=3)btn(traceIndex<0?'Trace load path':traceIndex===3?'Show full assembly':'Next load-path component',()=>traceStep(i));
  if(i===0||i===1)btn(veilHidden?'Return the unit':'Pull the unit forward',()=>{
    const next=!veilHidden;animateControl(next?'Extract the selected unit':'Seat the selected unit',{veil:next?1:0,done:()=>{veilHidden=next}});
  });
- if(i===2||i===3)btn(joined?'Separate the assembly':'Assemble the components',()=>{
+ if(i===2||i===3||i===4)btn(joined?'Separate the assembly':'Assemble the components',()=>{
   const next=!joined;animateControl(next?'Bring the components together':'Separate the components in depth',{open:next?0:1,done:()=>{joined=next}});
  });
- if(i===1||i===3)btn(backView?'View from outside':'View from behind',()=>{
-  const next=!backView,v=homeView(i);if(next)v.direction=new THREE.Vector3(-.57,.27,-1).normalize();
+ if(i===1||i===3||i===4)btn((i>=3?!backView:backView)?'View from outside':'View from behind',()=>{
+  const next=!backView,v=homeView(i);if(next)v.direction=new THREE.Vector3(.68,.42,i>=3?1:-1).normalize();
   animateControl(next?'Orbit to the support side':'Return to the exterior',{view:v,done:()=>{backView=next}});
  });
 }
@@ -372,15 +406,17 @@ function localCamera(pos,tgt){
  return {target,direction:offset.clone().normalize(),distance:offset.length(),fov:camera.fov};
 }
 function populateStage(i){
- const st=study.stages[i];$('view-title').textContent=st.short;$('step-mark').textContent='Stage '+(i+1)+' of '+study.stages.length;$('question').textContent=st.question;$('explanation').textContent=st.explanation;$('look').textContent=st.look;
- $('legend').replaceChildren(...st.facts.map(s=>make('span','',s)));for(const b of els.stages.children){if(Number(b.dataset.stage)===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')}
- $('prev').disabled=i===0;$('next').textContent=i===study.stages.length-1?'Back to zones ↺':'Next stage →';
+ const step=Math.min(i,3),st=i>=4?study.views[i-4]:study.stages[step];$('view-title').textContent=st.short;$('step-mark').textContent='Stage '+(step+1)+' of '+study.stages.length;$('question').textContent=st.question;$('explanation').textContent=st.explanation;$('look').textContent=st.look;
+ $('legend').replaceChildren(...st.facts.map(s=>make('span','',s)));for(const b of els.stages.children){if(Number(b.dataset.stage)===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')}
+ $('prev').disabled=i===0;$('next').textContent=step===study.stages.length-1?'Back to zones ↺':'Next stage →';
  const cards=st.evidence.map(key=>{const item=study.evidence[key],b=make('button','evidence-card');b.type='button';const crop=make('span','crop'),img=make('img',key==='facade'||key==='construction'?'photo':'');img.alt='';img.src=asset(item.file);crop.append(img);const copy=make('span','copy');copy.append(make('strong','',item.title),make('small','',item.type));b.append(crop,copy);b.onclick=()=>{ $('image-title').textContent=item.title;const el=$('enlarged');el.src=asset(item.file);el.alt=item.title;$('image-caption').textContent=item.caption+' — '+item.credit;const origin=$('image-origin');origin.replaceChildren();if(item.publication){const a=make('a','','Open source');a.href=item.publication;a.target='_blank';a.rel='noopener noreferrer';origin.append(a)}$('image-dialog').showModal()};return b});
  $('evidence-grid').replaceChildren(...cards);
+ let source=$('field-reference');if(!source){source=make('a','action','Open project reference ↗');source.id='field-reference';source.target='_blank';source.rel='noopener noreferrer';$('study-figure').after(source)}
+ source.href=study.wallReference;
  const focused=st.evidence[0],pic=study.evidence[focused],f=make('button','study-image');f.type='button';const img=make('img');img.alt='';img.src=asset(pic.file);const caption=make('span');caption.append(make('small','minor','Study '+(pic.type.toLowerCase().includes('photo')?'photograph':'drawing')),make('strong','',pic.title));f.append(img,caption);f.onclick=()=>cards[0].click();$('study-figure').replaceChildren(f);
 }
 async function go(i,options={}){
- if(!Number.isInteger(i)||i<0||i>=study.stages.length)return;
+ if(!Number.isInteger(i)||i<0||i>=study.manifest.stages.length)return;
  const repeat=options.replay||Boolean(active&&requested===i&&!flight&&stage===i);
  const req=++serial;requested=i;populateStage(i);actionsFor(i);
  if(options.userAction)revealModelIfNeeded();
@@ -397,7 +433,7 @@ async function go(i,options={}){
  }
 }
 study.stages.forEach((s,i)=>{const b=make('button');b.type='button';b.dataset.stage=String(i);b.append(make('span','num',String(i+1).padStart(2,'0')),document.createTextNode(s.label));b.onclick=()=>go(i,{userAction:true});els.stages.append(b)});
-$('prev').onclick=()=>go(requested-1,{userAction:true});$('next').onclick=()=>go((requested+1)%study.stages.length,{userAction:true});
+$('prev').onclick=()=>go(Math.min(requested,3)-1,{userAction:true});$('next').onclick=()=>go((Math.min(requested,3)+1)%study.stages.length,{userAction:true});
 function fullLabel(on){$('full').setAttribute('aria-label',on?'Exit full screen':'Enter full screen');$('full').title=on?'Exit full screen':'Full screen'}
 $('full').onclick=async()=>{
  if(document.fullscreenElement){await document.exitFullscreen();return}
@@ -406,7 +442,7 @@ $('full').onclick=async()=>{
 };document.addEventListener('fullscreenchange',()=>{fullLabel(!!document.fullscreenElement);resize()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&els.viewer.classList.contains('fullscreen-fallback')){els.viewer.classList.remove('fullscreen-fallback');fullLabel(false);resize()}});
 const notes=$('notes-content');
 notes.append(make('p','',study.note),make('p','','The study models one façade fragment. Dimensions are approximate unless a project source is named beside the measurement. Exploded distances are enlarged for reading.'));
-const downloads=make('p','download-links'),rh=make('a','','Download Rhino 7 study');rh.href=asset('study.3dm');rh.download=study.slug+'.3dm';downloads.append(rh);notes.append(downloads);
+const downloads=make('p','download-links'),rh=make('a','','Download Rhino 7 study');rh.href=asset('study.3dm?v='+study.revision);rh.download=study.slug+'.3dm';downloads.append(rh);notes.append(downloads);
 const ul=make('ul');for(const s of study.sources){const li=make('li'),a=make('a','',s.title);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';li.append(a,document.createTextNode(' — '+s.publisher));ul.append(li)}notes.append(ul);
 $('notes').onclick=()=>$('notes-dialog').showModal();for(const d of document.querySelectorAll('dialog')){d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
-const ro=new ResizeObserver(resize);ro.observe(els.box);resize();go(0);
+const ro=new ResizeObserver(resize);ro.observe(els.box);resize();go(Number(new URLSearchParams(location.search).get('connection'))===5?5:Number(new URLSearchParams(location.search).get('connection'))===4?4:new URLSearchParams(location.search).has('connection')?3:0);

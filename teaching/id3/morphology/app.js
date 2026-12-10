@@ -26,7 +26,7 @@ function courseScreen(k){
  }
  if(k==='enclosure'){
   const host=$('#coursePage');
-  import('./enclosure/atlas/directory-80d7f77d5f.js').then(module=>{if(location.hash==='#enclosure')module.mount(host,c)}).catch(()=>{});
+  import('./enclosure/atlas/directory-3f2dbd1c7b.js').then(module=>{if(location.hash==='#enclosure')module.mount(host,c)}).catch(()=>{});
  }
  if(k==='programsite'){
   const site=document.createElement('iframe');

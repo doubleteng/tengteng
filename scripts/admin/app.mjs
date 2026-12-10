@@ -3,7 +3,7 @@ import TurndownService from 'turndown';
 import { createTwoFilesPatch } from 'diff';
 import { parseSource, getAt, setValue, editSequence, changes, allowedFile } from './document.mjs';
 import { GitHub } from './github.mjs';
-import { renderer, contextFromFiles, decorate, bridgeScript, markdown, PAGE_FOR_DATA } from './render.mjs';
+import { renderer, contextFromFiles, decorate, driveMediaUrl, bridgeScript, markdown, PAGE_FOR_DATA } from './render.mjs';
 
 const $ = (s, root = document) => root.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,7 +71,7 @@ async function preview() {
     el.replaceWith(placeholder);
   });
   doc.querySelectorAll('link').forEach(el => { if (el.getAttribute('rel') !== 'stylesheet' || !el.getAttribute('href')?.startsWith('/assets/css/')) el.remove(); });
-  decorate(doc, target.path, result.data, result.body, target.uploads);
+  decorate(doc, target.path, result.data, result.body, target.uploads, bundle.portfolioMedia);
   doc.querySelectorAll('[data-edit-kind="rich"]').forEach(el => {
     const path = JSON.parse(el.dataset.editPath), value = path[0] === '$body' ? result.body : getAt(result.data, path);
     if (!safeRich(value || '')) el.setAttribute('data-edit-kind', 'source');
@@ -170,7 +170,7 @@ function leafField(path, value, parent) {
     toolbar.append(button('源码', () => { const input = document.createElement('textarea'); input.value = path[0] === '$body' ? parseCurrent().body : getAt(parseCurrent().data, path) || ''; input.setAttribute('aria-label', title + ' Markdown'); input.oninput = run(() => apply(path, input.value)); editor.replaceWith(input); toolbar.remove(); }));
     editor.oninput = run(() => apply(path, richMarkdown(editor.innerHTML))); wrapper.append(toolbar, editor);
   } else {
-    if (media && value && /\.(png|jpe?g|webp|gif|avif)(?:[?#]|$)/i.test(value)) { const img = document.createElement('img'); img.className = 'media-thumb'; img.src = current.uploads.find(x => '/' + x.path === value)?.objectURL || new URL(value, bundle.config.url + '/').href; img.alt = title; wrapper.append(img); }
+    if (media && value && /\.(png|jpe?g|webp|gif|avif)(?:[?#]|$)/i.test(value)) { const img = document.createElement('img'); img.className = 'media-thumb'; img.src = current.uploads.find(x => '/' + x.path === value)?.objectURL || mediaSource(value); img.alt = title; wrapper.append(img); }
     let input;
     const options = key === 'category' ? ['research','teaching','design','tools','fine-art'] : key === 'columns' ? ['one','two','three'] : key === 'hero_gallery_fit' || key === 'cover_fit' ? ['cover','contain'] : key === 'image_alignment' ? ['left','center'] : null;
     if (options) { input = document.createElement('select'); for (const option of new Set([value || '', ...options])) input.add(new Option(option, option)); input.value = value || ''; }
@@ -265,13 +265,18 @@ function inspect() {
   }
   const path=document.createElement('p');path.className='code-path';path.textContent=current.path;panel.append(path);
 }
+function mediaSource(path) {
+  const id = bundle.portfolioMedia?.[path];
+  if (id) return driveMediaUrl(id);
+  return new URL(path, bundle.config.url + '/').href;
+}
 function mediaExtensions(path) {
   const key=path.at(-1);
   return ['pdf','cv'].includes(key) ? ['pdf'] : ['file','video'].includes(key) ? ['mp4','webm'] : ['png','jpg','jpeg','webp','gif','avif'];
 }
 async function mediaPicker(path) {
   dialog('选择已有素材','<input id="media-search" type="search" placeholder="搜索文件名…" aria-label="搜索素材"><div id="media-grid" class="media-grid"></div><p class="hint">选择只改变当前字段，不移动或覆盖原素材。每次显示前 80 个匹配结果。</p>');
-  function draw(){const q=$('#media-search').value.toLowerCase(),grid=$('#media-grid');grid.replaceChildren();for(const url of bundle.media.filter(x=>x.toLowerCase().includes(q)&&mediaExtensions(path).includes(x.split('.').at(-1).toLowerCase())).slice(0,80)){const b=button('',()=>{apply(path,url);closeModal();inspect();},'media-card');b.innerHTML=/\.(png|jpe?g|webp|gif|avif)$/i.test(url)?`<img src="${esc(new URL(url,bundle.config.url).href)}" loading="lazy" alt=""><span>${esc(url.split('/').at(-1))}</span>`:`<div class="empty">${/\.pdf$/i.test(url)?'PDF':'▶ 视频'}</div><span>${esc(url.split('/').at(-1))}</span>`;grid.append(b);}}
+  function draw(){const q=$('#media-search').value.toLowerCase(),grid=$('#media-grid');grid.replaceChildren();for(const url of bundle.media.filter(x=>x.toLowerCase().includes(q)&&mediaExtensions(path).includes(x.split('.').at(-1).toLowerCase())).slice(0,80)){const b=button('',()=>{apply(path,url);closeModal();inspect();},'media-card');b.innerHTML=/\.(png|jpe?g|webp|gif|avif)$/i.test(url)?`<img src="${esc(mediaSource(url))}" loading="lazy" alt=""><span>${esc(url.split('/').at(-1))}</span>`:`<div class="empty">${/\.pdf$/i.test(url)?'PDF':'▶ 视频'}</div><span>${esc(url.split('/').at(-1))}</span>`;grid.append(b);}}
   $('#media-search').oninput=draw;draw();
 }
 function uploadPicker(path) {

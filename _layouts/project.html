@@ -13,8 +13,8 @@ layout: default
     <div class="hero-carousel-track" data-carousel-track>
       {% for item in page.hero_gallery %}
       <figure class="hero-carousel-slide" data-carousel-slide data-carousel-duration-ms="{{ item.duration_ms | default: 2000 | escape }}" aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}">
-        <button class="image-trigger" type="button" data-image="{{ item.image | relative_url }}" data-caption="{{ item.caption | escape }}" aria-label="Enlarge {{ item.alt | default: page.title | escape }}">
-          <img src="{{ item.image | relative_url }}" alt="{{ item.alt | default: page.title | escape }}" loading="eager" {% if forloop.first %}fetchpriority="high"{% endif %} decoding="async">
+        <button class="image-trigger" type="button" data-image="{% include portfolio-media-url.html path=item.image %}" data-caption="{{ item.caption | escape }}" aria-label="Enlarge {{ item.alt | default: page.title | escape }}">
+          <img src="{% include portfolio-media-url.html path=item.image %}" alt="{{ item.alt | default: page.title | escape }}" loading="eager" {% if forloop.first %}fetchpriority="high"{% endif %} decoding="async">
         </button>
         {% if item.caption and item.caption != '' %}<figcaption>{{ item.caption | escape }}</figcaption>{% endif %}
       </figure>
@@ -30,7 +30,7 @@ layout: default
     <div class="hero-carousel-controls"><button class="hero-carousel-toggle" type="button" data-carousel-toggle aria-label="Pause slideshow" aria-pressed="false">Pause</button><span class="hero-carousel-status" data-carousel-status>1 / {{ page.hero_gallery.size }}</span></div>
   </div>
 </section>
-{% elsif page.cover and page.cover != '' and page.cover_preview_only != true %}<figure class="project-hero"{% if page.cover_width_percent %} style="width:{{ page.cover_width_percent | escape }}%;margin-inline:{% if page.image_alignment == 'left' %}0{% else %}auto{% endif %}"{% endif %}><button class="image-trigger" type="button" data-image="{{ page.cover | relative_url }}" aria-label="Enlarge {{ page.cover_alt | default: page.title | escape }}"><img src="{{ page.cover | relative_url }}" alt="{{ page.cover_alt | default: page.title | escape }}" fetchpriority="high" decoding="async"></button>{% if page.cover_caption %}<figcaption>{{ page.cover_caption | escape }}</figcaption>{% endif %}</figure>{% endif %}
+{% elsif page.cover and page.cover != '' and page.cover_preview_only != true %}<figure class="project-hero"{% if page.cover_width_percent %} style="width:{{ page.cover_width_percent | escape }}%;margin-inline:{% if page.image_alignment == 'left' %}0{% else %}auto{% endif %}"{% endif %}><button class="image-trigger" type="button" data-image="{% include portfolio-media-url.html path=page.cover %}" aria-label="Enlarge {{ page.cover_alt | default: page.title | escape }}"><img src="{% include portfolio-media-url.html path=page.cover %}" alt="{{ page.cover_alt | default: page.title | escape }}" fetchpriority="high" decoding="async"></button>{% if page.cover_caption %}<figcaption>{{ page.cover_caption | escape }}</figcaption>{% endif %}</figure>{% endif %}
 {% if page.ribo_model_viewers %}{% include ribo-model-viewers.html %}{% endif %}
 {% if page.opening_sections.size > 0 %}<div class="project-opening" aria-label="Completed project and film">{% include blocks.html sections=page.opening_sections %}</div>{% endif %}
 <div class="project-layout">
@@ -51,9 +51,9 @@ layout: default
     {% if page.credits.size > 0 %}<h2>Credits</h2><ul>{% for item in page.credits %}<li>{{ item | escape }}</li>{% endfor %}</ul>{% endif %}
     {% if page.team.size > 0 %}<h2>Team</h2><ul>{% for item in page.team %}<li>{{ item | escape }}</li>{% endfor %}</ul>{% endif %}
     {% if page.acknowledgements and page.acknowledgements != '' %}<h2>Acknowledgements</h2><p>{{ page.acknowledgements | escape }}</p>{% endif %}
-    {% if page.awards.size > 0 %}<h2>Awards</h2><ul>{% for item in page.awards %}<li><a href="{{ item.url | escape }}" target="_blank" rel="noopener">{{ item.title | escape }} ↗</a></li>{% endfor %}</ul>{% endif %}
-    {% if page.category != 'research' and page.related_publications.size > 0 %}<h2>Related publications</h2><ul>{% for item in page.related_publications %}<li><a href="{{ item.url | escape }}" target="_blank" rel="noopener">{{ item.title | escape }} ↗</a></li>{% endfor %}</ul>{% endif %}
-    {% if page.links.size > 0 %}<h2>Resources</h2><ul>{% for item in page.links %}<li><a href="{{ item.url | escape }}" target="_blank" rel="noopener">{{ item.title | escape }} ↗</a></li>{% endfor %}</ul>{% endif %}
+    {% if page.awards.size > 0 %}<h2>Awards</h2><ul>{% for item in page.awards %}<li><a href="{% include portfolio-media-url.html path=item.url raw=true %}" target="_blank" rel="noopener">{{ item.title | escape }} ↗</a></li>{% endfor %}</ul>{% endif %}
+    {% if page.category != 'research' and page.related_publications.size > 0 %}<h2>Related publications</h2><ul>{% for item in page.related_publications %}<li><a href="{% include portfolio-media-url.html path=item.url raw=true %}" target="_blank" rel="noopener">{{ item.title | escape }} ↗</a></li>{% endfor %}</ul>{% endif %}
+    {% if page.links.size > 0 %}<h2>Resources</h2><ul>{% for item in page.links %}<li><a href="{% include portfolio-media-url.html path=item.url raw=true %}" target="_blank" rel="noopener">{{ item.title | escape }} ↗</a></li>{% endfor %}</ul>{% endif %}
   </aside>
 </div>
 {% include related-projects.html %}

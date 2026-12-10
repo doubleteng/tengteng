@@ -38,6 +38,6 @@
     {%- assign transition_cover = true -%}
   {%- endif -%}
 {%- endif -%}
-<div class="project-image"{% if preview_video %} data-preview-video="{{ preview_video | relative_url | escape }}"{% if thumbnail_project.preview_ratio or thumbnail_external_ratio %} data-preview-ratio="{{ thumbnail_project.preview_ratio | default: thumbnail_external_ratio | escape }}"{% endif %}{% elsif preview_animation %} data-preview-animation="{{ preview_animation | relative_url | escape }}"{% endif %}>
-  <img src="{{ thumbnail_project.cover | relative_url }}" alt="{{ thumbnail_project.cover_alt | default: thumbnail_project.title | escape }}"{% if thumbnail_project.cover_fit == 'contain' %} style="object-fit:contain"{% endif %}{% if transition_cover %} data-transition-cover{% endif %} loading="lazy" decoding="async" width="720" height="480">
+<div class="project-image"{% if preview_video %} data-preview-video="{% include portfolio-media-url.html path=preview_video %}"{% if thumbnail_project.preview_ratio or thumbnail_external_ratio %} data-preview-ratio="{{ thumbnail_project.preview_ratio | default: thumbnail_external_ratio | escape }}"{% endif %}{% elsif preview_animation %} data-preview-animation="{% include portfolio-media-url.html path=preview_animation %}"{% endif %}>
+  <img src="{% include portfolio-media-url.html path=thumbnail_project.cover %}" alt="{{ thumbnail_project.cover_alt | default: thumbnail_project.title | escape }}"{% if thumbnail_project.cover_fit == 'contain' %} style="object-fit:contain"{% endif %}{% if transition_cover %} data-transition-cover{% endif %} loading="lazy" decoding="async" width="720" height="480">
 </div>

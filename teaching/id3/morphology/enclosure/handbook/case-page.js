@@ -1,3 +1,4 @@
+import {readFittings} from './fitted-interfaces.js';
 import {projectRecords} from './project-records.js';
 import {StudyViewport} from './study-viewport.js';
 import {annotation} from './material-labels.js';
@@ -19,6 +20,7 @@ class CasePage{
     <div class="study-bar"><div class="hb-stages" role="group" aria-label="Model views"></div><label class="study-variant" hidden>Assembly<select aria-label="Building or assembly"></select></label></div>
     <div class="study-content"><div class="study-main"><div class="study-context" aria-live="polite"><strong></strong><span></span></div>
     <div class="hb-screen"><div class="hb-glyphs"></div><div class="hb-status" role="status">Loading 3D model…</div></div>
+    <section class="hb-label-dock" aria-label="Component annotation" hidden></section>
     <div class="hb-tools"><label>Camera<select aria-label="Camera"><option value="perspective">Perspective</option><option value="axon">Axon</option></select></label>
     <div class="hb-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button><button type="button">Fit</button></div>
     <div class="study-explode" hidden><button type="button" class="assembled">Assembled</button><button type="button" class="exploded">Exploded</button><input aria-label="Explosion distance" type="range" min="0" max="100" value="0"></div>
@@ -53,6 +55,10 @@ class CasePage{
       const main=cf.default,variants=(main.variants||[]).filter(v=>v.id!=='developed');
       const v=variants.find(v=>v.id===variant)||variants[0];this.variant=v?.id||'';
       const zone={...zf.default,...zf.default.variants?.[v?.id]},study={...sf.default,...sf.default.variants?.[v?.id]};
+      const key=id+(this.variant?'_'+this.variant:'');
+      const packed=await import('./joinery/'+key+'.js');
+      zone.fittings=await readFittings(packed.default);
+      if(ticket!==this.ticket)return;
       this.data={...main,...v};this.study=study;
       this.get('.study-variant').hidden=variants.length<2;const variantSelect=this.get('.study-variant select');
       pickOption(variantSelect,variants.map(v=>[v.title,v.id]));variantSelect.value=this.variant;
@@ -60,7 +66,7 @@ class CasePage{
       this.viewport.open(this.data,zone,study);const s=this.viewport.selection;
       const f=s.families.find(f=>f.index===familyIndex)||s.families.find(f=>f.modules.some(m=>m.id===unit));
       if(f)this.viewport.activate(f,unit);
-      this.get('.audit').textContent=study.audit?.findings||'';this.get('.limits').textContent=study.audit?.limits||'';
+      this.get('.audit').textContent=study.audit?.findings||'';this.get('.limits').textContent=[study.audit?.limits,'Modeled bearing faces, copes and fastener clearances illustrate how components meet. Their fabrication tolerances are unconfirmed.'].filter(Boolean).join(' ');
       const links=new Map(this.data.sources.map(s=>[s.url,s.label]));
       if(study.audit?.source)links.set(study.audit.source,'Structural drawing or engineering record');
       for(const [label,url] of study.audit?.records||[])links.set(url,label);
@@ -86,7 +92,7 @@ class CasePage{
     ctx.querySelector('span').textContent=i===0?'Whole building':i===1?'Principal elevation':i===2?'Selected panel · '+s.family.material:i===3?s.pair.map(m=>m.id).join('  /  '):i===4?s.unit.id:vp.wide?s.region.label+' · zone attachment':s.unit.id+' · panel attachment';
     const rail=this.get('.study-reading h2');rail.textContent=i===0?'Structural system':i===1?'Choose a façade zone':i===2?'Façade zone':s.family.label;
     const learn=this.data.views?.[i]?.note||'',captions=vp.zone.captions||{},familyNotes=s.family.captions||{};
-    const text=i===0?this.study.audit?.findings||learn:i===1?'Select a full-color study area on the elevation, or choose its name below.':i===2?'Select a panel within this area to inspect its joint, layers and attachment.':i===4&&vp.rows.length&&!vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001))?'This unit is one physical piece. Rotate it to see its edges and thickness. Its attachments appear in the next view.':familyNotes[i]||(s.family===s.families[0]?captions[i]:null)||(i===3?'Separate the adjacent units to read their mating edges and the support behind the seam.':i===4?'The layers separate along the depth of the selected panel.':'Zoom out to see the receiving structure and the supports for the entire cluster.');
+    const text=i===0?this.study.audit?.findings||learn:i===1?'Select a full-color study area on the elevation, or choose its name below.':i===2?'Select a panel within this area to inspect its joint, layers and attachment.':i===4&&vp.rows.length&&!vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001))?'This unit is one physical piece. Rotate it to see its edges and thickness. Its attachments appear in the next view.':familyNotes[i]||(s.family===s.families[0]?captions[i]:null)||(i===3?'Separate the adjacent units to read their mating edges and the support behind the seam.':i===4?'Bring the components together to follow the assembly of this unit. Select a component to trace its material and function.':'Zoom out to see the receiving structure and the supports for the entire cluster.');
     this.get('.stage-note').textContent=text;
     const nav=this.get('.family-list');nav.replaceChildren();nav.hidden=i!==1&&i!==2;
     const regions=vp.zone.regions||[{label:vp.zone.label,from:vp.zone.extent[0],to:vp.zone.extent[1]}];

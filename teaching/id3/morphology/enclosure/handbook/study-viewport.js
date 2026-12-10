@@ -1,3 +1,4 @@
+import {panelAxes} from './panel-assembly.js';
 import {ModelCallouts} from './model-callouts.js';
 import * as T from '../../../lib/three.module.min.js';
 import {OrbitControls} from '../../../lib/controls/OrbitControls.js';
@@ -30,7 +31,7 @@ export class StudyViewport{
     this.camera=this.perspective;this.controls=new OrbitControls(this.camera,canvas);this.controls.screenSpacePanning=true;
     this.controls.addEventListener('change',()=>{this.draw();if(!this.fitting)this.checkDistance();});
     this.scene.add(new T.HemisphereLight(0xffffff,0xe0e3d8,1.8));const sun=new T.DirectionalLight(0xfffbf0,1.65);sun.position.set(5,9,5);this.scene.add(sun);
-    this.ray=new T.Raycaster();this.layerOff=new Set();this.glyphs=host.querySelector('.hb-glyphs');
+    this.ray=new T.Raycaster();this.layerOff=new Set();this.glyphs=host.querySelector('.hb-glyphs');this.labelDock=host.parentElement.querySelector('.hb-label-dock');this.showLeader=true;
     canvas.addEventListener('pointerdown',e=>{this.down=[e.clientX,e.clientY];});
     canvas.addEventListener('pointerup',e=>{if(e.button===0&&this.down&&Math.hypot(e.clientX-this.down[0],e.clientY-this.down[1])<5)this.pick(e);});
     canvas.addEventListener('keydown',e=>{if(e.key==='Home')this.fit();else if(e.key==='+'||e.key==='=')this.zoom(1.3);else if(e.key==='-')this.zoom(1/1.3);else return;e.preventDefault();});
@@ -79,7 +80,7 @@ export class StudyViewport{
   applyOffsets(){for(const o of this.meshes.children)o.position.fromArray(o.userData.offset).multiplyScalar(this.explosion);}
   setExplosion(num){this.explosion=num;this.applyOffsets();this.draw();}
   updateLabels(){
-    this.glyphs?.replaceChildren();this.callouts=null;
+    this.glyphs?.replaceChildren();this.labelDock.replaceChildren();this.labelDock.hidden=true;this.callouts=null;
     if(this.glyphs&&this.stage>=3&&this.legend.length)this.callouts=new ModelCallouts(this,this.legend);
   }
   positionLabels(){this.callouts?.position();}
@@ -114,7 +115,7 @@ export class StudyViewport{
   }
   fit(direction){
     if(!this.rows?.length)return;
-    const z=this.zone,angle=this.stage<2?.68:this.stage===4?1.2:this.stage===5?1.55:this.stage===3?.68:.44,height=this.stage<2?.55:.32;
+    const z=this.stage===4?panelAxes(this.selection):this.zone,angle=this.stage<2?.68:this.stage===4?.72:this.stage===5?1.55:this.stage===3?.68:.44,height=this.stage<2?.55:.32;
     const side=1;
     const dir=(direction||vec([side*z.outward[0]+z.along[0]*angle,height,side*z.outward[1]+z.along[1]*angle])).normalize();
     const frame=this.frame(),target=frame.getCenter(new T.Vector3()),size=frame.getSize(new T.Vector3()),d=Math.max(.05,size.length());

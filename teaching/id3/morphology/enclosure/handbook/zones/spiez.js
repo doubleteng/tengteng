@@ -52,6 +52,6 @@ export default {label:'North screen · opaque timber wall at the floor edge',ori
   b('primary','Floor edge','Floor-box lower three-ply skin',spec('drawing','40 mm bottom skin. Floor cut cropped to 810 mm.'),wide/2,top+.020,studOuter-depth/2,wide,.04,depth,'#b78f61');
   b('primary','Floor edge','Floor-box upper three-ply skin',spec('drawing','27 mm top skin.'),wide/2,top+.36+.0135,studOuter-depth/2,wide,.027,depth,'#d2ad7f');
   b('secondary','Floor edge','Timber edge rib above bearing wall',spec('estimated','320 mm rib depth. Face width 80 mm indicative.'),wide/2,top+.20,studOuter-.040,wide,.32,.08,'#ad845d');
-  for(let i=0;i<=bays;i++)b('secondary','Floor rib '+i,'Transverse hollow floor-box rib',spec('estimated','320 mm depth. Width and pitch indicative.'),i*pitch,top+.2,studOuter-depth/2,.08,.32,depth,'#b28b65');
+  for(let i=0;i<=bays;i++)b('secondary','Floor rib '+i,'Transverse hollow floor-box rib',spec('estimated','320 mm depth. Width and pitch indicative.'),i*pitch,top+.2,studOuter-(depth+.08)/2,.08,.32,depth-.08,'#b28b65');
  }
 };

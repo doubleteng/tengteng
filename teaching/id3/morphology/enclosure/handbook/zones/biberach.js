@@ -43,21 +43,21 @@ function diamonds(g,x0,x1,y0,y1){
 }
 function frame(z,x,u,level,index){
  const y=level*floorHeight,top=y+floorHeight-.055,bt=y+.10,s=x+screenWidth,unit='E '+(index+1)+' / level '+(level+2),scr=unit+' mesh',gl=unit+' window';
- z.part('panel',scr,'Expanded metal · open strands',estimated('Eight diamond openings across this proportioned panel, traced from close-up. Strand gauge and relief estimated.',photograph),g=>diamonds(g,x+.027,s-.027,bt+.03,top-.03));
+ z.part('panel',scr,'Expanded metal · open strands',estimated('Eight diamond openings across this proportioned panel, traced from close-up. Strand gauge and relief estimated.',photograph),g=>diamonds(g,x+.042,s-.042,bt+.03,top-.03));
  z.part('finish',scr,'Orange blades at both edges of green screen',estimated('Blade depths proportional to the photograph. Metal stock gauge estimated at 3 mm.',photograph),g=>{
   for(const e of [x+.020,s-.020]){
    box(g,'Projecting vertical blade',e-.002,e+.002,bt,top,-.32,.004,'#dd8a38');
-   box(g,'Folded rear return',e-.002,e+.032,bt,top,-.32,-.317,'#c27c3d');
+   box(g,'Folded rear return',e+.002,e+.032,bt,top,-.32,-.317,'#c27c3d');
   }
  });
  z.part('joint',scr,'Frame retaining each expanded-metal sheet',estimated('Estimated 30 mm wide folded frame; head and sill profiles simplified. Outer edge visible in the photo.'),g=>{
-  for(const yy of [bt+.015,top-.015])box(g,'Horizontal edge flange',x+.02,s-.02,yy-.015,yy+.015,-.11,-.080,'#78836d');
-  for(const xx of [x+.025,s-.025])box(g,'Side flange at orange blade',xx-.010,xx+.010,bt,top,-.11,-.080,'#78836d');
+  for(const yy of [bt+.015,top-.015])box(g,'Horizontal edge flange',x+.042,s-.042,yy-.015,yy+.015,-.11,-.080,'#78836d');
+  for(const xx of [x+.032,s-.032])box(g,'Side flange at orange blade',xx-.010,xx+.010,bt,top,-.11,-.080,'#78836d');
  });
  z.part('backing',scr,'Opaque weather enclosure behind the screen',estimated('KuB identifies the opaque backing. A 160 mm assembly envelope is shown; its material sequence and thickness are unresolved.',facadeEngineer),g=>
   box(g,'Opaque wall construction envelope',x+.018,s-.018,bt,top,-.50,-.34,'#aaa89d'));
  z.part('panel',gl,'Glazed bay and openable sash',estimated('Glazing and operable inserts documented by KuB. Glass and frame depths are proportional.',facadeEngineer),g=>{
-  box(g,'Glass extent',s+.043,u-.047,bt+.045,top-.045,-.351,-.335,'#76959d');
+  box(g,'Glass extent',s+.047,u-.047,bt+.046,top-.046,-.351,-.335,'#76959d');
   for(const xx of [s+.025,u-.025])box(g,'Window jamb',xx-.022,xx+.022,bt,top,-.396,-.325,'#4c585a');
   for(const yy of [bt+.024,top-.024])box(g,'Horizontal sash member',s+.047,u-.047,yy-.022,yy+.022,-.396,-.325,'#4c585a');
  });
@@ -66,13 +66,13 @@ function frame(z,x,u,level,index){
   z.part('support',bid,'Blind head housing below the horizontal floor band',estimated('The close-up shows a dark continuous head cover over the blind. Fold, depth and sheet gauge are proportional. The concealed fixing to the band is unresolved.',photograph),g=>{
    const left=s+.037,right=u-.037,base=top-.16;
    box(g,'Metal head cover · face',left,right,base,top+.035,-.153,-.151,'#59616a');
-   box(g,'Metal head cover · upper return',left,right,top+.033,top+.035,-.230,-.151,'#69727c');
-   box(g,'Metal head cover · underside return',left,right,base,base+.002,-.204,-.151,'#68717b');
+   box(g,'Metal head cover · upper return',left,right,top+.033,top+.035,-.230,-.153,'#69727c');
+   box(g,'Metal head cover · underside return',left,right,base,base+.002,-.204,-.153,'#68717b');
   });
   z.part('support',bid,'Blind suspension lines',estimated('Vertical ladder lines and the head cover are visible in the façade photograph. Cord material, gauge and the concealed lift mechanism are unresolved.',photograph),g=>{
    for(const fraction of [.26,.74]){
     const x=s+(u-s)*fraction;
-    g.tube('Suspension line behind the slats',[x,bottomSlat,-.178],[x,top+.034,-.178],.0015,'#646b71');
+    g.tube('Suspension line behind the slats',[x,bottomSlat,-.178],[x,top+.033,-.178],.0015,'#646b71');
    }
   });
   z.part('finish',unit+' blind','External blind on the glazed bay',estimated('Dark horizontal outside blinds documented in the facade photograph. Blade gauge and deployment are illustrative.',photograph),g=>{

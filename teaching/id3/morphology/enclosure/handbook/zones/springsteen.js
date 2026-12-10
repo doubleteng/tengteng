@@ -49,8 +49,13 @@ function curtain(z,id,a,b,y,h,entry){
  const desc=source('Bay subdivision and transoms read from the finished entrance photograph. Glass make-up, frame sections and recess are indicative.');
  z.part('panel',id,entry?'Entrance insulating glass':'Screened window glazing',desc,g=>{
   const leafPair=entry&&/^entry-(2|4)-0$/.test(id),center=(a+b)/2;
-  const edges=leafPair?[[a+.063,center-.023],[center+.023,b-.063]]:[[a+.025,b-.025]];
-  for(const [left,right] of edges)for(const d of [-.277,-.253])block(g,'Glazing leaf',left,right,leafPair?.095:y+.025,h-.025,d,d+.006,glass);
+  const edges=leafPair?[[a+.073,center-.032],[center+.032,b-.073]]:[[a+.025,b-.025]];
+  const bottom=leafPair?.095:y+.025,top=leafPair?h-.07:h-.025;
+  for(const [left,right] of edges){
+   for(const d of [-.277,-.253])block(g,'Glazing leaf',left,right,bottom,top,d,d+.006,glass);
+   for(const x of [left,right-.009])block(g,'IGU edge spacer',x,x+.009,bottom,top,-.271,-.253,'#647478');
+   for(const v of [bottom,top-.009])block(g,'IGU edge spacer',left+.009,right-.009,v,v+.009,-.271,-.253,'#647478');
+  }
  });
  z.part('support',id,'Glazing edge support',desc,g=>{
   block(g,'Vertical glazing mullion',a-.025,a+.025,y,h,-.355,-.247,steel);
@@ -103,8 +108,14 @@ function build(z){
    curtain(z,id,a,b,y,h,true);
    if(k===0&&(j===2||j===4)){
     z.part('panel',id,'Framed pair of glazed entrance doors',source('Door pair and stiles visible in the frontal entrance photograph. Frame and glass dimensions are proportional.'),g=>{
-     for(const x of [a+.04,(a+b)/2,b-.04])block(g,'Door stile',x-.023,x+.023,.04,2.77,-.301,-.239,steel);
-     block(g,'Door bottom rail',a+.045,b-.045,.03,.095,-.301,-.239,steel);
+     const mid=(a+b)/2;
+     for(const [left,right] of [[a+.027,mid-.003],[mid+.003,b-.027]]){
+      const stile=.029,start=left===a+.027?a+.073:left+stile,end=right===b-.027?b-.073:right-stile;
+      block(g,'Door stile',left,start,.03,h-.025,-.301,-.239,steel);
+      block(g,'Door stile',end,right,.03,h-.025,-.301,-.239,steel);
+      block(g,'Door bottom rail',start,end,.03,.095,-.301,-.239,steel);
+      block(g,'Door head rail',start,end,h-.07,h-.025,-.301,-.239,steel);
+     }
     });
    }
   }

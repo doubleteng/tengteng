@@ -47,7 +47,7 @@ export default {
     const shape=[[v,d],[v+.043,d],[v+.043,d+.027],[v+.008,tip],[v-.016,tip],[v-.016,tip-t],[v+.0075,tip-t],[v+.043-t,d+.027],[v+.043-t,d+t],[v,d+t]];
     z.part('panel',part,'Brake-formed flashing · strip '+(r+1),flashing,g=>sectionAlong(g,'Folded 8 in projecting sheet',lo,hi,shape,(r+k+c)%2?'#4e585c':'#586065'));
     for(const x of [u+.13,u+bay-.13]){
-     block(z,'fixing',part,'Clip at back of brake formation',estimated('Support clip B in architect’s schematic; section shown 36 mm wide, proportional.'),x-.018,x+.018,v+.005,v+.041,.133,d+.007,'#9aa9a9');
+     block(z,'fixing',part,'Clip at back of brake formation',estimated('Support clip B in architect’s schematic; section shown 36 mm wide, proportional.'),x-.018,x+.018,v+.009,v+.041,.140,d,'#9aa9a9');
     }
     if(c===0||c===bays-1){
      const start=c===0,ux=start?0:W,side=start?1:-1;

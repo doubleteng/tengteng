@@ -44,7 +44,7 @@ function cassette(z,row){
     const cx=(x+r)/2;
     for(const v of [y+.12,y+.12+Math.floor((t-y-.23)/.64)*.64]){
      if(v<bottom||v>top||(v>lo&&v<hi&&openings.some(([l,h])=>cx>l&&cx<h)))continue;
-     g.tube('Visible head of facing attachment',[cx,v,face-.0005],[cx,v,face+.0007],.0025,'#615a4e');
+     g.tube('Visible head of facing attachment',[cx,v,face],[cx,v,face+.0007],.0025,'#615a4e');
     }
    });
   }
@@ -57,14 +57,23 @@ function cassette(z,row){
   }
  });
  z.part('backing',id,'Exterior gypsum sheathing',spec('Fire- and water-resistant gypsum identified. Model board thickness estimated at 12.5 mm.'),g=>solid(g,'Exterior gypsum board',a,b,.0425,.055,'#b4ada2'));
+ // Cut studs and insulation to the four window frames and the top/bottom rails.
+ function frameField(g,name,left,right,color){
+  const breaks=[left,right,...openings.flatMap(([l,r])=>[l-.045,r+.045]).filter(x=>x>left&&x<right)].sort((a,b)=>a-b);
+  for(let i=1;i<breaks.length;i++){
+   const a=breaks[i-1],b=breaks[i],x=(a+b)/2;
+   const runs=openings.some(([l,r])=>x>l-.045&&x<r+.045)?[[y+.045,lo-.045],[hi+.045,t-.045]]:[[y+.045,t-.045]];
+   for(const [bottom,top] of runs)bx(g,name,a,b,bottom,top,-.115,.0425,color);
+  }
+ }
  z.part('panel',id,'Factory cassette timber framing',spec('One four-window framed element is visible in erection photographs. Individual studs, header sizes and 600 mm pitch are estimated.',install),g=>{
   for(const v of [y,t-.045])bx(g,'Continuous cassette edge rail',a,b,v,v+.045,-.115,.0425,wood);
-  for(let x=a;x<b;x+=.6)solid(g,'Timber wall stud',x,Math.min(b,x+.045),-.115,.0425,wood);
+  for(let x=a;x<b-.045;x+=.6)frameField(g,'Timber wall stud',x,Math.min(b-.045,x+.045),wood);
   for(const [x,r] of openings)ring(g,'Framing around factory-fitted window',x-.045,r+.045,lo-.045,hi+.045,.045,-.115,.0425,wood);
-  bx(g,'End stud',b-.045,b,y,t,-.115,.0425,wood);
+  bx(g,'End stud',b-.045,b,y+.045,t-.045,-.115,.0425,wood);
  });
  z.part('backing',id,'Mineral wool within the timber frame',spec('Mineral wool is confirmed. Approximately 158 mm framing depth and stud pitch are reconstructed.'),g=>{
-  for(let x=a;x<b;x+=.6){const r=Math.min(b-.045,x+.6);if(x+.045<r)solid(g,'Insulation between timber studs',x+.045,r,-.115,.0425,'#c7b273');}
+  for(let x=a;x<b;x+=.6){const r=Math.min(b-.045,x+.6);if(x+.045<r)frameField(g,'Insulation between timber studs',x+.045,r,'#c7b273');}
  });
  z.part('backing',id,'Interior vapour and air control membrane',spec('Membrane recorded on warm side. Displayed thickness 0.20 mm.'),g=>solid(g,'Air and vapour control layer',a,b,-.1152,-.115,'#6b9389'));
  z.part('finish',id,'Inner plasterboard lining',spec('Plasterboard identified in wall report. Model thickness estimated at 12.5 mm.'),g=>solid(g,'Interior gypsum',a,b,-.1277,-.1152,'#ded8c8'));

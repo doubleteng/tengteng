@@ -46,8 +46,8 @@ export default {
    const x=u[i]+.010,xx=u[i+1]-.010,w=xx-x;
    const strip=(id,l,r)=>block(z,'panel',id,'Solid oxidized copper crown band',panel,x,xx,l,r,.004,.005,copper);
    strip('lower-band-'+i,0,.80);strip('cap-band-'+i,H-1.10,H);
-   block(z,'backing','glass-'+i,'Inner glazed skin · exterior pane',backing,x,xx,.80,H-1.10,-.180,-.174,glass);
-   block(z,'backing','glass-'+i,'Inner glazed skin · interior pane',backing,x,xx,.80,H-1.10,-.198,-.192,'#a2b9bf');
+   block(z,'backing','glass-'+i,'Inner glazed skin · exterior pane',backing,x+.032,xx-.032,.80,H-1.10,-.180,-.174,glass);
+   block(z,'backing','glass-'+i,'Inner glazed skin · interior pane',backing,x+.032,xx-.032,.80,H-1.10,-.198,-.192,'#a2b9bf');
    for(const X of [x+.018,xx-.018])block(z,'joint','glass-'+i,'Frame at glazing edge',backing,X-.014,X+.014,.80,H-1.10,-.218,-.170,'#607480');
    for(let j=0;j<3;j++){
     const y=.80+j*(H-1.90)/3+.008,yy=.80+(j+1)*(H-1.90)/3-.008,id='copper-'+(i+1)+'-'+(j+1);

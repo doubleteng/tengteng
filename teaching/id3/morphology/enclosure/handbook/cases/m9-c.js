@@ -101,7 +101,7 @@ function courtyard(g,pts,zone,wing,upper=false){
    for(let n=0;n<bays;n++){
     const pair=shutterPair(n*w,w,(i+n+j)%4===0);
     for(let k=0;k<2;k++){
-     const p0=s.point(pair[k][0],y+.17,pair[k][1]),p1=s.point(pair[k+1][0],y+.17,pair[k+1][1]);
+     const p0=s.point(pair[k][0],y+.212,pair[k][1]),p1=s.point(pair[k+1][0],y+.212,pair[k+1][1]);
      const dx=p1[0]-p0[0],dz=p1[2]-p0[2],run=Math.hypot(dx,dz);
      g.plate(wing+' · Folding aluminium shutter leaf',[p0,p1,[p1[0],y+2.69,p1[2]],[p0[0],y+2.69,p0[2]]],[-.012*dz/run,0,.012*dx/run],zone?'#d7aa66':alum);
     }

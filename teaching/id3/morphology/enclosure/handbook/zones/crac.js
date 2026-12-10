@@ -16,12 +16,16 @@ function rect(z,layer,unit,name,a,b,low,high,d0,d1,color,basis,size,source=detai
 }
 function sheet(z,start,min,max,unit){
  let points=[];
- for(let i=0;i<rib.length;i++){
-  const [x,d]=rib[i];
+ // The side lap follows the last corrugation of the underlying sheet.
+ const last=rib.at(-3),flat=rib.at(-2),edge=.670;
+ const atEdge=last[1]+(flat[1]-last[1])*(edge-last[0])/(flat[0]-last[0]);
+ const pathPoints=[[-.030,atEdge],[flat[0]-.700,flat[1]],...rib.slice(1)];
+ for(let i=0;i<pathPoints.length;i++){
+  const [x,d]=pathPoints[i];
   if(start+x<min)continue;
-  if(start+x<=max){points.push([start+x,-.05+d+(x<0?.00085:0)]);continue}
+  if(start+x<=max){points.push([start+x,-.05+d+(x<=0?.00085:0)]);continue}
   if(!i)break;
-  const [last,prev]=rib[i-1], t=(max-start-last)/(x-last);
+  const [last,prev]=pathPoints[i-1], t=(max-start-last)/(x-last);
   if(t>0)points.push([max,-.05+prev+t*(d-prev)]);break;
  }
  if(points.length<2)return;
@@ -65,10 +69,10 @@ export default {
    for(const u of positions)rect(z,'support',cassette,'Vertical timber batten',u-.0315,u+.0315,0,H-.02,base-.076,base-.038,wood,'drawing','38 × 63 mm timber.');
    rect(z,'backing',cassette,'Fibre-cement sheathing',a,b,0,H-.02,base-.09,base-.076,'#9cA29b','drawing','14 mm board; 1 mm fitting clearance in the component key.');
    for(const [k,u] of positions.entries()){
-    rect(z,'support',cassette,'Timber stud inside the factory cassette',u-.022,u+.022,0,H-.02,base-.290,base-.09,wood,'drawing','200 mm frame depth. Stud face shown at an estimated 44 mm.');
+    rect(z,'support',cassette,'Timber stud inside the factory cassette',u-.022,u+.022,.044,H-.066,base-.290,base-.09,wood,'drawing','200 mm frame depth. Stud face shown at an estimated 44 mm.');
     if(k<positions.length-1)rect(z,'backing',cassette,'Mineral wool between studs',u+.022,positions[k+1]-.022,.045,H-.065,base-.290,base-.09,insulation,'drawing','200 mm mineral wool, conductivity 0.035 W/(m·K).');
    }
-   for(const y of [.022,H-.044])rect(z,'support',cassette,'Timber cassette head or sill',a,b,y-.022,y+.022,base-.290,base-.09,wood,'estimated','200 mm frame depth. Head and sill framing thickness proportional to assembly axon.',installation);
+   for(const y of [.022,H-.042])rect(z,'support',cassette,'Timber cassette head or sill',a,b,y-.022,y+.022,base-.290,base-.09,wood,'estimated','200 mm frame depth. Head and sill framing thickness proportional to assembly axon.',installation);
    rect(z,'backing',cassette,'Polyethylene vapour-control layer',a,b,0,H-.02,base-.2902,base-.290,'#c1ab76','drawing','Polyethylene specified; model membrane gauge 0.2 mm is illustrative.');
   }
   for(const [j,a] of localX.entries()){
@@ -77,6 +81,11 @@ export default {
    for(const u of [a,b-.026])rect(z,'support',win,'Aluminium jamb',u,u+.026,sill,top,-.17,-.082,'#606c6d','estimated','Jamb at timber-frame opening; profile width and depth indicative.');
    for(const y of [sill,top-.026])rect(z,'support',win,'Aluminium window head or sill',a+.026,b-.026,y,y+.026,-.17,-.082,'#606c6d','estimated','Profile dimensions illustrative.');
    for(const [k,d] of [-.154,-.13,-.106].entries())rect(z,'panel',win,'Insulating glass lite '+(k+1),a+.026,b-.026,sill+.026,top-.026,d,d+.004,'#9fbfc4','estimated','Triple glazing documented. Shown with 4 mm lites and enlarged visibility of individual glass edges.',lift);
+   for(const d of [-.150,-.126]){
+    const desc='Triple glazing documented. Sealed spacer shape and 10 mm sightline are indicative.';
+    for(const x of [a+.026,b-.036])rect(z,'joint',win,'IGU edge spacer',x,x+.010,sill+.026,top-.026,d,d+.020,'#6b7778','estimated',desc,lift);
+    for(const yy of [sill+.026,top-.036])rect(z,'joint',win,'IGU edge spacer',a+.036,b-.036,yy,yy+.010,d,d+.020,'#6b7778','estimated',desc,lift);
+   }
    for(const u of [a-.019,b])rect(z,'finish',win,'Multiplex return at recessed window',u,u+.019,0,top,-.89,-.14,'#c9a27c','drawing','19 mm multiplex. Measured jamb detail shows deep liner into the service space.');
    rect(z,'finish',win,'Yellow aluminium sun visor attached after lifting',a-.009,a+.009,.012,top,-.054,.313,'#eab421','estimated','Yellow blade fixed to battens. Colour and location documented, sheet thickness and projection proportional.',installation);
   }

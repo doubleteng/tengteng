@@ -1,3 +1,4 @@
+import {panelMembers} from './panel-assembly.js';
 import {limits} from './solid-section.js';
 
 export const middle=b=>b.lo.map((n,i)=>(n+b.hi[i])/2);
@@ -102,9 +103,11 @@ export class StudySelection{
     }
     const units=stage===3?this.pair:stage===4||stage===5&&!wide?[this.unit]:this.cluster;
     const faceBox=mergeBoxes(units.map(m=>m.bounds)),parts=new Map(),unitOwner=new Map();
-    for(const m of units)for(const p of m.pieces){
-      if(stage===4&&['fixing','support','joint'].includes(p.layer)&&!this.panelOwned(p,m))continue;
+    for(const m of units)for(const p of stage===4?panelMembers(m):m.pieces){
       parts.set(p.id,p);unitOwner.set(p.id,m);
+    }
+    if(stage===4&&this.family.panelNeighbors)for(const p of this.model.zoneParts){
+      if(this.family.panelNeighbors(p,this.unit)){parts.set(p.id,p);unitOwner.set(p.id,this.unit);}
     }
     const bounds={lo:[...faceBox.lo],hi:[...faceBox.hi]};
     const pad=[0,1].map(i=>Math.min(.38,Math.max(.055,span(this.unit.bounds,i)*.09)));
@@ -154,11 +157,5 @@ export class StudySelection{
     const windows=units.map(m=>({lo:[m.bounds.lo[0]-pad[0],m.bounds.lo[1]-pad[1],bounds.lo[2]],hi:[m.bounds.hi[0]+pad[0],m.bounds.hi[1]+pad[1],bounds.hi[2]]}));
     const result={units,windows,parts:[...parts.values()],unitOwner,faceBox,bounds};
     this.cache?.set(key,result);return result;
-  }
-  panelOwned(p,m){
-    if(this.family.members)return this.family.members(p,m.owned)!==false;
-    if(p.layer==='support')return /leaf frame|cassette frame|perimeter (frame|channel)|edge frame|stiffener|integral|panel frame|factory/i.test(p.name+' '+p.assembly);
-    if(p.layer==='fixing')return /undercut|cast.in|embedded|blind rivet|factory|rear clasp/i.test(p.name);
-    return !/field.applied|site.applied|backer rod|between |at shared|vertical seam between/i.test(p.name);
   }
 }

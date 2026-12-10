@@ -71,26 +71,30 @@ export default {label:'East porch · six terracotta and glass curtain-wall units
   const extrusion=s('estimated','Closed, hollow receiving section. Indicative 55 × 150 mm outer envelope and 2.5 mm wall; custom Kovach die unpublished.',design);
   for(let r=0;r<2;r++)for(let col=0;col<3;col++){
    const row=5-r,code=codes[row][16+col],n=Math.min(+code[0],+code[1])+1,id='Bay '+(17+col)+' / tier '+(3+r)+' · '+code,left=col*pitch;
-   for(const [i,d] of [[0,-.10],[1,-.122]])b(i?'backing':'panel',id,i?'Interior insulating-glass lite':'Solarban 90 Starphire exterior lite',glassSpec,left+pitch/2,(r+.5)*story,d,pitch-.045,story-.062,.006,i?'#b2c7cc':glass);
+   for(const [i,d] of [[0,-.10],[1,-.122]])b(i?'backing':'panel',id,i?'Interior insulating-glass lite':'Solarban 90 Starphire exterior lite',glassSpec,left+pitch/2,(r+.5)*story,d,pitch-.05,story-.064,.006,i?'#b2c7cc':glass);
+   const spacer=s('estimated','Sealed cavity of the modeled IGU. Spacer material and sightline are unpublished.',vit);
+   for(const x of [left+.03,left+pitch-.03])b('joint',id,'IGU edge spacer',spacer,x,(r+.5)*story,-.111,.010,story-.064,.016,rail);
+   for(const yy of [r*story+.037,(r+1)*story-.037])b('joint',id,'IGU edge spacer',spacer,left+pitch/2,yy,-.111,pitch-.07,.010,.016,rail);
    for(const x of [left+.013,left+pitch-.013]){
     z.part('support',id,'Split aluminum jamb of unitized curtain wall',extrusion,g=>{
      for(const xx of [x-.010,x+.010])g.box('Jamb chamber side',[xx,(r+.5)*story,-.182],[.0025,story,.150],rail);
-     for(const dd of [-.108,-.256])g.box('Jamb extrusion face',[x,(r+.5)*story,dd],[.0225,story,.0025],rail);
+     for(const dd of [-.108,-.256])g.box('Jamb extrusion face',[x,(r+.5)*story,dd],[.0175,story,.0025],rail);
     });
    }
-   for(const yy of [r*story+.016,(r+1)*story-.016])b('joint',id,'Stack transom between prefabricated units',extrusion,left+pitch/2,yy,-.182,pitch,.032,.150,rail);
+   for(const yy of [r*story+.016,(r+1)*story-.016])b('joint',id,'Stack transom between prefabricated units',extrusion,left+pitch/2,yy,-.182,pitch-.0485,.032,.150,rail);
    for(let k=0;k<3;k++){
     const t=r*story+k*pitch+.005,h=pitch-.010,idTile=id+' · length '+(k+1);
     for(let j=0;j<n;j++)z.part('finish',idTile+' · fixed '+(j+1),'Hollow ceramic fixed field '+(j+1),solid,g=>specimen(g,'Hollow P2 section · fixed field',left+j*ft,t,0,h,0,0));
     const asc=+code[1]>+code[0],a=asc?0:90,b=90-a;
-    z.part('panel',idTile+' · transition','Transition louver · one part of the 90° twist',sp,g=>specimen(g,'Hollow P2 cross-section along the transition',left+n*ft,t,.035,h,a+(b-a)*k/3,a+(b-a)*(k+1)/3));
+    z.part('panel',idTile+' · transition','Transition louver · one part of the 90° twist',sp,g=>specimen(g,'Hollow P2 cross-section along the transition',left+n*ft,t,.051,h,a+(b-a)*k/3,a+(b-a)*(k+1)/3));
     // The case study discloses a custom attachment to each prefabricated unit.
     // Use a bounded interface, without assigning an undocumented clip or bolt type.
     for(const xx of [left+.02,left+n*ft+.012]){
      const q=s('estimated','Solid bearing interface only; exact Kovach bracket, fastener and clearances unavailable.',product);
-     z.part('support','Ceramic receiver '+idTile,'Custom ceramic bearing interface · approximate extent',q,g=>{
-      g.box('Interface from ceramic rear to unit frame',[xx,t+.022,-.048],[.024,.038,.108],'#8a7a68');
-      if(xx===left+.02)g.box('Receiving horizontal member in curtain-wall unit',[left+(n*ft)/2,t+.022,-.102],[n*ft,.03,.027],rail);
+     z.part('support',id+' · ceramic fittings '+(k+1),'Custom ceramic bearing interface · approximate extent',q,g=>{
+      const reach=xx===left+.02?.087:.103;
+      g.box('Interface from ceramic rear to unit frame',[xx,t+.022,-.0875+reach/2],[.024,.038,reach],'#8a7a68');
+      if(xx===left+.02)g.box('Receiving horizontal member in curtain-wall unit',[left+(n*ft)/2,t+.022,-.092],[n*ft,.03,.009],rail);
      });
     }
    }

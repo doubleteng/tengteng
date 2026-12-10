@@ -50,7 +50,7 @@ function infill(z,id,rect,colour,glazing){
   box(g,'Enamelled pan',a+.005,b-.005,c+.005,d-.005,.0335,.035,colour);
   ring(g,'Returned edge of enamel pan',a+.005,b-.005,c+.005,d-.005,.0015,.0045,.0335,colour);
  });
- z.part('joint',id,'Seal between pan flange and carrier',sp('Sealed external joint is recorded. The 4 mm seal section is approximate.'),g=>ring(g,'Outer seal',a+.005,b-.005,c+.005,d-.005,.004,.0045,.0085,rubber));
+ z.part('joint',id,'Seal between pan flange and carrier',sp('Sealed external joint is recorded. The 4 mm seal section is approximate.'),g=>ring(g,'Outer seal',a+.0065,b-.0065,c+.0065,d-.0065,.0025,.0045,.0085,rubber));
  z.part('backing',id,'Bituminous primer and rigid acoustic backing',sp('Rigid panel and bituminous primer are documented. Estimated 12 mm board and 0.5 mm primer.'),g=>{
   box(g,'Bituminous primer',a+.011,b-.011,c+.011,d-.011,.033,.0335,'#645f51');
   box(g,'Rigid acoustic backing panel',a+.011,b-.011,c+.011,d-.011,.021,.033,'#baa17b');

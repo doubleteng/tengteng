@@ -43,7 +43,7 @@ function level(z,row){
  for(const [name,v] of [['Lower shutter guide',y+.156],['Head rail for shutter below',y-.096]]){
   z.part('support',id+' / '+name,name,hardware,g=>{
    rectangle(g,'Rail mounting web',0,len,v-.019,v+.017,.027,.030,edge);
-   rectangle(g,'Rail flange back to panel track',0,len,v+.013,v+.017,-.018,.030,edge);
+   rectangle(g,'Rail flange back to panel track',0,len,v+.013,v+.017,-.017,.027,edge);
    rectangle(g,'Return lip',0,len,v+.004,v+.017,-.020,-.017,edge);
   });
  }
@@ -57,20 +57,33 @@ function level(z,row){
  }
 }
 function leafGroup(z,row,n){
- const y=row*h,lo=y+.17,hi=y+2.69,p=shutterPair(n*bay,bay,(studiedFacet+n+row)%4===0),pair='R'+(row+1)+' / pair '+(n+1);
+ const y=row*h,lo=y+.212,hi=y+2.69,p=shutterPair(n*bay,bay,(studiedFacet+n+row)%4===0),pair='R'+(row+1)+' / pair '+(n+1);
+ const leaves=[];
  for(let k=0;k<2;k++){
-  const unit=pair+' / leaf '+(k+1),a=p[k],b=p[k+1];
+  const start=p[k],end=p[k+1],run=Math.hypot(end[0]-start[0],end[1]-start[1]);
+  const trim=(at,dist)=>at.map((v,i)=>v+(end[i]-start[i])*dist/run);
+  const a=trim(start,k===0?0:.043),b=trim(end,k===1?0:-.043),unit=pair+' / leaf '+(k+1);
+  leaves.push(elevation(null,a,b));
   z.part('panel',unit,'Perforated folded shutter facing',skin,g=>pierced(g,a,b,lo,hi-lo));
   z.part('support',unit,'Hollow aluminium leaf frame',tube,g=>frame(g,a,b,lo,hi-lo));
  }
  z.part('joint',pair,'Folding hinge between the two framed leaves',hardware,g=>{
   const [u,d]=p[1];
-  for(const y of [lo+.12,(lo+hi)/2,hi-.12])g.tube('Short vertical hinge barrel',[u,y-.05,d],[u,y+.05,d],.009,edge);
+  for(const v of [lo+.12,(lo+hi)/2,hi-.12]){
+   g.tube('Short vertical hinge barrel',[u,v-.05,d],[u,v+.05,d],.009,edge);
+   for(const [k,leaf] of leaves.entries()){
+    const y=k?v-.033:v+.008,at=k?.014:leaf.length-.014;
+    const inside=leaf.point(at,y,-.015);
+    // Each leaf carries its own tang on a separate knuckle. The hinge axis stays in the clearance.
+    g.beam('Hinge tang to shutter frame',inside,[u,y,d],.010,.021,edge);
+   }
+  }
  });
  z.part('fixing',pair,'End pivots and sliding guide carriages',hardware,g=>{
-  for(const [u,d] of [p[0],p[2]]){
+  for(const [k,leaf] of leaves.entries()){
+   const [u,,d]=leaf.point(k?leaf.length-.015:.015,0,-.015);
    g.tube('Upper pivot',[u,hi-.02,d],[u,y+h-.077,d],.007,edge);
-   g.tube('Lower pivot',[u,lo-.008,d],[u,lo+.025,d],.007,edge);
+   g.tube('Lower pivot',[u,y+.17,d],[u,lo+.025,d],.007,edge);
    rectangle(g,'Guide shoe',u-.029,u+.029,y+h-.091,y+h-.083,d-.011,d+.011,edge);
   }
  });
@@ -92,10 +105,10 @@ export default {principal:name=>name.startsWith('north ·'),label:base,origin:[s
     leafGroup(z,row,n);
     const l=n*bay,r=(n+1)*bay,unit='Sliding glazing '+(row+1)+' / '+(n+1);
     const w=spec('drawing','Thermally broken, single-track aluminium sliding window, detail B item 2. Glazing gauges and frame depth are estimated.',drawing);
-    for(const d of [-1.122,-1.145])box(z,'panel',unit,'Glazing lite within separate sliding window',w,l+.033,r-.033,y+.292,y+h-.546,d,d+.006,'#6b929e');
-    glazingSpacer(z,unit,w,l+.033,r-.033,y+.292,y+h-.546,-1.139,-1.122);
+    for(const d of [-1.122,-1.145])box(z,'panel',unit,'Glazing lite within separate sliding window',w,l+.033,r-.033,y+.295,y+h-.546,d,d+.006,'#6b929e');
+    glazingSpacer(z,unit,w,l+.033,r-.033,y+.295,y+h-.546,-1.139,-1.122);
     for(const u of [l+.016,r-.016])box(z,'joint',unit,'Thermally broken window jamb',w,u-.016,u+.016,y+.26,y+h-.51,-1.16,-1.09,edge);
-    for(const v of [y+.26,y+h-.546])box(z,'joint',unit,'Sliding window rail',w,l,r,v,v+.035,-1.16,-1.09,edge);
+    for(const v of [y+.26,y+h-.546])box(z,'joint',unit,'Sliding window rail',w,l+.032,r-.032,v,v+.035,-1.16,-1.09,edge);
    }
    z.part('finish','Guard '+row,'Welded powder-coated steel balcony guard',spec('drawing','Detail B item 12 identifies welded profiles, RAL 9006. Section and spacing are proportional.',drawing),g=>{
     for(let j=0;j<=12;j++)rectangle(g,'Guard upright',j*len/12-.006,j*len/12+.006,y+.20,y+1.26,-.136,-.119,'#809094');

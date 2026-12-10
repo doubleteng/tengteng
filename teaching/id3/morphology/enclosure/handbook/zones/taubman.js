@@ -42,9 +42,9 @@ export default {
   for(let k=0;k<=12;k++){
    const x=k*panelW/2,id='Girt '+k, half=k%2?.035:.061;
    z.part('support',id,k%2?'Intermediate vertical girt':'Girt receiving two panel ends',member,g=>{
-    g.box('Girt face',[x,height/2,-.079],[half*2,height,.006],rails);
-    g.box('Girt web',[x,height/2,-.182],[.006,height,.2],rails);
-    g.box('Girt return flange',[x,height/2,-.285],[half*2,height,.006],rails);
+    g.box('Girt face',[x,height/2,-.0792],[half*2,height,.006],rails);
+    g.box('Girt web',[x,height/2,-.1822],[.006,height,.2],rails);
+    g.box('Girt return flange',[x,height/2,-.2852],[half*2,height,.006],rails);
     for(const y of ys)g.box('Steel girt seat back to edge girder',[x,y+.23-.017,-.307],[half*2,.05,.05],rails);
    });
   }
@@ -74,18 +74,18 @@ export default {
   }
   for(let k=0;k<6;k++){
    const left=k*panelW,right=Math.min(left+panelW,end-D.scrim),id='Clerestory '+(k+1),lo=9*course,hi=12*course;
-   for(const d of [-.030,-.006])box('panel',id,'Clerestory glass lite',s('estimated','9 × 9 ft light. Indicative 6 mm lites and 18 mm interspace; section unavailable.',classSet),left+.027,right-.027,lo+.027,hi-.027,d,d+.006,'#84acb9');
+   for(const d of [-.030,-.006])box('panel',id,'Clerestory glass lite',s('estimated','9 × 9 ft light. Indicative 6 mm lites and 18 mm interspace; section unavailable.',classSet),left+.05,right-.05,lo+.05,hi-.05,d,d+.006,'#84acb9');
    const edge=s('estimated','Representative 12 mm spacer at the IGU perimeter; product and project cavity dimensions unconfirmed.',classSet);
-   for(const x of [left+.032,right-.032])box('joint',id,'Clerestory IGU edge spacer',edge,x-.005,x+.005,lo+.03,hi-.03,-.024,-.006,'#71888b');
-   for(const y of [lo+.032,hi-.032])box('joint',id,'Clerestory IGU head or sill spacer',edge,left+.03,right-.03,y-.005,y+.005,-.024,-.006,'#71888b');
+   for(const x of [left+.055,right-.055])box('joint',id,'Clerestory IGU edge spacer',edge,x-.005,x+.005,lo+.05,hi-.05,-.024,-.006,'#71888b');
+   for(const y of [lo+.055,hi-.055])box('joint',id,'Clerestory IGU head or sill spacer',edge,left+.06,right-.06,y-.005,y+.005,-.024,-.006,'#71888b');
    for(const x of [left+.025,right-.025])box('support',id,'Glazing jamb',cut,x-.025,x+.025,lo,hi,-.076,0,rails);
-   for(const y of [lo+.025,hi-.025])box('joint',id,'Head or sill bound to the steel girt line',cut,left,right,y-.025,y+.025,-.076,0,rails);
+   for(const y of [lo+.025,hi-.025])box('joint',id,'Head or sill bound to the steel girt line',cut,left+.05,right-.05,y-.025,y+.025,-.076,0,rails);
   }
   const foilLo=22.6*ft-bottom;
   for(let k=0;k<12;k++){
    const left=k*panelW/2,right=left+panelW/2,id='ETFE '+(k+1);
    box('finish',id,'Single-layer tensioned ETFE foil',s('estimated','4 ft 6 in module at 18 in standoff. 250 μm nominal representation; installed foil gauge unpublished.',film),left+.012,right-.012,foilLo,height,D.scrim,D.scrim+D.film,'#d3ded7');
-   for(const y of [foilLo+.021,height-.021])box('joint',id,'ETFE perimeter tensioning rail',s('estimated','Head and sill of the screen panel. Representative 42 mm face and 38 mm depth; exact proprietary section unresolved.',film),left+.015,right-.015,y-.021,y+.021,D.scrim-.038,D.scrim,rails);
+   for(const y of [foilLo+.021,height-.021])box('joint',id,'ETFE perimeter tensioning rail',s('estimated','Head and sill of the screen panel. Representative 42 mm face and 38 mm depth; exact proprietary section unresolved.',film),left+.018,right-.018,y-.021,y+.021,D.scrim-.038,D.scrim,rails);
    box('support',id,'Vertical ETFE edge rail',s('estimated','Screen edge from photograph; rail cross-section indicative.',film),left-.018,left+.018,foilLo,height,D.scrim-.049,D.scrim,rails);
   }
   for(let k=0;k<=6;k++)for(const y of [foilLo+.021,height-.033]){

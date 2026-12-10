@@ -1,3 +1,4 @@
+import {fittedPart} from './fitted-interfaces.js';
 import polygons from './vendor/polygon-clipping.js';
 import {planPrism,structuralPlates} from './structural-plates.js';
 import {GeometryBuilder,triangulate} from './geometry.js';
@@ -5,7 +6,7 @@ import {indexed,intersects,limits,subtractBox} from './solid-section.js';
 
 export const LAYERS={primary:'Primary structure',secondary:'Secondary framing',support:'Façade supports',backing:'Backing and control layers',panel:'Panel assembly',joint:'Joints and seals',fixing:'Fixings and anchors',finish:'Outer face'};
 export const BASES={drawing:'Project drawing or project record',product:'Product reference',estimated:'Indicative geometry'};
-export const STAGE_TITLES=['Primary and secondary structure','Enclosure on the frame','One façade zone','Joints between installed units','Material build-up in section','Attachment to the building'];
+export const STAGE_TITLES=['Primary and secondary structure','Enclosure on the frame','One façade zone','Joints between installed units','Assembly of one functional panel','Attachment to the building'];
 export function world(z,[u,v,d]){
   return [z.origin[0]+z.along[0]*u+z.outward[0]*d,z.origin[1]+v,z.origin[2]+z.along[1]*u+z.outward[1]*d];
 }
@@ -49,13 +50,20 @@ export class BuildingModel{
     }),2);
     const add=(name,vertices,faces,color,meta,loc)=>{
       if(!vertices.length || !faces.length)return;
+      const base=[meta.scope,meta.unit,name].join('/');
+      const i=ordinal.get(base)||0,uid=base+'/'+i;
+      const fit=fittedPart(zone.fittings,uid,limits(vertices));
+      if(fit){vertices=fit.vertices;faces=fit.faces;}
       const b=limits(vertices);
       this.geometry.role=meta.scope+'|'+meta.layer;
       const start=this.parts.length;this.geometry.mesh(name,vertices,faces,color);
       const p=this.parts[start];if(!p)return null;
-      const base=[meta.scope,meta.unit,name].join('/');
-      const i=ordinal.get(base)||0;ordinal.set(base,i+1);
-      Object.assign(p,meta,{id:start,uid:base+'/'+i,bb:b,localBounds:loc});
+      ordinal.set(base,i+1);
+      Object.assign(p,meta,{id:start,uid,bb:b,localBounds:loc});
+      if(fit){
+        const pts=vertices.map(q=>local(zone,q));
+        p.localBounds=limits(pts);p.localSolid={verts:pts,faces};p.fitted=true;
+      }
       if(meta.scope==='zone'){
         if(!this.units.has(meta.unit))this.units.set(meta.unit,[]);
         this.units.get(meta.unit).push(p);
@@ -70,7 +78,7 @@ export class BuildingModel{
       if(tokens.has(sig))return;
       const qualified=/indicative|illustrativ|conceptual|assum|proportion|estimat|approx|schematic|representative|unconfirm|unverifi|undisclosed|unresolved|unavailable|unknown|unpublished|not (?:documented|given|published|dimensioned|specified|confirmed)|no (?:published |documented )?(?:gauge|dimension|thickness)|model(?:ed|led)? (?:at |depth|thickness|gauge|section|width)|graphical gauge|scaled from/i.test(data.spec.size);
       const p=add(name||data.name,w,faces,color,{...data,verified:data.spec.basis==='drawing'&&!qualified},limits(verts));
-      if(p){p.localSolid={verts,faces};tokens.set(sig,p);}
+      if(p){p.localSolid??={verts,faces};tokens.set(sig,p);}
     });
     const z={part:(layer,unit,name,spec,emit)=>{
       zoneReceiver.meta={scope:'zone',layer,unit:String(unit),assembly:name,spec};

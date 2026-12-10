@@ -17,7 +17,7 @@ function sheet(z,id,l,r,b,t){
  z.part('panel',id,'Formed metal end-wall panel',finish,g=>{
   rectangle(g,'Exterior facing',a,c,f,e,.0985,.10,metal);
   for(const x of [a,c-.0015])rectangle(g,'Side return',x,x+.0015,f,e,.076,.0985,metal);
-  for(const x of [a,c-.035])rectangle(g,'Illustrative concealed fixing flange',x,x+.035,f,e,.076,.0775,metal);
+  for(const x of [a+.0015,c-.035])rectangle(g,'Illustrative concealed fixing flange',x,x+.0335,f+.0015,e-.0015,.076,.0775,metal);
   for(const y of [f,e-.0015])rectangle(g,'End return',a+.0015,c-.0015,y,y+.0015,.076,.0985,metal);
  });
 }

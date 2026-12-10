@@ -40,12 +40,12 @@ export default{
   for(const [j,[a,c]] of [[329,356],[603,629],[729,746],[786,797]].entries()){
    const x=u(a),r=u(c),id='Open screen strip '+(j+1);
    for(const t of [x,r-.017])b(z,'support',id,'Side frame at infilled strip',t,t+.017,0,H,-.091,-.034,metal,'Edge framing located from photograph; sections undimensioned.');
-   for(const y of [.10,H*.58,H-.10])b(z,'joint',id,'Transverse bar within infilled strip',x,r,y-.019,y+.019,-.089,-.034,metal,'Photo-located transverse bar; dimensions proportional.');
+   for(const y of [.10,H*.58,H-.10])b(z,'joint',id,'Transverse bar within infilled strip',x+.017,r-.017,y-.019,y+.019,-.089,-.034,metal,'Photo-located transverse bar; dimensions proportional.');
    // The full-size photo shows open mesh in these narrow strips. Render its openings through the depth.
    z.part('finish',id,'Open mesh infill in copper strip',{basis:'estimated',size:'Opening pattern simplified for display. Actual aperture, strand profile and alloy are unresolved.',source:facade},g=>{
      const nw=7,nh=55;
-     for(let k=1;k<nw;k++)g.box('Vertical mesh strand',[x+(r-x)*k/nw,H/2,-.042],[.004,H-.18,.004],'#aa8d77');
-     for(let k=1;k<nh;k++)g.box('Horizontal mesh strand',[(x+r)/2,.09+(H-.18)*k/nh,-.043],[r-x,.004,.004],'#aa8d77');
+     for(let k=1;k<nw;k++)g.box('Vertical mesh strand',[x+(r-x)*k/nw,H/2,-.032],[.004,H-.18,.004],'#aa8d77');
+     for(let k=1;k<nh;k++)g.box('Horizontal mesh strand',[(x+r)/2,.09+(H-.18)*k/nh,-.028],[r-x-.034,.004,.004],'#aa8d77');
    });
   }
   for(let i=0;i<30;i++){

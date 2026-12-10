@@ -3,7 +3,7 @@ const length=206*.3048,width=74*.3048,height=30*.3048, floor=4.48;
 const plate=(g,n,xy,y,t,c)=>g.plate(n,xy.map(([x,z])=>[x,y,z]),[0,t,0],c);
 const box=(g,n,x0,x1,y0,y1,z0,z1,c)=>g.box(n,[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],[x1-x0,y1-y0,z1-z0],c);
 const local=(x,z)=>[(x-278)*length/540,(z-150)*width/198];
-function planPanel(g,n,points,y,t,c){plate(g,n,points.map(([x,z])=>local(x,z)),y,t,c);}
+function planPanel(g,n,points,y,t,c){plate(g,n,points.map(([x,z])=>{const q=local(x,z);if(z===150)q[1]=.36;return q;}),y,t,c);}
 function frame(g){
  box(g,'Ground floor',0,length,-.24,0,0,width,deck);
  // The central stair and adjoining freight lift share a clear-cut floor well.

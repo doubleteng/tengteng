@@ -1,3 +1,4 @@
+import polygons from '../vendor/polygon-clipping.js';
 import {calgaryFieldPoint,calgaryFieldPieces,hanger} from '../cases/calgary-library.js';
 const p0=calgaryFieldPoint(14,6),p1=calgaryFieldPoint(20,6),span=Math.hypot(p1[0]-p0[0],p1[2]-p0[2]);
 const side=[(p1[0]-p0[0])/span,(p1[2]-p0[2])/span],normal=[-side[1],side[0]];
@@ -15,6 +16,21 @@ function loc(k,n,d=0){
  const p=calgaryFieldPoint(k,n),x=p[0]-p0[0],z=p[2]-p0[2];
  return [x*side[0]+z*side[1],p[1]-p0[1],x*normal[0]+z*normal[1]+d];
 }
+// Offset each cut edge by its actual sightline. Intersect adjacent parallel offsets
+// at the mitre so a spacer corner has neither a gap nor two overlapping solids.
+function inset(loop,widths){
+ const area=loop.reduce((a,p,i)=>{const q=loop[(i+1)%loop.length];return a+p[0]*q[1]-p[1]*q[0];},0);
+ const lines=loop.map((p,i)=>{
+   const q=loop[(i+1)%loop.length],x=q[0]-p[0],y=q[1]-p[1],l=Math.hypot(x,y);
+   const nx=-y/l*Math.sign(area),ny=x/l*Math.sign(area);
+   return {nx,ny,d:nx*p[0]+ny*p[1]+widths[i]};
+ });
+ return lines.map((b,i)=>{
+   const a=lines[(i+lines.length-1)%lines.length],det=a.nx*b.ny-a.ny*b.nx;
+   return Math.abs(det)<1e-9?loop[i].map((v,k)=>v+widths[i]*(k?b.ny:b.nx)):
+     [(a.d*b.ny-a.ny*b.d)/det,(a.nx*b.d-a.d*b.nx)/det];
+ });
+}
 export default {
  principal:name=>/asymmetric street motif|Adjacent curtain-wall volume/i.test(name),label:'Curved street front · six adjoining factory cassettes',origin:p0,along:side,outward:normal,extent:[0,span,0,full],skin:[-.51,.04],focus:[span*.50,4.72],detail:[2.75,2.10],source:hoist,note:'The six cassette boundaries cut through the photographed Y-shaped infill. Their alignment on the curved plan is proportional. Vitro identifies two 6 mm lites, the third lite and each opaque-panel gauge remain indicative. HUECK’s system suspension is a reference for the installed product family.',
  captions:{
@@ -29,25 +45,39 @@ export default {
   for(let col=0;col<3;col++)for(let row=0;row<2;row++){
    const left=14+2*col,right=left+2,top=3*row,bot=top+3;
    const id='Cassette '+(col+1)+' / '+(2-row);
-   let infillUnit='';
+   let infillUnit='',cut=[];
+   const l=loc(left,top),r=loc(right,top),low=loc(left,bot)[1],high=l[1];
+   const railPieces=new Map();
+   const plane=(p,d)=>[p[0],p[1],l[2]+(r[2]-l[2])*(p[0]-l[0])/(r[0]-l[0])+d];
    function glassPlate(part,name,th,d,color,sp,layer){
-    const p=part.polygon,m=p.reduce((s,a)=>[s[0]+a[0]/p.length,s[1]+a[1]/p.length],[0,0]);
-    const points=p.map(a=>loc(m[0]+(a[0]-m[0])*.992,m[1]+(a[1]-m[1])*.992,d));
-    compound(layer,infillUnit,name,sp,g=>g.plate(name,points,[0,0,-th],color));
+    compound(layer,infillUnit,name,sp,g=>g.plate(name,cut.map(p=>plane(p,d)),[0,0,-th],color));
    }
    for(const [i,part] of calgaryFieldPieces(left,right,top,bot).entries()){
     infillUnit=id+' · '+(part.mat==='light'?'Metal infill':part.mat==='frit'?'Fritted IGU':'Vision IGU')+' '+(i+1);
-    const p=part.polygon,mid=p.reduce((s,a)=>[s[0]+a[0]/p.length,s[1]+a[1]/p.length],[0,0]);
-    const shifted=(a,delta)=>loc(mid[0]+(a[0]-mid[0])*.992,mid[1]+(a[1]-mid[1])*.992,delta);
+    const loop=part.polygon.map(([u,v])=>[l[0]+(r[0]-l[0])*(u-left)/(right-left),high+(low-high)*(v-top)/(bot-top)]);
+    const p=polygons.union([loop])[0]?.[0].slice(0,-1);
+    if(!p||p.length<3)continue;
+    const external=p.map((a,k)=>{
+     const b=p[(k+1)%p.length];
+     return [l[0],r[0]].some(x=>Math.abs(a[0]-x)+Math.abs(b[0]-x)<1e-6)?'jamb':
+       [low,high].some(y=>Math.abs(a[1]-y)+Math.abs(b[1]-y)<1e-6)?'transom':'';
+    });
+    cut=inset(p,external.map(e=>e==='jamb'?.045:e==='transom'?.025:.005));
+    const clear=[[[l[0]+.0452,low+.025],[r[0]-.0452,low+.025],[r[0]-.0452,high-.025],[l[0]+.0452,high-.025]]];
+    cut=polygons.intersection([cut],clear)[0]?.[0].slice(0,-1);
+    if(!cut||cut.length<3)continue;
+    const spacer=inset(cut,cut.map(()=>.009)),rail=inset(p,external.map(e=>e==='jamb'?.045:e==='transom'?.025:.016));
+    if(part.mat!=='light')for(const d of [-.006,-.026])for(let e=0;e<cut.length;e++){
+     const j=(e+1)%cut.length,label='IGU peripheral spacer · '+part.cell;
+     const quad=[cut[e],cut[j],spacer[j],spacer[e]];
+     compound('joint',infillUnit,label,spec('estimated','Mitred spacer at each sealed cavity. Nominal 9 mm sightline and 14 mm cavity.',glass),g=>g.plate(label,quad.map(q=>plane(q,d)),[0,0,-.014],'#667c7e'));
+    }
     for(let e=0;e<p.length;e++){
-     const a=p[e],b=p[(e+1)%p.length];
-     if(Math.hypot(b[0]-a[0],b[1]-a[1])<.035)continue;
-     if(part.mat!=='light')for(const depth of [-.013,-.033]){
-      const label='IGU peripheral spacer · '+part.cell;
-      compound('joint',infillUnit,label,spec('estimated','A separate spacer closes each cavity; 9 mm sightline and 14 mm depth are indicative.',glass),g=>g.beam(label,shifted(a,depth),shifted(b,depth),.009,.014,'#667c7e'));
-     }
-     const id2='Field receiver '+col+'/'+row+'/'+i+'/'+e;
-     compound('support',id2,'Glazing or metal-infill rebate at Y-pattern boundary',spec('estimated','30 mm nominal aluminum receiving rail. The visible joint follows the street photograph; exact extrusion and rubber profile are unresolved.',project),g=>g.beam('Infill receiving rebate',shifted(a,-.065),shifted(b,-.065),.037,.030,'#778d8e'));
+     const j=(e+1)%p.length;
+     if(external[e])continue;
+     const key=[p[e],p[j]].map(q=>q.map(n=>n.toFixed(5)).join(',')).sort().join('|');
+     if(!railPieces.has(key))railPieces.set(key,[]);
+     railPieces.get(key).push([p[e],p[j],rail[j],rail[e]]);
     }
     if(part.mat==='light'){
      const sp=spec('estimated','Insulating metal panel documented; exterior 1.5 mm, core 48 mm, liner 0.8 mm indicative.',metal);
@@ -61,14 +91,23 @@ export default {
      glassPlate(part,'Solarban 60 room-side lite · '+part.cell,.006,-.040,'#8fadb6',spec('drawing','Vitro lists 6 mm Solarban 60 on Starphire.',glass),'backing');
     }
    }
+   const inside=[[[l[0]+.045,low+.025],[r[0]-.045,low+.025],[r[0]-.045,high-.025],[l[0]+.045,high-.025]]];
+   for(const strips of railPieces.values()){
+    const united=polygons.union(...strips.map(poly=>[poly]));
+    for(const [outer] of polygons.intersection(united,inside)){
+     const n='Infill receiving rebate';
+     compound('support',id,n,spec('estimated','32 mm nominal internal receiver. Actual extrusion and seal section unpublished.',project),g=>g.plate(n,outer.slice(0,-1).map(q=>plane(q,-.0503)),[0,0,-.030],'#778d8e'));
+    }
+   }
    for(const [n,label] of [[top,'Unit head'],[bot,'Unit sill']]){
-    compound('joint',id,label+' stack transom',jamb,g=>g.beam(label,loc(left,n,-.072),loc(right,n,-.072),.14,.040,'#70858a'));
+    const y=n===top?high-.0125:low+.0125;
+    compound('joint',id,label+' stack transom',jamb,g=>g.plate(label,[[l[0]+.045,y-.0125],[r[0]-.045,y-.0125],[r[0]-.045,y+.0125],[l[0]+.045,y+.0125]].map(q=>plane(q,-.008)),[0,0,-.14],'#70858a'));
    }
    for(const k of [left+.018,right-.018]){
     compound('support',id,'Unitized jamb, hollow aluminum chamber',jamb,g=>{
-     const base=loc(k,bot,-.08),head=loc(k,top,-.08),x=base[0],h=head[1]-base[1],v=(head[1]+base[1])/2,d=base[2];
+     const base=plane([k<left+1?l[0]+.0299:r[0]-.0299,low],-.08),head=plane([base[0],high],-.08),x=base[0],h=head[1]-base[1],v=(head[1]+base[1])/2,d=base[2];
      for(const dx of [-.014,.014])g.box('Jamb chamber side',[x+dx,v,d],[.0022,h,.145],'#7d9499');
-     for(const dz of [-.071,.071])g.box('Jamb chamber back or face',[x,v,d+dz],[.030,h,.0022],'#70858b');
+     for(const dz of [-.071,.071])g.box('Jamb chamber back or face',[x,v,d+dz],[.0258,h,.0022],'#70858b');
     });
    }
   }

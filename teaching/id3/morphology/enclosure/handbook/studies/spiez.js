@@ -18,6 +18,6 @@ export default {
  families:[
   {role,label:'Replaceable spruce screen member',material:'100 × 100 mm spruce',unit:/^Screen timber \d+$/,coarse:/individually replaceable spruce|Courtyard screen/i},
   {role,label:'Vertical cladding board',material:'20 mm spruce boarding',unit:/^Board \d+$/},
-  {role,label:'Opaque framed wall · cut between studs',material:'Insulated timber framing and linings',unit:/^Wall bay \d+$/,members:p=>!/ventilation batten/.test(p.name),coarse:/^Opaque insulated timber wall/}
+  {role,label:'Opaque framed wall · cut between studs',material:'Insulated timber framing and linings',unit:/^Wall bay \d+$/,panelNeighbors:(p,m)=>p.unit==='Stud '+m.id.split(' ').at(-1)||p.unit==='Stud '+(Number(m.id.split(' ').at(-1))+1),members:p=>!/ventilation batten/.test(p.name),coarse:/^Opaque insulated timber wall/}
  ]
 };

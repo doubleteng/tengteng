@@ -37,7 +37,7 @@ function field(z,row,lo,hi,open){
   const gap=.008;box(z,'panel',id,'Anodised aluminium face plate · ⅛ in',U(a)+gap,U(b)-gap,lo+.007,hi-.007,-.003175,0,colors[(i+row)%4],'3.175 mm solid aluminium. Individual widths follow the registered facade diagram; open reveal width estimated.','product',project);
   if(U(b)-U(a)<.13)continue;
   edge(z,id,a,lo+.014,hi-.014,false);edge(z,id,b,lo+.014,hi-.014,true);
-  for(const y of [lo+.017,hi-.017])box(z,'support',id,'R4-500 horizontal perimeter extrusion',U(a)+.024,U(b)-.024,y-.006,y+.006,-.060,-.003175,'#88928d','Manufacturer perimeter frame. Extrusion dimensions illustrative.','product',extrusion);
+  for(const y of [lo+.017,hi-.017])box(z,'support',id,'R4-500 horizontal perimeter extrusion',U(a)+.0345,U(b)-.0345,y-.006,y+.006,-.060,-.003175,'#88928d','Manufacturer perimeter frame. Extrusion dimensions illustrative.','product',extrusion);
  }
 }
 export default{

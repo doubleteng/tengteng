@@ -7,10 +7,10 @@ function role(p){
  if(/Jamb|Stack transom/.test(n))return ['Aluminum frame','The unit frame supports the glass and meets the adjoining factory unit.'];
  if(/Interface|Receiving horizontal/.test(n))return ['Custom metal receiver','Marks where the ceramic transfers to the unit frame. The installed connection shape remains unresolved.'];
 }
-const moduleId=id=>id.split(' · length ')[0];
+const moduleId=id=>id.split(/ · (?:length|ceramic fittings) /)[0];
 function curtainCarrier(p,units){
   return ['support','fixing'].includes(p.layer)&&units.some(u=>{
-    const bay=u.id.split(' · length ')[0].split(' · fixed ')[0].split(' · transition')[0];
+    const bay=u.id.split(/ · (?:length|ceramic fittings) /)[0].split(' · fixed ')[0].split(' · transition')[0];
     return p.unit===bay||p.unit?.startsWith('Ceramic receiver '+bay);
   });
 }
@@ -24,6 +24,6 @@ export default {
   {role,label:'Five-foot curtain-wall module',material:'Unitized aluminum, IGU and terracotta',unit:/^Bay \d+ \/ tier /,group:moduleId,coarse:/^East (?:curtain|porch unit)/},
   {role,carrier:curtainCarrier,label:'Fixed ceramic louver',material:'Hollow extruded terracotta',unit:/ · fixed \d+$/,coarse:/^Fixed terra-cotta field/},
   {role,carrier:curtainCarrier,label:'Twisted transition louver',material:'Twisted extruded terracotta',unit:/ · transition$/,coarse:/^Twisted edge/},
-  {role,carrier:curtainCarrier,label:'East insulating-glass unit',material:'Solarban insulating glass',unit:/^Bay \d+ \/ tier \d+ · \d\d$/,members:p=>/glass lite|exterior lite/i.test(p.name),coarse:/^Insulating glass inside unitized curtain wall/}
+  {role,carrier:curtainCarrier,label:'East insulating-glass unit',material:'Solarban insulating glass',unit:/^Bay \d+ \/ tier \d+ · \d\d$/,members:p=>/glass lite|exterior lite|edge spacer/i.test(p.name),coarse:/^Insulating glass inside unitized curtain wall/}
  ]
 };

@@ -14,8 +14,8 @@ function foldedSheet(z,id,x0,x1,y0,y1){
  z.part('panel',id,n,spec('12 ga stainless (about 0.109 in); return depth proportional.'),g=>{
   const w=x1-x0,h=y1-y0,x=(x0+x1)/2,y=(y0+y1)/2;
   g.box('Pewter finish outside face',[x,y,face-t/2],[w,h,t],stainless);
-  for(const edge of [x0+t/2,x1-t/2])g.box('Fold at side of sheet',[edge,y,face-r/2],[t,h,r],stainless);
-  for(const edge of [y0+t/2,y1-t/2])g.box('Fold at head or foot of sheet',[x,edge,face-r/2],[w-2*t,t,r],stainless);
+  for(const edge of [x0+t/2,x1-t/2])g.box('Fold at side of sheet',[edge,y,face-(r+t)/2],[t,h,r-t],stainless);
+  for(const edge of [y0+t/2,y1-t/2])g.box('Fold at head or foot of sheet',[x,edge,face-(r+t)/2],[w-2*t,t,r-t],stainless);
  });
  block(z,'backing',id,'Rigid insulation behind stainless sheet',spec('Rigid board identified; modeled 3 in from proportional section.',detailSource,'estimated'),x0+t,x1-t,y0+t,y1-t,face-.080,face-t,wool);
  block(z,'backing',id,'Marine plywood',spec('Marine plywood behind insulation; lower backing thickness proportional, about 3/4 in.',detailSource,'estimated'),x0,x1,y0,y1,face-.099,face-.080,'#bc9973');

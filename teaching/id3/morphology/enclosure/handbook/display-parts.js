@@ -1,3 +1,4 @@
+import {explodePanel} from './panel-assembly.js';
 import {attachmentScope} from './attachment-scope.js';
 import {GeometryBuilder} from './geometry.js';
 import {split,indexed,limits} from './solid-section.js';
@@ -81,28 +82,8 @@ export function studyParts(selection,stage,wide){
   // Explosion vectors are display transforms. The indexed source solid always retains its installation coordinates.
   const toWorld=([u,v,d])=>[z.along[0]*u+z.outward[0]*d,v,z.along[1]*u+z.outward[1]*d];
   const h=Math.max(.12,Math.min(dimension(main,0),dimension(main,1))),space=Math.min(.85,Math.max(.12,h*.25));
-  const depth=r=>middle(r.localBox)[2];
   if(stage===4){
-    const groups=new Map();
-    for(const r of rows){
-      let key=selection.family.layerGroup?.(r.p,r.info);
-      // These returns, webs and edge faces are bends or cuts of one physical piece.
-      // Carry them together when separating the unit's distinct materials.
-      if(key==null){
-      if(/Pewter finish outside face|Fold at (side|head) of sheet|Fold at head or foot of sheet/i.test(r.p.name))key='bent stainless facing';
-      else if(/Exterior coated steel face|Folded steel face return at horizontal joint/i.test(r.p.name))key='folded metal face';
-      else if(/Folded 8 in projecting sheet|Corner return leg/i.test(r.p.name))key='continuous flashings';
-      else if(/40 mm travertine facing plate|Travertine edge beside unfilled reveal/i.test(r.p.name))key='cut travertine';
-      else key=r.p.name+'|'+r.info.material+'|'+Math.round(depth(r)/Math.max(.012,dimension(main,2)*.12));
-      }
-      if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);
-    }
-    const ordered=[...groups.values()].sort((a,b)=>depth(a[0])-depth(b[0]));
-    const extent=Math.min(Math.max(.35,h*1.15),4.5);
-    for(const [i,group] of ordered.entries())for(const r of group){
-      const step=ordered.length<=1?0:(i/(ordered.length-1)-.5)*extent;
-      r.delta=toWorld([0,0,step]);
-    }
+    explodePanel(rows,selection);
   }else if(stage===3){
     const axis=selection.axis,a=middle(selection.pair[0].bounds)[axis],b=selection.pair[1]?middle(selection.pair[1].bounds)[axis]:a+1;
     for(const r of rows){

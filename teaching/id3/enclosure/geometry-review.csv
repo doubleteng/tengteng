@@ -1,0 +1,26 @@
+﻿Building,Variant,Installed solids,Panel families,Selectable panel assemblies,Assemblies with installed clash above threshold,New or moving clash observations at 25/50/75/100 percent,Before - flagged whole-model pairs,After - flagged whole-model pairs,Of these - whole-building structure pairs,Of these - registered facade detail pairs,Of these - cross-scale and overview pairs
+90/100 Mixed Use Project,,1559,3,360,0,0,2482,582,81,460,41
+Health Sciences Innovation Building,,1642,4,63,0,0,2111,1219,1085,42,92
+"Artists’ Ateliers, A1 and D4",a1,1714,2,60,0,0,2025,88,1,18,69
+"Artists’ Ateliers, A1 and D4",d4,1690,2,60,0,0,1991,88,1,18,69
+The Barnes Foundation,,1135,3,58,0,0,1670,405,192,136,77
+Learning Centre Biberach,,1059,3,11,0,0,2398,853,337,42,474
+Calgary Central Library,building,1468,4,50,0,0,3949,1194,189,124,881
+CRAC Building,,518,4,32,0,0,695,267,54,59,154
+Erie Elementary Charter School Addition,,283,2,17,0,0,700,571,63,127,381
+Euravenir Tower,,872,3,66,0,0,1371,518,91,377,50
+Evergreen Charter School,,3525,3,22,0,0,4792,1672,549,1073,50
+M9-C Housing and Mixed Use,,2275,4,370,0,0,5555,912,195,439,278
+Mjøstårnet,,4595,3,400,0,0,3081,818,597,130,91
+Museo Jumex,,1697,2,98,0,0,2187,941,200,544,197
+National Archives Preservation Facility,,638,2,25,0,0,376,122,15,67,40
+John W. Olver Design Building,,2620,2,69,0,0,5915,3012,1515,1411,86
+South Campus Central Chiller Plant,,876,2,8,0,0,786,403,170,45,188
+Pavillon Le Corbusier,,1015,2,12,0,0,1622,809,386,24,399
+South Mountain Community Library,,704,5,92,0,0,2656,548,261,71,216
+"Library and Game Library, Spiez",,1507,3,96,0,0,1395,927,62,0,865
+Bruce Springsteen Center for American Music,,1809,5,261,0,0,2382,717,81,357,279
+Taubman Complex,,1475,3,72,0,0,3336,1241,42,716,483
+Tortosa Law Courts,,561,4,21,0,0,920,739,60,87,592
+Van Buren U.S. Land Port of Entry,,918,3,34,0,0,1213,349,115,4,230
+Yale Center for British Art,,2858,2,10,0,0,2962,646,188,60,398

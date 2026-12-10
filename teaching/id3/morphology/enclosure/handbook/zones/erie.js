@@ -40,7 +40,7 @@ function glass(z,id,a,b,y,v){
    });
    z.part('joint',tag,'Glazing edge spacer',spec,g=>{
     for(const xx of [x+.005,u-.005])box(g,'Vertical edge spacer',xx-.005,xx+.005,ys[j]+.018,ys[j+1]-.018,-.172,-.160,'#687873');
-    for(const yy of [ys[j]+.025,ys[j+1]-.025])box(g,'Horizontal edge spacer',x,u,yy-.006,yy+.006,-.172,-.160,'#687873');
+    for(const yy of [ys[j]+.025,ys[j+1]-.025])box(g,'Horizontal edge spacer',x+.010,u-.010,yy-.006,yy+.006,-.172,-.160,'#687873');
    });
   }
  }
@@ -49,7 +49,7 @@ function glass(z,id,a,b,y,v){
   for(let i=0;i<=n;i++){const xx=l+(r-l)*i/n;
    box(g,'Window jamb or mullion',xx-jamb/2,xx+jamb/2,bottom,head,-.266,-.144,'#414f53');}
   const edges=[bottom+.024,head-.024];if(head-bottom>4)edges.push((head+bottom)/2);
-  for(const yy of edges)box(g,'Window transom',l,r,yy-.023,yy+.023,-.260,-.144,'#414f53');
+  for(const yy of edges)for(let i=0;i<n;i++)box(g,'Window transom',l+i*w+jamb/2,l+(i+1)*w-jamb/2,yy-.023,yy+.023,-.260,-.144,'#414f53');
  });
  z.part('joint',id,'Recessed closure at precast-to-window edge',s('estimated','The project cut locates the window return. Perimeter sealant width assumed at 3/4 in.',cut),g=>{
   for(const yy of [bottom,head-.013])box(g,'Continuous perimeter seal',l,r,yy,yy+.013,-.164,-.142,'#454c48');

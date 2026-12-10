@@ -17,7 +17,7 @@ export default {
  families:[
   {label:'Three-window transport cassette',material:'Timber, mineral wool, fibre cement, Aluzinc and triple glazing',unit:/^Cassette [AB] • /,group:id=>id.split(' • ')[0],coarse:/timber cassette|insulated wall field|metal cassette/i,members:p=>!/yellow|multiplex/i.test(p.name),role},
   {carrier:cassetteSupport,label:'Lapped profiled sheet',material:'Aluminium-zinc coated steel',unit:/ • folded sheet /,coarse:/ribbed|profiled finish/i,role},
-  {carrier:cassetteSupport,label:'Triple-glazed framed opening',material:'Aluminium and triple glazing',unit:/ • window /,members:p=>/aluminium (jamb|window)|glass lite/i.test(p.name),coarse:/triple glazing/i,role},
+  {carrier:cassetteSupport,label:'Triple-glazed framed opening',material:'Aluminium and triple glazing',unit:/ • window /,members:p=>/aluminium (jamb|window)|glass lite|spacer/i.test(p.name),coarse:/triple glazing/i,role},
   {carrier:cassetteSupport,label:'Yellow sun visor',material:'Aluminium',unit:/ • window /,members:p=>/sun visor/i.test(p.name),coarse:/sun visor/i,role:p=>/sun visor/i.test(p.name)?['Aluminium','The projecting blade shades the recessed window and is fitted after the cassette is lifted.']:role(p)}
  ]
 };

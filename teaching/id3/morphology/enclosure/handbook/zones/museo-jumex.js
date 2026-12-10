@@ -7,7 +7,7 @@ const pt=([x,z])=>[(x-303)*.163,(z-187)*.163],a=pt([397,256]),b=pt([235,256]),W=
 const sands=['#d6c8ae','#ddceb3','#e4d7bd','#d3c6ae'];
 const plate=spec('drawing','Nominal 2,000 × 1,000 × 40 mm tray-free travertine. Boundary stones are cut to terminate at corners and floor lines.',detail);
 const sys=spec('product','Fischer FHP-C 20 × 2 aluminium reference section, 62 mm high and 6 m stock length. Actual profile and cut list are unavailable.',fischer+'#page=115');
-const clasp=spec('product','Fischer FHC-C reference clasp: 62 mm high, 20 mm deep, 2–3 mm wall. Its position is illustrative.',fischer+'#page=119');
+const clasp=spec('product','Fischer FHC-C reference clasp: 62 mm high, 20 mm deep, 2–3 mm wall. Its stand-off and position on the undercut stud are illustrative.',fischer+'#page=119');
 const stud=spec('estimated','Representative 8 mm undercut fixing with 21 mm embedment in a 40 mm plate. The installed anchor variant is unpublished.',detail);
 const carrier=spec('estimated','Vertical aluminium L section 60 × 60 × 3 mm; site section and spacing are unresolved.',detail);
 const backing=spec('drawing','Cast-in-place reinforced concrete gallery wall. The model uses a proportional 240 mm cut depth.',project);
@@ -62,7 +62,11 @@ export default {
     block(z,'joint',id,'Travertine edge beside unfilled reveal',spec('estimated','Same continuous 40 mm stone at edge. The model leaves a 16 mm joint; installed joint width is unresolved.',detail),lo,lo+edgeWidth,v0+.008,v1-.008,0,.04,col);
     for(let x of [lo+(hi-lo)*.22,lo+(hi-lo)*.78])for(let y of ys){
      z.part('fixing',id,'Clasp engaging horizontal carrier rail',clasp,g=>{
-      sectionAlong(g,'Hooked rear clasp',x-.030,x+.030,[[y-.0305,-.002],[y+.0315,-.002],[y+.0315,-.024],[y+.025,-.024],[y+.025,-.022],[y+.029,-.022],[y+.029,0],[y-.0305,0]],'#8c999a');
+      // Follow the outer and inner faces of the bent sheet from its lower tip.
+      // Its throat rests on the rail at y + 31 mm and wraps behind the rail lip.
+      const hook=[[y-.029,-.006],[y+.033,-.006],[y+.033,-.026],[y+.025,-.026],
+       [y+.025,-.024],[y+.031,-.024],[y+.031,-.008],[y-.029,-.008]];
+      sectionAlong(g,'Hooked rear clasp',x-.030,x+.030,hook,'#8c999a');
      });
      z.part('fixing',id,'Rear undercut stud',stud,g=>roundFix(g,'Rear undercut stud and expansion head',x,y,-.008,.021,.0042,'#525f64'));
     }

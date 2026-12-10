@@ -67,30 +67,42 @@ function capFaces(loops,axis){
   return polys;
 }
 export function split(polys,axis,value){
-  const lower=[],upper=[],segments=[];
+  let min=Infinity,max=-Infinity;
+  for(const poly of polys)for(const p of poly){min=Math.min(min,p[axis]);max=Math.max(max,p[axis]);}
+  if(min>=value-EPS)return [[],polys];
+  if(max<=value+EPS)return [polys,[]];
+  const lower=[],upper=[];
   for(const poly of polys){
     const d=poly.map(p=>p[axis]-value);
     if(d.every(n=>n<=EPS)){lower.push(poly);continue;}
     if(d.every(n=>n>=-EPS)){upper.push(poly);continue;}
-    const a=[],b=[],hits=[];
+    const a=[],b=[];
     for(let i=0;i<poly.length;i++){
       const p=poly[i],j=(i+1)%poly.length,q=poly[j];
       if(d[i]<=EPS)a.push(p);if(d[i]>=-EPS)b.push(p);
-      if(Math.abs(d[i])<=EPS)hits.push(p);
       if((d[i]<-EPS&&d[j]>EPS)||(d[i]>EPS&&d[j]<-EPS)){
         const t=d[i]/(d[i]-d[j]),hit=p.map((v,k)=>v+t*(q[k]-v));
-        a.push(hit);b.push(hit);hits.push(hit);
+        a.push(hit);b.push(hit);
       }
     }
     const left=tidy(a),right=tidy(b);
     if(left.length>=3)lower.push(left);if(right.length>=3)upper.push(right);
-    for(let i=1;i<hits.length;i+=2)segments.push([hits[i-1],hits[i]]);
   }
-  for(const cap of capFaces(makeCaps(segments),axis)){lower.push(cap);upper.push([...cap].reverse());}
+  // Edges already on the plane belong to the cut too, including at a drawn
+  // corner where neither adjacent triangle crosses the plane individually.
+  const seam=new Map();
+  for(const face of lower)for(let i=0;i<face.length;i++){
+    const p=face[i],q=face[(i+1)%face.length];
+    if(Math.abs(p[axis]-value)>EPS||Math.abs(q[axis]-value)>EPS)continue;
+    const a=key(p),b=key(q);if(a===b)continue;
+    const id=a<b?a+'|'+b:b+'|'+a;
+    if(seam.has(id))seam.delete(id);else seam.set(id,[p,q]);
+  }
+  for(const cap of capFaces(makeCaps([...seam.values()]),axis)){lower.push(cap);upper.push([...cap].reverse());}
   return [lower,upper];
 }
 export function subtractBox(polys,bb,cut){
-  if(!intersects(bb,cut))return polys;
+  if(!intersects(bb,cut)||bb.lo.some((v,i)=>v>=cut.hi[i]-EPS||bb.hi[i]<=cut.lo[i]+EPS))return polys;
   if(bb.lo.every((v,i)=>v>=cut.lo[i]-EPS&&bb.hi[i]<=cut.hi[i]+EPS))return [];
   let inside=polys;const kept=[];
   for(let i=0;i<3&&inside.length;i++){

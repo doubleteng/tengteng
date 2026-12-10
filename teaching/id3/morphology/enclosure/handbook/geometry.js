@@ -1,9 +1,11 @@
 import * as T from '../../../lib/three.module.min.js';
 
+import {stitchTriangles} from './solid-edges.js';
+
 const xyz = p => new T.Vector3(...p);
 const triple = v => [v.x, v.y, v.z];
 
-function triangulate(points) {
+export function triangulate(points) {
   if (points.length === 3) return [[0,1,2]];
   const normal = new T.Vector3();
   for(let i=0;i<points.length;i++) {
@@ -47,6 +49,14 @@ export class GeometryBuilder {
         const old=edgeMap.get(edgeKey);
         if(old) { if(Math.abs(old.normal.dot(normal))<0.96) old.crease=true; old.count++; }
         else edgeMap.set(edgeKey,{a,b,normal,count:1,crease:false});
+      }
+    }
+    if(this.closedSolids){
+      const replacement=stitchTriangles(batch.pos,start);
+      if(replacement){
+        batch.pos.length=start;batch.ids.length=start/9;
+        for(const n of replacement)batch.pos.push(n);
+        for(let i=0;i<replacement.length;i+=9)batch.ids.push(id);
       }
     }
     const edgeStart=batch.edges.length;

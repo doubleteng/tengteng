@@ -1,4 +1,4 @@
-import {GeometryBuilder} from './geometry.js';
+import {GeometryBuilder,triangulate} from './geometry.js';
 import {indexed,intersects,limits,subtractBox} from './solid-section.js';
 
 export const LAYERS={primary:'Primary structure',secondary:'Secondary framing',support:'Façade supports',backing:'Backing and control layers',panel:'Panel assembly',joint:'Joints and seals',fixing:'Fixings and anchors',finish:'Outer face'};
@@ -28,7 +28,7 @@ function corners(b){const p=[];for(const x of [b.lo[0],b.hi[0]])for(const y of [
 export function worldBox(z,b){return limits(corners(b).map(p=>world(z,p)));}
 export class BuildingModel{
   constructor(project,zone){
-    this.project=project;this.zone=zone;this.geometry=new GeometryBuilder();this.parts=this.geometry.parts;this.units=new Map();
+    this.project=project;this.zone=zone;this.geometry=new GeometryBuilder();this.geometry.closedSolids=true;this.parts=this.geometry.parts;this.units=new Map();
     const [u0,u1,v0,v1]=zone.extent,[d0,d1]=zone.skin;
     this.zoneBox={lo:[u0,v0,d0],hi:[u1,v1,d1]};
     this.bounds={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]};
@@ -74,7 +74,7 @@ export class BuildingModel{
         let verts=v,fs=faces;const localPoints=v.map(p=>local(zone,p));
         const bb=limits(localPoints);
         if(skin&&intersects(bb,this.zoneBox)){
-          const polys=faces.map(face=>face.map(i=>localPoints[i]));
+          const polys=faces.flatMap(face=>{const p=face.map(i=>localPoints[i]);return p.length===3?[p]:triangulate(p).map(t=>t.map(i=>p[i]));});
           const outside=subtractBox(polys,bb,this.zoneBox);if(!outside.length)return;
           if(outside!==polys){const [points,indices]=indexed(outside);verts=points.map(p=>world(zone,p));fs=indices;}
         }

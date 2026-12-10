@@ -10,7 +10,7 @@ export default {
   findings:'The architect separates the rooflights, the continuous roof, orthogonal roof steel and precast concrete backup in the exploded axon. Rooflight fields from the completed site plan are cut through the roof decks and grid of each wing. Headers and trimmers bound the openings. The main girders land on the column lines.',
   limits:'Rooflight widths and locations are scaled from the published image. Steel sections, canopy-column stations, the bearing detail at the precast top and foundations remain unverified. The manufacturer’s concealed receiver section is a system detail.'},
  families:[
-  {label:'R4-500 aluminium plate',material:'3.175 mm anodised aluminium',unit:/^Plate /,members:()=>true,coarse:/anodi[sz]ed|aluminium plate|metal strip/i,role},
+  {label:'R4-500 aluminium plate',layerGroup:p=>/extrusion/i.test(p.name)?'perimeter extrusions':null,material:'3.175 mm anodised aluminium',unit:/^Plate /,members:()=>true,coarse:/anodi[sz]ed|aluminium plate|metal strip/i,role},
   {label:'Patterned glazing strip',material:'Screen-printed glass',unit:/^Glass /,members:()=>true,coarse:/glaz|glass/i,role},
   {label:'Notched precast wall bay',material:'Precast concrete',unit:/^Precast backup /,coarse:/precast/i,role}
  ]

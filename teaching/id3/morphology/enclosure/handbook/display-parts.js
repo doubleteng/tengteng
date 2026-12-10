@@ -67,14 +67,16 @@ export function studyParts(selection,stage,wide){
   if(stage===4){
     const groups=new Map();
     for(const r of rows){
-      let key;
+      let key=selection.family.layerGroup?.(r.p,r.info);
       // These returns, webs and edge faces are bends or cuts of one physical piece.
       // Carry them together when separating the unit's distinct materials.
+      if(key==null){
       if(/Pewter finish outside face|Fold at (side|head) of sheet|Fold at head or foot of sheet/i.test(r.p.name))key='bent stainless facing';
       else if(/Exterior coated steel face|Folded steel face return at horizontal joint/i.test(r.p.name))key='folded metal face';
-      else if(/Folded 8 in projecting sheet|Corner return leg/i.test(r.p.name))key=r.p.unit+' / continuous flashing';
+      else if(/Folded 8 in projecting sheet|Corner return leg/i.test(r.p.name))key='continuous flashings';
       else if(/40 mm travertine facing plate|Travertine edge beside unfilled reveal/i.test(r.p.name))key='cut travertine';
       else key=r.p.name+'|'+r.info.material+'|'+Math.round(depth(r)/Math.max(.012,dimension(main,2)*.12));
+      }
       if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);
     }
     const ordered=[...groups.values()].sort((a,b)=>depth(a[0])-depth(b[0]));

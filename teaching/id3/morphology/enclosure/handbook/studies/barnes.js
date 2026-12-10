@@ -11,7 +11,7 @@ export default {
  audit:{source,findings:'The gallery wing has steel framing. The second-floor plate opens above the main salon, the gallery garden and the two stairs. The pavilion and light court use exposed concrete. The east wing uses a 24 in voided slab. The light box uses 25 ft deep steel trusses and cross-braced W12×26/W12×40 members at its west cantilever.',limits:'The room plans locate the support lines, and section B–B locates the canopy webs. Cantilever member sizes are recorded, but brace spacing and web gauges are indicative. The shaft and girder schedules, reinforcement and geometry of the concrete void formers are unavailable.'},
  families:[
   
-  {label:'Prefabricated limestone super-panel',material:'3 in limestone on steel struts',unit:/^super-panel-/,members:p=>['panel','fixing','support'].includes(p.layer),coarse:/ramon gray super-panel/i,role},
+  {label:'Prefabricated limestone super-panel',layerGroup:p=>/Ramon Gray stone/.test(p.name)?'limestone facing plane':null,material:'3 in limestone on steel struts',unit:/^super-panel-/,members:p=>['panel','fixing','support'].includes(p.layer),coarse:/ramon gray super-panel/i,role},
   {label:'Pavilion window lite',material:'Glazing in timber frame',unit:/^ribbon-upper-/,coarse:/window or recessed opening/i,role,
    captions:{3:'Two upper lites share the central timber mullion in the terminal punched opening.',4:'The elevation establishes the glass limits. The 24 mm glazing build-up is indicative.',5:'The lites sit in a timber-framed opening below the terminal stone head; the head and frame anchors are unresolved.'}},
   {label:'Roof-edge coping piece',material:'Sloping limestone cap',unit:/^stone-coping-/,coarse:/parapet coping/i,role,

@@ -13,7 +13,7 @@ function role(p){
 export default {
  audit:{source,findings:'S102 locates three stair cores and a separate elevator. Floor plates and crossing girders leave openings. Floors use 174.625 mm CLT, 25.4 mm rigid acoustic insulation and 101.6 mm concrete. Seven zipper assemblies carry the courtyard roof on 457 mm top chords, 229 mm diameter glulam struts, steel rods and a longitudinal transfer truss.',limits:'The basement geometry, upper-floor grid, steel transfer-truss web layout and the connections into adjoining wings are incompletely documented. Shaft jambs, skylight perimeters and individual connector positions are unresolved.'},
  families:[
-  {label:'Folded studio rainscreen cassette',material:'Copper-anodized aluminium',unit:/^west-field-\d+-\d+-\d+$/,coarse:/copper|opaque field|metal sheet/i,role},
+  {label:'Folded studio rainscreen cassette',layerGroup:p=>['panel','joint'].includes(p.layer)?'formed aluminium blank':null,material:'Copper-anodized aluminium',unit:/^west-field-\d+-\d+-\d+$/,coarse:/copper|opaque field|metal sheet/i,role},
   {label:'Recessed studio window',material:'Glazing and window frame',unit:/^west-window-/,coarse:/opening|glazed|glass|window/i,role}
  ]
 };

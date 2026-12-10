@@ -13,7 +13,7 @@ export default {
   findings:'The architects’ plans and sections locate the tapered floor plates, basement, northern setback and circulation wells. The concrete inner skin stops behind glazed openings. The 320 mm waffle-floor edge and reinforced-concrete wall receive the GRC system through stainless-steel supports.',
   limits:'Rib spacing, the full roof setback and basement geometry remain proportional. The 100 mm insulation, waterproof mortar and cavity are specified. Panel anchors, steel profile dimensions and spacings on the south face remain unresolved.'},
  families:[
-  {label:'Fluted solid GRC unit',material:'Glass-fibre reinforced concrete',unit:/^GRC \d+\.\d+$/,members:p=>/GRC|rear attachment tab/i.test(p.name),coarse:/fluted|corrugated/i,role},
+  {label:'Fluted solid GRC unit',layerGroup:p=>p.layer==='panel'?'cast fluted body':null,material:'Glass-fibre reinforced concrete',unit:/^GRC \d+\.\d+$/,members:p=>/GRC|rear attachment tab/i.test(p.name),coarse:/fluted|corrugated/i,role},
   {label:'Splayed window surround',material:'Glass-fibre reinforced concrete',unit:/^GRC .* reveal$/,members:p=>/splayed/i.test(p.name),coarse:/splayed|inclined|window reveal/i,role},
   {label:'Recessed insulating window',material:'Laminated insulating glass and aluminium',unit:/^GRC .* reveal$/,members:p=>/window jamb|transom|lite|aluminium opening trim/i.test(p.name),coarse:/glazing|window glass|recessed.*glass/i,role},
   {label:'Roof-edge coping',material:'Glass-fibre reinforced concrete',unit:/^Parapet cap /,members:p=>!p.name.includes('fixing'),coarse:/coping/i,role}

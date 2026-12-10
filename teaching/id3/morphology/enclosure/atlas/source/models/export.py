@@ -48,6 +48,8 @@ def glb(elems,case,stage):
  raw=b'glTF'+struct.pack('<II',2,28+len(j)+len(buf))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(buf),b'BIN\0')+buf
  bounds=np.array(bounds);target=bounds.mean(axis=0);extent=bounds[1]-bounds[0];d=max(extent[0]*.92,extent[1]*1.68,extent[2]*1.05)
  direction=np.array([.47 if stage<2 else .76,.21 if stage<2 else .37,1.]);direction/=np.linalg.norm(direction)
+ if case['slug']=='calgary-library' and stage==0:
+  direction=np.array([.51,.13,1.]);direction/=np.linalg.norm(direction)
  return raw,dict(file=f'stage-{stage+1}.glb.gz',target=target.tolist(),camera=(target+direction*d).tolist(),fov=34,bounds=bounds.tolist())
 def rhino(c,scenes,target):
  model=rh.File3dm();model.Settings.ModelUnitSystem=rh.UnitSystem.Meters
@@ -56,6 +58,7 @@ def rhino(c,scenes,target):
  for idx,elems in enumerate(scenes):
   parent=rh.Layer();parent.Name=['01 Facade zones','02 Panel layout','03 Inside the panel','04 Floor edge','04 Outside corner','04 Structural context'][idx];pi=len(model.Layers);model.Layers.Add(parent)
   offset=[0,w*(c['cols']*.55+3.3),w*(c['cols']*.55+6.2),w*(c['cols']*.55+9.2),w*(c['cols']*.55+13.2),w*(c['cols']*.55+17.6)][idx]
+  if c['slug']=='calgary-library':offset=[0,81,103,115,131,206][idx]
   # Aggregate identical finish meshes within each stage without duplicating document objects.
   stages={}
   for el in elems:
@@ -70,7 +73,11 @@ def rhino(c,scenes,target):
    if (idx,role) not in groups:
     layer=rh.Layer();layer.Name=names(c).get(role,role.title()).replace(':',' ').replace('/','-');layer.ParentLayerId=model.Layers[pi].Id;groups[idx,role]=len(model.Layers);model.Layers.Add(layer)
    if col not in midx:
-    m=rh.Material();m.Name='Finish '+col;rgb=tuple(int(col[k:k+2],16) for k in [0,2,4]);m.DiffuseColor=rgb+(255,);midx[col]=len(model.Materials);model.Materials.Add(m)
+    m=rh.Material();m.Name='Finish '+col;rgb=tuple(int(col[k:k+2],16) for k in [0,2,4]);m.DiffuseColor=rgb+(255,)
+    if c['slug']=='calgary-library':
+     if col in ('8baeb8','587b86'):m.Transparency=.46;m.Reflectivity=.12
+     elif col in ('b2b6b2','b7c1c1','aebabc','bac2bf','aeb5b4'):m.Reflectivity=.36
+    midx[col]=len(model.Materials);model.Materials.Add(m)
    att=rh.ObjectAttributes();att.LayerIndex=groups[idx,role];att.Name=names(c).get(role,role)+' '+col;att.MaterialIndex=midx[col];att.MaterialSource=rh.ObjectMaterialSource.MaterialFromObject
    mesh.Normals.ComputeNormals();mesh.Compact();model.Objects.AddMesh(mesh,att)
  assert model.Write(str(target),7)

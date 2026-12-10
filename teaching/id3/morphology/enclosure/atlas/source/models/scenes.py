@@ -7,6 +7,9 @@ from math import atan2
 from collections import namedtuple
 Element=namedtuple('Element','key template pos role title move yaw')
 def scene(c,stage):
+ if c['slug']=='calgary-library':
+  from calgary import scene as calgary_scene
+  return calgary_scene(c,stage)
  w,h,i=c['width'],c['height'],c['id'];cols,rows=c['cols'],c['rows']
  if stage==2:return local_wall(c,2)[0]
  if stage in (3,4):return assembly(c,stage==4)

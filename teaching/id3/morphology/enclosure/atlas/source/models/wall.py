@@ -12,6 +12,7 @@ def names(c):
  if c['id']==7:a.update(membrane='Vapour control layer',sheathing='Rigid backing board')
  if c['id']==6:a['sheathing']='Protective gypsum sheathing'
  if c['id']==11:a['sheathing']='Marine plywood'
+ if c['id']==18:a.update(middle='Fire-retardant composite sheet core',sheathing='Inner aluminium skin of the composite sheet',secondary='Aluminium unit frame',glazing='Glass lite',spacer='IGU spacer',fixing='Unit anchorage',primary='Perimeter steel',overview='Primary structure')
  return a
 def rect(c):
  i=c['id'];w,h=c['width'],c['height']

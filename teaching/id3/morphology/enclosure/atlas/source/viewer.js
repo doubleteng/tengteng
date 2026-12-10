@@ -168,6 +168,12 @@ function articulate(r,open=1,seat=0){
 function homeView(index){
  const entry=manifest.stages[index], target=worldPoint(entry.target,index);
  const direction=new THREE.Vector3().fromArray(entry.camera).sub(new THREE.Vector3().fromArray(entry.target)).normalize();
+ if(entry.photoLens){
+  const lens=entry.photoLens,aspect=els.box.clientWidth/Math.max(1,els.box.clientHeight);
+  const fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.max(lens.height,lens.width/aspect)/(2*lens.focal)));
+  const distance=new THREE.Vector3().fromArray(entry.camera).distanceTo(new THREE.Vector3().fromArray(entry.target));
+  return {target,direction,distance,fov};
+ }
  if(index===3||index===4)direction.set(index===3?.79:-.84,.49,-1).normalize();
  const frame=new THREE.PerspectiveCamera(entry.fov,els.box.clientWidth/Math.max(1,els.box.clientHeight),.003,1000);
  frame.position.copy(target);frame.lookAt(target.clone().sub(direction));frame.updateMatrixWorld();
@@ -349,7 +355,7 @@ function drawSoftware(){
      for(const [a,b,c,color,edgeMask] of tris){
        if(Math.min(q[a+2],q[b+2],q[c+2]) < -1||Math.max(q[a+2],q[b+2],q[c+2])>1)continue;
        if((q[b]-q[a])*(q[c+1]-q[a+1])-(q[b+1]-q[a+1])*(q[c]-q[a])<=0)continue;
-       faces.push({q,a,b,c,edgeMask,z:q[a+2]+q[b+2]+q[c+2],color:o===selection?'#e6aa62':color,alpha:o.material.opacity});
+       faces.push({q,a,b,c,edgeMask,fineJoint:o.material.userData.fineJoint,z:q[a+2]+q[b+2]+q[c+2],color:o===selection?'#e6aa62':color,alpha:o.material.opacity});
      }
    }
  }
@@ -390,7 +396,16 @@ function actionsFor(i){
   });
  }
  if(i>=3)btn(traceIndex<0?'Trace load path':traceIndex===3?'Show full assembly':'Next load-path component',()=>traceStep(i));
- if(i===0||i===1)btn(veilHidden?'Return the unit':'Pull the unit forward',()=>{
+ if(i===1&&study.patternStudy){
+  const background=active?.children.find(n=>n.userData.role==='context');
+  if(background)btn(background.visible?'Isolate the motif':'Show neighbouring motifs',()=>{
+   background.visible=!background.visible;
+   const v=homeView(i);
+   if(!background.visible)v.distance*=.50;
+   applyView(v);drawLabels();actionsFor(i);render();
+  });
+ }
+ if(i===0||i===1)btn(study.patternStudy?(veilHidden?'Return the motif':'Pull the motif forward'):(veilHidden?'Return the unit':'Pull the unit forward'),()=>{
    const next=!veilHidden;animateControl(next?'Extract the selected unit':'Seat the selected unit',{veil:next?1:0,done:()=>{veilHidden=next}});
  });
  if(i===2||i===3||i===4)btn(joined?'Separate the assembly':'Assemble the components',()=>{
@@ -418,7 +433,9 @@ function populateStage(i){
 async function go(i,options={}){
  if(!Number.isInteger(i)||i<0||i>=study.manifest.stages.length)return;
  const repeat=options.replay||Boolean(active&&requested===i&&!flight&&stage===i);
- const req=++serial;requested=i;populateStage(i);actionsFor(i);
+ const req=++serial;requested=i;
+ if(study.patternStudy && active)for(const n of active.children)if(n.userData.role==='context')n.visible=true;
+ populateStage(i);actionsFor(i);
  if(options.userAction)revealModelIfNeeded();
  if(active){clearSelection();lockModel(true)}else setStatus('Loading the 3D model…');
  try{
@@ -445,4 +462,4 @@ notes.append(make('p','',study.note),make('p','','The study models one façade f
 const downloads=make('p','download-links'),rh=make('a','','Download Rhino 7 study');rh.href=asset('study.3dm?v='+study.revision);rh.download=study.slug+'.3dm';downloads.append(rh);notes.append(downloads);
 const ul=make('ul');for(const s of study.sources){const li=make('li'),a=make('a','',s.title);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';li.append(a,document.createTextNode(' — '+s.publisher));ul.append(li)}notes.append(ul);
 $('notes').onclick=()=>$('notes-dialog').showModal();for(const d of document.querySelectorAll('dialog')){d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
-const ro=new ResizeObserver(resize);ro.observe(els.box);resize();go(Number(new URLSearchParams(location.search).get('connection'))===5?5:Number(new URLSearchParams(location.search).get('connection'))===4?4:new URLSearchParams(location.search).has('connection')?3:0);
+const ro=new ResizeObserver(resize);ro.observe(els.box);resize();go(Number(new URLSearchParams(location.search).get('connection'))===5?5:Number(new URLSearchParams(location.search).get('connection'))===4?4:new URLSearchParams(location.search).has('connection')?3:Math.max(0,Math.min(3,(parseInt(new URLSearchParams(location.search).get('step'),10)||1)-1)));

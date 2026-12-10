@@ -24,6 +24,11 @@ def glb(elems,case,stage):
    rgb=[(int(color[k:k+2],16)/255)**2.2 for k in [0,2,4]]
    glass=color in ['8baeb8','587b86','aec2c5'];metal=color in ['bac0bf','47585b','a3664e','485052','a05c3e','858b8b','a76347','b8bdbd','b48169','976550']
    m=dict(name='Material '+color,doubleSided=True,pbrMetallicRoughness={'baseColorFactor':rgb+[.62 if glass else 1],'metallicFactor':.48 if metal else .05,'roughnessFactor':.30 if glass or metal else .73})
+   if case['slug']=='calgary-library' and stage in (0,1):
+    # A calibrated diagram palette keeps the three infill values legible under both renderers.
+    doc['extensionsUsed']=['KHR_materials_unlit']
+    m['extensions']={'KHR_materials_unlit':{}}
+    m['extras']={'fineJoint':True}
    if glass:m['alphaMode']='BLEND'
    mats[color]=len(doc['materials']);doc['materials'].append(m)
   return mats[color]
@@ -49,7 +54,10 @@ def glb(elems,case,stage):
  bounds=np.array(bounds);target=bounds.mean(axis=0);extent=bounds[1]-bounds[0];d=max(extent[0]*.92,extent[1]*1.68,extent[2]*1.05)
  direction=np.array([.47 if stage<2 else .76,.21 if stage<2 else .37,1.]);direction/=np.linalg.norm(direction)
  if case['slug']=='calgary-library' and stage==0:
-  direction=np.array([.51,.13,1.]);direction/=np.linalg.norm(direction)
+  from calgary_pattern import DATA
+  street=DATA['camera']
+  return raw,dict(file='stage-1.glb.gz',target=street['target'],camera=street['eye'],fov=44,bounds=bounds.tolist(),photoLens={'width':street['frame'][0],'height':street['frame'][1],'focal':street['focal']})
+ if case['slug']=='calgary-library' and stage==1:direction=np.array([0.,0.,1.])
  return raw,dict(file=f'stage-{stage+1}.glb.gz',target=target.tolist(),camera=(target+direction*d).tolist(),fov=34,bounds=bounds.tolist())
 def rhino(c,scenes,target):
  model=rh.File3dm();model.Settings.ModelUnitSystem=rh.UnitSystem.Meters
@@ -76,6 +84,7 @@ def rhino(c,scenes,target):
     m=rh.Material();m.Name='Finish '+col;rgb=tuple(int(col[k:k+2],16) for k in [0,2,4]);m.DiffuseColor=rgb+(255,)
     if c['slug']=='calgary-library':
      if col in ('8baeb8','587b86'):m.Transparency=.46;m.Reflectivity=.12
+     elif role=='glazing':m.Transparency=.12;m.Reflectivity=.22
      elif col in ('b2b6b2','b7c1c1','aebabc','bac2bf','aeb5b4'):m.Reflectivity=.36
     midx[col]=len(model.Materials);model.Materials.Add(m)
    att=rh.ObjectAttributes();att.LayerIndex=groups[idx,role];att.Name=names(c).get(role,role)+' '+col;att.MaterialIndex=midx[col];att.MaterialSource=rh.ObjectMaterialSource.MaterialFromObject

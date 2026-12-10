@@ -82,7 +82,7 @@ export function shadeFeatureEdges(material, pixelRatio = 1) {
   const prior = material.onBeforeCompile;
   material.onBeforeCompile = function(shader, renderer) {
     prior.call(this, shader, renderer);
-    shader.uniforms.edgePixelRatio = { value: pixelRatio };
+    shader.uniforms.edgePixelRatio = { value: pixelRatio * (material.userData.fineJoint ? .56 : 1) };
     shader.vertexShader = 'attribute vec3 featureEdge; varying vec3 vFeatureEdge;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFeatureEdge = featureEdge;');
     shader.fragmentShader = 'varying vec3 vFeatureEdge; uniform float edgePixelRatio;\n' +
@@ -93,10 +93,10 @@ export function shadeFeatureEdges(material, pixelRatio = 1) {
         float ink = 1.0 - smoothstep(0.04, 1.02, nearestEdge / edgePixelRatio);
         float surfaceLight = dot(gl_FragColor.rgb, vec3(0.213, 0.715, 0.072));
         vec3 edgeInk = surfaceLight < 0.335 ? vec3(0.659, 0.722, 0.725) : vec3(0.145, 0.208, 0.220);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, edgeInk, ink * 0.82);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, edgeInk, ink * ${material.userData.fineJoint ? '0.48' : '0.82'});
       `);
   };
-  material.customProgramCacheKey = () => 'taubman-feature-edges-v1';
+  material.customProgramCacheKey = () => material.userData.fineJoint ? 'enclosure-fine-joints-v1' : 'taubman-feature-edges-v1';
   material.needsUpdate = true;
   return material;
 }
@@ -165,10 +165,10 @@ function trianglePixels(target, face, width, height, pixelRatio) {
         const d0 = edgeMask & 1 ? e0 * scale0 : 2;
         const d1 = edgeMask & 2 ? e1 * scale1 : 2;
         const d2 = edgeMask & 4 ? e2 * scale2 : 2;
-        const d = Math.min(d0, d1, d2);
+        const d = Math.min(d0, d1, d2) / (face.fineJoint ? .56 : 1);
         if (d < 1.02) {
           const t = Math.max(0, (d - .04) / .98);
-          ink = alpha * (1 - t*t*(3 - 2*t));
+          ink = (face.fineJoint ? .48 : alpha) * (1 - t*t*(3 - 2*t));
         }
       }
       const i = idx * 4;

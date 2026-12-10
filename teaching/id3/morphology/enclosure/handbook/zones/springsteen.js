@@ -30,11 +30,11 @@ function metal(z,id,a,b,y,h,kind,hand,colour){
   const slope=(r-l)/(b-a),inset=gauge*Math.hypot(1,slope);
   profile(g,'Weathering-steel face and integral side returns',[[a,back],[a,l],[b,r],[b,back],[b-gauge,back],[b-gauge,r-slope*gauge-inset],[a+gauge,l+slope*gauge-inset],[a+gauge,back]],y,h,colour);
  });
- z.part('backing',id,'Continuous insulation behind rainscreen',source('Fibrous boards and dark backing visible during erection. Depth of insulation and membrane thickness are indicative.',process),g=>{
+ z.part('backing','wall-'+id,'Continuous insulation behind rainscreen',source('Fibrous boards and dark backing visible during erection. Depth of insulation and membrane thickness are indicative.',process),g=>{
   block(g,'Fibrous insulation board',a,b,y,h,-.178,-.078,'#b8ac8f');
   block(g,'Dark continuous backing',a,b,y,h,-.1795,-.178,'#505453');
  });
- z.part('fixing',id,'Rainscreen edge retention',source('Head visible on the exposed panel edge. Fastener size and concealed engagement are indicative.',process),g=>{
+ z.part('fixing','retainer-'+id,'Rainscreen edge retention',source('Head visible on the exposed panel edge. Fastener size and concealed engagement are indicative.',process),g=>{
   const x=hand>0?a+.035:b-.035,front=kind==='angled'?projection*.035/(b-a):0;
   g.tube('Lower fixing head and shank',[x,y+.045,-.05],[x,y+.045,front+.003],.0045,steel);
  });

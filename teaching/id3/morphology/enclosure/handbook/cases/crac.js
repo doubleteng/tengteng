@@ -1,3 +1,4 @@
+import {concreteFlight} from './stair-flight.js';
 const concrete='#aba99f', metal='#a5aaa8', dark='#434e50', glass='#98b5bd', yellow='#f1b718';
 const story=34*5/67, bay=5/67, len=267*bay, dep=145*bay;
 
@@ -24,9 +25,9 @@ function frame(g) {
     if(n<6)for(const [x,z,dx,dz] of [[217,112,28,51],[363,169,29,24]]){
       const y=n*story,split=x+dx/2,end=z+dz*.77,far=z+dz;
       const flight=(name,xl,xr,z0,z1,low,high)=>g.plate(name,[[cx(xl),low,cz(z0)],[cx(xr),low,cz(z0)],[cx(xr),high,cz(z1)],[cx(xl),high,cz(z1)]],[0,-.09,0],concrete);
-      flight('Concrete stair waist · first half flight',x,split-.25,z,end,y,y+story/2);
+      concreteFlight(g,'Concrete stair · first stepped flight, risers indicative',cx(x),cx(split-.25),cz(z),cz(end),y,y+story/2,Math.ceil(story/.36),.12,concrete);
       flight('Concrete half landing',x,x+dx,end,far,y+story/2,y+story/2);
-      flight('Concrete stair waist · return flight',split+.25,x+dx,end,z,y+story/2,y+story);
+      concreteFlight(g,'Concrete stair · return stepped flight, risers indicative',cx(split+.25),cx(x+dx),cz(end),cz(z),y+story/2,y+story,Math.ceil(story/.36),.12,concrete);
     }
   }
   for(const z of [113,167,196,249])for(const x of [158,187,216,246,275,304,334,363]){

@@ -1,3 +1,4 @@
+import {concreteFlight} from './stair-flight.js';
 import {drive, elevation, rectangle, openDeck} from './five-wall.js';
 
 const glass='#597b87', concrete='#adb1b1', frame='#41535b';
@@ -64,11 +65,8 @@ function stairFlights(g,hole,low,rise){
  rectangle(g,'Stair-floor landing',l,r,low-.18,low,b-landing,b,'#a2aaa7');
  rectangle(g,'Half-storey stair landing',l,r,low+rise/2-.18,low+rise/2,f,f+landing,'#a2aaa7');
  const n=Math.ceil(rise/.36);
- for(let j=0;j<n;j++){
-  const a=(b-f-2*landing)/n,step=rise/(2*n),yy=low+(j+1)*step;
-  rectangle(g,'First flight of return stair',l,m-.035,yy-.17,yy,b-landing-(j+1)*a,b-landing-j*a,'#acb0a8');
-  rectangle(g,'Second flight of return stair',m+.035,r,yy+rise/2-.17,yy+rise/2,f+landing+j*a,f+landing+(j+1)*a,'#acb0a8');
- }
+ concreteFlight(g,'First cast stair flight · continuous waist',l,m-.035,b-landing,f+landing,low,low+rise/2,n,.17,'#acb0a8');
+ concreteFlight(g,'Return cast stair flight · continuous waist',m+.035,r,f+landing,b-landing,low+rise/2,low+rise,n,.17,'#acb0a8');
 }
 function structure(g,p) {
  const {stair,lift,roof}=cores(p);

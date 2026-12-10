@@ -174,7 +174,7 @@ function homeView(index){
   const distance=new THREE.Vector3().fromArray(entry.camera).distanceTo(new THREE.Vector3().fromArray(entry.target));
   return {target,direction,distance,fov};
  }
- if(index===3||index===4)direction.set(index===3?.79:-.84,.49,-1).normalize();
+ if(!study.reviewed&&(index===3||index===4))direction.set(index===3?.79:-.84,.49,-1).normalize();
  const frame=new THREE.PerspectiveCamera(entry.fov,els.box.clientWidth/Math.max(1,els.box.clientHeight),.003,1000);
  frame.position.copy(target);frame.lookAt(target.clone().sub(direction));frame.updateMatrixWorld();
  const [min,max]=entry.bounds,point=new THREE.Vector3(),ty=Math.tan(THREE.MathUtils.degToRad(entry.fov*.5)),tx=ty*frame.aspect;
@@ -318,7 +318,7 @@ function animateControl(title,options={}){
    markFinished();
  },'inspection');
 }
-function zoom(factor){if(!home||flight)return;home.userMoved=true;let d=camera.position.clone().sub(controls.target);let len=THREE.MathUtils.clamp(d.length()*factor,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).addScaledVector(d.normalize(),len);controls.update();render()}
+function zoom(factor){if(!referencePane.hidden){referenceZoom(1/factor);return}if(!home||flight)return;home.userMoved=true;let d=camera.position.clone().sub(controls.target);let len=THREE.MathUtils.clamp(d.length()*factor,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).addScaledVector(d.normalize(),len);controls.update();render()}
 controls.addEventListener('start',()=>{if(home)home.userMoved=true});
 $('minus').onclick=()=>zoom(1.24);$('plus').onclick=()=>zoom(.805);$('reset').onclick=()=>{backView=false;fixClose=false;fit(true);actionsFor(stage)};
 surface.addEventListener('keydown',e=>{
@@ -386,7 +386,55 @@ function revealModelIfNeeded(){
  if(visible>=capacity*.78)return;
  els.viewer.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
 }
+const referencePane=make('div','reference-pane'),referenceImage=make('img');
+referencePane.setAttribute('role','region');referencePane.setAttribute('aria-label','Project reference');
+referencePane.tabIndex=0;referencePane.append(referenceImage);els.box.append(referencePane);referencePane.hidden=true;
+let refScale=1,refX=0,refY=0,panStart=null;
+function referenceTransform(){referenceImage.style.transform='translate('+refX+'px,'+refY+'px) scale('+refScale+')'}
+function referenceZoom(factor){refScale=Math.max(1,Math.min(6,refScale*factor));if(refScale===1){refX=0;refY=0}referenceTransform()}
+referencePane.addEventListener('wheel',e=>{e.preventDefault();referenceZoom(e.deltaY<0?1.15:1/1.15)},{passive:false});
+referencePane.addEventListener('pointerdown',e=>{panStart=[e.clientX-refX,e.clientY-refY];referencePane.setPointerCapture(e.pointerId)});
+referencePane.addEventListener('pointermove',e=>{if(panStart&&refScale>1){refX=e.clientX-panStart[0];refY=e.clientY-panStart[1];referenceTransform()}});
+for(const event of ['pointercancel','pointerup'])referencePane.addEventListener(event,()=>panStart=null);
+referencePane.addEventListener('keydown',e=>{if(['+','=','-','Home'].includes(e.key)){e.preventDefault();if(e.key==='Home'){refScale=1;refX=0;refY=0;referenceTransform()}else referenceZoom(e.key==='-'?.8:1.25)}});
+function setReference(i,key){
+ const item=study.evidence[key];refScale=1;refX=0;refY=0;referenceTransform();
+ referenceImage.src=asset(item.file);referenceImage.alt=item.title;referencePane.hidden=false;
+ els.viewer.classList.add('reference-open');controls.enabled=false;$('selection').hidden=true;
+ els.viewer.querySelector('.orbit-key').textContent='Scroll to zoom · Drag to inspect';
+ referencePane.getAnimations().forEach(a=>a.cancel());
+ if(!motionPreference.matches)referencePane.animate([{opacity:.35,transform:'scale(.965)'},{opacity:1,transform:'scale(1)'}],{duration:580,easing:'ease-out'});
+}
+function hideReference(){
+ referencePane.hidden=true;els.viewer.classList.remove('reference-open');panStart=null;
+ els.viewer.querySelector('.orbit-key').textContent='Drag to orbit · Scroll to zoom · Click a part';
+}
+function reviewButton(wrapper,title,cb,selected){
+ const b=make('button','action',title);b.type='button';b.onclick=cb;
+ if(selected!==undefined)b.setAttribute('aria-pressed',String(selected));wrapper.append(b);
+}
+function reviewedActions(i){
+ const wrap=$('actions'),rec=study.manifest.stages[i];wrap.replaceChildren();
+ if(i>=3){
+   const group=make('div','connection-views');group.setAttribute('aria-label','Connection view');wrap.append(group);
+   ['Floor edge','Outside corner','Building structure'].forEach((title,j)=>reviewButton(group,title,()=>go(3+j,{userAction:true}),i===3+j));
+ }else reviewButton(wrap,'Building structure',()=>go(5,{userAction:true}));
+ if(rec.mode==='source')return;
+ if(!referencePane.hidden){
+   reviewButton(wrap,'Return to model',()=>go(i,{replay:true,userAction:true}));return;
+ }
+ reviewButton(wrap,'Compare with drawing / photo',()=>{if(flight)flight.finish();setReference(i,rec.reference);reviewedActions(i)});
+ if(active?.children.some(n=>(n.userData.travel||[]).some(v=>Math.abs(v)>.0001))&&i>=2){
+   reviewButton(wrap,joined?'Separate the parts':'Assemble the parts',()=>{if(flight)return;const next=!joined;animateControl(next?'Assemble':'Separate',{open:next?0:1,done:()=>{joined=next}})});
+ }
+ if(i===1&&study.patternStudy&&active){
+   const bg=active.children.find(n=>n.userData.role==='context'),joint=active.children.find(n=>n.userData.role==='stackJoint');
+   if(bg)reviewButton(wrap,bg.visible?'Isolate the motif':'Show neighbouring motifs',()=>{bg.visible=!bg.visible;const v=homeView(i);if(!bg.visible)v.distance*=.5;applyView(v);reviewedActions(i);render()});
+   if(joint)reviewButton(wrap,joint.visible?'Hide horizontal joint':'Show horizontal joint',()=>{joint.visible=!joint.visible;reviewedActions(i);render()});
+ }
+}
 function actionsFor(i){
+ if(study.reviewed)return reviewedActions(i);
  const wrap=$('actions');wrap.replaceChildren();const btn=(title,cb)=>{const el=make('button','action',title);el.type='button';el.onclick=()=>{if(!active||flight)return;revealModelIfNeeded();cb(el)};wrap.append(el);return el};
  if(i>=3){
   const views=document.createElement('div');views.className='connection-views';views.setAttribute('role','group');views.setAttribute('aria-label','Connection view');wrap.append(views);
@@ -431,7 +479,7 @@ function populateStage(i){
  const cards=st.evidence.map(key=>{const item=study.evidence[key],b=make('button','evidence-card');b.type='button';const crop=make('span','crop'),img=make('img',key==='facade'||key==='construction'?'photo':'');img.alt='';img.src=asset(item.file);crop.append(img);const copy=make('span','copy');copy.append(make('strong','',item.title),make('small','',item.type));b.append(crop,copy);b.onclick=()=>{ $('image-title').textContent=item.title;const el=$('enlarged');el.src=asset(item.file);el.alt=item.title;$('image-caption').textContent=item.caption+' — '+item.credit;const origin=$('image-origin');origin.replaceChildren();if(item.publication){const a=make('a','','Open source');a.href=item.publication;a.target='_blank';a.rel='noopener noreferrer';origin.append(a)}$('image-dialog').showModal()};return b});
  $('evidence-grid').replaceChildren(...cards);
  let source=$('field-reference');if(!source){source=make('a','action','Open project reference ↗');source.id='field-reference';source.target='_blank';source.rel='noopener noreferrer';$('study-figure').after(source)}
- source.href=study.wallReference;
+ source.href=study.evidence[st.evidence[0]].publication||study.wallReference;
  const focused=st.evidence[0],pic=study.evidence[focused],f=make('button','study-image');f.type='button';const img=make('img');img.alt='';img.src=asset(pic.file);const caption=make('span');caption.append(make('small','minor','Study '+(pic.type.toLowerCase().includes('photo')?'photograph':'drawing')),make('strong','',pic.title));f.append(img,caption);f.onclick=()=>cards[0].click();$('study-figure').replaceChildren(f);
 }
 async function go(i,options={}){
@@ -439,6 +487,21 @@ async function go(i,options={}){
  const repeat=options.replay||Boolean(active&&requested===i&&!flight&&stage===i);
  const req=++serial;requested=i;
  if(study.patternStudy && active)for(const n of active.children)if(n.userData.role==='context')n.visible=true;
+ if(study.reviewed){
+  if(flight)flight.finish();
+  hideReference();
+  manifest=study.manifest;
+  const rec=manifest.stages[i];
+  if(rec.mode==='source'){
+    active=null;home=null;stage=i;
+    for(const m of models.values())opacity(m,0);
+    clearSelection();populateStage(i);setReference(i,rec.reference);reviewedActions(i);
+    playbackUI(false);setStatus('');lockModel(false);controls.enabled=false;
+    document.documentElement.dataset.loadedStage=String(i+1);delete document.documentElement.dataset.transition;
+    if(options.userAction)revealModelIfNeeded();
+    return;
+  }
+ }
  populateStage(i);actionsFor(i);
  if(options.userAction)revealModelIfNeeded();
  if(active){clearSelection();lockModel(true)}else setStatus('Loading the 3D model…');
@@ -462,6 +525,8 @@ $('full').onclick=async()=>{
  const fallback=els.viewer.classList.contains('fullscreen-fallback');if(!fallback&&els.viewer.requestFullscreen){try{await els.viewer.requestFullscreen();return}catch{}}
  els.viewer.classList.toggle('fullscreen-fallback',!fallback);fullLabel(!fallback);resize();
 };document.addEventListener('fullscreenchange',()=>{fullLabel(!!document.fullscreenElement);resize()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&els.viewer.classList.contains('fullscreen-fallback')){els.viewer.classList.remove('fullscreen-fallback');fullLabel(false);resize()}});
+const oldFit=$('reset').onclick;
+$('reset').onclick=e=>{if(!referencePane.hidden){refScale=1;refX=0;refY=0;referenceTransform()}else oldFit?.call($('reset'),e)};
 const notes=$('notes-content');
 notes.append(make('p','',study.note),make('p','','The study models one façade fragment. Dimensions are approximate unless a project source is named beside the measurement. Exploded distances are enlarged for reading.'));
 const downloads=make('p','download-links'),rh=make('a','','Download Rhino 7 study');rh.href=asset('study.3dm?v='+study.revision);rh.download=study.slug+'.3dm';downloads.append(rh);notes.append(downloads);

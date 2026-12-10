@@ -46,18 +46,14 @@ def glb(elems,case,stage):
    rm=np.array([[math.cos(el.yaw),0,-math.sin(el.yaw)],[0,1,0],[math.sin(el.yaw),0,math.cos(el.yaw)]])
    pts=vals@rm+np.asarray(el.pos);mv=np.asarray(el.move)
    bounds[0]=np.minimum(bounds[0],np.min(pts,axis=0)+np.minimum(mv,0));bounds[1]=np.maximum(bounds[1],np.max(pts,axis=0)+np.maximum(mv,0))
-   nm=(names(case).get(kind,el.title or kind))
+   nm=el.title or kind
    child=len(doc['nodes']);doc['nodes'][root]['children'].append(child);doc['nodes'].append(dict(name=nm,mesh=meshkeys[key],extras={'title':nm,'description':case['text'][min(stage,3)][0]}))
  doc['buffers']=[{'byteLength':len(buf)}];buf.extend(bytes((-len(buf))%4))
  j=json.dumps(doc,ensure_ascii=False,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
  raw=b'glTF'+struct.pack('<II',2,28+len(j)+len(buf))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(buf),b'BIN\0')+buf
  bounds=np.array(bounds);target=bounds.mean(axis=0);extent=bounds[1]-bounds[0];d=max(extent[0]*.92,extent[1]*1.68,extent[2]*1.05)
  direction=np.array([.47 if stage<2 else .76,.21 if stage<2 else .37,1.]);direction/=np.linalg.norm(direction)
- if case['slug']=='calgary-library' and stage==0:
-  from calgary_pattern import DATA
-  street=DATA['camera']
-  return raw,dict(file='stage-1.glb.gz',target=street['target'],camera=street['eye'],fov=44,bounds=bounds.tolist(),photoLens={'width':street['frame'][0],'height':street['frame'][1],'focal':street['focal']})
- if case['slug']=='calgary-library' and stage==1:direction=np.array([0.,0.,1.])
+ if case['slug']=='calgary-library' and stage in (0,1):direction=np.array([0.,0.,1.])
  return raw,dict(file=f'stage-{stage+1}.glb.gz',target=target.tolist(),camera=(target+direction*d).tolist(),fov=34,bounds=bounds.tolist())
 def rhino(c,scenes,target):
  model=rh.File3dm();model.Settings.ModelUnitSystem=rh.UnitSystem.Meters
@@ -91,13 +87,8 @@ def rhino(c,scenes,target):
    mesh.Normals.ComputeNormals();mesh.Compact();model.Objects.AddMesh(mesh,att)
  assert model.Write(str(target),7)
 def run(c):
- dest=SITE/c['slug']/'assets';dest.mkdir(exist_ok=True,parents=True);scenes=[scene(c,k) for k in range(6)]
- records=[]
- for k,e in enumerate(scenes):
-  data,rec=glb(e,c,k);records.append(rec)
-  (dest/rec['file']).write_bytes(gzip.compress(data,compresslevel=7,mtime=0))
- (dest/'camera.json').write_text(json.dumps({'stages':records}))
- rhino(c,scenes,dest/'study.3dm')
- print(c['slug'],flush=True);return c['id']
+ from review_export import build
+ return build(c)
 if __name__=='__main__':
- with ProcessPoolExecutor(max_workers=5) as pool:list(pool.map(run,CASES))
+ import runpy
+ runpy.run_module('review_export',run_name='__main__')

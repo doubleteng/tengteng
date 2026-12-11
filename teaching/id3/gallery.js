@@ -1,8 +1,8 @@
 import {bindSectionControls} from './section-controls.js?v=d3dbcc92e1';
 import {bindSunlight} from './sun-controls.js?v=cc5100ed77';
-import {hasRenderReferences,showRenderReferences} from './render-references.js?v=2c2ca1ea77';
+import {hasRenderReferences,showRenderReferences} from './render-references.js?v=2c2ca1ea77-drive1';
 const originalCity='./models/ann-arbor.glb';
-const overview={key:'site',title:'Ann Arbor Farmers Market',type:'Urban context',overview:true,cover:'./models/ann-arbor.webp'};
+const overview={key:'site',title:'Ann Arbor Farmers Market',type:'Urban context',overview:true,cover:'https://lh3.googleusercontent.com/d/1jVrDAQ823HOowmu9uacQybTdlEOh_2Hv=s0'};
 const $=id=>document.getElementById(id);
 const totalStudentSlots=14;
 const placeholders=[];
@@ -177,7 +177,7 @@ const status=(s)=>{const el=$('viewer-message');el.textContent=s;el.hidden=!s;};
 let viewerReady;
 function getViewer(){
  if(!viewerReady){
-  viewerReady=Promise.all([import('./viewer.js?v=f87bc6e43a'),import('./annotations.js?v=3ded1c6517')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
+  viewerReady=Promise.all([import('./viewer.js?v=f87bc6e43a-drive1'),import('./annotations.js?v=3ded1c6517')]).then(([{AtlasViewer},{SiteAnnotations}])=>{
    viewer=new AtlasViewer($('canvas-box'));
    viewer.sunControls=sunControls;
    viewer.annotations=new SiteAnnotations(viewer,layerRow);

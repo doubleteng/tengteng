@@ -4,11 +4,11 @@ import {openStairwells} from './stair-openings.js?v=3b92465241';
 import {createIndoorProbe,renderWithDaylight} from './interior-daylight.js?v=5dd86e2ac1';
 import {projectGeometry} from './door-details.js?v=8160cc6bcc';
 import * as T from './lib/three.module.min.js';
-import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e';
-import {applyProposalEnvironment,loadProposalEnvironment,proposalSkyTexture} from './proposal-environment.js?v=ef6f9f286a';
+import {applyProposalFinishes} from './proposal-finishes.js?v=f856cfc70e-drive1';
+import {applyProposalEnvironment,loadProposalEnvironment,proposalSkyTexture} from './proposal-environment.js?v=ef6f9f286a-drive1';
 import {applyProjectLightVolume,loadProjectLightVolume} from './project-light-volume.js?v=20cde4c284';
 import {CameraClearance} from './camera-clearance.js?v=8e7f14c4d0';
-import {addFloorFinishes,updateAccentLightPool} from './floor-finishes.js?v=604dafdbb5';
+import {addFloorFinishes,updateAccentLightPool} from './floor-finishes.js?v=604dafdbb5-drive1';
 import {optimizeSpatialDraws} from './spatial-draws.js?v=2053961059';
 import {WalkDoors} from './walk-doors.js?v=8ae4363458';
 import {OrbitControls} from './lib/controls/OrbitControls.js';
@@ -21,7 +21,11 @@ import {ProjectLines} from './project-lines.js?v=7efbaaf12d';
 import {limitViewRange} from './view-ranges.js?v=ef004320a5';
 import {contextEdges,createInkMaterial} from './context-edges.js?v=4ff44f5d03';
 const v=(x,y,z)=>new T.Vector3(x,y,z);
-const loader=new GLTFLoader();
+const districtAssets = new T.LoadingManager();
+districtAssets.setURLModifier(url => url.endsWith('/foliage-86e71ddf75.png') || url === 'foliage-86e71ddf75.png'
+  ? "https://lh3.googleusercontent.com/d/1Q7Zu5hXolfPjPHEi_ZKIHSxAleGwYeUi=s0"
+  : url);
+const loader=new GLTFLoader(districtAssets);
 const registeredSite=siteFootprint();
 const maxPerspectivePolarAngle=Math.PI-.01;
 // Street perspectives are 1.65 m above the registered Rhino street or sidewalk.

@@ -16,23 +16,21 @@ const finishes = {
  'Vision glass': {kind:'glass', color:0xa3c3c4, rough:.105, metal:.05, opacity:.32},
  'Translucent channel glass': {kind:'frosted', color:0xc8d5cd, rough:.38, metal:.025, opacity:.70}
 };
-const tileVersions = {
- 'birch-panels':'ac4f7d3fbd',
- 'clt':'0eb29f85b0',
- 'court-pavers':'02192332e7',
- 'formed-concrete':'924f71b4e8',
- 'glulam':'56306e1a1d',
- 'pv-cells':'dd3ec23885',
- 'zinc':'220456e7f8',
+const tileImages = {
+  "birch-panels": "https://lh3.googleusercontent.com/d/166SW-vwRTsuFDSBDL4PRcGjnHf5tjj1H=s0",
+  "clt": "https://lh3.googleusercontent.com/d/1GQPQ411k1KbGaUqO6qfSbubbubxsZeP_=s0",
+  "court-pavers": "https://lh3.googleusercontent.com/d/13r7IZ89oSlUACNC00VkW6qCovy6yy1kH=s0",
+  "formed-concrete": "https://lh3.googleusercontent.com/d/17rWxcHVeWRdWj3Zp02Z-QqnF1qaRVnyM=s0",
+  "glulam": "https://lh3.googleusercontent.com/d/1YTZiZ98TT0_vRgZIJo2UTdEEdCyGV7zO=s0",
+  "pv-cells": "https://lh3.googleusercontent.com/d/1TyRskgjDpchPYqhNO-hEE4RikzdGjr18=s0",
+  "zinc": "https://lh3.googleusercontent.com/d/1YN4sH1yRuQY7wOypE5V7qw7j3R2FtdSz=s0",
 };
 const tiles = new Map();
 const loader = new T.TextureLoader();
 
 function loadTile(name, anisotropy) {
  if (!tiles.has(name)) {
-  const url=new URL('./models/finishes/'+name+'.webp',import.meta.url);
-  url.searchParams.set('v',tileVersions[name]);
-  const task=loader.loadAsync(url.href).then(texture=>{
+  const task=loader.loadAsync(tileImages[name]).then(texture=>{
    texture.name=name;
    texture.wrapS=texture.wrapT=T.RepeatWrapping;
    texture.colorSpace=T.SRGBColorSpace;

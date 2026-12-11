@@ -49,7 +49,7 @@ export function auditoriumFinishes(root) {
 }
 let textureRequest;
 function oakTexture(){
- return textureRequest??=new T.TextureLoader().loadAsync(new URL('./models/floors/oak-floor.webp',import.meta.url).href).then(texture=>{
+ return textureRequest??=new T.TextureLoader().loadAsync(new URL('https://lh3.googleusercontent.com/d/1eU8kbVOhquH8FwostM3wa9s6_vOnM-kw=s0',import.meta.url).href).then(texture=>{
   texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=T.SRGBColorSpace;texture.userData.viewerShared=true;return texture;
  }).catch(error=>{textureRequest=null;throw error;});
 }

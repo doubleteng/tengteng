@@ -2,7 +2,7 @@
 // it once per renderer. The software renderer reads the same panorama as sRGB.
 import * as T from './lib/three.module.min.js';
 
-const panoramaUrl = new URL('./models/kerrytown-daylight.webp?v=9e1d115b01', import.meta.url);
+const panoramaUrl = new URL('https://lh3.googleusercontent.com/d/1f_nQ8pQsAx_ZBhMAgioDeLy5BLhSODpZ=s0', import.meta.url);
 let pending;
 
 export function loadProposalEnvironment() {

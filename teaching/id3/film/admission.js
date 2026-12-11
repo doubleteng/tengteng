@@ -8,6 +8,10 @@ projectReady.then(project => {
   showFilms(project);
 }).catch(error => { byId('gate-message').textContent = error.message; });
 document.getElementById('featured').hidden = projectKey !== 'ava-barbat';
+if (projectKey === 'ava-barbat') {
+  const film = document.querySelector('#featured iframe');
+  film.src = film.dataset.preview;
+}
 const members = [
   'Ava Barbat', 'Evan Bergsma', 'Caleigh Bovensiep', 'Hannah Brown',
   'Bryce Butler', 'Amelia Day', 'Aaron Freeman', 'Ayden Key', 'Eva Kola',
@@ -94,7 +98,7 @@ async function explore(selected) {
   byId('review-return').hidden = byId('studio').hidden = false;
   byId('studio').classList.add('review-only');
   try {
-    const {openEditor} = await import('./editor.js?v=c58d625d89');
+    const {openEditor} = await import('./editor.js?v=c58d625d89-drive1');
     await openEditor('',await projectReady,{path:await getReview(),key:sequence.key,readOnly:true,selected});
     byId('stage').scrollIntoView({block:'nearest'});
   } catch {
@@ -121,7 +125,7 @@ byId('signin').onsubmit = async event => {
   byId('session').hidden = false;
   byId('studio').hidden = false;
   try {
-    const {openEditor} = await import('./editor.js?v=c58d625d89');
+    const {openEditor} = await import('./editor.js?v=c58d625d89-drive1');
     await openEditor(director, await projectReady, editingReview ? {path:await getReview(),key:sequence.key,readOnly:false} : null);
   } catch (error) {
     byId('status').textContent = 'The model could not load. Close the editor and try again.';

@@ -1,3 +1,24 @@
+const referenceImages = {
+  "aaron-references/aerial": "https://lh3.googleusercontent.com/d/1-uHupRwF-DS7ARjb6fLbUrL9CdIy4rG1=s0",
+  "aaron-references/canopy": "https://lh3.googleusercontent.com/d/1Wdj27IEDcZ08ox6ZhV9IBUsynM2UBZun=s0",
+  "aaron-references/large-event": "https://lh3.googleusercontent.com/d/1-vm10kF-NJvP38aGZlguvtoCDFs5RgKd=s0",
+  "aaron-references/lobby": "https://lh3.googleusercontent.com/d/16DXpeuOuyEMbLO7G8o42QeCSDmzlVHnP=s0",
+  "aaron-references/small-event": "https://lh3.googleusercontent.com/d/1yVob_eKyYcItIWuI99rSfkcE_NJ3oCSS=s0",
+  "aaron-references/street": "https://lh3.googleusercontent.com/d/1evtcau9kgI09k2uXRcN-CLtXZDfdNEHw=s0",
+  "caleigh-references/model-01": "https://lh3.googleusercontent.com/d/1A5-t9h4xmIgmOMxVYaeM5T05_RJXuLWM=s0",
+  "caleigh-references/model-02": "https://lh3.googleusercontent.com/d/1NuR7ie2MZIGX50D88rXjyDr0PEa2cAV8=s0",
+  "caleigh-references/model-03": "https://lh3.googleusercontent.com/d/12stBOCRTfMi7fBFCSh0qu0Y78s8jlrBw=s0",
+  "caleigh-references/model-04": "https://lh3.googleusercontent.com/d/1uRuiggIzoeXdt1sen4OfRktb4zwkdtbg=s0",
+  "caleigh-references/model-05": "https://lh3.googleusercontent.com/d/17TS5nCHmIv06W1h2kS9MGB_-Hham5C2O=s0",
+  "caleigh-references/model-06": "https://lh3.googleusercontent.com/d/13C4iv99AHpNNE8TUdOvl-wEI-VSu6WLJ=s0",
+  "caleigh-references/model-07": "https://lh3.googleusercontent.com/d/1QIoG9P_fxfepWsl4NAGL_Lgs4qjE6ViR=s0",
+  "caleigh-references/model-08": "https://lh3.googleusercontent.com/d/1fOM1UOLP2x4_wF5w94Gk224sTYc_gm1Q=s0",
+  "caleigh-references/model-09": "https://lh3.googleusercontent.com/d/1fXxQ-r4s5-doyCYGoCiQVUfrEE077j6z=s0",
+  "caleigh-references/model-10": "https://lh3.googleusercontent.com/d/1MPuOHj9fzRtHYRvncPf2AvWRpBEb2NO_=s0",
+  "caleigh-references/model-11": "https://lh3.googleusercontent.com/d/1h9Kw6WqlHQsp2DdqzazgXy1hdt9h3YH2=s0",
+  "caleigh-references/tv-render": "https://lh3.googleusercontent.com/d/1uEoxV1UJaG2VkObVJvuLEhFTaFHiSpmb=s0",
+};
+
 const caleighModelViews = [
   'Exterior approach', 'Timber frame and glazed entrance', 'Long elevation',
   'Metal-clad elevation', 'Courtyard and upper hall', 'Terrace screen',
@@ -86,7 +107,7 @@ export function showRenderReferences(projectKey, dialog, content) {
     const view = project.views[index];
     select.selectedIndex = index;
     image.alt = view.alt;
-    image.src = './models/' + project.directory + '/' + view.file + '.webp';
+    image.src = referenceImages[project.directory + '/' + view.file];
     caption.textContent = (view.caption || view.label) + ' · ' + project.author;
     previous.disabled = index === 0;
     next.disabled = index === project.views.length - 1;

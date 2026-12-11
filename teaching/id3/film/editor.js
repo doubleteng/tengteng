@@ -2,7 +2,7 @@ import {closeDistrictGround} from '../district-ground.js?v=44798d0ae7';
 import {openStairwells} from '../stair-openings.js?v=3b92465241';
 import {createIndoorProbe,renderWithDaylight} from '../interior-daylight.js?v=5dd86e2ac1';
 import {projectGeometry} from '../door-details.js?v=8160cc6bcc';
-import {addFloorFinishes} from '../floor-finishes.js?v=604dafdbb5';
+import {addFloorFinishes} from '../floor-finishes.js?v=604dafdbb5-drive1';
 const ascii=s=>new TextEncoder().encode(s);
 function integer(n,min=1){const out=[];do{out.unshift(n%256);n=Math.floor(n/256)}while(n||out.length<min);return Uint8Array.from(out)}
 function vint(n){let width=1;while(n>=2**(7*width)-1)width++;const out=integer(n,width);out[0]|=1<<(8-width);return out}
@@ -159,9 +159,9 @@ export async function openEditor(director,project,review=null){
    if(f){light.position.copy(f.point);light.distance=Math.max(5,f.diameterMeters*2);}
   });
  }
- const envURL='../models/kerrytown-daylight.webp';
+ const envURL='https://lh3.googleusercontent.com/d/1f_nQ8pQsAx_ZBhMAgioDeLy5BLhSODpZ=s0';
  if(renderer.isWebGLRenderer){const env=await new T.TextureLoader().loadAsync(envURL);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;scene.environment=env;scene.environmentIntensity=.72;}
- const foliage=new URL('../models/foliage-86e71ddf75.png',location.href).href;
+ const foliage=new URL('https://lh3.googleusercontent.com/d/1Q7Zu5hXolfPjPHEi_ZKIHSxAleGwYeUi=s0',location.href).href;
  const manager=new T.LoadingManager();manager.setURLModifier(url=>url.endsWith('foliage-86e71ddf75.png')?foliage:url);
  const loader=new GLTFLoader(manager);
  const parcelMeshes=[], pickMeshes=[], proposalBounds=new T.Box3();

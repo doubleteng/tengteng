@@ -5,7 +5,7 @@ year: Fall 2026
 published: true
 featured: false
 featured_order: 99
-summary: At the Ann Arbor Farmers Market, students start with one prefabricated structural bay and adapt it to shelter 120 vendor stalls and span a column-free hall for 360 people.
+summary: At the Ann Arbor Farmers Market, students start with one prefabricated structural bay and adapt it to shelter at least 120 vendor stalls and span a column-free hall for 360 people.
 primary_link:
   title: Explore the ID3 studio and student projects
   url: 'https://teng-teng.org/teaching/id3/#top'
@@ -16,13 +16,13 @@ cover_caption: Market Crossing, a mass timber teaching model for ID3. View along
 role: Co-coordinator and studio instructor
 institution: Lawrence Technological University
 location: Southfield, Michigan, USA
-project_type: Undergraduate design studio
+project_type: ARC 3114 · Undergraduate design studio · 6 credits
 project_stage: Completed
 tags: [ID3, Ann Arbor Farmers Market, Building technology, Design studio]
 credits:
 - 'Co-coordinators: Teng Teng and Ralph Nelson'
 - 'Studio instructors: Teng Teng, Quan Thai, Margaret Wong, and Ralph Nelson'
-- 'Lab: Eric Ward'
+- 'Lab: Eric Ward and Taha Suhrawardy'
 team: []
 sections: []
 related_publications: []
@@ -49,6 +49,8 @@ The same grid sets the width of façade panels. Students draw the joints between
   <img src="https://lh3.googleusercontent.com/d/1Q7AR6vi7aEl9yynJ8WCGNFEcQpuRVdzd=s0" alt="Axonometric view of the timber frame supporting the market canopy and hall." loading="lazy" style="width:100%;height:auto">
   <figcaption>Market Crossing with the enclosure removed. The exposed frame shows where the market arcade meets the long-span hall.</figcaption>
 </figure>
+
+For the final review, students build a physical model of one-third of the building and draw the assembly sequence. The model shows how the frame supports the enclosure and where the two systems meet at corners and roof edges.
 
 ## Reviewing the design at two scales
 

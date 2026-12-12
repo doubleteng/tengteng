@@ -1,5 +1,5 @@
 ---
-title: Integrated Design III (ID3)
+title: Integrated Design III
 category: teaching
 year: Fall 2026
 published: true

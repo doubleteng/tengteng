@@ -1,21 +1,24 @@
 ---
-title: Integrated Design Studio III
+title: Integrated Design III (ID3)
 category: teaching
 year: Fall 2026
-published: false
+published: true
 featured: false
 featured_order: 99
-summary: Students develop architecture through structural grids, enclosure assemblies, environmental systems, and iterative
-  physical models.
+summary: At the Ann Arbor Farmers Market, students start with one prefabricated structural bay and adapt it to shelter 120 vendor stalls and span a column-free hall for 360 people.
+primary_link:
+  title: Explore the ID3 studio and student projects
+  url: 'https://teng-teng.org/teaching/id3/#top'
 permalink: /teaching/integrated-design-studio-iii/
-cover: ''
-cover_alt: Integrated Design Studio III
+cover: https://lh3.googleusercontent.com/d/16DQLnmNJYF2EppkGrfif7u9uQpEjOQse=s0
+cover_alt: Timber columns and rafters frame a covered market aisle with stalls on both sides.
+cover_caption: Market Crossing, a mass timber teaching model for ID3. View along the covered market aisle.
 role: Co-coordinator and studio instructor
 institution: Lawrence Technological University
 location: Southfield, Michigan, USA
 project_type: Undergraduate design studio
-project_stage: Course in progress
-tags: []
+project_stage: Completed
+tags: [ID3, Ann Arbor Farmers Market, Building technology, Design studio]
 credits:
 - 'Co-coordinators: Teng Teng and Ralph Nelson'
 - 'Studio instructors: Teng Teng, Quan Thai, Margaret Wong, and Ralph Nelson'
@@ -24,30 +27,9 @@ team: []
 sections: []
 related_publications: []
 links: []
-question_label: Learning question
-research_question: How can structural and material systems guide spatial organization and building detail?
-contribution: The studio begins with structural systems and develops their consequences for space, enclosure, environmental
-  performance, and construction. Students test design decisions through working models and digital iterations.
-method_steps:
-- title: Analyze a precedent
-  text: Identify primary, secondary, and tertiary elements, structural bays, and grids.
-- title: Develop alternatives
-  text: Map major program spaces onto at least three bay, grid, and massing organizations.
-- title: Resolve enclosure
-  text: Coordinate panel subdivision, support, joints, and the facade-to-roof transition.
-- title: Integrate
-  text: Bring structure, enclosure, environmental systems, program, and site constraints into one architectural
-    proposal.
-contributions:
-- Co-coordinate Integrated Design Studio III with Ralph Nelson.
-- Teach a studio section and develop shared module framing and assignments.
-- Coordinate the relationship between studio and the lab led by Eric Ward.
-evidence: The Fall 2026 course is in progress. The sequence presented here describes the course framing and assignments;
-  completed final-project outcomes are not yet available.
-role_summary: Co-coordinate and teach the studio with Ralph Nelson, connecting structural reasoning, enclosure design,
-  and iterative model review.
-evidence_summary: The Fall 2026 course framing and assignments are documented. The course is ongoing; completed
-  final-project outcomes are not yet available.
+question_label: Studio question
+research_question: How does the choice of steel, mass timber, or precast concrete change the spaces a structural bay can define?
+role_summary: I co-coordinated the course with Ralph Nelson, taught one studio section, and developed the 3D handbook and interactive gallery.
 related_projects:
 - /teaching/structural-systems/
 - /teaching/digital-fabrication/
@@ -57,21 +39,19 @@ related_connections:
 - url: /teaching/digital-fabrication/
   reason: Testing geometric and assembly decisions with physical models
 ---
-## Structural reasoning as a design method
+## From a structural bay to a public building
 
-Integrated Design Studio III examines how off-site structural systems, enclosure assemblies, environmental systems, and construction joints shape architecture. Students work with steel, precast concrete, or mass timber and move between analysis, physical models, digital iterations, and technical drawings.
+A column that marks the edge of a vendor stall can block a sightline in an assembly hall. Students model a bay from a built precedent, then test where it can repeat and where the 4,000-square-foot hall requires a longer span. Each change in column spacing alters the rhythm of the market aisle and the depth of the structure overhead.
 
-## Morphology assignment
+The same grid sets the width of façade panels. Students draw the joints between panels and trace the load from each panel through its supports to the primary frame. At the roof, they balance daylight openings against the surface needed for photovoltaic panels. They then lay out the market and public rooms by tracing two routes to the same stall, one from the sidewalk and one from the loading area.
 
-Students analyze an existing building to identify its structural hierarchy, bay, grid, and assembly logic. Four physical models of the structural bay support this analysis. They then develop at least three program-organization alternatives, relating major spaces to structural grids, massing, and component logic.
+<figure>
+  <img src="https://lh3.googleusercontent.com/d/1Q7AR6vi7aEl9yynJ8WCGNFEcQpuRVdzd=s0" alt="Axonometric view of the timber frame supporting the market canopy and hall." loading="lazy" style="width:100%;height:auto">
+  <figcaption>Market Crossing with the enclosure removed. The exposed frame shows where the market arcade meets the long-span hall.</figcaption>
+</figure>
 
-Reviews ask students to explain how their structural choices produce the spatial organization. Working models make unsupported spans, connection assumptions, and inconsistencies between primary and secondary elements available for discussion.
+## Reviewing the design at two scales
 
-## Enclosure assignment
+I developed a 3D handbook so students could examine how a façade panel attaches to a structural frame. For each round of reviews, I also placed their digital models in a shared model of Ann Arbor. Walking through a proposal at eye level lets students judge how wide an aisle feels between stalls, where the entrance becomes visible from the street, and how the ceiling height changes as they enter the hall.
 
-The enclosure module connects panel dimensions and subdivision to the structural framework. Students resolve panel-to-panel joints, panel supports, attachments to the structure, and the facade-to-roof junction. Drawings and models trace panel loads through brackets, girts, or direct attachments and show how any parapet is formed and capped.
-
-## Integration and feedback
-
-Later work integrates environmental systems, program, life safety, and essential site constraints. Digital iterations and physical models provide a basis for revising the same design as additional technical requirements become explicit.
-
+[Walk through the student proposals in the ID3 gallery ↗](https://teng-teng.org/teaching/id3/#top)

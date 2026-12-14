@@ -1,3 +1,4 @@
+import {piercedSlab} from './facade-solid-helpers.js';
 import {facade,slab,drive} from './drawing-geometry.js';
 const renderPt=([x,z])=>[(x-200)*.143,(z-405)*.143];
 const school=[[103,245],[260,203],[397,451],[397,835],[255,835],[206,451]];
@@ -85,17 +86,27 @@ function solid(g,v){
 function roofs(g){
  // Cover the classroom strips while the central north-lit roof follows the bent school spine.
  for(const p of parts)floor(g,'Roof deck over classrooms',p,15.38,.20,'#a6a79d');
- floor(g,'All-day wing roof extent',north,11.54,.20,'#b3b4a7');
- for(const [a,b,c,d,count] of [
- [[158,230],[205,216],[342,460],[263,451],5],[[263,451],[342,460],[342,831],[312,831],6]]) {
-  const mix=(p,q,t)=>p.map((n,i)=>n+(q[i]-n)*t);
-  for(let n=0;n<count;n++){
-   const left=renderPt(mix(a,d,n/count)),right=renderPt(mix(b,c,n/count)),nextL=renderPt(mix(a,d,(n+1)/count)),nextR=renderPt(mix(b,c,(n+1)/count));
-   const map=(p,y)=>[p[0],y,p[1]];
-   g.plate('Pitched concrete roof plane · central rooflight',[map(left,15.38),map(right,15.38),map(nextR,16.85),map(nextL,16.85)],[0,-.13,0],'#b5b9b2');
-   g.plate('North-facing clerestory',[map(nextL,15.38),map(nextR,15.38),map(nextR,16.85),map(nextL,16.85)],[0,0,.05],'#9bb9c1');
-  }
+ // Section A–A has eleven rooflights confined to the centre of the school
+ // and two over the separate aula. Return the end bays to a flat deck.
+ const mix=(p,q,t)=>p.map((n,i)=>n+(q[i]-n)*t);
+ function light(a,b,c,d,count,y,name){
+   const v=(p,h)=>{const [x,z]=renderPt(p);return [x,h,z]};
+   for(let n=0;n<count;n++){
+     const row=(f,h)=>[v(mix(a,d,(n+f)/count),h),v(mix(b,c,(n+f)/count),h)];
+     const [l,r]=row(0,y),[u,w]=row(.37,y+1.47),[p,q]=row(1,y);
+     g.plate(name+' · inclined clerestory',[l,r,w,u],[0,-.052,0],'#88aeb9');
+     g.plate(name+' · opaque pitched return',[u,w,q,p],[0,-.15,0],'#b5b9b2');
+     for(const [a,b,c] of [[l,u,p],[r,w,q]])g.plate(name+' · cheek',[a,b,c],[.06,0,0],'#939a99');
+   }
  }
+ const A=[158,230],B=[205,216],C=[342,460],D=[263,451],E=[312,831],F=[342,831];
+ const startL=mix(A,D,.64),startR=mix(B,C,.64),endL=mix(D,E,.55),endR=mix(C,F,.55);
+ floor(g,'End deck before school rooflights',[A,B,startR,startL],15.38,.20,'#a6a79d');
+ floor(g,'End deck beyond school rooflights',[endL,endR,F,E],15.38,.20,'#a6a79d');
+ light(startL,startR,C,D,3,15.38,'Teaching wing');light(D,C,endR,endL,8,15.38,'Teaching wing');
+ const opening=[[81,85],[168,62],[190,106],[103,138]];
+ piercedSlab(g,'All-day wing roof around two lights',[north,opening].map(q=>q.map(renderPt)),11.34,.20,'#b3b4a7');
+ light(...opening,2,11.54,'Aula');
 }
 function envelope(g,zones){
  const colors=zones?['#c99253','#70a5ad','#96af71']:['#cb8038','#67848a','#a8b951'];

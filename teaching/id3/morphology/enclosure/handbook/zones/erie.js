@@ -3,7 +3,7 @@ const cut='https://drive.google.com/file/d/1_JsWdYbri-jz41FAgxBIkA1HHL7WfdDd/vie
 const jointPhoto='https://drive.google.com/file/d/11hvQy3XmfY6yEgh4dTa_BASz68BWEUcw/view';
 const steelSource='https://www.architecturalrecord.com/articles/7286-erie-elementary-charter-school';
 const pci='https://www.pci.org/PCI_Docs/Design_Resources/Building_Engineering_Resources/Connection%20Types.pdf#page=4';
-const originX=38.10-(197-72)*38.10/624,scale=38.10/624,at=(x)=>(x-197)*scale,h=(y)=>(313-y)*14.22/243;
+const originX=38.10-(197-72)*38.10/624,scale=38.10/624,at=(x)=>(x-197)*scale,h=(y)=>(313-y)*14.3764/243;
 const sill=h(203),top=h(146),base=h(291),uEnd=at(415);
 const s=(basis,size,source)=>({basis,size,source});
 function box(g,n,x0,x1,y0,y1,d0,d1,col){g.box(n,[(x0+x1)/2,(y0+y1)/2,(d0+d1)/2],[x1-x0,y1-y0,d1-d0],col);}
@@ -69,11 +69,11 @@ export default {captions:{
   if(x<0||x>uEnd)continue;
   z.part('primary',zid,'Perimeter frame column · receiving steel',cs,g=>{
    const c='#55656a';
-   box(g,'Column web',x-.010,x+.010,base,6.25,-.57,-.35,c);
-   for(const d of [-.57,-.35])box(g,'Column flange',x-.089,x+.089,base,6.25,d-.009,d+.009,c);
+   box(g,'Column web',x-.010,x+.010,base,6.2992,-.57,-.35,c);
+   for(const d of [-.57,-.35])box(g,'Column flange',x-.089,x+.089,base,6.2992,d-.009,d+.009,c);
   });
  }
- for(const yy of [3.02,6.25]){
+ for(const yy of [3.0734,6.2992]){
   z.part('secondary','Floor '+yy,'Wide-flange floor-edge beam',cs,g=>{
    const soffit=yy-.35,beamTop=yy-.06;
    box(g,'Steel beam web',0,uEnd,soffit,beamTop,-.467,-.453,'#627173');

@@ -45,8 +45,35 @@ function ground(g){
 function shellWall(g,a,b,lo,hi,col,name){
  let e=edge(point(a),point(b));face(g,name,e,0,e.length,lo,hi,.18,col);
 }
+// Level 3 plan, callout 01, and courtyard photograph. Each paired
+// landing links different floor datums across the former service lane.
+function connectingStair(g){
+ const a=point([658,183]),b=point([713,205]),axis=edge(a,b),n=axis.length;
+ const p=(u,v,y)=>axis.p(u,y,v),galv='#9ba7aa',w=1.17;
+ const tread=(name,l,r,v,t,y)=>g.plate(name,[p(l,v,y),p(r,v,y),p(r,t,y),p(l,t,y)],[0,-.055,0],galv);
+ function run(l,r,v,t,h0,h1){
+  const count=Math.max(1,Math.round(Math.abs(h1-h0)/.174));
+  for(let i=0;i<count;i++)tread('Connecting stair · open steel tread',l+(r-l)*i/count,l+(r-l)*(i+1)/count,v,t,h0+(h1-h0)*(i+1)/count);
+  for(const d of [v,t]){
+   g.beam('Galvanized stair stringer',p(l,d,h0-.09),p(r,d,h1-.09),.085,.19,galv);
+   g.beam('Stair handrail',p(l,d,h0+1),p(r,d,h1+1),.04,.045,galv);
+   for(let i=0;i<=count;i++){
+    const u=l+(r-l)*i/count,y=h0+(h1-h0)*i/count;
+    g.tube('Guard upright',p(u,d,y),p(u,d,y+1),.015,galv);
+   }
+  }
+ }
+ for(let k=1;k<=4;k++){
+  const y=k*3.5;
+  tread('Warehouse landing',0,1.4,-w,w,y);
+  tread('New wing landing',n-1.4,n,-w,w,L[k]);
+  run(1.4,n-1.4,-w,0,y,L[k]);
+  if(k<4)run(n-1.4,1.4,0,w,L[k],(k+1)*3.5);
+ }
+}
 function frame(g){
  ground(g);
+ connectingStair(g);
  for(let k=1;k<=5;k++)slabWithVoids(g,'Residential floor plate with twin lift wells · level '+(k+1),perimeter,liftVoids,L[k]-.19,.19,base);
  for(let k=6;k<8;k++){
   roofs.forEach((p,i)=>{

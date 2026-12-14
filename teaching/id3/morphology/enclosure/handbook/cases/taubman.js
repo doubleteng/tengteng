@@ -20,7 +20,7 @@ function frame(g){
     [topOuter.map(topMap),ellipseXZ(259,134,19,29,.55).map(topMap)]
   ];
   const northUpper=[ [0,0],[length,0],[length,width],[0,width] ];
-  const roofRings=[northUpper,ellipseXZ(...topMap([259,134]),3.0,3.8,.55)];
+  const roofRings=[topOuter.map(topMap),ellipseXZ(...topMap([259,134]),3.0,3.8,.55)];
   const ys=[0,...taubmanDatums.levels];
   // At the transverse section the third floor stops at the hall. Its upper
   // footprint loses the strip from the north face to the intermediate aisle.
@@ -56,16 +56,25 @@ function frame(g){
       }
     }
   }
-  // Stand-alone marks in plan 2.1 remain in the court below the connecting bar.
-  // The exploded axon shows a raking steel brace at the outer pedestal.
-  for(const [u,v] of [[265,126],[265,159]]){
-    const [x,z]=groundMap([u,v]);
-    locate(x,z,0,ys[2],'Forecourt post identified on the ground plan');
-    g.beam('Head connecting forecourt post to the 27 ft steel frame',[x,ys[2],z],[Math.round(x/bay)*bay,ys[2],z],.19,.34,steel);
-    g.box('Base plate at the exposed forecourt column',[x,.021,z],[.39,.042,.39],'#859291');
+  // West erection photographs show two rakers on one transverse axis.
+  const bx=groundMap([265,126])[0];
+  for(const [v,target] of [[126,stops[1]],[159,stops[2]]]){
+    const bz=groundMap([265,v])[1];
+    g.box('Plate at foot of raking steel',[bx,.021,bz],[.5,.042,.55],'#859291');
+    g.wideFlange('Forecourt raker · transverse pair',[bx,.042,bz],[bx,ys[2]-.29,target],.25,.36,.013,.019,steel);
   }
-  const [bx,bz]=groundMap([265,159]);
-  g.beam('Raking forecourt brace · proportioned from exploded steel axon',[bx,.07,bz],[Math.round(bx/bay)*bay+bay,ys[2],bz],.22,.25,steel);
+  g.wideFlange('Collector over forecourt pair',[bx,ys[2]-.31,stops[1]],[bx,ys[2]-.31,stops[2]],.25,.4,.012,.018,steel);
+  const stop=topMap([342,127])[0],z=stops[2],y0=ys[2]-.30,y1=roof-.29;
+  for(const y of [y0,y1])g.wideFlange('West bridge truss chord',[0,y,z],[stop,y,z],.21,.31,.01,.016,steel);
+  const panels=Math.round(stop/(9*ft));
+  for(let k=0;k<panels;k++){
+    const a=stop*k/panels,b=stop*(k+1)/panels;
+    g.beam('West bridge web · spacing scaled from erection photograph',[a,k%2?y1:y0,z],[b,k%2?y0:y1,z],.15,.15,steel);
+  }
+  const arc=topOuter.slice(3,14).map(topMap);
+  for(let j=1;j<arc.length;j++)for(const y of [y0,y1]){
+    const a=arc[j-1],b=arc[j];g.wideFlange('Curved steel edge at orb · chord segment',[a[0],y,a[1]],[b[0],y,b[1]],.20,.3,.012,.016,steel);
+  }
 }
 function orb(g){
   const height=13.4,skin=.00635,flangeWidth=.051,flangeThickness=.0105,skylightLip=.305;
@@ -145,7 +154,7 @@ function orb(g){
 function whole(g,zones){
   const white=zones?'#acc5c2':foil, metal=zones?'#cd9973':face;
   const y0=22.6*ft,{film,scrim}=taubmanDatums;
-  g.box('Roof above lab and flex space',[length/2,roof-.08,width/2],[length,.16,width],'#afb1a7');
+  // The notched structural deck already carries the roof outline.
   // Elevations face opposite directions. Here X increases from the glazed link toward the far end.
   for(let i=0;i<60;i++){
     const x=(i+.5)*4.5*ft, p=x/length;
@@ -182,7 +191,7 @@ function whole(g,zones){
       g.box('ETFE return at the bar end',[x+(x===0?-film/2:film/2),(roof+y0)/2,(a+b)/2],[film,roof-y0,b-a-.014],white);
     }
   }
-  for(let k=0;k<10;k++)g.box('Glazed campus link · west frontage',[(-10+k+.5)*5*ft,roof*.479,width-.7],[5*ft-.06,roof*.948,.04],glass);
+  // The neighboring campus building is outside the new bar’s frame.
   orb(g);
 }
 function profile(g,name,xy,start,len,color){

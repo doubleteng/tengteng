@@ -24,12 +24,15 @@ function perforatedDeck(g,name,y,thin,holes){
   if(!holes.some(([l,r,a,b])=>x>l&&x<r&&z>a&&z<b))deck(g,name,xs[i-1],xs[i],zs[j-1],zs[j],y,thin,'#b5b9b0');
  }
 }
+const footprintX=[85,292,309,515].map(x=>(x-69)*width/464);
+const footprintZ=[197,344,362,508,526,674,691,838,855,1002,1020,1166].map(z=>(z-134)*length/1096);
 function structure(g){
  const xs=[gx(149),gx(279),gx(382)],cc='#5c7177';
- const missingRight=[1,3,5,7,8];
+ for(const [x,axes] of [[gx(214),[0,9]],[gx(350),[0,1,8,9]]])for(const k of axes)
+  g.wideFlange('Steel post at intermediate end grid',[x,0,zgrid[k]],[x,levels[3],zgrid[k]],.21,.31,.016,.018,cc);
  for(let k=0;k<zgrid.length;k++)for(const [i,x] of xs.entries()){
   const z=zgrid[k];
-  if((i===1&&k===3)||(i===2&&missingRight.includes(k)))continue;
+  if(i===2&&(k===1||k===8))continue;
   g.wideFlange('Galvanized steel column on plan symbol',[x,0,z],[x,levels[3],z],.21,.31,.016,.018,cc);
  }
  for(const [f,yPlate] of [[1,levels[1]],[2,levels[2]],[3,levels[3]]]){
@@ -49,18 +52,18 @@ function structure(g){
  const roofOpen=[[gx(271),gx(380),gz(145),gz(161)],[gx(271),gx(380),gz(681),gz(696)],[gx(227),gx(250),gz(675),gz(688)]];
  perforatedDeck(g,'Cooling tower deck with two stair openings and roof hatch',levels[3],.23,roofOpen);
  // The two upper sheets distinguish the heavy cooling-machine support grid from the perimeter screen frame.
- const footprintX=[gx(158),gx(266),gx(373)],footprintZ=[176,256,338,421,503,585,665].map(gz);
+
  for(const x of footprintX){
   g.beam('Cooling tower curb / support line below equipment',[x,27.52,footprintZ[0]],[x,27.52,footprintZ.at(-1)],.25,.23,cc);
   for(const z of footprintZ)g.box('Equipment support at roof-plan base point',[x,27.80,z],[.46,.46,.46],cc);
  }
- for(const z of footprintZ)g.beam('Cooling tower transverse base rail',[footprintX[0],27.60,z],[footprintX[2],27.60,z],.22,.26,cc);
+ for(const z of footprintZ)g.beam('Cooling tower transverse base rail',[footprintX[0],27.60,z],[footprintX.at(-1),27.60,z],.22,.26,cc);
  const frameY=37.90;
  for(const x of [xs[0],xs[2]]){
   g.beam('Upper steel perimeter chord · open equipment crown',[x,frameY,zgrid[0]],[x,frameY,zgrid.at(-1)],.30,.38,cc);
  }
- for(const [i,z] of zgrid.entries()){
-  if(missingRight.includes(i))continue;
+ for(const t of [0,.2,.35,.5,.65,.8,1]){
+  const z=zgrid[0]+t*(zgrid.at(-1)-zgrid[0]);
   for(const x of [xs[0],xs[2]])g.box('Upper perimeter steel post from primary frame',[x,(levels[3]+frameY)/2,z],[.23,frameY-levels[3],.27],cc);
   g.beam('Open upper portal · cross member visible in framing axonometric',[xs[0],frameY,z],[xs[2],frameY,z],.25,.36,cc);
  }
@@ -101,8 +104,8 @@ function shell(g,zone){
  }
  // Six tower rows have two discharge cowls each on the two published elevations.
  // Intermediate machinery is a bounded casing. Its internal coils and fan blades are unresolved.
- const rows=[176,256,338,421,503,585,665].map(gz),cols=[158,266,373].map(gx);
- for(let i=1;i<rows.length;i++)for(let j=1;j<cols.length;j++){
+ const rows=footprintZ,cols=footprintX;
+ for(let i=1;i<rows.length;i+=2)for(let j=1;j<cols.length;j+=2){
   const x=(cols[j-1]+cols[j])/2,z=(rows[i-1]+rows[i])/2,dx=(cols[j]-cols[j-1])/2,dz=(rows[i]-rows[i-1])/2;
   const top=38.26,base=28.03,skin=.06,steel='#9aa7a5',w=2*dx-.10,d=2*dz-.10;
   for(const sign of [-1,1]){

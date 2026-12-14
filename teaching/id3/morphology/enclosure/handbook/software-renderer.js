@@ -58,6 +58,9 @@ export class SoftwareRenderer {
           (((((p>>16)&255)*back+((q>>16)&255)*a)|0)<<16);
       }
     }
+    // Bias by projected depth resolution so small axonometric parts do
+    // not show all hidden edges through their front faces.
+    this.lineBias=camera.isOrthographicCamera?Math.max(1e-7,(camera.top-camera.bottom)/camera.zoom/(camera.far-camera.near)*2.5/h):.000035;
     for(const obj of edges)this.drawEdges(obj,matrix(obj));
     this.ctx.putImageData(this.image,0,0);
   }
@@ -117,7 +120,7 @@ export class SoftwareRenderer {
       for(let j=0;j<=steps;j++){
         const t=j/steps,px=Math.floor(u+t*du),py=Math.floor(v+t*dv);
         if(px<0||px>=w||py<0||py>=h||(plane&&qa+t*(qb-qa)<0))continue;
-        const k=py*w+px;if(!top&&(d+t*dd>this.depth[k]+.00022 ||(faint&&d+t*dd>this.ghostDepth[k]+.00022)))continue;
+        const k=py*w+px;if(!top&&(d+t*dd>this.depth[k]+this.lineBias ||(faint&&d+t*dd>this.ghostDepth[k]+this.lineBias)))continue;
         const p=this.pixels[k];if(!p){this.pixels[k]=((top?0xff000000:faint?0x23000000:0x53000000)|(b0<<16)|(g0<<8)|r0)>>>0;continue;}
         const r=((p&255)*(1-opacity)+r0*opacity)|0,g=(((p>>8)&255)*(1-opacity)+g0*opacity)|0,b=(((p>>16)&255)*(1-opacity)+b0*opacity)|0;
         this.pixels[k]=(p&0xff000000)|(b<<16)|(g<<8)|r;

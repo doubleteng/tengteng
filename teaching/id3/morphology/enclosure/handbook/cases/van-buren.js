@@ -2,15 +2,19 @@ const steel='#676e70', concrete='#b3b4ab', shade=['#454b4c','#555959','#383f41',
 const scale=.3048*160/112;
 // Registered in the completed project site plan. Bilinear coordinates preserve the skew roof edges.
 const wings=[
- {points:[[530,181],[582,196],[526,358],[470,358]],closed:[0,.53],height:7.0},
- {points:[[588,198],[589-11,240],[751,289],[762,246]],closed:[.28,.82],height:6.1},
- {points:[[412,367],[412,414],[502,414],[521,367]],closed:[0,.84],height:5.7}];
+ {points:[[530,181],[582,196],[526,358],[470,358]],closed:[0,.555],skew:.070,height:7.0},
+ {points:[[588,198],[589-11,240],[751,289],[762,246]],closed:[.267,.794],skew:0,height:6.1},
+ {points:[[412,367],[412,414],[502,414],[521,367]],closed:[0,.816],skew:.144,height:5.7}];
 function mapper(w){
  const [a,b,c,d]=w.points;
  return (s,t,h)=>{
   const top=[a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t],bottom=[d[0]*(1-t)+c[0]*t,d[1]*(1-t)+c[1]*t];
   return [((top[0]*(1-s)+bottom[0]*s)-412)*scale,h,((top[1]*(1-s)+bottom[1]*s)-181)*scale];
  };
+}
+function enclosed(w){
+ const roof=mapper(w);
+ return (s,t,h)=>roof(s+t*w.skew*(s-w.closed[0])/(w.closed[1]-w.closed[0]),t,h);
 }
 function flat(g,name,p,s0,s1,t0,t1,h,depth,col){
  g.plate(name,[p(s0,t0,h),p(s1,t0,h),p(s1,t1,h),p(s0,t1,h)],[0,depth,0],col);
@@ -44,8 +48,14 @@ function roofPlane(g,p,h,wi,zones){
  const cuts=rooflights[wi],rows=[...new Set([0,1,...cuts.flatMap(r=>[r[2],r[3]])])].sort((a,b)=>a-b);
  for(let i=1;i<rows.length;i++){
    const lo=rows[i-1],hi=rows[i],mid=(lo+hi)/2;
-   for(const [a,b] of spans(0,1,cuts.filter(r=>r[2]<mid&&mid<r[3]).map(r=>r.slice(0,2))))
+   for(const [a,b] of spans(0,1,cuts.filter(r=>r[2]<mid&&mid<r[3]).map(r=>r.slice(0,2)))){
      flat(g,'Continuous roof around registered rooflights',p,a,b,lo,hi,h+.04,.15,zones?'#aa9569':'#b7bab3');
+     flat(g,'Soffit around rooflight wells',p,a,b,lo,hi,h-.48,.025,'#d5d5ce');
+   }
+ }
+ for(const [a,b,c,d] of cuts){
+   const ring=[p(a,c,0),p(b,c,0),p(b,d,0),p(a,d,0)];
+   ring.forEach((v,k)=>edges(g,'Aluminium return to rooflight',v,ring[(k+1)%4],h-.48,h+.205,'#b8c2c0'));
  }
  for(const [a,b,c,d] of cuts)flat(g,'Inset rooflight within the roof opening',p,a,b,c,d,h+.205,.018,glass);
 }
@@ -59,7 +69,8 @@ function canopyPosts(g,p,h,n,cuts){
 function framing(g){
  for(const [i,w] of wings.entries()){
    const p=mapper(w),h=w.height,n=[18,19,13][i],cross=[7,6,6][i],cuts=rooflights[i];
-   flat(g,'Floor of enclosed wing',p,w.closed[0],w.closed[1],0,1,-.13,.13,concrete);
+   const wall=enclosed(w);
+   flat(g,'Floor of enclosed wing',wall,w.closed[0],w.closed[1],0,1,-.13,.13,concrete);
    for(let k=0;k<=n;k++){
      const s=k/n;
      for(const [c,d] of spans(0,1,cuts.filter(r=>r[0]<s&&s<r[1]).map(r=>r.slice(2))))
@@ -85,7 +96,7 @@ function framing(g){
      for(const s of [a,b])g.beam('Steel rooflight header · section proportional',p(s,c,h-.03),p(s,d,h-.03),.065,.15,steel);
    }
    canopyPosts(g,p,h,n,cuts);
-   for(const t of [0,1])backup(g,p(w.closed[0],t,0),p(w.closed[1],t,0),t,h);
+   for(const t of [0,1])backup(g,wall(w.closed[0],t,0),wall(w.closed[1],t,0),t,h);
  }
 }
 // Opening runs read from the architect's metal / glazing / precast registration drawing.
@@ -130,8 +141,8 @@ function field(g,a,b,h,zones,reverse=false){
 }
 function envelope(g,zones){
  for(const [i,w] of wings.entries()){
-   const p=mapper(w),[a,b]=w.closed,h=w.height;
-   roofPlane(g,p,h,i,zones);
+   const p=enclosed(w),[a,b]=w.closed,h=w.height;
+   roofPlane(g,mapper(w),h,i,zones);
    field(g,p(a,0,0),p(b,0,0),h,zones);field(g,p(a,1,0),p(b,1,0),h,zones,true);
    for(const s of [a,b])edges(g,'End elevation · glazed or solid project field',p(s,0,0),p(s,1,0),0,h,s===b?(zones?'#548fa2':glass):(zones?'#8a796b':shade[i]));
  }

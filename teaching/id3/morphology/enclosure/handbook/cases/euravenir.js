@@ -5,7 +5,8 @@ const podium=draw([[96,522],[215,361],[351,361],[466,195],[573,296],[573,450],[5
 const tower=draw([[351,522],[351,361],[466,195],[573,296],[573,450],[504,522]]);
 // Upper-office footprint from the smaller plan g10, registered at the stair/lift core.
 const cap=draw([[351,522],[351,473],[447,335],[572,449],[504,522]]);
-const entry=draw([[106,510],[222,374],[357,374],[464,223],[558,308],[558,446],[495,510]]);
+const arcade=draw([[96,522],[215,361],[351,361],[466,195],[535,108],[726,289],[504,522]]);
+const entry=draw([[106,510],[222,374],[357,374],[466,220],[610,360],[578,395],[488,490],[488,478],[418,478],[418,522]]);
 const stair=draw(rect(424,351,31,81)),upperStair=draw(rect(424,391,31,38));
 const lifts=[draw(rect(466,378,16,19)),draw(rect(472,424,15,18))];
 const overrun=draw(rect(420,374,72,79));
@@ -27,7 +28,7 @@ function primary(g){
  // LAN's lengthwise section shows the principal roof below the copper parapet.
  // Above it only the stair/lift head continues; the final contour is its local roof.
  level.slice(0,-1).forEach((y,i)=>{
-  const r=i<3?podium:i===3?mezzanine:i<=7?tower:cap;
+  const r=i<=1?arcade:i<3?podium:i===3?mezzanine:i<=7?tower:cap;
   const voids=[i>=8?upperStair:stair,...lifts];
   slabWithVoids(g,'Slab at level '+(i+1)+' · stair and both lift openings',innerRing(r,.30),voids,y-.19,.19,structure);
  });
@@ -43,20 +44,41 @@ function primary(g){
   boundary(ring,(e,i)=>{if(i===1||i===3)face(g,'Concrete side wall of staircase',e,0,e.length,bottom,top,.17,structure);});
  }
  // The podium plan distinguishes isolated square columns from the narrow curtain-wall grid marks.
- const posts=[[[252,365],2],[[316,365],2],[[353,409],2],[[353,475],2],
-  [[193,516],2],[[257,516],2],[[321,516],2],[[398,517],9],[[462,517],9],
-  [[566,449],9],[[568,380],7],[[567,300],7],[[467,201],7]];
+ const posts=[[[189,517],2],[[252,517],2],[[315,517],2],[[418,517],9],
+   [[353,410],7],[[353,475],9],[[496,235],7],[[531,267],7],[[563,298],7],[[540,428],9],
+   [[566,449],9],[[568,380],7],[[467,201],7],[[355,366],7]];
+ const colonnade=edge(pt([504,522]),pt([726,289]));
+ for(let i=0;i<22;i++){
+  const u=(i+.5)*colonnade.length/22;
+  g.beam('Arcade blade · proportional rhythm',colonnade.p(u,0,-.32),colonnade.p(u,3.81,-.32),.066,.29,edgeSteel);
+ }
  for(const [p,top] of posts){
   const [x,z]=pt(p),h=level[top];
   g.box('Perimeter / podium post · position proportional to architectural plan',[x,h/2,z],[.36,h,.36],structure);
  }
+ // The long lower stair shortens at the setback. Stop the repeated
+ // two-flight study here, leaving the unresolved short core above open.
+ for(let i=0;i<7;i++){
+  const [x,z]=pt([424,351]),w=31*.093,d=81*.093;
+  const half=(level[i]+level[i+1])/2;
+  const run=(d-2.36)/10;
+  g.box('Intermediate landing at long stair',[x+w/2,half-.075,z+d-.59],[w,.15,1.18],structure);
+  for(let k=0;k<10;k++)for(const dir of [0,1]){
+   const y=dir?level[i+1]-(level[i+1]-half)*k/10:level[i]+(half-level[i])*(k+1)/10;
+   g.box('Stair flight · proportional rise and going',[x+w*(dir?.75:.25),y-.076,z+1.18+(k+.5)*run],[w*.46,.152,run],structure);
+  }
+  g.box('Storey landing at long stair',[x+w/2,level[i]-.075,z+.59],[w,.15,1.18],structure);
+ }
  for(let i=1;i<level.length-1;i++){
-  const r=i<3?podium:i===3?mezzanine:i<8?tower:cap;
-  boundary(innerRing(r,.36),e=>g.beam('Perimeter beam at plate',e.p(0,level[i]-.27),e.p(e.length,level[i]-.27),.21,.16,structure));
+  const r=i<=1?arcade:i<3?podium:i===3?mezzanine:i<8?tower:cap;
+  boundary(innerRing(r,.36),e=>{
+    const end=i===3&&Math.abs(e.p(0,0)[0]-e.p(e.length,0)[0])<.005&&e.p(0,0)[0]>mezzanineLimit-.5;
+    g.beam(end?'Free beam at partial office floor':'Perimeter beam at plate',e.p(0,level[i]-.27),e.p(e.length,level[i]-.27),.21,.16,structure);
+  });
  }
 }
 function envelope(g,zone){
- floor(g,'Public entry and portico',podium,-.14,.14,structure);
+ floor(g,'Public entry and portico',arcade,-.14,.14,structure);
  boundary(entry,e=>{
   let n=Math.ceil(e.length/1.35);
   for(let j=0;j<n;j++)face(g,'Glazed shopfront behind portico',e,j*e.length/n,(j+1)*e.length/n-.036,.18,4.0,.04,glass);

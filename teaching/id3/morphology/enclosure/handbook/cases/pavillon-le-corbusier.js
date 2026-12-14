@@ -1,3 +1,4 @@
+import {frameSpans} from './surveyed-framing.js';
 const pitch=2.38, steel='#444c4f',rubber='#373d3c',gray='#c4c8c6',glass='#9cbac2', white='#e5e1d1',yellow='#dfb828',red='#ba4835',green='#487f67',black='#3d4448';
 const doc='https://www.stadt-zuerich.ch/content/dam/stzh/kultur/Deutsch/Ausschreibung%20Le%20Corbusier/Pavillon%20Le%20Corbusier%20ZH_Bauprojektdokumentation_170323.pdf';
 const view=(title,note,source)=>({title,note,source,...(source===5?{direction:[-.56,.41,-1.05]}:{})});
@@ -37,7 +38,7 @@ function umbrella(g,frame){
   for(const [u,v] of [[j?6:-6,0],[0,-6],[0,6]]){
    const [gx,y,gz]=r(u,v);
    if(y>base)g.tube('Round steel canopy support · high point',[gx,0,gz],[gx,y,gz],.11,steel);
-   else hollowPier(g,'420 × 2260 mm hollow steel canopy wall · low point',gx,gz,u?.42:2.26,u?2.26:.42,y);
+   else hollowPier(g,'420 × 2260 mm hollow steel canopy wall · low point',gx,gz,.42,2.26,y);
   }
  }
  const left=x0+12,right=left+2.3;
@@ -107,12 +108,34 @@ function basement(g){
   g.plate('Basement concrete retaining wall',[a,b,[b[0],0,b[2]],[a[0],0,a[2]]],[.18*dz/l,0,-.18*dx/l],'#b3afa3');
  }
 }
+// Zürich conservation survey, 3.4.4. Each folded L remains a single
+// continuous extrusion along its member. The four webs leave a 6 mm gap.
+function frameAngles(g,name,a,b){
+ const d=b.map((n,i)=>n-a[i]),len=Math.hypot(...d);
+ if(len<.001)return;
+ const u=Math.abs(d[1])>.99*len?[1,0,0]:[d[2]/len,0,-d[0]/len];
+ const v=Math.abs(d[1])>.99*len?[0,0,1]:[0,1,0];
+ const angle=[[.003,.003],[.060,.003],[.060,.006],[.006,.006],[.006,.060],[.003,.060]];
+ for(const m of [-1,1])for(const n of [-1,1]){
+  const cross=angle.map(([x,z])=>a.map((t,j)=>t+x*m*u[j]+z*n*v[j]));
+  g.plate(name+' · folded angle',cross,d,steel);
+ }
+}
 function zones(g,mode){
  const frames=mode===0;const body=floors.map(r=>r.map(p=>point(p,0)));
  const stair=[16.55,18.92,6.56,8.40];
  deckCells(g,'Ground deck above concrete basement',body[0],0,.20,[stair],'#b7b4ab');
  if(frames){
   basement(g);
+  for(const y of [pitch,2*pitch]){
+   const voids=y===pitch?[stair,[1.18,6.01,1.18,5.88]]:[stair];
+   const rings=[body[1].map(([x,,z])=>[x,z]),...voids.map(([l,r,a,b])=>[[l,a],[r,a],[r,b],[l,b]])];
+   for(const axis of [0,1])for(let i=1;i<=(axis?5:9);i++){
+    const c=i*pitch,at=t=>axis?[t,y,c]:[c,y,t];
+    for(const [a,b] of frameSpans(rings,axis,c))
+     if(b-a>.12)frameAngles(g,'Interior module grid · alignment indicative',at(a),at(b));
+   }
+  }
   for(const [low,high] of [[-2.68,0],[0,pitch],[pitch,2*pitch]]){
    const [x0,x1,z0,z1]=stair,cx=(x0+x1)/2,mid=(low+high)/2;
    for(let j=0;j<8;j++){
@@ -139,9 +162,9 @@ function zones(g,mode){
      const part=(n,u0,u1,y0,y1,c)=>{if(u1-u0<.002||y1-y0<.002)return;g.plate((type==='pool'?'Poolside · ':'')+n,[at(u0,y0),at(u1,y0),at(u1,y1),at(u0,y1)],nd.map(a=>a*.034),c);};
      const pitchU=pitch/domain*extent;
      const grid=[segMin];for(let x=Math.ceil(segMin/pitchU+.002)*pitchU;x<segMax-.002;x+=pitchU)grid.push(x);grid.push(segMax);
-     for(const u of grid)g.beam('Module upright',at(u,h),at(u,h+pitch),.12,.12,steel);
-     g.beam('Welded frame head',at(ua,h+pitch),at(ub,h+pitch),.12,.12,steel);
-     if(k===0)g.beam('Module sill',at(ua,h+.035),at(ub,h+.035),.12,.12,steel);
+     for(const u of grid)frameAngles(g,'Module upright',at(u,h),at(u,h+pitch));
+     frameAngles(g,'Welded frame head',at(ua,h+pitch),at(ub,h+pitch));
+     if(k===0)frameAngles(g,'Module sill',at(ua,h+.035),at(ub,h+.035));
      if(frames)continue;
      for(const [x0,x1,y0,y1,mat] of profile){
        const low=Math.max(k,y0),top=Math.min(k+1,y1);if(low>=top)continue;
@@ -152,13 +175,15 @@ function zones(g,mode){
  }
  if(frames){
    for(const x of [712,790,867])for(const z of x===712?[121,201]:[121,201,277,355]){
-      const c=point([x*280/900,z*280/900],0);g.beam('Entrance-plan support',c,[c[0],4.76,c[2]],.12,.12,steel);
+      const c=point([x*280/900,z*280/900],0);frameAngles(g,'Entrance-plan support',c,[c[0],4.76,c[2]]);
    }
  }
  const a=point([126,124],0),b=point([148,124],0),x=(a[0]+b[0])/2;
  const near=a[2],far=near+7.85;
  g.plate('Reinforced-concrete ramp · first flight',[[a[0],0,near],[x,0,near],[x,pitch,far],[a[0],pitch,far]],[0,-.14,0],'#aaa9a2');
  g.plate('Reinforced-concrete ramp · return flight',[[x,pitch,far],[b[0],pitch,far],[b[0],2*pitch,near],[x,2*pitch,near]],[0,-.14,0],'#aaa9a2');
+ for(const [u,h0,h1] of [[a[0],0,pitch],[b[0]-.10,2*pitch,pitch]])
+  g.plate('External ramp · concrete edge upstand',[[u,h0,near],[u,h1,far],[u,h1+.9,far],[u,h0+.9,near]],[.10,0,0],'#b6b6b1');
  g.box('Ramp half landing',[x,pitch-.07,far+.42],[b[0]-a[0],.14,.84],'#aaa9a2');
  umbrella(g,frames);
 }

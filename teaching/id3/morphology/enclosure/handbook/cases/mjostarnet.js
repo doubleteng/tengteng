@@ -25,16 +25,16 @@ function crown(g){
   for(let i=0;i<N;i++){const j=(i+1)%N;faces.push([i,j,N+j,N+i],[N*2+i,N*3+i,N*3+j,N*2+j],[j,i,N*2+i,N*2+j],[N+i,N+j,N*3+j,N*3+i]);}
   g.mesh(n+' · hollow glulam',verts,faces,c);
  }
- const base=68.8,low=73.5,mid=79.5,high=85.125;
+ const base=68.8,low=73.5,mid=79.5,high=85.4-.315;
  for(const x of [0,7.5,28.4,35.9]){
-   for(const [z,y] of [[0,high],[7.65,mid],[15.3,low]])hollow('Open pergola upright',[x,base,z],[x,y,z],.52,.55,timber);
-   hollow('Sloping top chord · end elevation A',[x,high,0],[x,low,15.3],.52,.55,timber);
-   hollow('Mid-height crown tie',[x,mid,0],[x,mid,7.65],.52,.5,timber);
-   hollow('Low crown tie',[x,low,0],[x,low,15.3],.52,.5,timber);
-   if(x===0||x===35.9)hollow('Crown end diagonal',[x,low,7.65],[x,base,13.8],.49,.5,timber);
+   for(const [z,y] of [[0,high],[7.65,mid],[15.3,low]])hollow('Open pergola upright',[x,base,z],[x,y,z],.625,.630,timber);
+   hollow('Sloping top chord · end elevation A',[x,high,0],[x,low,15.3],.625,.630,timber);
+   hollow('Mid-height crown tie',[x,mid,0],[x,mid,7.65],.625,.630,timber);
+   hollow('Low crown tie',[x,low,0],[x,low,15.3],.625,.630,timber);
+   if(x===0||x===35.9)hollow('Crown end diagonal',[x,low,7.65],[x,base,13.8],.625,.630,timber);
  }
- for(const [z,y] of [[0,high],[0,mid],[15.3,low]])hollow('Longitudinal crown chord',[0,y,z],[35.9,y,z],.55,.55,timber);
- for(const z of [0,15.3])for(const [a,b] of [[0,5.8],[35.9,30.1]])hollow('Outer bay knee brace',[a,low,z],[b,base,z],.45,.48,timber);
+ for(const [z,y] of [[0,high],[0,mid],[15.3,low]])hollow('Longitudinal crown chord',[0,y,z],[35.9,y,z],.625,.630,timber);
+ for(const z of [0,15.3])for(const [a,b] of [[0,5.8],[35.9,30.1]])hollow('Outer bay knee brace',[a,low,z],[b,base,z],.625,.630,timber);
 }
 // Shaft returns are traced on WCTE figure 5. The shallow middle recess leaves
 // floor between the lift return and the two stair returns.
@@ -45,7 +45,7 @@ function deckZones(){
 }
 function decks(g,y,index){
  const woodFloor=index<=10,{outer:[x1,x4],stairs:[x2,x3],front,lifts}=shafts;
- for(const [l,r,a,b] of deckZones())rectangle(g,woodFloor?'31 mm LVL-C top flange of Trä8 deck':'300 mm upper concrete floor',l,r,y-(woodFloor?.031:.3),y,a,b,woodFloor?clt:concrete);
+ for(const [l,r,a,b] of deckZones())rectangle(g,woodFloor?'31 mm LVL-C top flange of Trä8 deck':'300 mm upper concrete floor',l,r,y-(woodFloor?.031:.3),y,15.3-b,15.3-a,woodFloor?clt:concrete);
  if(woodFloor){
   // Repeat the Trä8 T-sections on the ten timber levels, leaving both shaft zones open.
   for(let j=0,z=.20;z<15.3;j++,z=.2+j*.60){
@@ -55,8 +55,8 @@ function decks(g,y,index){
     for(let i=1;i<bounds.length;i++){
      const bearingEdge=x=>x===0||x===35.9?.3125:axisX.includes(x)?.395/2:0;
      const x=bounds[i-1]+bearingEdge(bounds[i-1]),right=bounds[i]-bearingEdge(bounds[i]);
-     rectangle(g,'66 × 360 mm Trä8 joist',x,right,y-.391,y-.031,z-.033,z+.033,timber);
-     rectangle(g,'148 × 48 mm lower timber flange',x,right,y-.439,y-.391,z-.074,z+.074,clt);
+     rectangle(g,'66 × 360 mm Trä8 joist',x,right,y-.391,y-.031,15.3-z-.033,15.3-z+.033,timber);
+     rectangle(g,'148 × 48 mm lower timber flange',x,right,y-.439,y-.391,15.3-z-.074,15.3-z+.074,clt);
     }
    }
   }
@@ -72,7 +72,7 @@ function structure(g){
  for(const [i,x] of axisX.entries()){
    const end=i===0||i===5;
    for(const z of end?[0,7.65,15.3]:axisZ){
-     const side=z===0||z===15.3,small=!end&&(i===2||i===3)&&z===15.3;
+     const side=z===0||z===15.3,small=!end&&(i===2||i===3)&&z===0;
      const c=end?(side?'C1':'C2'):small?'C5':side?'C4':i===1||i===4?'C3':'C2';
      if(c==='C3'){
       g.box('C3 lower glulam column',[x,16.5,z],[.725,33,.810],timber);
@@ -83,12 +83,17 @@ function structure(g){
  for(const [i,y] of levels.entries())if(i)decks(g,y,i);
  const {outer:[a,f],stairs:[b,e],front,lifts}=shafts;
  for(const [x,w,z] of [[a,.220,front],[b,.180,front],[17.02,.160,lifts],[18.93,.160,lifts],[e,.180,front],[f,.220,front]]){
-   rectangle(g,(w===.220?'W1':w===.180?'W2':'W3')+' CLT shaft wall',x-w/2,x+w/2,0,70,z,15.3,clt);
+   rectangle(g,(w===.220?'W1':w===.180?'W2':'W3')+' CLT shaft wall',x-w/2,x+w/2,0,70,0,15.3-z,clt);
  }
- for(const [x0,x1,z] of [[a,b,front],[b,e,lifts],[e,f,front]])rectangle(g,'W4 CLT shaft return',x0,x1,0,70,z-.07,z+.07,clt);
- const nodes=[0,17.2,33,48,68.8];
- for(const x of [0,35.9])for(let i=0;i<nodes.length-1;i++)g.beam('D1 short-side wind truss',[x,nodes[i],i%2?15.3:0],[x,nodes[i+1],i%2?0:15.3],.625,.99,brace);
- for(const z of [0,15.3])for(let i=0;i<nodes.length-1;i++)g.beam('D2 long-side wind truss',[i%2?28.4:7.5,nodes[i],z],[i%2?7.5:28.4,nodes[i+1],z],.625,.495,brace);
+ for(const [x0,x1,z] of [[a,b,front],[b,e,lifts],[e,f,front]])rectangle(g,'W4 CLT shaft return',x0,x1,0,70,15.3-z-.07,15.3-z+.07,clt);
+ // Sweco / Moelven elevation, slide 17. D1 and D2 have different nodes.
+ // Intermediate D2 nodes fall between floor lines, read from the elevation.
+ const short=[0,levels[4],levels[8],levels[13],levels[17]];
+ const long=[0,...[2,5,8,11,14].map(n=>(levels[n]+levels[n+1])/2),levels[17]];
+ for(const x of [0,35.9])for(let i=0;i<short.length-1;i++)
+   g.beam('D1 short-side wind truss',[x,short[i],i%2?15.3:0],[x,short[i+1],i%2?0:15.3],.625,.99,brace);
+ for(const z of [0,15.3])for(let i=0;i<long.length-1;i++)
+   g.beam('D2 long-side wind truss',[i%2?28.4:7.5,long[i],z],[i%2?7.5:28.4,long[i+1],z],.625,.495,brace);
  crown(g);
 }
 // Clear-opening rectangles are registered in image coordinates. Long B and end A
@@ -158,18 +163,19 @@ function skin(g,zones){
      }
      patch(id+' · closing pier',cursor,span[1],y0,y1,0,.12,colour);
      if(data===front&&j>=10){
-       const groups=j===15?[[98,159],[336,399]]:[[98,145],[165,217],[225,273],[286,334],[352,399]];
+       const u=px=>93+311*(px-33)/(846-33);
+       const groups=(j===15?[[47,216],[664,833]]:[[46,168],[212,365],[365,515],[515,668],[711,834]]).map(q=>q.map(u));
        for(const [x0,x1] of groups){
-         const A=project(x0,y0,.12),B=project(x1,y0,.12),C=project(x1,y0,1.82),D=project(x0,y0,1.82);
+         const A=project(x0,y0,.12),B=project(x1,y0,.12),C=project(x1,y0,2.31),D=project(x0,y0,2.31);
          g.plate('Separate suspended CLT balcony bay',[A,B,C,D],[0,-.12,0],clt);
-         g.plate('Balcony front guard',[D,C,project(x1,y0+.88,1.82),project(x0,y0+.88,1.82)],[0,0,.015],'#91a5a9');
-         for(const x of [x0,x1])g.tube('Steel balcony support rod',project(x,y0,1.75),project(x,y0+2.55,.12),.021,'#617279');
+         g.plate('Balcony front guard',[D,C,project(x1,y0+.88,2.31),project(x0,y0+.88,2.31)],[0,0,.015],'#91a5a9');
+         for(const x of [x0,x1])g.tube('Steel balcony support rod',project(x,y0,2.24),project(x,y0+2.55,.12),.021,'#617279');
        }
      }
    }
  }
  rectangle(g,'Roof below open pergola',-.4,36.3,68.65,68.8,-.6,15.9,'#777973');
- rectangle(g,'Setback penthouse behind roof terrace',8,27.9,68.8,72.6,4.4,12.6,'#9a8978');
+ rectangle(g,'Setback penthouse behind roof terrace',8,27.9,68.8,72.6,6.3,15.3,'#9a8978');
  crown(g);
 }
 function cassette(g,x,y,w,h,depth=.26){

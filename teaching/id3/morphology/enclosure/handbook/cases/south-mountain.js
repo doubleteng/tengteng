@@ -7,8 +7,10 @@ const singleStorey=[[480,465],[591,465],[591,527],[480,527]];
 const wells=[[296,170,332,206],[480,193,516,229],[296,332,332,369],[458,354,496,391]];
 // These grey stair wells sit beside occupied landings. The hatched entry shades have no floor.
 const stairs=[[222,244,259,317],[259,244,278,296],[307,299,333,317],[480,244,501,297],[481,298,554,317],[554,244,591,317],[370,355,390,395],[392,408,442,427]];
-const lanterns=[[296,170,369,244,4.7],[443,170,516,244,4.7],[296,318,369,391,2.7],[443,318,516,391,2.7],[369,244,443,318,2.5]];
-const roofOpenings=[...lanterns.slice(0,4),[554,244,591,317],[222,244,259,317]];
+// Roof plan, checked in the SE and NE elevations. The fifth low monitor
+// lights an occupied room, so there are still only four upper-floor voids.
+const lanterns=[[296,170,369,244,5.25],[443,170,516,244,2.62],[296,318,369,391,2.62],[443,318,516,391,5.25],[517,390,591,465,2.62],[369,244,443,318,2.62]];
+const roofOpenings=[...lanterns.slice(0,5),[554,244,591,317],[222,244,259,317]];
 function interior(x,z,poly){
  let yes=false;
  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -64,7 +66,7 @@ function framing(g){
  rectDeck(g,'Ground slab · stepped footprint',ground,[],0,.19,'#b7b6a9');
  rectDeck(g,'Roof deck of the projecting one-storey hall',singleStorey,[],H,.24,roof);
  rectDeck(g,'Upper floor · stairs and light wells',upper,[...wells,...stairs],H,.27,'#b4b1a6');
- rectDeck(g,'Roof plate around four daylight wells and beneath central mechanical room',upper,roofOpenings,2*H,.19,roof);
+ rectDeck(g,'Roof plate around five daylight wells and beneath central mechanical room',upper,roofOpenings,2*H,.19,roof);
  steelGrid(g,upper,[...wells,...stairs],H-.27/2-.14);
  steelGrid(g,upper,roofOpenings,2*H-.19/2-.14);
  for(const [x0,z0,x1,z1,extra] of lanterns){
@@ -173,8 +175,8 @@ export default{
  {label:'AIA/ALA award · bent-plank rainscreen',url:'https://www.archdaily.com/380125/2013-aia-ala-library-building-awards-announced'},
  {label:'Metal Architecture · steel frame and naturally ventilated skin',url:'https://www.metalarchitecture.com/articles/top-honors-an-architectural-oasis/'}],
  views:[
- {title:'Floor plates and roof monitors',direction:[1,0.8,1.22],note:'Four upper-floor wells and cutbacks around the stairs are traced from the plan. The sections distinguish four glazed monitors from the enclosed central rooftop mechanical room. Steel on the plan axes frames these openings. Beam sizes, bay-by-bay bracing and foundations remain unresolved.',source:0},
- {title:'Copper shell, four lanterns and rooftop plant',direction:[1,0.62,1.52],note:'The two-storey enclosure steps around opposing entries and projecting rooms. Four glazed roof lanterns admit daylight around an opaque mechanical volume. Individual plank widths are proportional to the elevation rhythm.',source:1},
+ {title:'Floor plates and roof monitors',direction:[1,0.8,1.22],note:'Four upper-floor wells and cutbacks around the stairs are traced from the plan. The sections distinguish five glazed monitors from the enclosed central rooftop mechanical room. Steel on the plan axes frames these openings. Beam sizes, bay-by-bay bracing and foundations remain unresolved.',source:0},
+ {title:'Copper shell, five lanterns and rooftop plant',direction:[1,0.62,1.52],note:'The two-storey enclosure steps around opposing entries and projecting rooms. Five glazed roof lanterns admit daylight around an opaque mechanical volume. Individual plank widths are proportional to the elevation rhythm.',source:1},
  {title:'Copper, recessed glass and lanterns',direction:[1,0.62,1.52],note:'Copper marks the screened or opaque perimeter, blue the recessed windows and entry glazing, and pale turquoise the monitor glazing. Field boundaries follow the paired elevation sheets.',source:3},
  {title:'Five bent copper planks',direction:[0.82,0.5,1.5],note:'Narrow and broad planks create different shadow lines at the photographed return. The model separates adjacent folds. Joint gaps and fold depths are proportional to the photograph.',source:4},
  {title:'Screen in front of a glazed field',direction:[1.22,0.67,1.4],note:'In the open portion of the facade, separate copper planks shade the glazing behind them. The model isolates this documented condition. Glass makeup, concealed backup and insulation thicknesses are unresolved.',source:4},

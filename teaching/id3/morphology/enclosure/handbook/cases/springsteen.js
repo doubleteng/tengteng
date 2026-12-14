@@ -44,22 +44,38 @@ function frame(g){
  const sheet=profile.map(([x,z,y])=>[x,y,z]);
  g.plate('Concrete topping cast to the profiled steel deck',[...sheet,[0,roofTop,width],[0,roofTop,0]],[aud,0,0],deck);
  g.plate('Continuous folded steel deck spanning the theater beams',[...sheet,...sheet.slice().reverse().map(([x,y,z])=>[x,y-gauge,z])],[aud,0,0],steel);
- const inner=[617,669,728].map(x=>local(x,198));
- for(const [x,z] of inner){box(g,'Gallery glulam column · upper plan',x-.19,x+.19,0,height,z-.19,z+.19,timber);g.beam('Glulam girder across gallery',[x,height-.31,.49],[x,height-.31,width-.49],.24,.62,timber);}
- for(const [px,pz] of [[494,198],[548,198],[494,264],[548,264],[617,264],[669,264],[728,264],[617,302],[669,302],[728,302]]){
-   const [x,z]=local(px,pz);
-   box(g,'Column on the upper gallery or hall grid',x-.17,x+.17,0,height,z-.17,z+.17,timber);
+ // DeSimone / COOKFOX, slides 57–58. The paired beams flank the
+ // column. The secondary members bear above both halves of the beam.
+ const lines=[494,548,617,669,728,818];
+ for(const px of lines){
+  for(const pz of (px===818?[198,249,302]:px<617?[198,264]:[198,264,302])){
+   const [a,z]=local(px,pz),x=px===818?length-.30:a;
+   if(px===818)g.wideFlange('Steel support on the archive end wall',[x,0,z],[x,height-.40,z],.26,.26,.010,.014,steel);
+   else box(g,'Glulam column between paired girders',x-.17,x+.17,0,height-.40,z-.17,z+.17,timber);
+  }
+  const x=px===818?length-.30:local(px,150)[0];
+  for(const y of [height,floor-.24]){
+   const spans=y===height?[[.495,width-.495]]:px===494?[[local(0,234)[1],local(0,264)[1]]]:[[.495,width-.495]];
+   for(const [l,r] of spans){
+    if(px===818)g.wideFlange('End-wall steel beam',[x,y-.26,l],[x,y-.26,r],.26,.52,.010,.014,steel);
+    else for(const dir of [-1,1])g.beam('Glulam girder pair flanking the post',[x+dir*.26,y-.64,l],[x+dir*.26,y-.64,r],.18,.48,timber);
+   }
+  }
  }
- for(const pz of [198,264]){
-   const [x,z]=local(494,pz),[gallery]=local(548,pz),[east]=local(818,pz);
-   g.beam('Longitudinal glulam gallery roof girder',[x,height-.29,z],[east,height-.29,z],.27,.57,timber);
-   g.beam('Glulam girder below occupied upper gallery',[gallery,floor-.52,z],[east,floor-.52,z],.27,.56,timber);
+ for(const y of [height,floor-.24]){
+  for(let j=0;j<16;j++){
+   const pz=156+j*12,z=local(0,pz)[1];
+   for(let k=1;k<lines.length;k++){
+    if(y!==height&&((k===1&&(pz<234||pz>264))||(k===2&&pz>264&&pz<299)))continue;
+    const l=local(lines[k-1],150)[0],r=lines[k]===818?length-.43:local(lines[k],150)[0];
+    g.beam('Longitudinal secondary glulam below CLT',[l,y-.20,z],[r,y-.20,z],.16,.40,timber);
+   }
   }
-  for(const px of [617,669,728]){
-   const [x]=local(px,150);
-   for(const [a,b] of [[.36,local(0,198)[1]],[local(0,198)[1],local(0,264)[1]],[local(0,264)[1],width]])
-    g.beam('Glulam floor beam below CLT panels',[x,floor-.49,a],[x,floor-.49,b],.23,.50,timber);
-  }
+ }
+ for(let j=1;j<=21;j++){
+  const z=.50+j*(width-1)/22;
+  box(g,'Theater glass support · steel knife plate',.172,.41,.32,height-.50,z-.010,z+.010,steel);
+ }
  // Set the indicative steel axis behind the recessed glazing pocket; the
  // front flange is 360 mm inboard of the boardwalk cladding datum.
  for(const z of [.495,width-.495]){
@@ -73,6 +89,26 @@ function frame(g){
  for(const [p,q] of [[[587,264],[614,264]],[[587,299],[614,299]],[[614,264],[614,299]]]){
    const a=local(...p),b=local(...q);g.plate('Lift shaft at central stair',[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],height,b[1]],[a[0],height,a[1]]],a[0]===b[0]?[.15,0,0]:[0,0,.15],'#a39e94');
  }
+}
+function returns(g,zoning){
+ const tint=zoning?'#5394a5':glass,skin=zoning?'#a28462':rust;
+ // The boardwalk face is supplied by the measured study. Other wall fields
+ // show their photographed extents without projecting its joint pattern.
+ const top=.32+26*.3048;
+ for(let i=0;i<22;i++){
+  const z=.50+i*(width-1)/22;
+  box(g,'Theater · full-height insulated glass',.111675,.172,.32,top,z+.003,z+(width-1)/22-.003,tint);
+ }
+ for(const [a,b] of [[0,.32],[top,height]])box(g,'Weathering-steel theater surround',0,.48,a,b,0,width,skin);
+ for(const z of [0,width-.50])box(g,'Theater surround return',0,.48,.32,top,z,z+.50,darkRust);
+ const x0=local(494,150)[0],x1=local(548,150)[0];
+ for(const [a,b] of [[.48,x0],[x1,length-.08]])
+  box(g,'Rear enclosure field · individual openings unresolved',a,b,0,height,width-.08,width,skin);
+ box(g,'Opposite entrance hall glazing · approximate extent',x0,x1,0,5.54,width-.20,width-.16,tint);
+ box(g,'Rear hall head',x0,x1,5.54,height,width-.20,width,skin);
+ for(const [a,b] of [[0,2.82],[2.82,5.54],[5.54,height]])
+  box(g,'Archive end · weathering-steel field',length-.08,length,a+.01,b-.01,0,width,skin);
+ box(g,'Low roof · membrane over deck',0,length,height+.16,height+.19,0,width,'#9da19d');
 }
 const view=(title,note,source)=>({title,note,source});
 const project={
@@ -88,6 +124,6 @@ const project={
  views:[
  view('Steel theater and timber gallery','Theater and gallery meet at a double-height entrance hall.',1),
  view('Boardwalk elevation','The finished entrance wall has three cladding courses, a two-course glazed entrance and separate screened openings.',2)],
- build(g,stage){if(stage===0)frame(g);}
+ build(g,stage){if(stage===0)frame(g);else if(stage<3)returns(g,stage===2);}
 };
 export default project;

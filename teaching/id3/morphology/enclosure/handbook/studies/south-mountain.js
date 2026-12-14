@@ -8,7 +8,7 @@ const role=p=>{
 };
 export default{
  audit:{source:'https://www.architectmagazine.com/design/buildings/south-mountain-community-library_o/',
-  findings:'The upper plan locates four open-to-below wells and separates stair wells, occupied landings and exterior entrance shade grids. Section 2 identifies the centre rooftop enclosure as a mechanical room. Four glazed daylight monitors, the central room and the lower roof of the projecting hall have distinct roof decks. The architect locates lateral bracing in the perimeter.',
+  findings:'The upper plan locates four open-to-below wells and separates stair wells, occupied landings and exterior entrance shade grids. Section 2 identifies the centre rooftop enclosure as a mechanical room. Five glazed daylight monitors, the central room and the lower roof of the projecting hall have distinct roof decks. The architect locates lateral bracing in the perimeter.',
   limits:'Steel grid lines and trimmers follow the architectural openings. Their sections, exact connections, brace positions and foundations need the structural engineer’s drawings. The entrance photograph leaves the end connection of the screen rail concealed.'},
  families:[
   {through:p=>p.unit==='Entrance frame',label:'Folded copper screen plank',material:'Copper',unit:/^Copper plank /,coarse:/copper.*plank|entrance screen plank/i,role},

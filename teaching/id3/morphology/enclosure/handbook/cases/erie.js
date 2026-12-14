@@ -1,6 +1,6 @@
 import {facade,deck,slab,iBeam,drive} from './drawing-geometry.js';
 const colors={r:'#ac8073',s:'#d9bc91',w:'#d7d4c8',g:'#92969b',v:'#62818c',m:'#4e5558'};
-const L=38.10,D=13.61,H=14.22;
+const L=38.10,D=13.61,H=14.3764;
 // Boundaries digitized independently from the three architect's elevation drawings.
 // The tall lower solids have a horizontal lift joint where it is visible on the elevation.
 const street=[
@@ -36,7 +36,7 @@ function courtRoofs(g,skin){
  const color=skin?'#b6b8aa':'#b1afa3',w=(x)=>(x-100)*L/729,d=z=>D-(866-z)*D/260;
  const west=[[103,661],[148,661],[148,606],[260,606],[260,716],[263,716],[263,866],[103,866]];
  const east=[[645,607],[809,607],[809,654],[827,654],[829,866],[645,866]];
- for(const [name,ring,y] of [['West rooftop play court',west,9.70],['East side-room roof',east,9.95]])
+ for(const [name,ring,y] of [['West rooftop play court',west,9.779],['East side-room roof',east,10.0838]])
   slab(g,name,ring.map(([x,z])=>[w(x),d(z)]),y,skin?.08:.32,color);
  deck(g,'Raised gym roof',8.17,28.5,.15,D-.15,13.91,skin?.10:.18,color);
 }
@@ -48,27 +48,27 @@ function frame(g){
  sectionPlate(g,'Second floor around open entrance and east stair',[
   [.29,2.48,6.07,front],[2.48,7.42,back,3.04],[2.48,4.90,5.70,6.07],
   [7.42,30.4,back,front],[30.4,36.93,back,2.60],[30.4,36.93,5.75,front],[36.93,L-.29,back,front]
- ],3.02,.20,c);
+ ],3.0734,.20,c);
  // Gym-floor trace follows the re-entrant corners at the adjoining school and the two circulation holes.
  const wx=x=>(x-75)*L/750,wz=z=>(z-657)*D/273;
  const tiles=[[78,126,720,927],[126,133,659,927],[133,171,659,670],[133,171,712,927],
   [171,635,659,927],[635,698,660,928],[698,806,660,718],[698,809,762,928],[809,824,712,928],[806,809,712,718]];
- sectionPlate(g,'Gym floor and side rooms around two stair and lift openings',tiles.map(([x,u,z,v])=>[Math.max(back,wx(x)),Math.min(L-.29,wx(u)),Math.max(back,wz(z)),Math.min(front,wz(v))]),6.25,.20,c);
+ sectionPlate(g,'Gym floor and side rooms around two stair and lift openings',tiles.map(([x,u,z,v])=>[Math.max(back,wx(x)),Math.min(L-.29,wx(u)),Math.max(back,wz(z)),Math.min(front,wz(v))]),6.2992,.20,c);
  courtRoofs(g,false);
  for(const x of [.15,8.17,18.35,28.5,L-.15])for(const z of [.46,D-.46]){
-  const ht=x===18.35?6.25:(x===8.17||x===28.5)?13.85:9.75;
-  g.box('Steel frame support · longitudinal section',[x,ht/2,z],[.21,ht,.21],steel);
+  const ht=x===18.35?6.2992:(x===8.17||x===28.5)?13.85:(x<8.17?9.779:10.0838);
+  g.wideFlange('Steel frame support · section size indicative',[x,0,z],[x,ht,z],.21,.21,.010,.015,steel);
  }
  for(const z of [.46,D-.46]){
-  for(const y of [2.67,5.9])iBeam(g,'Steel floor-edge beam',.2,L-.2,y,z,.29,.16);
+  for(const y of [2.7234,5.9492])iBeam(g,'Steel floor-edge beam',.2,L-.2,y,z,.29,.16);
   iBeam(g,'Deep girder at raised gym roof',8.17,28.5,12.64,z,1.1,.24);
-  for(const [a,b,y] of [[.15,8.17,9.70],[28.5,L-.15,9.95]])iBeam(g,'Court floor or side-room roof edge girder',a,b,y-.69,z,.37,.18);
+  for(const [a,b,y] of [[.15,8.17,9.779],[28.5,L-.15,10.0838]])iBeam(g,'Court floor or side-room roof edge girder',a,b,y-.69,z,.37,.18);
  }
- for(const y of [3.02,6.25])for(const x of [8.17,18.35,28.5])
-  g.beam('Cross beam between drawn framing lines · section estimated',[x,y-.35,.46],[x,y-.35,D-.46],.17,.30,steel);
+ for(const y of [3.0734,6.2992])for(const x of [8.17,18.35,28.5])
+  g.wideFlange('Cross beam between drawn framing lines · section estimated',[x,y-.35,.46],[x,y-.35,D-.46],.17,.30,.008,.012,steel);
  for(let j=0;j<=8;j++){
   const x=8.17+(28.50-8.17)*j/8;
-  g.beam('Gym roof · transverse roof framing above the clear court, spacing proportional',[x,13.62,.46],[x,13.62,D-.46],.14,.22,steel);
+  g.wideFlange('Gym roof · transverse roof framing above the clear court, spacing proportional',[x,13.62,.46],[x,13.62,D-.46],.14,.22,.008,.012,steel);
  }
 }
 function seam(g){

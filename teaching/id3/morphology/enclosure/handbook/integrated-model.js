@@ -46,7 +46,7 @@ export class BuildingModel{
     const seen=new Set(),ordinal=new Map(),tokens=new Map();
     // Consult the project's elevation zoning once, then attach the designation to the installed solid.
     const zoning=new Map(),named=new Map();
-    if(!zone.completeElevation)project.build(new Capture((name,verts,faces,color)=>{
+    project.build(new Capture((name,verts,faces,color)=>{
       const tag={label:name,color};zoning.set(signature(verts,faces),tag);named.set(name,tag);
     }),2);
     const floorLinks=zone.floorSections?.[2]||{};
@@ -94,7 +94,7 @@ export class BuildingModel{
     this.zoneParts=this.parts.slice();
     const principalCut={lo:[u0,v0,-Infinity],hi:[u1,v1,Infinity]};
     for(const skin of [false,true]){
-      if(skin&&zone.completeElevation)continue;
+      // Even a complete study elevation is only one face of the building.
       const cap=new Capture((name,v,faces,color)=>{
         if(!v.length||!faces.length)return;
         const sig=signature(v,faces);if(seen.has(sig))return;seen.add(sig);
@@ -105,15 +105,16 @@ export class BuildingModel{
         }
         const localPoints=v.map(p=>local(zone,p));
         const bb=limits(localPoints);
+        let onElevation=false;
         if(skin){
           const span=bb.hi.map((v,i)=>v-bb.lo[i]),depth=(bb.lo[2]+bb.hi[2])/2;
           const band=zone.principalBand||[Math.min(-.42,d0-.23),Math.max(.42,d1+.23)];
-          const onElevation=zone.principal?zone.principal(name,bb):depth>=band[0]&&depth<=band[1]&&span[2]<=band[1]-band[0]+.25;
-          if(!onElevation)return;
+          onElevation=zone.principal?zone.principal(name,bb):depth>=band[0]&&depth<=band[1]&&span[2]<=band[1]-band[0]+.25;
+          // Keep returns, roofs and other elevations intact in the building view.
         }
         const scope=skin?'enclosure':'structure',zoneTag=skin?(zoning.get(sig)||named.get(name)):null;
-        const meta={scope,layer:defaultLayer(name,skin),unit:null,spec:null,zoneTag};
-        if(skin&&intersects(bb,principalCut)){
+        const meta={scope,layer:defaultLayer(name,skin),unit:null,spec:null,zoneTag,principal:onElevation};
+        if(skin&&onElevation&&intersects(bb,principalCut)){
           if(bb.lo[0]>=u0-1e-8&&bb.hi[0]<=u1+1e-8&&bb.lo[1]>=v0-1e-8&&bb.hi[1]<=v1+1e-8)return;
           // For a planar skin subtract the registered elevation footprint in its own plane.
           // The remaining L-shaped panel has a real cut edge, without a seam across its face.

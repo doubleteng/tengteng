@@ -40,6 +40,8 @@ function primary(g){
     }
     if(j>0)wall(g,'Middle wall separating two elevator hoistways',blend(ring[0],ring[3],.50),blend(ring[1],ring[2],.50),0,height,.20,rc);
   }
+  // JAMA specifies a 25 ft module independently of the service wall stations.
+  const girderX=Array.from({length:10},(_,i)=>i*25*ft);
   const loftRing=[[0,0],[L,0],[L,loft],[0,loft]];
   const regularPorch=[[0,loft],[L,loft],[L,loft+porch-.25],[0,loft+porch-.25]];
   const level7=[[110,543],[765,543],[765,550],[719,550],[719,614],[693,614],[693,667],[261,667],[261,665],[110,665]].map(toXZ);
@@ -50,7 +52,7 @@ function primary(g){
   for(const t of apexes)for(const sign of [-1,1])taperedLeg(g,'Two-storey V-column · cast concrete',[L*t,0,loft+porch-1.5],[L*(t+sign*.068),2*story,loft+porch-.20]);
   for(let floor=1;floor<=9;floor++){
     const y=floor*story;
-    piercedSlab(g,'Composite teaching-loft slab · 8 in + 3 in poured topping',[loftRing],y-11*.0254,11*.0254,'#abb7b4');
+    if(floor<9)piercedSlab(g,'Composite teaching-loft slab · 8 in + 3 in poured topping',[loftRing],y-11*.0254,11*.0254,'#abb7b4');
     if(floor>=2){
       const outside=floor===6?level7:regularPorch;
       const rings=floor===9?[outside]:[outside,...eastShafts];
@@ -58,13 +60,36 @@ function primary(g){
       g.beam('East concrete edge beam linking girder seats',[eastMarks[0],y-.44,loft],[eastMarks.at(-1),y-.44,loft],.41,.50,rc);
     }
     g.beam('West concrete receiving beam across service cores',[westMarks[0],y-.43,0],[westMarks.at(-1),y-.43,0],.46,.52,rc);
-    for(const x of westMarks.slice(1,-1)){
-      // The western seats establish position. The 90 ft girder spans to the
-      // continuous concrete receiver at the porch, without posts in the loft.
+    if(floor===1)g.beam('Loft receiver at Forum edge · assumed section',[0,y-.44,loft],[L,y-.44,loft],.41,.50,rc);
+    if(floor<9)for(const x of girderX){
       const center=y-11*.0254-.30;
-      g.wideFlange('90 ft clear-span steel girder',[x,center,0],[x,center,loft],.30,.60,.017,.026,'#657a7e');
+      g.wideFlange('90 ft plate girder · 25 ft centres',[x,center,0],[x,center,loft],.30,.60,.017,.026,'#657a7e');
     }
   }
+  sawtooth(g,false);
+}
+// The western photograph records the repeating profile. Truss webs, roof
+// rise and end conditions are proportional, not shop-drawing dimensions.
+function sawtooth(g,skin){
+ const base=story*9, pitch=L/5, rise=1.85;
+ for(let j=0;j<5;j++){
+  const a=j*pitch,b=a+pitch;
+  if(skin){
+   g.plate('Pitched roof deck',[[a,base+rise,0],[b,base+.32,0],[b,base+.32,loft],[a,base+rise,loft]],[0,.10,0],'#a5a99f');
+   g.box('Vertical clerestory glazing',[a,base+(rise+.32)/2,loft/2],[.045,rise-.32,loft],glass);
+   continue;
+  }
+  for(const [top,depth] of [[rise,.21],[-.25,.23]]){
+   g.wideFlange('Long-span roof truss chord · section indicative',[a,base+top,0],[a,base+top,loft],.19,depth,.013,.019,steel);
+  }
+  for(let i=0;i<=8;i++){
+   const z=i*loft/8;
+   g.beam('Roof truss vertical · illustrative web',[a,base-.25,z],[a,base+rise,z],.11,.11,steel);
+   if(i<8)g.beam('Roof truss web · indicative triangulation',[a,base+(i%2?rise:-.25),z],[a,base+(i%2?-.25:rise),z+loft/8],.105,.105,steel);
+   g.beam('Roof slope between truss lines',[a,base+rise-.12,z],[b,base+.2,z],.12,.24,steel);
+  }
+ }
+ g.beam('Roof edge chord at last sawtooth',[L,base+.18,0],[L,base+.18,loft],.24,.32,steel);
 }
 function fin(g,name,x,y,z,h,width,a,b,shade){
   const vertices=[],faces=[],N=8;
@@ -88,9 +113,14 @@ function module(g,code,x,y,z,zone,local=false){
 function envelope(g,zone){
   const front=loft+porch;
   const base=story;
-  for(let r=0;r<8;r++)for(let c=0;c<45;c++)module(g,codes[r][c],pitch*c,base+(7-r)*story,front,zone);
+  for(let r=0;r<8;r++)for(let c=0;c<45;c++)module(g,codes[r][c],pitch*c,base+(7-r)*story,front,zone,true);
   const h=9*story;
-  for(let i=0;i<6;i++)shellCore(g,i,h);
+  // Mechanical rooms above the stair towers must not become full-height cores.
+  for(const i of [0,4,5])shellCore(g,i,h);
+  for(const [a,b] of [[209,539],[620,659],[739,765]]){
+    const x0=coord([a,295])[0],x1=coord([b,295])[0];
+    for(let r=0;r<6;r++)g.box('West infill between service masses · extent indicative',[(x0+x1)/2,story*(r+.5),-.28],[x1-x0,story-.035,.055],glass);
+  }
   for(let n=0;n<9;n++){
     for(const [x,s] of [[0,-1],[L,1]]){
       g.box(s===1?'North glazed elevation':'South fritted glazing',[x,n*story+story*.55,front/2],[.041,story*.79,front],zone?'#79abb7':glass);
@@ -100,8 +130,7 @@ function envelope(g,zone){
   }
   g.box('Recessed Forum glazing',[L/2,base*.48,front-2.0],[L,base*.96,.04],glass);
   for(const t of apexes)for(const sign of [-1,1])taperedLeg(g,'Porch support · five V-column pairs',[L*t,0,front-1.5],[L*(t+sign*.068),2*story,front-.20]);
-  g.plate('Sloping roof above top-floor offices',[[0,h+.10,0],[L,h+.10,0],[L,h+.94,loft],[0,h+.94,loft]],[0,.12,0],'#a5a99f');
-  g.box('Top-level clerestory · height proportional',[L/2,h+.46,loft],[L,.88,.035],glass);
+  sawtooth(g,true);
 }
 const girtColor='#6b7b7c';
 function cut(g,v){

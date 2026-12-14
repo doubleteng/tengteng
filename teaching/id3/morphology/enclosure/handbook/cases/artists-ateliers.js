@@ -70,6 +70,15 @@ function stairFlights(g,hole,low,rise){
 }
 function structure(g,p) {
  const {stair,lift,roof}=cores(p);
+ // The stair is external to the principal concrete slab.
+ const [outside,head,end,depth]=p.stair,mid=(outside+head)/2;
+ for(const z of [-depth+.08,-.08]){
+  for(const [a,b,h] of [[outside,mid-.59,0],[mid+.59,head,2.1]])
+    g.beam('External stair stringer · indicative section',[a,h,z],[b,h+2.1,z],.11,.20,frame);
+  g.beam('External stair landing edge',[mid-.59,2,z],[mid+.59,2,z],.12,.20,frame);
+  g.beam('Upper entrance landing edge',[head,4.1,z],[end,4.1,z],.13,.2,frame);
+ }
+ outerStair(g,p,true);
  for(const [i,y] of levels.entries()){
   const roofLevel=i===levels.length-1;
   slab(g,p,y,roofLevel?[roof]:i?[stair,lift]:[],'RC '+(roofLevel?'roof with service well':'floor '+i),.26,concrete);
@@ -113,7 +122,7 @@ function cladSide(g,p,from,to,index,zones) {
   for(let i=0;i<=rows;i++)side.plate('Glazing transom',l,b+(t-b)*i/rows-.025,r-l,.05,-.09,.06,frame);
  }
 }
-function stair(g,p){
+function outerStair(g,p,frameOnly=false){
  const [start,top,end,depth]=p.stair,mid=(start+top)/2,landing=1.18;
  const flights=[[start,mid-landing/2,0],[mid+landing/2,top,2.1]];
  rectangle(g,'Intermediate external landing',mid-landing/2,mid+landing/2,1.96,2.1,-depth,0,'#949e9c');
@@ -129,9 +138,14 @@ function stair(g,p){
  }
  for(const [x,h] of [[start,0],[mid-landing/2,2.1],[mid+landing/2,2.1],[top,4.2],[end,4.2]])
   g.beam('External railing post',[x,h,-depth],[x,h+1.15,-depth],.045,.045,frame);
+ if(frameOnly)return;
  const door=(top+end)/2;
- for(const [l,r] of [[top,door-.6],[door+.6,end]])rectangle(g,'Panelled ground-floor entrance projection',l,r,0,4.06,-depth+.08,-depth+.18,p.metal);
- rectangle(g,'Entrance lintel',door-.6,door+.6,2.15,4.06,-depth+.08,-depth+.18,p.metal);
+ // The Meiser mesh is independent of the entrance enclosure.
+ for(const [l,r,b] of [[top,door-.6,0],[door+.6,end,0],[door-.6,door+.6,2.15]]){
+   rectangle(g,'Entrance wall behind open grating',l,r,b,4.06,-depth+.16,-depth+.25,'#525a5b');
+   for(let x=l;x<r-.003;x+=.030)rectangle(g,'External grating · vertical bar',x,x+.003,b,4.06,-depth,-depth+.021,p.metal);
+   for(let y=b;y<4.056;y+=.020)rectangle(g,'External grating · cross bar',l,r,y,y+.003,-depth+.021,-depth+.026,p.metal);
+ }
  rectangle(g,'Ground-floor entry leaf',door-.58,door+.58,0,2.12,-depth+.22,-depth+.28,glass);
 }
 function enclosure(g,p,zones){
@@ -139,7 +153,7 @@ function enclosure(g,p,zones){
  const sides=[[[0,D],[W,D]],[[W,0],[0,0]],[[W,D],[W,0]],[[0,0],[0,D]]];
  sides.forEach(([from,to],i)=>cladSide(g,p,from,to,i,zones));
  slab(g,p,18.62,[cores(p).roof],'Roof surrounding recessed service well',.04,zones?'#998b9a':'#818b8c');
- stair(g,p);
+ outerStair(g,p);
 }
 function rivet(g,x,y,z){
  g.tube('Steel face rivet · head',[x,y,z+.018],[x,y,z+.023],.009,'#626c6c');

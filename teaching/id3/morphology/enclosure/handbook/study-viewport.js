@@ -4,7 +4,7 @@ import {OrbitControls} from '../../../lib/controls/OrbitControls.js';
 import {SoftwareRenderer} from './software-renderer.js';
 import {BuildingModel,local} from './integrated-model.js';
 import {StudySelection,middle} from './study-selection.js';
-import {studyParts} from './display-parts.js';
+import {studyParts,wallParts,zoneIndex,zoneLegend} from './display-parts.js';
 
 const vec=p=>new T.Vector3(...p);
 function release(group){
@@ -25,7 +25,7 @@ export class StudyViewport{
     this.host=host;this.events=events;this.scene=new T.Scene();this.meshes=new T.Group();this.scene.add(this.meshes);
     try{this.renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});}catch{this.renderer=new SoftwareRenderer();}
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
-    const canvas=this.renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','Interactive 3D model. Click a façade to study its panel family.');host.prepend(canvas);
+    const canvas=this.renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','Interactive 3D building. Drag to turn it and select a part to learn what it does.');host.prepend(canvas);
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,.005,5000);this.perspective=new T.PerspectiveCamera(39,1,.005,5000);
     this.camera=this.perspective;this.controls=new OrbitControls(this.camera,canvas);this.controls.screenSpacePanning=true;
     this.controls.addEventListener('change',()=>{this.draw();if(!this.fitting)this.checkDistance();});
@@ -38,28 +38,38 @@ export class StudyViewport{
   }
   open(data,zone,study){
     this.building=new BuildingModel(data,zone);this.zone=zone;this.selection=new StudySelection(this.building,study);
-    this.layerOff.clear();this.confirmedOnly=false;this.selected=null;this.prepared=null;this.wide=false;
+    this.layerOff.clear();this.selected=null;this.prepared=null;this.wide=false;
   }
   setStage(stage){
-    this.stage=stage;this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
+    this.stage=stage;this.wall=false;this.zoneMap=false;this.noDecks=false;
+    this.layerOff.clear();this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
     this.prepare();
     if(stage===4&&!this.rows.some(r=>r.delta.some(v=>Math.abs(v)>1e-5))){this.explosion=0;this.applyOffsets();}
     this.fit();
   }
   activate(family,unit,point){this.selection.activate(family,unit,point);this.prepared=null;}
   prepare(){
-    const id=[this.stage,this.selection.family.index,this.selection.unit.id,this.wide].join('|');
-    if(this.prepared!==id){this.original=studyParts(this.selection,this.stage,this.wide);this.prepared=id;}
-    this.rows=this.original.filter(r=>(!this.confirmedOnly||r.p.verified)&&!this.layerOff.has(r.p.layer)&&(!this.isolated||r.p.id===this.selected));
+    const id=[this.stage,this.selection.family.index,this.selection.unit.id,this.wide,this.wall,this.zoneMap].join('|');
+    if(this.prepared!==id){this.original=this.wall?wallParts(this.selection):studyParts(this.selection,this.zoneMap?1:this.stage,this.wide);this.prepared=id;}
+    this.rows=this.original.filter(r=>(!this.noDecks||!this.deck(r.p))&&!this.layerOff.has(r.p.layer)&&(!this.isolated||r.p.id===this.selected));
     this.byId=new Map(this.rows.map(r=>[r.p.id,r]));
     this.rebuild();this.events.change?.();
+  }
+  deck(p){
+    if(p.scope!=='structure'&&!p.wholeStructure)return false;
+    if(/girder|beam|truss|joist|chord|column|brac|web |purlin|rib |upright|rafter|strut/i.test(p.name))return false;
+    if(/deck|slab|floor|topping|roof|terrace|plate at|canopy|plank|gallery|pergola panel|saddle|waffle|landing/i.test(p.name)){
+      const [x,y,z]=p.bb.hi.map((v,i)=>v-p.bb.lo[i]);
+      return y<1||y<Math.max(x,z)*.35;
+    }
+    return false;
   }
   rebuild(){
     release(this.meshes);const batches=new Map();
     for(const row of this.rows){
       const p=row.p,opacity=row.context?.055:transmission(p);
       const overview=this.stage===1&&p.scope==='enclosure';
-      const tint=row.context?'#bdc8c7':this.selected===p.id?'#df9938':overview?'#'+new T.Color(p.color).lerp(new T.Color('#a9afaa'),.65).getHexString():p.color;
+      const tint=row.context?'#bdc8c7':this.selected===p.id?'#df9938':this.zoneMap?zoneLegend[zoneIndex(p)][1]:overview?'#'+new T.Color(p.color).lerp(new T.Color('#a9afaa'),.40).getHexString():p.color;
       const k=[tint,opacity,...row.delta].join('|');
       if(!batches.has(k))batches.set(k,{pos:[],edges:[],hits:[],tint,opacity,delta:row.delta});
       const b=batches.get(k),source=row.clipped||this.building.geometry.batches.get(p.key);
@@ -79,12 +89,12 @@ export class StudyViewport{
   setExplosion(num){this.explosion=num;this.applyOffsets();this.draw();}
   select(id){
     const row=this.byId.get(id);if(!row)return;
-    if(this.stage===1){const matched=this.selection.match(row.p,this.at||middle(row.p.localBounds));if(matched){this.events.zone(matched);return;}}
+    if(this.stage===1||this.zoneMap){const matched=this.selection.match(row.p,this.at||middle(row.p.localBounds));if(matched){this.events.zone(matched);return;}}
     if(this.stage===2){const mod=this.selection.match(row.p,this.at||middle(row.p.localBounds))?.unit;if(mod){this.activate(mod.family,mod.id);this.selected=id;this.prepare();this.events.pick?.(this.byId.get(id));return;}}
     if(this.stage===3&&row.owner&&['panel','finish','backing'].includes(row.p.layer)){
       this.events.panel(row.owner,id);return;
     }
-    if(this.stage===1)return;this.selected=id;this.rebuild();this.events.pick?.(row);
+    this.selected=id;this.rebuild();this.events.pick?.(row);
   }
   pick(e){
     const r=this.host.getBoundingClientRect(),xy=new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
@@ -92,11 +102,11 @@ export class StudyViewport{
     const hits=this.ray.intersectObjects(this.meshes.children.filter(o=>o.isMesh&&!o.userData.context),false);
     if(!hits.length)return;
     let hit=hits[0];
-    if(this.stage===1){
+    if(this.stage===1||this.zoneMap){
       for(const h of hits){
         const p=this.building.parts[h.object.userData.hits[h.faceIndex]];
         if(this.selection.match(p,local(this.zone,h.point.toArray()))){hit=h;break;}
-        if(transmission(p)===1)return;
+        if(transmission(p)===1)break;
       }
     }
     this.at=local(this.zone,hit.point.toArray());this.select(hit.object.userData.hits[hit.faceIndex]);this.at=null;
@@ -122,6 +132,8 @@ export class StudyViewport{
   fit(direction){
     if(!this.rows?.length)return;
     const z=this.stage===4?panelAxes(this.selection):this.zone,angle=this.stage<2?.68:this.stage===4?.72:this.stage===5?1.55:this.stage===3?.68:.44,height=this.stage<2?.55:.32;
+    if(!direction&&this.viewType==='plan')direction=vec([0,1,.00001]);
+    if(!direction&&this.viewType==='elevation')direction=vec([z.outward[0],0,z.outward[1]]);
     const side=1;
     const dir=(direction||vec([side*z.outward[0]+z.along[0]*angle,height,side*z.outward[1]+z.along[1]*angle])).normalize();
     const frame=this.frame(),target=frame.getCenter(new T.Vector3()),size=frame.getSize(new T.Vector3()),d=Math.max(.05,size.length());
@@ -131,7 +143,7 @@ export class StudyViewport{
     this.baseSpan=Math.max(.035,s.y,s.x/Math.max(.2,aspect))*1.17;
     this.fitting=true;this.camera.zoom=1;this.controls.target.copy(target);
     const dist=this.camera.isPerspectiveCamera?this.baseSpan/(2*Math.tan(T.MathUtils.degToRad(this.camera.fov*.5)))+s.z*.38:d*1.65;
-    this.camera.position.copy(target).addScaledVector(dir,dist);this.camera.near=Math.max(.001,dist*.002);this.camera.far=Math.max(2000,dist+d*5);
+    this.camera.position.copy(target).addScaledVector(dir,dist);this.camera.near=Math.max(.001,dist*.004);this.camera.far=Math.max(1,dist+d*5);
     this.camera.lookAt(target);this.project();this.controls.update();this.fitting=false;this.fittedSpan=this.screenSpan();this.draw();
   }
   project(){
@@ -139,8 +151,11 @@ export class StudyViewport{
     if(this.camera.isPerspectiveCamera)this.camera.aspect=a;else Object.assign(this.camera,{left:-s*a,right:s*a,top:s,bottom:-s});
     this.camera.updateProjectionMatrix();
   }
-  projection(type){const goal=type==='perspective'?this.perspective:this.ortho;if(goal===this.camera)return;
-    const dir=this.camera.position.clone().sub(this.controls.target).normalize();this.camera=goal;this.controls.object=goal;this.fit(dir);}
+  projection(type){
+    this.viewType=type;
+    this.camera=type==='perspective'?this.perspective:this.ortho;this.controls.object=this.camera;
+    this.fit();
+  }
   screenSpan(){return this.camera.isPerspectiveCamera?2*this.camera.position.distanceTo(this.controls.target)*Math.tan(T.MathUtils.degToRad(this.camera.fov/2))/this.camera.zoom:this.baseSpan/this.camera.zoom;}
   checkDistance(){
     if(this.stage!==5||this.switching||!this.baseSpan)return;

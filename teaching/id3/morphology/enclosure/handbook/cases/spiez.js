@@ -1,7 +1,7 @@
 import {frameSpans,insidePlan} from './surveyed-framing.js';
 import {piercedSlab,wall,blend} from './facade-solid-helpers.js';
 const ground=[[222,194],[550,111],[552,193],[389,251],[349,335],[400,401],[375,457],[240,442]];
-const upper=[[205,202],[529,121],[534,200],[370,257],[331,341],[382,407],[356,463],[224,449]];
+const upper=[[205,202],[529,121],[534,200],[390.12,252.59],[342.99,352.48],[384.90,406.49],[356,463],[224,449]];
 const stairs=[[282,345],[313,343],[316,373],[285,376]];
 const plan=(loop,up)=>loop.map(([x,z])=>[(x-(up?205:222))*10/75,(z-(up?202:194))*10/75]);
 const level=48*10/116,roof=89*10/116;
@@ -25,8 +25,8 @@ function frame(g){
       const world=(x,z,y)=>[a[0]+e[0]*x+n[0]*z,y,a[1]+e[1]*x+n[1]*z];
       const shapes=[wing.map(local)];if(opening&&i===1)shapes.push(opening.map(local));
       const extent=shapes[0].map(p=>p[0]);
-      for(let x=Math.min(...extent)+.32;x<Math.max(...extent);x+=.68)for(const [lo,hi] of frameSpans(shapes,0,x)){
-        g.beam(name+' · timber box rib, pitch indicative',world(x,lo,bottom+skin0+rib/2),world(x,hi,bottom+skin0+rib/2),.08,rib,'#ac825c');
+      for(let x=Math.min(...extent)+.32;x<Math.max(...extent);x+=rib===.32?.50:.68)for(const [lo,hi] of frameSpans(shapes,0,x)){
+        g.beam(name+(rib===.32?' · C24 rib at 500 mm centres':' · roof rib, pitch indicative'),world(x,lo,bottom+skin0+rib/2),world(x,hi,bottom+skin0+rib/2),rib===.32?.10:.08,rib,'#ac825c');
       }
     }
     if(opening)for(let e=0;e<opening.length;e++){
@@ -55,8 +55,8 @@ function frame(g){
     for(const line of surveyedLines){
       const axis=line.map(fromPaper);
       for(const [i,p] of axis.entries()){
-        if(i)g.beam('Interior glulam girder · service-spine bearing line',[axis[i-1][0],bearing-.15,axis[i-1][1]],[p[0],bearing-.15,p[1]],.20,.30,'#a57d50');
-        if(!insidePlan([core],p[0],p[1],.08))g.box('Visible glulam post · location proportional to plan/frame line',[p[0],(low+bearing-.30)/2,p[1]],[.20,bearing-.30-low,.20],'#ae8557');
+        if(i&&!(line!==surveyedLines[2]&&i===3))g.beam('Interior glulam girder · service-spine bearing line',[axis[i-1][0],bearing-.15,axis[i-1][1]],[p[0],bearing-.15,p[1]],.20,.30,'#a57d50');
+        if(!(line!==surveyedLines[2]&&(i===2||i===3))&&!insidePlan([core],p[0],p[1],.08))g.box('Visible glulam post · location proportional to plan/frame line',[p[0],(low+bearing-.30)/2,p[1]],[.20,bearing-.30-low,.20],'#ae8557');
       }
     }
     const ring=tier?upperRing:groundRing;
@@ -70,10 +70,10 @@ function frame(g){
         if(blocked.some(([x,y])=>t>x&&t<y))continue;
         const isOpen=openings.some(([x,y])=>t>x&&t<y);
         if(!isOpen){
-          const count=Math.max(1,Math.round((r-l)*len/.64));
+          const count=Math.max(1,Math.ceil(((r-l)*len-.105)/.625));
           for(let j=0;j<=count;j++){
-            const ctr=l+(r-l)*j/count,w=(j===0||j===count?.065:.040)/len;
-            wall(g,j===0||j===count?'Facade glulam jamb post':'Stud in opaque prefabricated wall · pitch indicative',point(Math.min(1,ctr+w)),point(Math.max(0,ctr-w)),low,bearing-.23,.28,timber,-.28);
+            const ctr=j===count?r:l+.625*j/len,w=(j===0||j===count?.065:.030)/len;
+            wall(g,j===0||j===count?'Facade glulam jamb post':'Stud in opaque prefabricated wall · 625 mm typical',point(Math.min(1,ctr+w)),point(Math.max(0,ctr-w)),low,bearing-.23,.28,timber,-.28);
           }
         }
         wall(g,'LVL perimeter bearing / lintel · continuous over glazing',point(r),point(l),bearing-.23,bearing,.28,'#a9845b',-.28);
@@ -104,7 +104,7 @@ function facade(g,zone){
       }
       const centers=measured?.slats??Array.from({length:Math.ceil(len/.29)},(_,i)=>(i+.5)/Math.ceil(len/.29));
       for(const t of centers){
-        if(blocked.some(([l,r])=>t>l&&t<r))continue;
+        if(blocked.some(([l,r])=>t>l&&t<r)||(!tier&&edge===3&&windows.some(([l,r])=>t>=l&&t<=r)))continue;
         const w=.05/len;
         wall(g,measured?'100 × 100 mm individually replaceable spruce':'Courtyard screen · photograph-proportioned rhythm',point(Math.min(1,t+w)),point(Math.max(0,t-w)),lo+.025,hi-.025,.10,zone?'#806850':'#725f51');
       }

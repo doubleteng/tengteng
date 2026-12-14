@@ -14,8 +14,9 @@ function cutDeck(g,name,x0,x1,z0,z1,y,holes){
  }
 }
 function core(g){
- for(const y of [0,3.82,7.60,11.40]){
-  for(const z of [2*b,3.55*b])for(const x of [4*b,4.95*b])g.box('Service core · concrete wall',[x,y+1.86,z+.22*b],[.24,3.72,.46*b],stone);
+ for(const [k,y] of levels.slice(0,4).entries()){
+  const height=levels[k+1]-y;
+  for(const z of [2*b,3.55*b])for(const x of [4*b,4.95*b])g.box('Service core · concrete wall',[x,y+height/2,z+.22*b],[.24,height,.46*b],stone);
  }
  const cx=5.70*b,cz=3*b,r=.46*b;
  for(let i=0;i<40;i++){
@@ -92,7 +93,9 @@ function frame(g){
   const x=i===0?.15:i===10?L-.15:i*b,z=j===0?.15:j===6?D-.15:j*b,y=f<0?-3.76:levels[f],high=levels[f+1],h=high-y;
   const entrancePost=j===3&&i===2,libraryPost=j===3&&(i===6||i===7);
   const inAuditorium=(i===7||i===8||i===9)&&j===3;
-  if(!(entrancePost&&f>=0)&&!(libraryPost&&f>=1)&&!(inAuditorium&&f<1)){
+  // Two missing ground-level posts leave the entry open on both streets.
+  const openCorner=f===0&&((i===1&&j===0)||(i===0&&j===1));
+  if(!openCorner&&!(entrancePost&&f>=0)&&!(libraryPost&&f>=1)&&!(inAuditorium&&f<1)){
    const atCourt=(j===2||j===4)&&i>=1&&i<=3,section=atCourt?.30+Math.max(0,3-f)*.045:.30;
    g.box(atCourt?'Entrance court column · stepped section, proportional':'Cast-in-place concrete column',[x,y+h/2,z],[section,h,section],stone);
   }
@@ -142,9 +145,9 @@ function skin(g,zones){
   for(let j=1;j<=4;j++)f.rect('Exposed horizontal concrete edge',0,f.length,levels[j]-.25,levels[j],0,.30,stone);
   for(let i=0;i<n;i++){
    const u0=i*b+.16,u1=(i+1)*b-.16,mid=(u0+u1)/2;
-   const recessed=chart===front&&i<2;
-   if(chart){f.rect('Street level · recessed facade',u0,u1,.08,levels[1]-.27,recessed?-b:-.52,.07,zones?'#7597a7':'#71848a');
-    if(!recessed)for(const x of [u0,mid,u1])f.rect('Ground-level facade framing',x-.03,x+.03,.08,levels[1]-.27,-.49,.10,'#4a5355');
+   const recessed=(chart===front&&i<2)||(a[0]===0&&a[1]===D&&i>=n-2);
+   if(chart||recessed){f.rect('Street level · recessed facade',u0,u1,.08,levels[1]-.27,recessed?-2*b:-.52,.07,zones?'#7597a7':'#71848a');
+    for(const x of [u0,mid,u1])f.rect('Ground-level facade framing',x-.03,x+.03,.08,levels[1]-.27,recessed?-2*b+.03:-.49,.10,'#4a5355');
    }else f.rect('Ground-floor perimeter · infill allocation unresolved',u0,u1,.08,levels[1]-.28,-.18,.08,'#9a9c95');
    for(let j=0;j<3;j++){
     const floor=3-j,low=levels[floor]+.024,hi=levels[floor+1]-.27;

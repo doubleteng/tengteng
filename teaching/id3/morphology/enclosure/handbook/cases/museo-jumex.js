@@ -34,10 +34,11 @@ function supports(g){
  // Section A–A records a basement floor about 4.6 m below the plaza.
  // The perimeter beneath the plaza is a proportional reconstruction from that cut.
  const baseY=-4.55;
- const sublevels=[baseY-3*3.15,baseY-2*3.15,baseY-3.15,baseY];
+ // Shared development basement. Only the first cut appears on A–A.
+ const sublevels=[baseY];
  for(const [i,y] of sublevels.entries()){
-  const wells=i?shaftCuts(0):[];
-  slabWithVoids(g,'Below-grade concrete floor '+(4-i)+' · indicative footprint',plaza,wells,y-.25,.25,poured);
+  const wells=shaftCuts(0);
+  slabWithVoids(g,'Basement B1 · museum section only, parking beyond cut omitted',plaza,wells,y-.25,.25,poured);
   walls(g,'Basement retaining wall below plaza',plaza,y,(sublevels[i+1]??-.12)-.25,poured,.25);
  }
 
@@ -104,6 +105,8 @@ function roof(g,mode){
    g.beam('Steel member at valley',V(q,eave),V(t,eave),.18,.31,steel);
   }else{
    for(const [lo,hi] of [[0,.52],[.76,1]])g.plate('Travertine-clad inclined roof pitch '+(i+1),pitchFace(lo,hi),[0,.06,0],mode===2?'#cd9757':limestone[i]);
+   const diffuser=pitchFace(.52,.76).map(([x,y,z])=>[x,eave+.15,z]);
+   g.plate('Horizontal daylight diffuser · extents indicative',diffuser,[0,-.028,0],'#dfded9');
    g.plate('West-facing inclined rooflight '+(i+1),pitchFace(.52,.76),[0,.03,0],mode===2?'#5593ab':glazing);
    g.plate('Stone-clad vertical return of sawtooth',[V(q,eave),V(t,eave),V(t,ridge),V(q,ridge)],[.04,0,0],mode===2?'#cd9757':limestone[i]);
    for(const [u,v] of [[p,q],[s,t]]){

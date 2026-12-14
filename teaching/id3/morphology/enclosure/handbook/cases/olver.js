@@ -6,9 +6,9 @@ const north=[[205,149],[740,149],[718,217],[724,284],[205,284]];
 const west=[[205,284],[374,284],[374,419],[205,419]];
 const east=[[609,284],[724,284],[736,375],[609,414]];
 const south=[[273,509],[609,414],[736,375],[741,497],[330,617]];
-const levels=[0,4.2,8.45,12.65],woodColor='#956c4e';
+const levels=[0,4.572,8.8392,13.1064],woodColor='#956c4e';
 const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-const studioRoof=p=>12.65+5.75*Math.max(0,Math.min(1,(635-p[0])/430));
+const studioRoof=p=>13.1064+6.096*Math.max(0,Math.min(1,(635-p[0])/430));
 function clipX(poly,x,left){
  const out=[];
  for(const [i,b] of poly.entries()){
@@ -18,10 +18,10 @@ function clipX(poly,x,left){
  }
  return out;
 }
-function studioRoofPlates(g,poly,name,c){
+function studioRoofPlates(g,poly,name,c,finish=false){
  for(const flag of [false,true]){
   const part=clipX(poly,635,flag);
-  if(part.length>2)g.plate(name,part.map(p=>to(p,studioRoof(p))),[0,-.244475,0],c);
+  if(part.length>2)g.plate(name,part.map(p=>to(p,studioRoof(p))),[0,finish?.06:-.244475,0],c);
  }
 }
 const view=(title,note,source)=>({title,note,source,...([4,6,7].includes(source)?{direction:[-1,.46,.64]}:{})});
@@ -56,7 +56,7 @@ function occupiedFloor(g,n,outline,y){
   floor(g,n+' · five-ply CLT deck',poly,y-.127,wood,.174625);
  }
 }
-function beam(g,n,a,b,y,w=.28,d=.53,c=wood){
+function beam(g,n,a,b,y,w=.356,d=.413,c=wood){
  const cuts=[0,1];
  for(const core of cores)for(const [i,p] of core.entries()){
   const q=core[(i+1)%core.length],u=side(p,q,a),v=side(p,q,b);
@@ -73,7 +73,7 @@ function beam(g,n,a,b,y,w=.28,d=.53,c=wood){
  if(begin!==undefined)g.beam(n,to(blend(a,b,begin),y),to(b,y),w,d,c);
 }
 function commonTrusses(g){
- const yc=8.45-.244475-.4572/2,step=3.6576/xScale;
+ const yc=8.8392-.301625-.4572/2,step=3.6576/xScale;
  const left=(374+609)/2-3.5*step,edge=(x,south)=>[x,south?480-66*(x-374)/235:302];
  // The engineer’s plan shows eight transverse boundary lines around seven
  // bullet nodes. The outboard member closes the final zipper cell.
@@ -88,56 +88,74 @@ function commonTrusses(g){
   for(const end of [north,south]){
     const skew=end===north?0:-66/235;
     for(const sign of [-1,1]){
-     const dx=sign*step*.5,p=[end[0]+dx,end[1]+skew*dx],q=blend(p,edge(p[0],end===north),.27);
+     const dx=sign*step*.5,p=[end[0]+dx,end[1]+skew*dx],q=blend(p,edge(p[0],end===north),1/3);
      g.tube('9-inch circular glulam compression strut',to(center,low),to(q,yc),.1143,woodColor);
-     g.tube('Steel tension rod · diameter within 1–2 inch range',to(center,low),to(p,yc),.01905,steel);
+     g.tube('Steel tension rod · diameter within 1–2 inch range',to(center,low),to(blend(p,edge(p[0],end===north),.06),yc),.01905,steel);
     }
   }
   g.tube('Central steel bullet connector',to(center,low-.085),to(center,low+.075),.095,steel);
  }
- const l=edge(left,false),r=edge(left+7*step,false),top=yc+1.25;
+ const l=edge(left,false),r=edge(left+7*step,false),top=13.1064-.301625-.13;
  beam(g,'Longitudinal steel transfer truss · bottom chord',l,r,yc,.20,.26,steel);
  beam(g,'Longitudinal steel transfer truss · top chord',l,r,top,.20,.26,steel);
  for(let j=0;j<7;j++){
    const a=edge(left+j*step,false),b=edge(left+(j+1)*step,false);
-   g.beam('Steel transfer truss web · inferred panelization',to(a,j%2?yc:top),to(b,j%2?top:yc),.14,.14,steel);
+   g.beam('Transfer truss vertical',to(a,yc),to(a,top),.14,.14,steel);
+   if(j===6)g.beam('Transfer truss end post',to(b,yc),to(b,top),.14,.14,steel);
+   if(j<=3)g.beam('Steel transfer truss diagonal',to(a,top),to(b,yc),.14,.14,steel);
+   if(j>=3)g.beam('Steel transfer truss diagonal',to(a,yc),to(b,top),.14,.14,steel);
  }
 }
 function framing(g){
  const cols=new Map(),register=(p,h)=>cols.set(p.join(),[p,Math.max(h,cols.get(p.join())?.[1]||0)]);
- const yRoof=12.65;
+ const yRoof=13.1064;
  for(const yy of [149,217,284,352,419]){
   const stop=yy>284?374:yy===149?740:yy===217?718:724;
   const xs=yy>284?[205,238,311,336,374]:yy===149?[205,238,311,336,374,440,507,574,641,718]:yy===217?[205,238,374,440,507,574,641,718]:[205,238,311,374,440,507,574,641,724];
   for(const x of xs)register([x,yy],studioRoof([x,yy]));
-  for(const y of [4.2,8.45])beam(g,'S102 straight-wing glulam beam',[205,yy],[stop,yy],y-.566625);
-  beam(g,'Upper studio framing',[205,yy],[Math.min(stop,402),yy],12.65-.566625);
+  for(const y of [4.572,8.8392])beam(g,'S102 straight-wing glulam beam',[205,yy],[stop,yy],y-.508125);
+  beam(g,'Upper studio framing',[205,yy],[Math.min(stop,402),yy],13.1064-.508125);
   const pts=stop>635?[[205,yy],[635,yy],[stop,yy]]:[[205,yy],[stop,yy]];
-  for(let i=1;i<pts.length;i++)g.beam('Inclined studio roof girder',to(pts[i-1],studioRoof(pts[i-1])-.509475),to(pts[i],studioRoof(pts[i])-.509475),.28,.53,wood);
+  for(let i=1;i<pts.length;i++)g.beam('Inclined studio roof girder',to(pts[i-1],studioRoof(pts[i-1])-.506975),to(pts[i],studioRoof(pts[i])-.506975),.356,.525,wood);
  }
  for(const x of [205,311,374,440,507,574,641]){
    const stop=x<=374?419:284;
-   for(const y of [4.2,8.45,...(x<402?[12.65]:[]),studioRoof([x,149])])beam(g,'Transverse span',[x,149],[x,stop],y-(y===studioRoof([x,149])?.509475:.566625));
+   for(const y of [4.572,8.8392,...(x<402?[13.1064]:[]),studioRoof([x,149])])beam(g,'Transverse span',[x,149],[x,stop],y-(y===studioRoof([x,149])?.450975:.508125));
  }
  for(const y of levels.slice(1)){
-   for(const [a,b] of [[[273,509],[736,375]],[[302,566],[738,435]],[[330,617],[741,497]]])beam(g,'Glulam girder in oblique wing',a,b,y-(y===12.65?.509475:.566625));
+   for(const [a,b] of [[[273,509],[736,375]],[[302,566],[738,435]],[[330,617],[741,497]]])beam(g,'Glulam girder in oblique wing',a,b,y-(y===13.1064?.450975:.508125));
    for(const t of [0,.20,.39,.55,.72,.87,1]){
      const a=[273+463*t,509-134*t],b=[330+411*t,617-120*t];
-     beam(g,'Oblique-wing transverse glulam beam',a,b,y-(y===12.65?.509475:.566625));register(a,yRoof);register(b,yRoof);
+     beam(g,'Oblique-wing transverse glulam beam',a,b,y-(y===13.1064?.450975:.508125));register(a,yRoof);register(b,yRoof);
    }
  }
- for(const [p,h] of cols.values())g.beam('Glulam column at framing axis',to(p,0),to(p,h-.244475),.35,.41,wood);
+ // Opposite ends of the longitudinal truss bear on columns at the
+ // inner return. The two support lines follow the skew garden edge.
+ for(const p of [[374,302],[609,302],[374,480],[609,414]])register(p,8.8392-.301625-.4572+.244475);
+ for(const y of [4.572,8.8392,13.1064]){
+   for(const [a,b] of [[[609,284],[609,414]],[[724,284],[736,375]],[[609,284],[724,284]]])
+    beam(g,'Girder at workyard return',a,b,y-(y===13.1064?.450975:.508125));
+ }
+ for(const p of [[609,284],[724,284]])register(p,13.1064);
+ for(const [p,h] of cols.values())g.beam('Glulam column at framing axis',to(p,0),to(p,h-.244475),.356,.563,wood);
  for(const [name,poly] of [['North wing',north],['West wing',west],['East return',east],['Oblique wing',south]]){
-  for(const y of [4.2,8.45])occupiedFloor(g,name,poly,y);
+  for(const y of [4.572,8.8392])occupiedFloor(g,name,poly,y);
   if(poly===north||poly===west){
    const upper=clipX(poly,402,true);
-   if(upper.length>2)occupiedFloor(g,'Upper studio floor',upper,12.65);
+   if(upper.length>2)occupiedFloor(g,'Upper studio floor',upper,13.1064);
    studioRoofPlates(g,poly,name+' · pitched timber roof',wood);
-  }else floor(g,name+' · seven-ply CLT roof',poly,12.65,wood,.244475);
+  }else floor(g,name+' · seven-ply CLT roof',poly,13.1064,wood,.244475);
  }
  for(const ring of cores){
-  for(const [i,p] of ring.entries())if(i!==1){const q=ring[(i+1)%4],a=to(p,0),b=to(q,0),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz);g.plate('CLT shaft wall',[a,b,to(q,yRoof),to(p,yRoof)],[.16*dz/l,0,-.16*dx/l],'#bb9973');}}
- floor(g,'CLT roof deck spanning zipper trusses over Commons',[[374,302],[609,302],[609,414],[374,480]],8.45,wood,.244475);
+  for(const [i,p] of ring.entries())if(i!==1){const q=ring[(i+1)%4],a=to(p,0),b=to(q,0),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz);g.plate('CLT shaft wall',[a,b,to(q,yRoof),to(p,yRoof)],[.245*dz/l,0,-.245*dx/l],'#bb9973');}}
+ const commons=[[374,284],[609,284],[609,414],[374,480]];
+ occupiedFloor(g,'Commons garden roof',commons,8.8392);
+ // See USDA B1010. The ground floor and the sloping site are not a
+ // continuous timber diaphragm. The basement extent is unresolved.
+ for(const plan of [north,west,east,south,[[374,284],[609,284],[609,414],[374,480]],[[205,419],[374,419],[374,480],[273,509]]])
+   floor(g,'First floor · concrete, depth indicative',plan,0,deck,.25);
+ const line=(x,z)=>to([x,z],8.8392-.301625-.4572/2);
+ g.beam('South bearing girder under zipper truss ends',line(374,480),line(609,414),.356,.4572,steel);
  commonTrusses(g);
 }
 function face(g,name,a,b,h1,h2,colour){
@@ -178,7 +196,7 @@ function enclosure(g,zoning){
  const eastEdges=[0,.202,.391,.653,1];
  for(let i=0;i<outer.length;i++){
   const a=outer[i],b=outer[(i+1)%outer.length],at=t=>blend(a,b,t);
-  const roof=t=>i===0||i>=9?studioRoof(at(t)):12.65;
+  const roof=t=>i===0||i>=9?studioRoof(at(t)):13.1064;
   const atWorld=(t,y)=>to(at(t),y);
   const pane=(name,f,t,low,hi,c)=>{
    if(t-f<1e-5)return;
@@ -189,7 +207,7 @@ function enclosure(g,zoning){
    g.plate(name,[atWorld(f,bottoms[0]),atWorld(t,bottoms[1]),atWorld(t,tops[1]),atWorld(f,tops[0])],[.075*dz/d,0,-.075*dx/d],c);
   };
   if([6,7,8,9].includes(i)){
-   const base=i===6?1.15:0,breaks=i===6?[3.95,7.88]:[4.2,8.45,12.65];
+   const base=i===6?1.15:0,breaks=[4.572,8.8392,13.1064];
    if(base)pane('Concrete sill of the oblique wing end wall',0,1,0,base,deck);
    pane('Full-height glazing towards the Commons plaza',0,1,base,roof,gl);
    const n=i===6?8:i===9?10:4;
@@ -201,13 +219,13 @@ function enclosure(g,zoning){
   const studio=side==='west'||side==='north';
   if(studio){
    const extent=side==='west'?1:.74;
-   pane('Glazed entrance and north-side plinth',0,extent,0,4.2,gl);
+   pane('Glazed entrance and north-side plinth',0,extent,0,4.572,gl);
    for(let j=0;j<Math.ceil(extent*(side==='west'?12:24));j++){
-    const t=j/(side==='west'?12:24);g.beam('Glazed plinth perimeter mullion',atWorld(t,.05),atWorld(t,4.18),.07,.1,steel);
+    const t=j/(side==='west'?12:24);g.beam('Glazed plinth perimeter mullion',atWorld(t,.05),atWorld(t,4.572),.07,.1,steel);
    }
-   if(extent<1)pane('Ground level partly obscured by rising grade',extent,1,0,4.2,unknown);
+   if(extent<1)pane('Ground level partly obscured by rising grade',extent,1,0,4.572,unknown);
   }
-  const bounds=studio?[4.2,8.45,12.65,19]:[0,4.2,8.45,12.65];
+  const bounds=studio?[4.572,8.8392,13.1064,19.2024]:[0,4.572,8.8392,13.1064];
   const from=side==='east'?eastEdges[i-1]:0,toFraction=side==='east'?eastEdges[i]:1;
   for(let r=0;r<3;r++){
    const low=bounds[r],high=bounds[r+1],sill=low+(r===2?.28:.48);
@@ -226,10 +244,10 @@ function enclosure(g,zoning){
   }
  }
  const westEave=poly=>poly.map(([x,y])=>[x===205?westSkin:x,y]);
- studioRoofPlates(g,westEave(north),'Rising studio roof · long wing','#a4a7a0');
- studioRoofPlates(g,westEave(west),'Rising studio roof · west return','#a4a7a0');
- for(const [name,p] of [['Workyard roof',east],['Oblique wing roof',south]])floor(g,name,p,12.65,'#a4a7a0',.13);
- floor(g,'Learning courtyard above the Commons',[[374,302],[609,302],[609,414],[374,480]],8.53,'#889573',.08);
+ studioRoofPlates(g,westEave(north),'Rising studio roof · long wing','#a4a7a0',true);
+ studioRoofPlates(g,westEave(west),'Rising studio roof · west return','#a4a7a0',true);
+ for(const [name,p] of [['Workyard roof',east],['Oblique wing roof',south]])floor(g,name,p,13.1664,'#a4a7a0',.06);
+ floor(g,'Learning courtyard above the Commons',[[374,284],[609,284],[609,414],[374,480]],8.9192,'#889573',.08);
 }
 function folds(g,which){
  const q=.03175/(352-263),draw=(name,profile,c)=>{

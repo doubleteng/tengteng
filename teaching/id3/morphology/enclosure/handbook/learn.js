@@ -1,0 +1,910 @@
+export const lessons={
+  "90-100": {
+    "title": "Folded metal around a brick warehouse",
+    "names": {
+      "Seventeen-strip screen bay": "Wall screen",
+      "Straight folded flashing": "Straight metal strip",
+      "Corner-return flashing": "Fold around a corner"
+    },
+    "steps": [
+      "Look down the lane between the buildings. Thick brick walls carry the old warehouse floors. Across the lane, concrete columns hold up the apartments and leave space for shops below.",
+      "The metal strips outside the apartments let air pass between them. Windows and solid walls farther in keep the rooms dry.",
+      "The screen continues past windows and solid walls. Near the roof it tilts back, leaving space for terraces behind it.",
+      "The narrow line between two strips is a joint. One folded edge reaches behind the next, so you can see a gap from one angle and a nearly continuous surface from another.",
+      "Bend the edge of a thin sheet and it becomes harder to flex. Here each fold also gives the installer a place to grip the strip from behind.",
+      "Follow a strip inward to its clip. The clip grips the folded edge, and a horizontal rail collects the forces from several strips and passes them to the building."
+    ],
+    "sources": [
+      [
+        "5468796 Architecture · Ground floor",
+        "https://www.archdaily.com/1182206/90-100-mixed-use-project-5468796-architecture/6a72489f5b21b90001992bd1-90-100-mixed-use-project-5468796-architecture-level-1-floor-plan"
+      ],
+      [
+        "5468796 Architecture · Plans and built photographs",
+        "https://www.archdaily.com/1182206/90-100-mixed-use-project-5468796-architecture"
+      ],
+      [
+        "City of Winnipeg · Warehouse survey",
+        "https://dmis.winnipeg.ca/DownloadMeetingDocument/525844/14.pdf#page=1"
+      ],
+      [
+        "Canadian Architect · Design submission",
+        "https://canadianarchitect.com/90-alexander/"
+      ],
+      [
+        "Architectural Record · Completed building",
+        "https://digital.architecturalrecord.com/articles/full-metal-jacket"
+      ]
+    ]
+  },
+  "artists-ateliers": {
+    "title": "Metal sheets around large studio windows",
+    "names": {
+      "Riveted composite rainscreen sheet": "Metal wall sheet",
+      "Studio window insulating glass unit": "Studio window"
+    },
+    "steps": [
+      "Six concrete columns and a group of walls around the stairs and elevator support the floors. Keeping the supports far apart leaves room for artists to rearrange their studios.",
+      "Compare the two buildings using the menu above. One reflects the sky like a mirror. Both have an outer sheet that sheds rain and a gap behind it where water can drain.",
+      "Look at the edge of a studio window. The regular rows of metal stop here, leaving a larger opening for daylight.",
+      "A narrow gap separates the sheets so they can expand in the sun. Behind the gap, a rail supports the edges of both sheets.",
+      "The panel has thin metal faces bonded to a middle layer. The distance between the faces helps the sheet resist bending while keeping it light.",
+      "Small metal pins called rivets hold the sheet to rails. Brackets carry those rails back to the concrete floors, leaving room for insulation."
+    ],
+    "sources": [
+      [
+        "Barozzi and Trinari · Plans and structural system",
+        "https://www.iuav.it/sites/default/files/2024-10/VesperNo.5_Moby-Dick_WEB_5_Barozzi-Trinari.pdf#page=7"
+      ],
+      [
+        "Barozzi Veiga · A1 plan",
+        "https://www.archdaily.com/981679/artists-ateliers-london-design-district-barozzi-veiga/627a880ff0626f01667192d4-artists-ateliers-london-design-district-barozzi-veiga-plan-a1"
+      ],
+      [
+        "Barozzi Veiga · D4 plan",
+        "https://www.archdaily.com/981679/artists-ateliers-london-design-district-barozzi-veiga/627a8815f0626f01667192d8-artists-ateliers-london-design-district-barozzi-veiga-plan-d4"
+      ],
+      [
+        "Vesper · Cladding specifications and site photographs",
+        "https://www.iuav.it/sites/default/files/2024-10/VesperNo.5_Moby-Dick_WEB_5_Barozzi-Trinari.pdf#page=11"
+      ],
+      [
+        "Barozzi Veiga · Elevations, plans and sections",
+        "https://www.archdaily.com/981679/artists-ateliers-london-design-district-barozzi-veiga"
+      ],
+      [
+        "PCS Aluminium · A1 panel supplier",
+        "https://pcsaluminium.com/case-studies/greenwich-design-london/"
+      ]
+    ]
+  },
+  "springsteen": {
+    "title": "A glass stage wall and weathering steel",
+    "names": {
+      "Inclined steel cassette": "Tilted steel panel",
+      "Flat steel cassette": "Flat steel panel",
+      "Window shading blade": "Window shade",
+      "Glazed entrance bay": "Glass entrance",
+      "Screened window bay": "Window behind a screen"
+    },
+    "steps": [
+      "A steel beam can cross the 70 ft theater without a column blocking the audience’s view. In the galleries, smaller wood beams rest on pairs of larger beams that run along opposite sides of each post.",
+      "The glass end wall brings daylight to the stage. Along the long walls, steel forms a protective rust-colored surface as it weathers outdoors.",
+      "Find the flat sheets, tilted sheets and thin blades beside the windows. Each projects a different distance, so the shadows change along the wall.",
+      "Compare the edges of two neighboring sheets. A tilted face makes a deeper shadow at the joint while the edges behind it still line up with the support.",
+      "One sheet can form a face and its side edges. Folding the edges stiffens the sheet and leaves space for a concealed fixing.",
+      "The metal face connects to a narrow horizontal rail. Short brackets hold that rail away from the wall, leaving space for insulation and drainage."
+    ],
+    "sources": [
+      [
+        "WoodWorks · Framing plans and connection studies, p. 57",
+        "https://www.woodworks.org/wp-content/uploads/presentation_slides_Luthi_Craun_Bruce_Springsteen_Center_10.2026.pdf#page=57"
+      ],
+      [
+        "DeSimone · Structural design",
+        "https://www.desimone.com/projects/bruce-springsteen-center-for-american-music"
+      ],
+      [
+        "DeSimone · Structural model and erection photographs",
+        "https://a.storyblok.com/f/286912221026844/x/aae01aac87/springsteen_desimone-fact-sheet.pdf#page=1"
+      ],
+      [
+        "COOKFOX · Floor plans and photographs",
+        "https://www.archdaily.com/1183556/bruce-springsteen-center-for-american-music-cookfox"
+      ],
+      [
+        "Innovation Glass · Theater curtain wall",
+        "https://innovationglass-v2.squarespace.com/vs1-projects/bruce-springsteen-center-for-american-music"
+      ],
+      [
+        "Dissimilar Metal Design · Cladding photographs",
+        "https://dmd-world.com/projects/bruce-springsteen-archives"
+      ]
+    ]
+  },
+  "calgary-library": {
+    "title": "Glass and metal over a rail line",
+    "names": {
+      "Factory curtain-wall cassette": "Framed wall panel",
+      "Clear triple-glazed infill": "Clear glass",
+      "Fritted triple-glazed infill": "Patterned glass",
+      "Pale insulated metal infill": "Insulated metal panel"
+    },
+    "steps": [
+      "Trains run under the library, so columns cannot stand everywhere. Deep steel frames made of connected triangles carry the floors across the tracks to supports on either side. These frames are called trusses.",
+      "The outer wall combines clear glass, patterned glass and solid panels. Look below the entrance to find the wood ceiling that curves over the walkway.",
+      "Trace a hexagon across the wall. Its edges cross the rectangular frames that workers lift into place. One visible shape can span several panels.",
+      "Two neighboring frames meet at a narrow vertical line. Separate them and follow the glass and metal pattern across that joint.",
+      "One rectangular frame holds several shapes. Three layers of glass let light in while the sealed spaces between them slow the flow of heat.",
+      "The frame carries the weight of its glass and metal pieces. Brackets connect the frame to the floor edge, where the building can support it."
+    ],
+    "sources": [
+      [
+        "CMLC · Steel erection record",
+        "https://www.calgarymlc.ca/articles/another-major-milestone-reached-at-new-central-library-site"
+      ],
+      [
+        "Canam · Steel fabrication and site photograph",
+        "https://www.canam.com/en/project/calgary-central-library/"
+      ],
+      [
+        "Entuitive · LRT transfer structure",
+        "https://www.entuitive.com/projects/calgary-new-central-library"
+      ],
+      [
+        "Alberta Construction Magazine · Rail crossing, p. 43",
+        "https://media.acm.s3.amazonaws.com/2016/ACM_160301TS.pdf#page=43"
+      ],
+      [
+        "Snøhetta and DIALOG · Plan and section",
+        "https://architizer.com/blog/practice/details/architectural-details-calgary-central-library/"
+      ],
+      [
+        "Vitro · Glazing and opaque infill",
+        "https://projects.vitroglazings.com/calgary-central-library?lang=en"
+      ],
+      [
+        "Ferguson · Installation and connection details",
+        "https://ferguson.ca/projects/new-central-library/"
+      ],
+      [
+        "StructureCraft · Soffit drawings and fabrication",
+        "https://structurecraft.com/projects/calgary-central-library"
+      ]
+    ]
+  },
+  "crac": {
+    "title": "New insulated walls for an older office",
+    "names": {
+      "Three-window transport cassette": "Wall unit with three windows",
+      "Lapped profiled sheet": "Overlapping steel sheet",
+      "Triple-glazed framed opening": "Window with three panes",
+      "Yellow sun visor": "Yellow sunshade"
+    },
+    "steps": [
+      "The concrete floors and rows of columns stayed in place when the outer walls changed. Find the continuous openings where stairs and elevators pass through the floors.",
+      "Workers lifted large sections of wall into place with windows already fitted. A single lift could close several openings in the old building.",
+      "Notice how many narrow metal sheets fit across three windows. The seams you see outside are closer together than the joints between the large wall sections.",
+      "One corrugated sheet overlaps the next by 30 mm. Rain runs over the outer edge, while a second joint farther back connects the two wood frames.",
+      "Wood strips leave an air gap behind the folded steel. Behind that gap, a board protects the soft mineral wool that fills the spaces between the wood uprights.",
+      "Follow the sheet to the crossed wood strips, then to the deeper wood frame. A steel fitting connects the frame to the concrete edge of the existing building."
+    ],
+    "sources": [
+      [
+        "URBAN architectes · Floor plan",
+        "https://www.archdaily.com/1003104/crac-building-urban-architectes/649b4c44cb9c4651eea7259c-crac-building-urban-architectes-floor-plan"
+      ],
+      [
+        "URBAN architectes · Transverse section",
+        "https://www.archdaily.com/1003104/crac-building-urban-architectes/649b4c4459211833af6add36-crac-building-urban-architectes-section"
+      ],
+      [
+        "URBAN architectes · Renovation photographs",
+        "https://urbanarchitectes.be/portfolio-item/batiment-public-cra/"
+      ],
+      [
+        "FormaWood · Exploded cassette and street elevation, p. 20",
+        "https://keep.eu/api/project-attachment/22514/get_file/#page=20"
+      ],
+      [
+        "Machiels · Fabrication and lifting photographs",
+        "https://machielsbuildingsolutions.be/fr/project/namur-renovation-immeuble-de-bureaux-crac/"
+      ],
+      [
+        "Architectura · Construction sequence",
+        "https://architectura.be/fr/actualite/une-nouvelle-facade-en-caissons-prefabriques-pour-le-crac/"
+      ]
+    ]
+  },
+  "erie": {
+    "title": "Polished concrete around classrooms and a gym",
+    "names": {
+      "Polished architectural precast panel": "Polished concrete panel",
+      "Recessed insulating glass unit": "Window set back from the wall"
+    },
+    "steps": [
+      "The gym needs a clear floor for play. Long steel beams cross the room, carrying the roof to supports near the outside walls and leaving the middle open.",
+      "Concrete panels surround the classroom windows. Above them the walls rise higher to give the gym more room under its roof.",
+      "Find the line of the gym floor, then look for the nearest horizontal panel joint. These two lines can sit at different heights.",
+      "A flexible seal fills the narrow gap between concrete panels. It can stretch as the panels warm up and cool down.",
+      "The polished surface is part of the concrete. Grinding away a thin outer layer exposes small stones in the mix. The window sits back from that surface.",
+      "A small seat under a heavy panel can carry its weight. Another connection higher up keeps the panel from tipping when wind pushes or pulls on it."
+    ],
+    "sources": [
+      [
+        "John Ronan Architects · Longitudinal section",
+        "https://www.archdaily.com/559153/erie-elementary-charter-school-john-ronan-architects/5445aa48e58ece180a000048-erie-elementary-charter-school-john-ronan-architects-section"
+      ],
+      [
+        "Architectural Record · Framing and glazing",
+        "https://www.architecturalrecord.com/articles/7286-erie-elementary-charter-school"
+      ],
+      [
+        "John Ronan Architects · Completed addition",
+        "https://www.jrarch.com/erie-elementary-charter-school"
+      ],
+      [
+        "John Ronan Architects · Drawings and photographs",
+        "https://www.archdaily.com/559153/erie-elementary-charter-school-john-ronan-architects"
+      ]
+    ]
+  },
+  "euravenir": {
+    "title": "Copper screens around an office tower",
+    "names": {
+      "Punched copper screen": "Copper sheet with holes",
+      "Solid copper band": "Solid copper strip",
+      "Inner glazing unit": "Inner window"
+    },
+    "steps": [
+      "The walls around the stairs and elevators form a stiff central box. Columns around it support the floor edges. At street level they leave a covered path beside the shops.",
+      "At the top of the tower, a copper screen stands in front of the windows. Air can pass through its holes while the glass keeps wind and rain outside.",
+      "Look for the solid strips above and below the perforated area. The change in the copper surface marks where a person inside can look out.",
+      "Folded edges meet along an upright support. The opening between sheets runs the height of the panel, while the many smaller holes let light through its face.",
+      "Moving from outside to inside, you pass a thin sheet of copper, an air space and a window. Each layer has a different job.",
+      "An upright rail shaped like the letter U holds the copper edges. The rail transfers wind forces back to the building at the floors."
+    ],
+    "sources": [
+      [
+        "LAN · building section, plans and photographs",
+        "https://s3-eu-west-1.amazonaws.com/lan-test/projects/project_files/lille/LAN_LILLE_FR-web.pdf?mtime=20160425193854#page=8"
+      ],
+      [
+        "LAN · office structure",
+        "https://www.lan-paris.com/fr/projects/lille"
+      ],
+      [
+        "CAUE · screen support and elevation bands",
+        "https://www.caue-observatoire.fr/ouvrage/tour-euravenir-euralille/"
+      ],
+      [
+        "Julien Lanoo · exterior photographs",
+        "https://divisare.com/projects/258646-lan-architecture-julien-lanoo-tour-euravenir"
+      ],
+      [
+        "Domus · four plans and Julien Lanoo photographs",
+        "https://www.domusweb.it/en/architecture/2014/05/06/from_euralille_toeuravenir.html"
+      ]
+    ]
+  },
+  "evergreen": {
+    "title": "A school with shaded windows and rooftop classrooms",
+    "names": {
+      "End-wall metal facing": "Metal wall facing",
+      "Punched window glazing unit": "Window glass",
+      "Timber window hood": "Wooden window shade"
+    },
+    "steps": [
+      "Look for two sets of triangles. Wood trusses span 48 ft over the cafeteria. Steel trusses cross 76 ft above the rooftop play area to support the solar panels.",
+      "Raised strips of windows bring daylight through the cafeteria roof. On the walls, projecting wooden shades block some of the direct sun before it reaches the glass.",
+      "Compare a solid stretch of wall with the first window. At the opening, a wooden hood projects past the flat metal surface to cast a shadow.",
+      "A folded edge hides the fixing behind the next metal sheet. At the window the sheets stop and the edge turns back toward the glass.",
+      "The metal face sheds rain. Insulation slows heat loss. A thin continuous layer behind it keeps air and water from finding a path indoors.",
+      "A rail with a Z-shaped cross section holds the metal away from the wall. Slots in the rail reduce the amount of metal that conducts heat through the insulation."
+    ],
+    "sources": [
+      [
+        "WoodWorks · hybrid frame and cafeteria",
+        "https://www.woodworksinnovationnetwork.org/projects/evergreen-charter-school"
+      ],
+      [
+        "WoodWorks · rooftop cafeteria trusses",
+        "https://www.woodworks.org/wp-content/uploads/presentation_slides_Scarlett_Tall_Wood_Mass_Timber_Schools_11.2025.pdf#page=162"
+      ],
+      [
+        "Steel Institute of New York · floor and roof structure",
+        "https://continuingeducation.bnpmedia.com/architect/courses/the-steel-institute-of-new-york/timber-steel-hybrid-buildings/2/"
+      ],
+      [
+        "Cladiator · installation photographs",
+        "https://cladiator.com/wp-content/uploads/2024/06/SlottedZ_RebrandedBrochure_V3.4-1.pdf#page=7"
+      ],
+      [
+        "Entuitive · enclosure coordination",
+        "https://www.entuitive.com/post/building-the-future-sustainable-design-at-evergreen-charter-school"
+      ]
+    ]
+  },
+  "arizona-hsib": {
+    "title": "A twisting clay screen in front of glass",
+    "names": {
+      "Five-foot curtain-wall module": "Five-foot wall panel",
+      "Fixed ceramic louver": "Straight clay shade",
+      "Twisted transition louver": "Twisting clay shade",
+      "East insulating-glass unit": "Window glass"
+    },
+    "steps": [
+      "Look for the pairs of sloping concrete legs that form a V. They support the east side. Deep steel beams cross 90 ft to the other side, leaving the rooms open between supports.",
+      "On the east wall, thin clay pieces shade a layer of glass. The glass keeps weather outside even where you can see straight through the screen.",
+      "Turn the model and watch the gaps between the clay pieces. A broad face blocks more sun. A narrow edge leaves more of the view open.",
+      "Two kinds of joints meet here. Short lengths of fired clay stack vertically, while the metal frames behind them meet side by side.",
+      "A single frame holds glass behind several hollow clay pieces. At a twist, the clay turns along its length, changing how much light reaches the window.",
+      "Metal fittings carry the clay back to the window frame. The frame attaches to the edge of the concrete floor, which takes the weight of the whole panel."
+    ],
+    "sources": [
+      [
+        "John Martin & Associates · structural design",
+        "https://www.johnmartin.com/project/university-of-arizona-health-sciences-innovation-building-hsib/"
+      ],
+      [
+        "Baker Construction · concrete frame",
+        "https://aciexcellence.secure-platform.com/a/gallery/rounds/79/details/5103"
+      ],
+      [
+        "CO Architects · façade drawings and module schedule",
+        "https://coarchitects.com/news/p/the-making-of-an-undulating-terracotta-facade/"
+      ],
+      [
+        "Boston Valley · fabrication and attachments",
+        "https://bostonvalley.com/portfolio-item/university-of-arizona-hsib/"
+      ],
+      [
+        "Vitro · glazing by orientation",
+        "https://projects.vitroglazings.com/university-of-arizona-health-sciences-innovation-building-hsib"
+      ]
+    ]
+  },
+  "olver": {
+    "title": "Folded metal over a timber frame",
+    "names": {
+      "Folded studio rainscreen cassette": "Folded metal panel",
+      "Recessed studio window": "Studio window"
+    },
+    "steps": [
+      "Look up through the central hall. Wood struts and steel rods meet below the roof garden. The wood resists a push and the rods resist a pull, so the roof can cross the hall without columns in the middle.",
+      "The studio walls combine copper-colored aluminum and windows. Around the hall, taller glass walls let daylight reach the shared space.",
+      "Find two floors of studio windows above the glass entrance. The narrow lines around them mark the edges of smaller metal panels.",
+      "The upper panel covers the screws at the top of the panel below. Separate the two pieces to see how the folded edges overlap.",
+      "Thin aluminum sheds rain. Water that gets behind it can drain through the air gap. Farther in, mineral wool slows heat flow through the wall.",
+      "A screw holds the folded edge to a horizontal rail. Short clips reach through the insulation to upright steel supports beside the timber floor."
+    ],
+    "sources": [
+      [
+        "USDA Forest Products Laboratory · Table 14",
+        "https://www.govinfo.gov/content/pkg/GOVPUB-A13-PURL-gpo90993/pdf/GOVPUB-A13-PURL-gpo90993.pdf#page=50"
+      ],
+      [
+        "Leers Weinzapfel · timber framing plan S102",
+        "https://www.woodworks.org/wp-content/uploads/presentation_slides-CHUNG-UMass-Design-Building-WDS-191016.pdf#page=29"
+      ],
+      [
+        "UMass BCT · construction photographs",
+        "https://www.umass.edu/bct/about-us/the-design-building-at-umass-amherst/design-building-virtual-construction-site-visit/first-floor/"
+      ],
+      [
+        "WoodWorks · zipper trusses and lateral frame",
+        "https://www.woodworks.org/wp-content/uploads/UMass-Amherst-Olver-Design-Building-WoodWorks-Case-Study.pdf#page=8"
+      ],
+      [
+        "SGH · structural details",
+        "https://www.sgh.com/project/university-of-massachusetts-john-w-olver-design-building/"
+      ]
+    ]
+  },
+  "biberach": {
+    "title": "Open metal screens outside a school",
+    "names": {
+      "Expanded-metal screen with folded blades": "Metal mesh screen",
+      "Classroom glazing unit": "Classroom window",
+      "Exterior venetian blind": "Adjustable window blind"
+    },
+    "steps": [
+      "The classroom floors rest on columns. Over the sports hall, deep triangles of steel carry the roof from one side to the other so the court stays clear.",
+      "The metal screen has many small openings. It softens direct sunlight while the glass behind it keeps the classroom dry.",
+      "Compare the broad mesh areas with the narrow windows and the blinds behind them. The mesh stays in place while the blinds can change angle.",
+      "The edge of each mesh sheet folds back beside its neighbor. The fold stiffens the edge and makes a narrow shadow between the sheets.",
+      "Cutting slits in a metal sheet and stretching it opens a pattern of diamonds. The open pattern lets air and light pass through a continuous sheet.",
+      "Rails support the tall screen at its edges. Brackets connect the rails to the floor so the mesh can stand clear of the windows."
+    ],
+    "sources": [
+      [
+        "Fischer + Leisering · structural design",
+        "https://www.fischer-leisering.de/projekte/detail/neubau-realschule-dollinger-ganztageszentrum-und-sporthalle/"
+      ],
+      [
+        "City of Biberach · sports hall section",
+        "https://www.biberach-riss.de/media/custom/1516_2327_1.PDF#page=4"
+      ],
+      [
+        "Lanz Schwager · photographs and drawings",
+        "https://www.archdaily.com/528243/learning-centre-bieberach-lanz-schwager-architekten"
+      ],
+      [
+        "Metalltech · screen photographs and panel heights",
+        "https://metalltech.nl/project/raumliches-bildungszentrum/"
+      ]
+    ]
+  },
+  "spiez": {
+    "title": "A wooden screen across walls and windows",
+    "names": {
+      "Replaceable spruce screen member": "Wooden screen strip",
+      "Vertical cladding board": "Wall board",
+      "Opaque framed wall · cut between studs": "Insulated wood frame"
+    },
+    "steps": [
+      "The floor works like a shallow box. Closely spaced wood ribs connect its upper and lower sheets. The walls around the concrete stair help stop the building from swaying.",
+      "Narrow wood pieces stand in front of the wall. Air and light can pass between them, so the same screen can continue across a window.",
+      "The screen changes rhythm along the wall. Look for the clear opening at the entrance and compare it with the strips in front of the windows.",
+      "The open gap between two strips lets rain through. A second layer of boards behind the screen helps shed that water.",
+      "A small pad keeps the outer strip away from the boards so it can dry. Behind the boards, deeper wood uprights leave room for insulation.",
+      "Follow a screw through the square wood strip and its spacer. The supporting wood behind it lets one damaged strip be replaced on its own."
+    ],
+    "sources": [
+      [
+        "Legnoarchitettura 22 · wall and floor section, p. 54",
+        "https://bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Legno_Architettura_2016.pdf#page=14"
+      ],
+      [
+        "Lignum · plans and structural description",
+        "https://bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Holzbulletin_Lignum_2015.pdf#page=2"
+      ],
+      [
+        "Lignum · layered wall section",
+        "https://bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Holzbulletin_Lignum_2015.pdf#page=5"
+      ],
+      [
+        "bauzeit · elevations and photographs",
+        "https://bauzeit.com/de/projekte/bibliothek-ludothek-verwaltung-13"
+      ]
+    ]
+  },
+  "m9-c": {
+    "title": "Folding shutters along an apartment balcony",
+    "names": {
+      "Folding aluminium shutter leaf": "Folding metal shutter",
+      "Paired folding shutter assembly": "Two hinged shutters",
+      "Sliding apartment window": "Sliding window",
+      "Balcony deck board": "Balcony board"
+    },
+    "steps": [
+      "The school sits above a theater and below apartments. Walls in the school support the floors, while a deeper floor over the theater carries loads across the open room below.",
+      "Fixed shades protect the school windows. Above them, residents can fold metal shutters to change how much sun reaches their balconies.",
+      "The windows run in a straight line, but the balcony edge turns. Follow one balcony to see where the space between window and shutter grows wider.",
+      "A hinge joins two narrow shutters. As they fold, their outer edges move closer together and the window behind comes into view.",
+      "The small holes in the metal let in daylight even when the shutters are closed. A frame around the edge keeps the thin sheet from bending.",
+      "The hinge lets the leaves turn. Guides at the balcony edge keep them in line and carry wind forces back to the concrete floor."
+    ],
+    "sources": [
+      [
+        "[bp] Architectures · sections and theatre",
+        "https://bfv.team/media/pages/projects/superposition/612fb540ee-1724961029/dossier-de-presse-m9-c.pdf#page=4"
+      ],
+      [
+        "[bp] Architectures · façade specification",
+        "https://bfv.team/media/pages/projects/superposition/612fb540ee-1724961029/dossier-de-presse-m9-c.pdf#page=19"
+      ],
+      [
+        "Pavillon de l’Arsenal · architect interview and film",
+        "https://www.pavillon-arsenal.com/fr/arsenal-tv/documentaires/paris-architectures/9051-36-ecole-polyvalente-theatre-et-66-logements.html"
+      ]
+    ]
+  },
+  "mjostarnet": {
+    "title": "A timber tower with large diagonal braces",
+    "names": {
+      "Factory-built four-window wall element": "Wall unit with four windows",
+      "Individual vertical rainscreen board": "Outer wood board",
+      "Prefitted window": "Factory-fitted window"
+    },
+    "steps": [
+      "Vertical wood columns carry the floors. The large diagonal beams help the tower resist wind. Follow one diagonal to a corner, then turn the model to compare the shorter side.",
+      "Wall units fill the space outside the timber frame. Look for projecting balconies on one long side and a tall strip of stair windows on the other.",
+      "Count the windows inside one large section of wall. Many narrow outer boards cover a single frame that arrives with several windows in place.",
+      "Two neighboring wall sections meet at the floor. The small gaps between the outer boards are separate from this larger joint.",
+      "The boards shed most of the rain. An air gap behind them helps the wood dry. A deeper frame holds insulation around the windows.",
+      "The boards fasten to narrow wood strips. The strips connect to the wall frame, which transfers its weight to the edge of the floor."
+    ],
+    "sources": [
+      [
+        "Moelven and Sweco · structural elevations",
+        "https://www.moelven.com/globalassets/moelven-limtre/mjostarnet/mjostarnet---construction-of-an-81-m-tall-timber-building_presentation.pdf#page=17"
+      ],
+      [
+        "Moelven · completed tower, figures 4–8",
+        "https://www.moelven.com/contentassets/45063567b84944dab52c6d890dceb38f/wcte2023-mjostarnet.-the-worlds-tallest-timber-building.pdf#page=2"
+      ],
+      [
+        "Moelven · site assembly and balconies",
+        "https://www.moelven.com/globalassets/moelven-limtre/mjostarnet/mjostarnet---18-storey-timber-building-completed.pdf#page=4"
+      ]
+    ]
+  },
+  "museo-jumex": {
+    "title": "Stone walls beneath a sawtooth roof",
+    "names": {
+      "Standard gallery facing plate": "Flat stone panel",
+      "Corner-terminating plate": "Corner stone panel"
+    },
+    "steps": [
+      "Fourteen concrete columns hold the galleries above the plaza. At the top, triangular steel frames support the sloping roof and leave space for strips of windows.",
+      "The gallery walls block light from the street. Windows in the raised roof bring light in from above, where it can spread across the ceiling.",
+      "Look at a flat stone wall, then turn to its corner. The last stone has to cover the edge where the two walls meet.",
+      "The narrow gaps allow the stone panels to move a little as they heat up. Water that passes through can drain behind them.",
+      "The visible stone is a thin facing called travertine. A gap separates it from the thicker concrete wall behind it.",
+      "A metal anchor fits into a hole that widens inside the back of the stone. Its wider end grips the stone without coming through the face. Rails carry the load to the concrete."
+    ],
+    "sources": [
+      [
+        "Inpros · construction record",
+        "https://inpros.com.mx/proyecto/museo-jumex/"
+      ],
+      [
+        "David Chipperfield Architects · plans and photographs",
+        "https://davidchipperfield.com/projects/museo-jumex"
+      ],
+      [
+        "Architectural Record · project specifications",
+        "https://www.architecturalrecord.com/articles/7976-museo-jumex"
+      ]
+    ]
+  },
+  "national-archives": {
+    "title": "Tall concrete panels around archive storage",
+    "names": {
+      "Moulded repository precast unit": "Shaped concrete panel",
+      "Applied coloured fin": "Colored metal strip"
+    },
+    "steps": [
+      "Rows of columns carry the storage floors. Next to them, shorter galleries and stairs connect rooms at different heights along a tall interior passage.",
+      "Few windows face the stored records. Large concrete panels protect these rooms from daylight while a glazed passage brings light to people moving through the building.",
+      "Look for repeated folds of light and shadow. Several panels can come from the same mold, then turn or repeat in different positions.",
+      "Three panels stack up the wall. The horizontal gaps give them room to move, and a flexible seal helps keep rain outside.",
+      "The raised shapes are cast into the concrete. The narrow colored strips are separate pieces that project from the surface.",
+      "A bearing pad spreads the panel’s weight over its support. A separate metal tie keeps the top of the panel from moving inward or outward in the wind."
+    ],
+    "sources": [
+      [
+        "May + Russell · drawings and photographs",
+        "https://www.archdaily.com/873763/national-archives-preservation-facility-may-plus-russell-architects"
+      ],
+      [
+        "CCAA · precast case study",
+        "https://www.ccaa.com.au/common/Uploaded%20files/Futureproof%20Website/Case%20Studies/National_Archives_Case_Study.pdf#page=2"
+      ],
+      [
+        "Fairview · cladding specification and photographs",
+        "https://fv.com.au/projects/the-australian-national-archives"
+      ]
+    ]
+  },
+  "pavillon-le-corbusier": {
+    "title": "A steel roof above a smaller glass pavilion",
+    "names": {
+      "Opaque enamelled cassette": "Colored enamel panel",
+      "Insulating-glass infill": "Glass panel"
+    },
+    "steps": [
+      "Find the tall supports that reach the folded roof, then the smaller steel frames below it. The large roof can stand on its own, so the glass walls below do not have to carry it.",
+      "The wide roof shelters the terrace. A second enclosure of glass and colored steel keeps wind and rain out of the rooms beneath it.",
+      "Compare the clear and colored rectangles beside the pool. They fit the same grid, so a change of material can control the view without moving the frame.",
+      "Two panels meet at a narrow steel member. In a close view, four folded strips of steel make up its cross shape.",
+      "The colored surface is enamel, a glass-like coating bonded to steel. The edges turn back to make a shallow tray that fits inside the frame.",
+      "A smaller metal frame grips the panel edges. It connects to the cross-shaped uprights that hold the wall in place."
+    ],
+    "sources": [
+      [
+        "City of Zürich · measured survey and plans",
+        "https://www.stadt-zuerich.ch/content/dam/stzh/kultur/Deutsch/Ausschreibung%20Le%20Corbusier/Pavillon%20Le%20Corbusier%20ZH_Bauprojektdokumentation_170323.pdf#page=16"
+      ],
+      [
+        "ETH Zürich · measured glazing sections",
+        "https://denkmalpflege.ch/fileadmin/user_upload/DMP_Stiftung/Centre_Le_Corbusier-Beitraege_zum_Instandsetzungskonzept/20151103_LCZH_GFD_Schlussbericht.pdf#page=54"
+      ],
+      [
+        "TEC21 · canopy structure and infill",
+        "https://www.espazium.ch/de/aktuelles/schirm-und-skelett"
+      ]
+    ]
+  },
+  "osu-chiller": {
+    "title": "Color-changing glass on a concrete wall",
+    "names": {
+      "Notched precast enclosure unit": "Concrete panel with a notch",
+      "Laminated dichroic glass fin": "Colored glass fin"
+    },
+    "steps": [
+      "A steel frame supports several levels of heavy cooling equipment. On the roof, pairs of machines rest on separate supports. Above them, seven open frames span the building.",
+      "The equipment needs a steady flow of air. Compare the open upper screen with the solid concrete panels around the lower rooms.",
+      "Short pieces of colored glass project from selected joints. Turn the corner to see how their shadows change as the viewing angle changes.",
+      "A notch in the edge of the concrete leaves room for a clamp. Adjacent panels form a small recess around the projecting glass.",
+      "A transparent colored film sits between layers of glass. It reflects some wavelengths of light and lets others pass, so the color changes as you move.",
+      "Clamps grip the glass at its edge. They connect to metal pieces set into the concrete panel, which is held by the steel building frame."
+    ],
+    "sources": [
+      [
+        "American Galvanizers Association · erection photo",
+        "https://galvanizeit.org/uploads/default/SouthCampusCentralChillerPlant.pdf"
+      ],
+      [
+        "High Concrete · erection sequence and connections",
+        "https://www.highconcrete.com/portfolio/projects/chiller-plant/"
+      ],
+      [
+        "Goldray Glass · fin fabrication",
+        "https://www.goldrayglass.com/portfolio/educational/ohio-state-university-chiller-plant/"
+      ]
+    ]
+  },
+  "south-mountain": {
+    "title": "Copper walls and raised roof windows",
+    "names": {
+      "Folded copper screen plank": "Folded copper strip",
+      "Mesh-infilled screen strip": "Metal mesh strip",
+      "Copper portal lining": "Copper entrance lining",
+      "Recessed vestibule window": "Entrance window",
+      "Projecting entrance shade blade": "Overhead sunshade"
+    },
+    "steps": [
+      "Steel beams carry the roof to columns around the reading rooms. Look for openings in the upper floor that let daylight reach the level below.",
+      "Five raised roof windows bring light down into the library. The copper walls and projecting entrance shades help limit direct sun at eye level.",
+      "Compare a solid copper strip with an open mesh strip. The mesh admits light and air while keeping the horizontal pattern of the wall.",
+      "The ends of the copper strips line up in some rows and shift in others. Folded edges let one strip overlap the next.",
+      "The thin copper face turns back at the edges. The folds stiffen the strip and leave space behind it for air and water to move.",
+      "The folded strips connect to rails behind the copper. The rails spread the wind force from many strips over several supports."
+    ],
+    "sources": [
+      [
+        "Richärd Kennedy Architects · photographs and enclosure",
+        "https://www.rkarch.com/projects/south-mountain-community-library"
+      ],
+      [
+        "Architect · roof, perimeter and drainage",
+        "https://www.architectmagazine.com/design/buildings/south-mountain-community-library_o/"
+      ],
+      [
+        "Metal Architecture · frame and copper",
+        "https://www.metalarchitecture.com/articles/top-honors-an-architectural-oasis/"
+      ],
+      [
+        "Richärd + Bauer · building and light shafts",
+        "https://www.archdaily.com/291105/south-mountain-community-library-richardbauer"
+      ]
+    ]
+  },
+  "taubman": {
+    "title": "Metal walls and a thin screen above the roof",
+    "names": {
+      "Horizontal insulated metal panel": "Insulated metal panel",
+      "Clerestory light": "High window",
+      "Tensioned ETFE screen panel": "Roof screen"
+    },
+    "steps": [
+      "Look for the paired sloping columns beside the entrance. They support the raised laboratory floor while keeping the walkway below open. Triangles of steel help the building span the gap between its neighbors.",
+      "A solid metal band encloses the labs. A row of high windows brings daylight in above it, and a thin screen extends past the roof.",
+      "Find where the metal stops and the high windows begin. Follow that horizontal line around the corner and compare it with the taller screen.",
+      "A horizontal seam connects the long metal panels. The turned edges help keep water moving down the outside of the wall.",
+      "A layer of insulation sits between two thin metal faces. The outer face sheds rain, the middle slows heat flow and the inner face closes the panel.",
+      "Horizontal steel rails support the wall panels between columns. The thin plastic roof screen is pulled tight on its own steel frame."
+    ],
+    "sources": [
+      [
+        "LTU · steel erection photograph",
+        "https://southfieldcitycentre.com/ltus-new-academic-complex-is-taking-shape/"
+      ],
+      [
+        "Morphosis · plans, sections and structural axonometric",
+        "https://www.archdaily.com/798177/taubman-complex-at-lawrence-tech-morphosis-architects"
+      ],
+      [
+        "FlexFacades · screen manufacturer",
+        "https://www.flexfacades.com/projects/taubman-complex-lawrence-technological-university"
+      ],
+      [
+        "CONSTRUCT · stair shroud fabrication and joints",
+        "https://static1.squarespace.com/static/6148b5e340eea973016fea86/t/6171dc523a072d6b03d9587b/1634851924253/CW%2BJUL%2B16%2BFOD-CONSTRUCT-LTU%2BTaubman%2BStairwell%2BShroud%2BLayout.pdf#page=1"
+      ]
+    ]
+  },
+  "tortosa": {
+    "title": "Shaped concrete panels around recessed windows",
+    "names": {
+      "Fluted solid GRC unit": "Grooved concrete panel",
+      "Splayed window surround": "Sloping window surround",
+      "Recessed insulating window": "Window glass",
+      "Roof-edge coping": "Roof edge cap"
+    },
+    "steps": [
+      "The building narrows toward one end. Each floor follows the street edge, but the highest floor stops early. The exposed part of the floor below becomes a terrace.",
+      "The outer wall combines solid panels, deep window openings and narrow fins. The depth of an opening changes how much direct sunlight can reach the glass.",
+      "Look for the sloping side of each window. It switches sides on the floor above, so the shadows alternate even where the floors line up.",
+      "A narrow grooved panel meets a wider window surround. Together they fill one repeating width of wall, about 10 ft.",
+      "Glass fibers help a thin layer of concrete hold its shape. The angled edge of the panel reaches back toward the recessed glass.",
+      "Metal angles carry the outer panel. Adjustable supports let workers line up neighboring faces before fixing them to the concrete behind."
+    ],
+    "sources": [
+      [
+        "Camps and Felip · floor plans and sections, pp. 80–85",
+        "https://www.elmaterialdeloconstruido.com/sites/elmaterialdeloconstruido.com/files/libros-download/2024-08/06-%20Olga%20Felip-Josep%20Camps.pdf#page=42"
+      ],
+      [
+        "Camps and Felip · wall sections, pp. 90–93",
+        "https://www.elmaterialdeloconstruido.com/sites/elmaterialdeloconstruido.com/files/libros-download/2024-08/06-%20Olga%20Felip-Josep%20Camps.pdf#page=47"
+      ],
+      [
+        "La Casa de la Arquitectura · project record",
+        "https://lacasadelaarquitectura.es/en/resource/edificio-judicial-de-tortosa/b9d0fb69-2e48-4a9d-ae56-7bad5845d79f"
+      ],
+      [
+        "Camps Felip Arquitecturia · plans and photographs",
+        "https://www.archdaily.com/955815/tortosa-law-courts-camps-felip-arquitecturia"
+      ]
+    ]
+  },
+  "van-buren": {
+    "title": "Long roofs over inspection lanes",
+    "names": {
+      "R4-500 aluminium plate": "Flat aluminum panel",
+      "Patterned glazing strip": "Patterned window strip",
+      "Notched precast wall bay": "Concrete backing wall"
+    },
+    "steps": [
+      "The roof extends past the enclosed rooms. Columns carry the projecting steel beams, leaving sheltered lanes where vehicles can stop.",
+      "Look beneath each roof to find where the glass and metal walls end. The roof keeps rain off the lane while the walls keep the occupied rooms warm.",
+      "Clear and patterned glass sit beside dark aluminum. Follow the changes in material across a surface that stays almost flat.",
+      "The outer edge of a metal panel turns back to meet a concealed support. A small gap lets neighboring panels expand independently.",
+      "The aluminum face sits in front of a deeper wall. A narrow air space behind the metal gives any water that gets in a way to drain out.",
+      "The folded edge fits into a metal rail. The rail fastens back to the concrete wall, keeping the fixing out of sight."
+    ],
+    "sources": [
+      [
+        "Snow Kreilich · project photographs and diagrams",
+        "https://snowkreilich.com/ourwork/u-s-land-port-of-entry-mn/"
+      ],
+      [
+        "Architect · exploded axonometric and canopy sections",
+        "https://www.architectmagazine.com/awards/p-a-awards/award-u-s-land-port-of-entry-van-buren-maine_o/"
+      ],
+      [
+        "Riverside · project cladding schedule",
+        "https://www.riversidegroup.net/projects/van-buren-u-s-land-point-of-entry/"
+      ],
+      [
+        "Riverside · R4-500 system section",
+        "https://www.riversidegroup.net/systems/"
+      ]
+    ]
+  },
+  "yale-british-art": {
+    "title": "Metal and glass within a concrete grid",
+    "names": {
+      "Folded stainless-steel opaque sheet": "Stainless steel wall panel",
+      "Chapel Street gallery window": "Gallery window"
+    },
+    "steps": [
+      "Concrete beams cross between columns 20 ft apart. Find the two open courts, then look at the entrance corner where the beams carry the upper floors over a sheltered walkway.",
+      "The concrete frame is visible outside. Stainless steel and windows fill its openings, while roof windows bring daylight to the deeper galleries.",
+      "Compare two rectangles between columns on Chapel Street. Both fit the same frame, but the sizes and positions of their windows differ.",
+      "The thin steel sheet folds inward at its edges. Two folds facing each other make a narrow dark line between panels.",
+      "The outer stainless steel sheds rain. Behind it, insulation slows heat flow and plywood gives the panel a firm backing.",
+      "A steel support shaped like the letter T runs along the lower edge. A second L-shaped piece connects that support to the concrete floor."
+    ],
+    "sources": [
+      [
+        "Architectural Record · original plans and V-beam sections",
+        "https://www.usmodernist.org/AR/AR-1977-06.pdf#page=102"
+      ],
+      [
+        "Conservation team · precast V-beams",
+        "https://blog.bluebeam.com/louis-kahn-yale-center/"
+      ],
+      [
+        "Yale Center for British Art · court photographs",
+        "https://britishart.yale.edu/stories/building-conservation-project"
+      ],
+      [
+        "Yale · 2025 roof conservation",
+        "https://britishart.yale.edu/news-and-press/yale-center-british-art-reopen-march-2025"
+      ]
+    ]
+  },
+  "barnes": {
+    "title": "Stone walls around a light-filled court",
+    "names": {
+      "Prefabricated limestone super-panel": "Large stone panel",
+      "Pavilion window lite": "Window glass",
+      "Roof-edge coping piece": "Roof edge cap"
+    },
+    "steps": [
+      "The roof above the central court brings light into the museum. Deep steel frames carry it across the open space, leaving the floor below free of columns.",
+      "Stone covers much of the lower building. Above the court, a long translucent roof spreads daylight across the room.",
+      "Look at the long wall near the entrance. The thin lines around individual stones form a small pattern inside the larger outlines of the wall panels.",
+      "Several stones travel to the building as one large panel. Separate two panels to find the joint between them, then compare it with the thinner lines between stones.",
+      "The limestone pieces are about three inches thick. Metal pieces behind the stone tie several blocks together so workers can lift them as a group.",
+      "The weight of each stone travels through metal fittings to the larger panel. The panel hangs from supports connected to the building."
+    ],
+    "sources": [
+      [
+        "Severud Associates · structural engineer",
+        "https://www.severud.com/cultural/the-barnes-foundation-relocation-and-expansion/"
+      ],
+      [
+        "Barnes Foundation · design narrative, pp. 5–6",
+        "https://s3.amazonaws.com/barnes-images-p-e1c3c83bd163b8df/assets/R3-Design-Narrative-REV.pdf#page=5"
+      ],
+      [
+        "PICCO · stone engineering and installation",
+        "https://www.piccoengineering.com/stone/barnes-foundation"
+      ],
+      [
+        "Penn State · structural survey",
+        "https://www.engr.psu.edu/ae/thesis/portfolios/2015/jmb6168/buildstat.html"
+      ],
+      [
+        "Penn State · measured light box, fig. 18",
+        "https://www.engr.psu.edu/ae/thesis/portfolios/2015/jmb6168/Final/NoAppendices.pdf#page=23"
+      ]
+    ]
+  }
+};
+
+export const questions=['What holds the building up?', 'What keeps the weather out?', 'Why does the wall change here?', 'How do neighboring pieces meet?', 'What is inside this part?', 'What holds it in place?'];
+export const nextSteps=['Add the walls and roof','Look closer at the wall','See how two pieces meet','Open the first piece','Follow the supports','Return to the building'];
+export const layers={primary:'Main frame and floors',secondary:'Smaller beams and framing',support:'Rails and brackets',backing:'Layers behind the surface',panel:'Wall panels and windows',joint:'Seams and seals',fixing:'Screws and anchors',finish:'Outside surface'};
+export function lessonText(lesson,selection,i,wall){
+ const name=lesson.names[selection.family.label];
+ if(i<3||selection.family===selection.families[0])return lesson.steps[i];
+ const glass=/glass|window|entrance/i.test(name)&&!/shade|strip|surround|screen|high window|corner/i.test(name);
+ const shade=/shade|fin|blade|shutter|screen|blind|strip|shad/i.test(name);
+ if(i===3)return glass?'Trace the edge where the glass meets its frame. This joint needs room for movement and a seal to keep water out.':shade?'Look through the gaps between the pieces. Their spacing changes how much light gets through, and their edges give each piece a place to attach.':'Follow the line where the two edges meet. A small space gives each piece room to move as it warms up or cools down.';
+ if(i===4){
+  if(wall)return 'This cut shows the selected piece and the parts directly behind it. Look along the side to see the order in which they fit.';
+  if(/board|clay|strip|fin|sloping|shutter|shade|cap/i.test(name))return 'Turn the piece to see its end. Its depth and edge shape are easiest to see from the side. Then open the wall section to find what sits behind it.';
+  if(glass)return 'Look along the edge of the glass. In a window with several panes, a sealed gap between the panes slows the transfer of heat.';
+  return 'Rotate this piece to see its thickness and the shape of the edges. Open the wall section to see how it fits into the layers around it.';
+ }
+ return glass?'The frame supports the glass at its edges. Follow the frame back to the wall or floor that carries the window.':shade?'Wind pushes on the outer piece. Follow the small fittings behind it to the larger frame that keeps it in position.':'Start at the outer face. Follow the pieces holding it back to the larger wall, beam or floor that carries its weight.';
+}
+
+const parts=[
+ [/thermal.break|isolat.*clip/, 'Insulating piece','This slows the flow of heat where metal passes through the wall.'],
+ [/air.barrier|vapou?r|wind paper/,'Protective layer','A continuous thin layer controls air or moisture moving through the wall.'],
+ [/insulat(?!ing.glass)|wool|foam/,'Insulation','Tiny pockets of air in this layer slow the flow of heat through the wall.'],
+ [/spacer.*glass|glass.*spacer|igu.*spacer|edge spacer/,'Window spacer','This strip keeps the glass panes apart and helps seal the gap between them.'],
+ [/sealant|gasket|rubber seal|backer rod/,'Flexible joint','This closes the gap while allowing small movements between the pieces.'],
+ [/screw|rivet|bolt|dowel|nail|anchor/,'Fastener','This small piece holds two larger parts together. Follow its length to see what it connects.'],
+ [/bracket|clip|hanger|cleat|lug|hanger|fitting/,'Connecting piece','This transfers a push or a pull between the parts on either side.'],
+ [/coating|membrane|waterproof/,'Protective layer','This thin layer helps protect the material behind it from moisture.'],
+ [/glass(?![- ]fi)|glaz|window pane/,'Glass','The glass lets light through and separates the spaces on its two sides.'],
+ [/mullion|jamb/,'Upright frame','This supports a vertical edge of the opening.'],
+ [/transom|window head|sill/,'Horizontal frame','This marks the top or bottom of an opening and holds the edge in place.'],
+ [/fin\b|brise|shutter|sun visor|louv|sunshade/,'Shade','This projects from the wall to intercept light before it reaches the window.'],
+ [/rebar|reinforcement/,'Reinforcement','This strengthens the surrounding material where forces are concentrated.'],
+ [/brace|bracing|diagonal/,'Diagonal support','A diagonal makes a triangle. Its sides resist changes in shape when a force pushes sideways.'],
+ [/truss|chord|strut/,'Part of a truss','A truss uses connected triangles to carry weight across a space. Some pieces stretch and others are squeezed.'],
+ [/girder|beam|lintel|joist|purlin|rafter/,'Beam','This carries weight across a gap to the supports at its ends.'],
+ [/column|post|pier\b|upright/,'Vertical support','This carries weight from the parts above it to the floor or foundation below.'],
+ [/floor|slab|deck/,'Floor or roof slab','This flat surface spreads weight to the beams, walls or columns below it.'],
+ [/bearing pad|seat/,'Support below a part','This piece spreads weight over the surface beneath it.'],
+ [/stair|landing|ramp/,'Stair or ramp','This helps people move between levels. Look for the opening in the floor above.'],
+ [/stud/,'Wall stud','A stud is an upright piece inside the wall. It supports the wall layers and leaves space for insulation.'],
+ [/rail|batten|girt|furring/,'Support strip','A narrow support holds the outer surface away from the wall and gives several pieces a place to attach.'],
+ [/shaft|core|shear wall/,'Wall around a vertical opening','A group of connected walls can stiffen the building around stairs or elevators.']
+];
+const purpose={primary:'This is part of the structure that carries the weight of the building.',secondary:'This carries weight to the larger supports nearby.',support:'This piece connects the outer surface to the wall behind it.',panel:'This piece forms part of the outside wall.',backing:'This layer sits behind the outside surface.',joint:'This piece sits between neighboring parts.',fixing:'This holds the adjoining pieces together.',finish:'This forms the visible outer surface.'};
+export function explain(p){
+ const name=p.name.split(/ · | \(| — | • /)[0];
+ const match=parts.find(([re])=>re.test(name.toLowerCase()));
+ const detail=name.replace(/^(?:[A-Z]\d+|[A-Z]\.\d+|[A-Z]\d+\.\d+)\s+/,'').replace(/^\s*(?:Indicative|Assumed|Reconstructed|Proportional|Estimated|Photograph-registered)\s+/i,'');
+ return {title:match?.[1]||layers[p.layer],detail:detail.charAt(0).toUpperCase()+detail.slice(1),use:match?.[2]||purpose[p.layer]};
+}

@@ -38,6 +38,13 @@ function framing(g){
   }
  }
  for(const y of [0,5.0,10.0])horizontal(g,'Preservation and office wing · plate',admin,y,.16,'#aeb3af');
+ // Dark marks in the administration wing on the large ground plan.
+ const offices=[[416,[279,335,381]],[469,[335,381]],[499,[279,335]],[552,[279,335,381]],
+   ...[595,638,680,723,766,808,851].map(y=>[y,[279,335,381]])];
+ for(const [v,marks] of offices)for(const u of marks){
+   const [x,z]=plan([u,v]);
+   for(const y of [0,5])g.wideFlange(y?'Office frame · assumed upper continuation':'Administration column · plan symbol, section indicative',[x,y+.16,z],[x,y+5,z],.22,.32,.011,.018,'#657680');
+ }
  // The spine abuts the warehouse west interface; the adjacent service strips step.
  const a=elevation(g,plan([408,304]),plan([408,769]));
  spinePieces(0,a.length,0,17.95,(l,r,b,t)=>a.plate('Spine-side wall around gallery doors',l,b,r-l,t-b,0,.15,'#999e99'));
@@ -139,7 +146,7 @@ function building(g,zone){
  for(let i=0;i<36;i++)for(let j=0;j<5;j++)
   spinePieces(i*sw+.014,(i+1)*sw-.014,j*3.5+.016,j*3.5+3.486,(l,r,b,t)=>spine.plate('Terracotta along the access spine',l,b,r-l,t-b,-.04,.09,['#a77b6a','#a45553','#aba29a','#ac9365','#767d75'][(i*2+j*3)%5]));
  const x1=plan([382,304])[0],x2=west;
- for(let i=0;i<18;i++)rectangle(g,'Glazed roof over circulation spine',x1,x2,16.8,16.88,i*south/18+.02,(i+1)*south/18-.02,glass);
+ for(let i=0;i<18;i++)rectangle(g,'Glazed roof over circulation spine',x1,x2,16.8,16.88,3+i*5+.02,3+(i+1)*5-.02,glass);
  for(let i=0;i<admin.length;i++){
   const s=elevation(g,admin[i],admin[(i+1)%admin.length]);const bays=Math.max(1,Math.round(s.length/2.9)),w=s.length/bays;
   for(let b=0;b<bays;b++){

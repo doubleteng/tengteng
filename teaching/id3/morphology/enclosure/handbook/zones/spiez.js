@@ -1,6 +1,7 @@
 import {records} from '../cases/spiez.js';
 const dr='https://www.bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Holzbulletin_Lignum_2015.pdf#page=5';
 const elev='https://bauzeit.com/de/projekte/bibliothek-ludothek-verwaltung-13';
+const legno='https://bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Legno_Architettura_2016.pdf#page=5';
 const section='https://bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Detail_2016.pdf#page=4';
 const tip=[(550-222)/7.5,(111-194)/7.5],len=Math.hypot(...tip);
 const along=tip.map(x=>-x/len),outward=[along[1],-along[0]].map(x=>-x);
@@ -18,19 +19,19 @@ export default {label:'North screen · opaque timber wall at the floor edge',ori
   const studOuter=-.020-.020-.030-.030-.0004-.015;
   const studInner=studOuter-.280;
   const top=level-.532;
-  const bays=Math.ceil(wide/.65),pitch=wide/bays;
+  const step=.625,bays=Math.ceil(wide/step);
   for(let i=0;i<=bays;i++){
-   const x=i*pitch;
-   b('primary','Stud '+(i+1),'280 mm bearing timber stud',spec('estimated','280 mm documented depth; 80 mm width and approximate 650 mm pitch indicative.'),x,top/2,(studOuter+studInner)/2,.08,top,.28,'#ab825b');
+   const x=Math.min(wide,i*step);
+   b('primary','Stud '+(i+1),'280 mm bearing timber stud',spec('drawing','60 × 280 mm C24 studs at 625 mm centres. End bay trimmed.',legno),x,top/2,(studOuter+studInner)/2,.06,top,.28,'#ab825b');
   }
   for(let i=0;i<bays;i++){
-   const x=(i+.5)*pitch,id='Wall bay '+(i+1);
-   b('panel',id,'Insulation between bearing studs',spec('drawing','280 mm between timber studs.'),x,top/2,(studOuter+studInner)/2,pitch-.08,top,.28,'#dbbf84');
+   const pitch=Math.min(step,wide-i*step),x=i*step+.5*pitch,id='Wall bay '+(i+1);
+   b('panel',id,'Insulation between bearing studs',spec('drawing','280 mm between timber studs.'),x,top/2,(studOuter+studInner)/2,pitch-.06,top,.28,'#dbbf84');
    b('backing',id,'Airtight taped OSB',spec('drawing','15 mm OSB.'),x,top/2,studInner-.0075,pitch,top,.015,'#a78a69');
    b('finish',id,'Interior three-ply lining',spec('drawing','19 mm three-ply wall lining.'),x,top/2,studInner-.015-.0095,pitch-.001,top,.019,'#d6bd96');
    b('backing',id,'Vapour-open fibreboard',spec('drawing','15 mm fibreboard.'),x,level/2,studOuter+.0075,pitch,level,.015,'#b1a27c');
    b('backing',id,'Wind paper continuous at cladding joints',spec('estimated','Wind paper identified in section; graphical gauge 0.4 mm.'),x,level/2,studOuter+.0152,pitch,level,.0004,'#5b7778');
-   b('support',id,'Vertical ventilation batten',spec('estimated','30 mm documented depth, 45 mm indicative face.'),i*pitch+.0225,level/2,-.085,.045,level,.03,'#b4926a');
+   b('support',id,'Vertical ventilation batten',spec('estimated','30 mm documented depth, 45 mm indicative face.'),i*step+.0225,level/2,-.085,.045,level,.03,'#b4926a');
   }
   const rows=6;
   for(let k=0;k<=rows;k++){
@@ -52,6 +53,6 @@ export default {label:'North screen · opaque timber wall at the floor edge',ori
   b('primary','Floor edge','Floor-box lower three-ply skin',spec('drawing','40 mm bottom skin. Floor cut cropped to 810 mm.'),wide/2,top+.020,studOuter-depth/2,wide,.04,depth,'#b78f61');
   b('primary','Floor edge','Floor-box upper three-ply skin',spec('drawing','27 mm top skin.'),wide/2,top+.36+.0135,studOuter-depth/2,wide,.027,depth,'#d2ad7f');
   b('secondary','Floor edge','Timber edge rib above bearing wall',spec('estimated','320 mm rib depth. Face width 80 mm indicative.'),wide/2,top+.20,studOuter-.040,wide,.32,.08,'#ad845d');
-  for(let i=0;i<=bays;i++)b('secondary','Floor rib '+i,'Transverse hollow floor-box rib',spec('estimated','320 mm depth. Width and pitch indicative.'),i*pitch,top+.2,studOuter-(depth+.08)/2,.08,.32,depth-.08,'#b28b65');
+  for(let i=0;i*.5+.10<wide;i++)b('secondary','Floor rib '+i,'Transverse hollow floor-box rib',spec('drawing','C24 100 × 320 mm ribs at 500 mm centres.',legno),.05+i*.5,top+.2,studOuter-(depth+.08)/2,.10,.32,depth-.08,'#b28b65');
  }
 };

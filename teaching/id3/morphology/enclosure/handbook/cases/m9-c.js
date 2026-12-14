@@ -51,6 +51,15 @@ function shellStructure(g){
   rectangle(g,'Railway support line visible in Section B',7.36,7.86,-10.1,-3.09,z-.31,z+.31,'#999d99');
   rectangle(g,'Railway support capital',7.16,8.06,-3.09,-2.84,z-.56,z+.56,'#999d99');
  }
+ // Heavy lines on the entrance plan. Continuation through the upper
+ // school storey is a reading of the section, subject to structural plans.
+ const sc=([x,y])=>[(x-47)/17.05,(y-80)/17.1];
+ const schoolLines=[[[209,532],[334,532]],[[209,637],[334,637]],[[209,745],[334,745]],[[209,851],[334,851]],[[159,563],[159,954]],[[49,532],[159,532]],[[49,564],[159,564]],[[49,954],[159,954]],[[339,97],[339,188]],[[339,188],[737,188]],[[737,188],[737,90]],[[539,221],[539,444]],[[636,223],[636,347]],[[835,224],[835,338]],[[639,221],[789,221]],[[788,221],[788,110]],[[346,351],[440,443]]];
+ for(const [a,b] of schoolLines)for(const [low,high] of [[.26,3.7],[3.91,7.1]])
+  segmentWall(g,sc(a),sc(b),low,high,'School wall · plan position, bearing role indicative');
+ rectangle(g,'Lower flange over theatre · section strip only',6.1,37.4,-2.18,-1.96,32,32.72,rc);
+ for(const x of [6.1,9.7,12.7,15.6,18.3,22.95,27.4,30.7,33.7,37.4])
+   rectangle(g,'Web over theatre · section strip only',x-.11,x+.11,-1.96,0,32,32.72,rc);
  for(const y of [3.7,7.1])for(const o of [schoolWing,crossWing]){
   const footprint=y===7.1?polygons.difference([o],[outerA],[outerB]):[[o]];
   for(const poly of footprint){

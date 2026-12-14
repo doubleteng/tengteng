@@ -8,6 +8,10 @@ const boundary=[[139,96],[567,177],[745,210],[1033,332],[1033,451],[126,451],[14
 const plan=(p)=>[(p[0]-126)*scale,(p[1]-451)*scale];
 const outer=boundary.map(plan);
 const upper=[[139,96],[256,119],[256,177],[567,177],[745,210],[1033,332],[1033,451],[126,451],[148,323],[120,324]].map(plan);
+// North elevation: the last third terminates one floor lower. The
+// setback station is registered to the nearest south panel boundary.
+const stepX=1010-6*49.16,stepZ=177+(stepX-567)*33/178;
+const pent=[[139,96],[256,119],[256,177],[567,177],[stepX,stepZ],[stepX,451],[126,451],[148,323],[120,324]].map(plan);
 const face=(p,q)=>{
  const dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz),u=dx/len,v=dz/len;
  return {len,point:(x,y,d)=>[p[0]+u*x+v*d,y,p[1]+v*x-u*d]};
@@ -49,16 +53,22 @@ function shellFrame(g){
  const below=-3.30;
  slab(g,outer,below,'Basement floor · section-proportional datum');
  openSlab(g,outer,0,floorWells.slice(0,3),'Ground-floor plate over basement');
- openSlab(g,outer,base,floorWells,'Concrete floor over open ground storey');
+ openSlab(g,outer,base,[...floorWells,[[144,110],[203,119],[203,217],[131,217]],[[891,287],[910,245],[940,260],[929,287]]],'Concrete floor over open ground storey');
  openSlab(g,upper,base+H,floorWells,'Setback upper floor with open circulation wells');
  openSlab(g,upper,base+2*H,floorWells,'Upper floor with circulation openings');
- slab(g,upper,base+3*H,'Roof over stepped courthouse');
+ slab(g,pent,base+3*H,'Roof over stepped courthouse');
  for(let i=0;i<outer.length;i++){
    const e=face(outer[i],outer[(i+1)%outer.length]);
    part(g,e,'Basement concrete perimeter · section envelope',0,e.len,below,0,-.30,-.05,concrete);
  }
  for(const [a,b] of [[[139,96],[120,242]],[[256,119],[256,177]],[[203,106],[203,216]],[[157,254],[157,338]],[[713,236],[713,340]],[[757,247],[757,338]],[[724,299],[753,299]]]){
-   const edge=face(plan(a),plan(b));part(g,edge,'Concrete circulation wall · plan trace',0,edge.len,below,base+3*H,-.10,.10,concrete);
+   const edge=face(plan(a),plan(b));part(g,edge,'Concrete circulation wall · plan trace',0,edge.len,below,base+(Math.max(a[0],b[0])>stepX?2:3)*H,-.10,.10,concrete);
+ }
+ // Ground plan. Wall lengths follow the service spine and courtroom
+ // partitions. Their structural role is inferred from line weights.
+ for(const [a,b] of [[[202,237],[202,323]],[[289,237],[289,449]],[[353,237],[353,449]],[[412,237],[412,412]],[[534,237],[534,408]],[[628,237],[628,406]],[[656,237],[656,407]],[[685,261],[685,405]],[[282,238],[653,238]],[[731,340],[928,340]]]){
+   const line=face(plan(a),plan(b));
+   part(g,line,'Ground wall below first floor · plan trace',0,line.len,0,base-.32,-.09,.09,concrete);
  }
  // Primary inner skin is drawn interrupted by the window bays.
  for(let i=0;i<outer.length;i++){
@@ -67,6 +77,7 @@ function shellFrame(g){
    for(let j=5;j<=14;j++){
     const x=firstSouth+j*pitch;
     for(let l=0;l<3;l++){
+      if(l===2&&j<6)continue;
       const u=l%2 ? x+1.99 : x;
       part(g,s,'Concrete pier behind south GRC panel',u,u+.99,base+l*H,base+(l+1)*H,-.545,-.335,concrete);
     }
@@ -112,9 +123,9 @@ function buildingSkin(g,zones){
    if(i===4){
      for(let l=0;l<3;l++){
       const y=base+l*H;
-      part(g,s,'East termination of south screen',0,firstSouth-.01,y,y+H-.018,-.12,.045,cols[0]);
+      if(l<2)part(g,s,'East termination of south screen',0,firstSouth-.01,y,y+H-.018,-.12,.045,cols[0]);
       part(g,s,'West termination of south screen',firstSouth+17*pitch+.01,s.len,y,y+H-.018,-.12,.045,cols[0]);
-      for(let j=0;j<17;j++){
+      for(let j=l===2?6:0;j<17;j++){
        const x=firstSouth+j*pitch,lo=(l%2===0),sw=l%2?x+1.99:x;
        const openEnd=(j<5||j>14);
        if(openEnd){fins(g,s,sw,y,.99,H-.02,.04,cols[2]);part(g,s,'Glazing at open GRC screen',sw,sw+.99,y,y+H-.02,-.40,-.37,glass)}
@@ -126,7 +137,7 @@ function buildingSkin(g,zones){
    }else{
     const n=Math.max(1,Math.round(s.len/1.06)),w=s.len/n;
     for(let l=0;l<3;l++){
-     if(i===0&&l>0)continue;
+     if(i===0&&l>0||l===2&&i>=1&&i<=3)continue;
      for(let j=0;j<n;j++){
        let y=base+l*H,open=(i<4&&((j>n*.21&&j<n*.44)||(j>n*.68&&j<n*.85)));
        if(open){fins(g,s,j*w+.004,y,w-.008,H-.018,.05,cols[2]);part(g,s,'Glazing behind GRC screening',j*w,(j+1)*w,y,y+H,-.28,-.25,glass)}
@@ -139,7 +150,11 @@ function buildingSkin(g,zones){
  for(const [a,b] of [[upper[0],upper[1]],[upper[1],upper[2]],[upper[2],upper[3]]]){
   const s=face(a,b);for(let l=1;l<=2;l++)part(g,s,'Setback upper screen field',0,s.len,base+l*H,base+(l+1)*H,-.12,.04,cols[0]);
  }
- slab(g,upper,base+3*H,'Roof datum behind GRC coping');
+ for(const [a,b] of [[pent[3],pent[4]],[pent[4],pent[5]]]){
+  const e=face(a,b);
+  part(g,e,'Return at upper terrace · opening pattern unresolved',0,e.len,base+2*H,base+3*H,-.12,.04,cols[0]);
+ }
+ slab(g,pent,base+3*H,'Roof datum behind GRC coping');
 }
 const close=face([0,0],[4,0]);
 // Horizontal section traced from the dimensioned 0.60 × 1.22 m corner detail.

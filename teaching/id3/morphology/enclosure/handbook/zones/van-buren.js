@@ -4,7 +4,7 @@ const product='https://www.riversidegroup.net/systems/';
 const pattern='https://drive.google.com/open?id=1lFnTRQmFXxBPTGtfraDV0Cme8tBqf3z5';
 const axon='https://drive.google.com/open?id=1Lp5aovqjBKmH6JtkqWAPWflowON-w59O';
 const scale=.3048*160/112,axis=[-60,177],dist=Math.hypot(...axis),along=axis.map(v=>v/dist),outward=[-along[1],along[0]];
-const length=dist*scale*.53, unit=length/(915-158), h=7, split=h*.415, x0=281,x1=439;
+const length=dist*scale*.555, unit=length/(915-158), h=7, split=h*.415, x0=281,x1=439;
 const origin=[(530-412)*scale+along[0]*(x0-158)*unit,0,along[1]*(x0-158)*unit];
 const lowOpen=[[283,303],[318,333],[358,377],[403,413],[428,438]];
 const highOpen=[[313,318],[413,418]];

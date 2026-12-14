@@ -28,7 +28,7 @@ function sheet(z,id,a,b,c,d){
  });
 }
 function faceRow(z,row,runs){
- const y=[0,4.25][row],top=[4.25,8.45][row];
+ const y=[0,4.2672][row],top=[4.2672,8.5344][row];
  const sill=y+.48,head=top-.29;
  const data=row===0?[[65,5],[85,6],[113,7],[145,7],[167,7],[186,12],[214,9],[249,10],[302,14]]:[[53,5],[80,6],[105,7],[128,10],[143,7],[165,8],[203,10],[240,10],[274,15],[301,13]];
  const local=p=>{const f=(p-46)/294;return 25.65*f/(1.58-.58*f)-12.825;};
@@ -113,14 +113,14 @@ function studBackup(z,runs){
 }
 export default {
  captions:{3:'Fold each sheet at its head and foot. The concealed upstand screws to horizontal furring and the course above covers it. The joint profile follows Dri-Design’s standard detail.',4:'The 2.03 mm aluminium skin sits outside a drained cavity, fibreglass clips and 101.6 mm of mineral wool. The air barrier continues across the gypsum behind the sheet joints.',5:'From the screw in the upstand, follow the furring to the fibreglass clip and the steel stud. The glulam and composite slab sit immediately inboard. The stud-to-floor anchor is undocumented.'},
- label:'West studio wall · two storeys of one glulam bay',origin:[-.456,4.2,12.825],along:[0,1],outward:[-1,0],
- extent:[0,width,0,8.45],skin:[-.265,.088],focus:[3.37,4.25],detail:[1.65,1.55],source:erection,
+ label:'West studio wall · two storeys of one glulam bay',origin:[-.456,4.572,12.825],along:[0,1],outward:[-1,0],
+ extent:[0,width,0,8.5344],skin:[-.265,.088],focus:[3.37,4.2672],detail:[1.65,1.55],source:erection,
  note:'Two rows of west-facing windows are registered to the construction frame. The aluminium sheets fold into the course below. Their concealed fixings land on horizontal furring held by fibreglass Z-clips outside 4 inches of mineral wool. The stud backup stands outside the composite floor edge. Its exact floor anchor and the panel shop schedule are unresolved.',
  build(z){
   const runs=new Map();
   faceRow(z,0,runs);faceRow(z,1,runs);studBackup(z,runs);
-  for(const x of [0,width])z.part('primary','West glulam grid '+x,'Glulam perimeter column',spec('estimated','S102 locates the column. Estimated 350 × 410 mm section.',plan),g=>bx(g,'Glulam perimeter column',x-.205,x+.205,-.22,8.68,-.631,-.281,grain));
-  for(const y of [0,4.25,8.45]){
+  for(const x of [0,width])z.part('primary','West glulam grid '+x,'Glulam perimeter column',spec('estimated','S102 locates the column. Estimated 350 × 410 mm section.',plan),g=>bx(g,'Glulam perimeter column',x-.205,x+.205,-.22,8.7544,-.631,-.281,grain));
+  for(const y of [0,4.2672,8.5344]){
    z.part('primary','Beam '+y,'Glulam floor-edge beam',spec('estimated','S102 locates the framing. Estimated 280 × 530 mm edge member.',plan),g=>bx(g,'Glulam edge member',.205,width-.205,y-.831625,y-.301625,-.596,-.316,grain));
    z.part('secondary','Floor '+y,'Timber–concrete composite floor edge',spec('drawing','WoodWorks records 4 in concrete, 1 in rigid acoustic insulation and 6⅞ in five-ply CLT.',assembly.replace('#page=10','#page=7')),g=>{
     bx(g,'Composite slab · concrete topping',0,width,y-.1016,y,-1.31,-.2521,'#b8b6ab');

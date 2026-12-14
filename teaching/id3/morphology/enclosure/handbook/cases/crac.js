@@ -4,12 +4,12 @@ const story=34*5/67, bay=5/67, len=267*bay, dep=145*bay;
 
 // Coordinates read from the typical office plan and transverse section.
 function annexRoof(g){
-  g.box('Entrance wing roof · volume visible in the transverse section',[len*.69,story,-2.0],[len*.54,.13,3.10],concrete);
+  g.box('Entrance wing roof · volume visible in the transverse section',[len*.605,story,-1.53],[len*.53,.13,3.06],concrete);
 }
 function frame(g) {
   annexRoof(g);
   const openings=[[217,112,245,163],[276,139,304,168],[363,169,392,193]];
-  const cx=x=>(x-127)*bay,cz=z=>(z-109)*bay;
+  const cx=x=>(x-127)*bay,cz=z=>(254-z)*bay;
   for(let n=0;n<=7;n++){
     const holes=n===0?[]:n===7?[openings[1]]:openings;
     const ys=[109,...new Set(holes.flatMap(r=>[r[1],r[3]])),254].sort((a,b)=>a-b);
@@ -24,6 +24,15 @@ function frame(g) {
     }
     if(n<6)for(const [x,z,dx,dz] of [[217,112,28,51],[363,169,29,24]]){
       const y=n*story,split=x+dx/2,end=z+dz*.77,far=z+dz;
+      if(x===363){
+        // East stair runs parallel to the long elevation.
+        const turn=cx(x+dx-8),from=cx(x),middle=cz(z+dz/2),mid=y+story/2;
+        const rotated={plate:(n,points,t,c)=>g.plate(n,points.map(([z,y,x])=>[x,y,z]),[t[2],t[1],t[0]],c)};
+        concreteFlight(rotated,'East stair · lower flight',cz(far),middle-.02,from,turn,y,mid,Math.ceil(story/.36),.12,concrete);
+        concreteFlight(rotated,'East stair · return flight',middle+.02,cz(z),turn,from,mid,y+story,Math.ceil(story/.36),.12,concrete);
+        g.box('East half landing',[(turn+cx(x+dx))/2,mid-.06,middle],[8*bay,.12,dz*bay],concrete);
+        continue;
+      }
       const flight=(name,xl,xr,z0,z1,low,high)=>g.plate(name,[[cx(xl),low,cz(z0)],[cx(xr),low,cz(z0)],[cx(xr),high,cz(z1)],[cx(xl),high,cz(z1)]],[0,-.09,0],concrete);
       concreteFlight(g,'Concrete stair · first stepped flight, risers indicative',cx(x),cx(split-.25),cz(z),cz(end),y,y+story/2,Math.ceil(story/.36),.12,concrete);
       flight('Concrete half landing',x,x+dx,end,far,y+story/2,y+story/2);
@@ -35,13 +44,13 @@ function frame(g) {
     if(z===167&&(x===246||x===275))continue;
     g.box(z===113||z===249?'Existing balcony-line concrete post':'Existing office/corridor concrete post',[cx(x),3.5*story,cz(z)],[2.4*bay,7*story,6*bay],'#858b84');
   }
-  for(const x of [276,290,304])g.box('Lift shaft wall around the paired wells',[cx(x),3.5*story,cz(153.5)+.0325],[.13,7*story,29*bay-.065],concrete);
+  for(const x of [276,290,304])g.box('Lift shaft wall around the paired wells',[cx(x),3.5*story,cz(153.5)-.0325],[.13,7*story,29*bay-.065],concrete);
   g.box('Lift shaft back wall',[cx(290),3.5*story,cz(139)],[28*bay,7*story,.13],concrete);
   for(const [xl,xr,zl,zr] of [[.55,.57,.12,.61],[.93,.95,.12,.61],[.57,.93,.12,.14],[.57,.93,.59,.61]])
-    g.box('Rooftop headhouse wall · envelope proportional to sections',[(xl+xr)*len/2,7*story+.63,(zl+zr)*dep/2],[(xr-xl)*len,1.26,(zr-zl)*dep],concrete);
-  g.box('Headhouse roof',[.75*len,7*story+1.32,.365*dep],[.40*len,.14,.49*dep],concrete);
+    g.box('Rooftop headhouse wall · envelope proportional to sections',[(xl+xr)*len/2,7*story+.63,dep-(zl+zr)*dep/2],[(xr-xl)*len,1.26,(zr-zl)*dep],concrete);
+  g.box('Headhouse roof',[.75*len,7*story+1.32,.635*dep],[.40*len,.14,.49*dep],concrete);
   for(const x of [-.09,len+.07]) for(const [a,b] of [[-4,62],[82,148]])
-    g.box('Existing concrete end wall',[x,3.5*story,(a+b)*bay/2],[.28,7*story,(b-a)*bay],concrete);
+    g.box('Existing concrete end wall',[x,3.5*story,dep-(a+b)*bay/2],[.28,7*story,(b-a)*bay],concrete);
 }
 const front=[[.043,.15,.29],[.070,.166,.266,.357,.466,.574,.686,.812],[.094,.195,.292,.365,.502,.581,.693,.779,.915],
  [.043,.155,.30,.393,.466,.606,.722,.812,.90],[.097,.191,.253,.361,.498,.585,.722,.783,.921],[.069,.18,.253,.39,.474,.611,.668,.812,.895]];
@@ -70,7 +79,10 @@ function envelope(g,zones){
    for(const [a,b,c] of [[-.6,edge,metal],[edge,edge+w,dark],[edge+w,dep+.60,metal]])
      g.box(c===dark?'End elevation · staggered ribbon':'End elevation · metal cassette',[x,low+story*.5,(a+b)/2],[.16,story-.025,b-a],zones&&c===metal?'#b8814d':c);
  }
- g.box('Flat insulated roof', [len/2,story*7+.04,dep/2],[len+1.2,.17,dep+1.2],'#abae9e');
+ // Terminate the roof finish at the lift and stair enclosure.
+ const left=.55*len,right=.95*len,near=.39*dep,far=.88*dep;
+ for(const [a,b,c,d] of [[-.6,left,-.6,dep+.6],[right,len+.6,-.6,dep+.6],[left,right,-.6,near],[left,right,far,dep+.6]])
+   g.box('Flat insulated roof around stair and lift',[(a+b)/2,story*7+.15,(c+d)/2],[b-a,.17,d-c],'#abae9e');
  annexRoof(g);
  g.box('Existing low entrance wing · volume at section', [len*.69,.49*story,-2.0],[len*.54,.98*story,3.1],'#c3bfa7');
  g.box('Entrance fascia · yellow perforated aluminium', [len*.69,.87*story,-3.58],[len*.54,.26*story,.045],yellow);

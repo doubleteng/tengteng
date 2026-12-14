@@ -35,6 +35,16 @@ function canopy(g,skin) {
   deck(g,'Photovoltaic pergola panel',start+i*w+.025,start+(i+1)*w-.025,top+5.08,.5+j*l+.05,.5+(j+1)*l-.05,.08,'#587382');
  }
 }
+// The three risers in the cafeteria section face the north light.
+function cafeRoof(g,skin){
+ for(let k=0;k<4;k++){
+  const a=k*6,b=a+6,hi=k===0?top:top+1.08;
+  const corners=[[11.4,hi,a],[27.5,hi,a],[27.5,top,b],[11.4,top,b]];
+  g.plate(skin?'Standing-seam roof over dining hall':'Dining hall · inclined CLT roof deck',corners.map(([x,y,z])=>[x,y+(skin?.007:0),z]),[0,skin?.04:-.18,0],skin?'#9ba7ac':clt);
+  if(k&&skin)g.box('North clerestory glass · cafeteria',[19.45,top+.54,a],[16.1,1.08,.035],glass);
+  if(k&&!skin)for(const x of [cafeLeft,cafeRight])g.box('Roof step over glulam end bearing',[x,top+.45,a],[.23,1.08,.25],wood);
+ }
+}
 function truss(g,z){
  const a=cafeLeft,b=cafeRight,y=top-.25;
  g.beam('Cafeteria glulam bottom chord',[a,y-1.45,z],[b,y-1.45,z],.21,.25,wood);
@@ -53,7 +63,7 @@ function structure(g){
  deck(g,'Teaching wing over gym',mainX,xRight,floor,24,L);
  for(const y of [2*floor,3*floor,top]){
   deck(g,'Classroom wing · CLT deck',mainX,xRight,y,0,L);
-  if(y===top)deck(g,'Cafeteria roof · CLT deck',11.4,27.5,y,0,24);
+  if(y===top)cafeRoof(g,false);
   else{
    for(const [l,r] of [[11.4,13.75],[16.8,27.5]])deck(g,'Cafeteria wing · CLT deck at planted stair',l,r,y,0,24);
    for(const [a,b] of [[0,4.6],[20.4,24]])deck(g,'Cafeteria wing · CLT around stair opening',13.75,16.8,y,a,b);
@@ -66,16 +76,20 @@ function structure(g){
   for(const x of [mainX+.25,mainX+10.05,mainX+13.3,xRight-.25])g.box('Classroom column line',[x,floor*2.5,z],[.23,3*floor,.23],steel);
   for(const y of [2*floor,3*floor,top])g.beam('Encased classroom girder',[mainX,y-.29,z],[xRight,y-.29,z],.33,.46,'#969ba0');
  }
- for(const z of [1,8.3,15.6,23]) {
+ for(const z of [0.20,6,12,18,23.8]) {
   truss(g,z);
   for(const x of [cafeLeft,cafeRight])g.box('Cafeteria glulam column',[x,3.5*floor,z],[.32,floor,.32],wood);
  }
  // The classroom floor beams return to girders; the gym remains clear below the transfer level.
- for(const x of [mainX+.25,mainX+10.05,mainX+13.3,xRight-.25])for(const y of [floor,2*floor,3*floor,top])
+ for(let j=0;j<=7;j++){
+  const x=mainX+.25+j*(mainW-.50)/7;
+  g.wideFlange('Gym transfer floor · longitudinal beam, seven bays',[x,floor-.41,.4],[x,floor-.41,L-.4],.23,.36,.012,.016,steel);
+ }
+ for(const x of [mainX+.25,mainX+10.05,mainX+13.3,xRight-.25])for(const y of [2*floor,3*floor,top])
   g.beam('Longitudinal classroom girder · proportional', [x,y-.25,.4],[x,y-.25,L-.4],.23,.36,steel);
  for(const x of [cafeLeft,cafeRight])for(const y of [floor,2*floor,3*floor])
   g.wideFlange('Cafeteria wing edge girder · proportional',[x,y-.385,.5],[x,y-.385,23.5],.23,.37,.009,.014,steel);
- for(const x of [cafeLeft,cafeRight])for(const z of [1,8.3,15.6,23])
+ for(const x of [cafeLeft,cafeRight])for(const z of [0.20,6,12,18,23.8])
   g.box('Lower frame under cafeteria truss line',[x,1.5*floor,z],[.25,3*floor,.25],steel);
  for(const y of [0,floor,2*floor]){
   const z0=5.2,z1=12.5;
@@ -147,10 +161,7 @@ function lowerWing(g,zone){
  for(const [a,b,height] of [[[0,0],[0,24],floor],[[11.4,0],[11.4,24],top],[[27.5,24],[27.5,0],top],[[xRight,0],[0,0],top]]){
   const side=elevation(g,a,b);side.plate('Opaque return · simplified opening schedule',0,0,side.length,height,0,.08,zone?'#87a69f':metal);
  }
- for(let j=0;j<3;j++){
-  const z=j*8;
-  g.plate('Standing-seam northlight roof',[[11.4,top,z],[27.5,top,z],[27.5,top+.52,z+7.95],[11.4,top+.52,z+7.95]],[0,.07,0],'#9ba7ac');
- }
+ cafeRoof(g,true);
 }
 function outside(g,zone){
  mainSide(g,[xRight,L],[xRight,0],22,zone);mainSide(g,[mainX,0],[mainX,L],17,zone);

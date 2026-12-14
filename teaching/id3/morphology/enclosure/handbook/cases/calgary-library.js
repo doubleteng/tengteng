@@ -124,9 +124,8 @@ function primary(g){
   const a=stations.map(v=>pointOn(street,v/len(street))),b=stations.map(v=>pointOn(far,v/len(far)));
   truss('Curved steel transfer truss · nominal 55 m',a);
   truss('Opposite entrance truss line · extent proportional',b);
-  const t=a[4],u=b[4],d=Math.hypot(t[0]-u[0],t[1]-u[1]);
-  const end=blend(t,u,Math.min(1,30/d));
-  truss('Transverse truss · 30 m reported span, plan registration approximate',[t,blend(t,end,.33),blend(t,end,.67),end]);
+  const t=a[4],end=b[4];
+  truss('Transverse truss · approximate connection between longitudinal truss nodes',[t,blend(t,end,.33),blend(t,end,.67),end]);
   for(const ref of [a[1],b[1]])g.beam('North overhang bearing line · 10 m behind the tip',[ref[0],4.58,ref[1]],[ref[0],roofY-15,ref[1]],.48,.52,'#677e7e');
 }
 function pointOn(path,t){

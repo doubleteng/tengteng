@@ -43,13 +43,16 @@ function frame(g){
  floor(g,'Lower-level concrete floor',basement,-4.4,.30,concrete);
  boundary(basement,e=>face(g,'Below-grade perimeter wall',e,0,e.length,-4.4,0,.24,concrete));
  // The upper-floor plan shows a double-height central salon, a gallery garden and two stairs.
- const garden=ring(rect(615,250,38,76)),stairs=[ring(rect(246,250,18,78)),ring(rect(702,250,17,78))];
+ const garden=ring(rect(615,250,38,76)),stairs=[ring(rect(246,250,18,78)),ring(rect(702,250,17,78)),ring(rect(436,237,16,36))];
  const salon=ring([[424,290],[433,281],[536,281],[545,291],[545,326],[535,338],[434,338],[424,328]]);
  const inner=innerRing(pavilion,.22);
  floor(g,'Pavilion floor above lower level',inner,-.3556,.3556,concrete);
  floor(g,'Light Court · exposed cast-in-place floor above lower level',ring(rect(246,130,490,104)),-.4572,.4572,concrete);
  for(const y of [4.9,top-.12]){
-  floor(g,'Pavilion · western concrete plate',ring(rect(201.7,34.7,533.9,93.6)),y-.23,.23,concrete);
+  const west=ring(rect(201.7,34.7,533.9,93.6));
+  const wells=[[322,49,21,64],[346,49,31,64],[563,78,21,19],[662,39,27,72]].map(r=>ring(rect(...r)));
+  if(y===4.9)slabWithVoids(g,'Pavilion · level two circulation wells',west,wells,y-.23,.23,concrete);
+  else floor(g,'Pavilion · western roof plate',west,y-.23,.23,concrete);
   floor(g,'East wing · 24 in voided concrete slab envelope',ring(rect(735.6,34.7,93.7,228.6)),y-.6096,.6096,concrete);
  }
  floor(g,'Gallery ground floor',gallery,-.254,.254,'#cbcbc1');
@@ -65,7 +68,7 @@ function frame(g){
    if(stop===249)g.beam('Gallery beam beyond garden',V(pt([x,327]),y),V(pt([x,344]),y),.19,.42,steel);
   }
  }
- const columns=[[201,33],[200,129],[255,129],[350,129],[401,129],[454,129],[506,129],[559,129],[611,129],[663,129],[714,129],[735,150],[735,194],[735,231],[735,263],[830,264],[830,35]];
+ const columns=[[201,33],...[201,255,294,354,408,459,510,561,612,662,734].map(x=>[x,129]),[735,150],[735,194],[735,231],[735,263],[830,264],[830,35]];
  for(const p of columns)g.box('Pavilion / court-edge concrete support',V(pt([p[0],Math.max(p[1],36.6)]),top/2),[.5,top,.48],concrete);
  // B–B shows a full-depth vertical at the truss support over the court.
  for(const z of [135,229]){

@@ -1,3 +1,6 @@
+import {ranges} from './motion-render.js';
+import {siteGround,groundAlpha} from './ground.js';
+import {cameraPath,ease,ViewBlend} from './camera-move.js';
 import {loadGroups} from './load-paths.js';
 import {panelAxes} from './panel-assembly.js';
 import * as T from '../../../lib/three.module.min.js';
@@ -64,7 +67,7 @@ function strokes(rows,context=false,accent=false,light=false){
   };
   const line=new T.LineSegments(geometry,material);
   if(accent)line.onBeforeRender=renderer=>pixel.set(2/Math.max(1,renderer.domElement.clientWidth),2/Math.max(1,renderer.domElement.clientHeight));
-  line.userData={context,accent,offset:rows[0].delta};
+  line.userData={context,accent,offset:rows[0].delta,blocks:ranges(rows,true)};
   line.renderOrder=accent?5:context?2:3;
   return line;
 }
@@ -81,29 +84,44 @@ export class StudyViewport{
     host.append(this.marker);
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,.005,5000);this.perspective=new T.PerspectiveCamera(39,1,.005,5000);
     this.camera=this.perspective;this.controls=new OrbitControls(this.camera,canvas);this.controls.screenSpacePanning=true;
-    this.controls.addEventListener('change',()=>this.draw());
+    this.controls.addEventListener('change',()=>{this.dragged=true;this.draw();});
     this.controls.addEventListener('start',()=>{
-      clearTimeout(this.settle);this.stopFlight();this.renderer.moving=true;
+      clearTimeout(this.settle);
+      if(this.flight||this.dolly)this.stopFlight();
+      this.renderer.moving=true;this.dragged=false;
     });
     this.controls.addEventListener('end',()=>{
+      if(!this.dragged){this.renderer.moving=false;return;}
       this.settle=setTimeout(()=>{if(!this.flight){this.renderer.moving=false;this.draw();}},110);
     });
     this.scene.add(new T.HemisphereLight(0xffffff,0xe0e3d8,1.8));const sun=new T.DirectionalLight(0xfffbf0,1.65);sun.position.set(5,9,5);this.scene.add(sun);
     this.ray=new T.Raycaster();this.layerOff=new Set();
-    canvas.addEventListener('pointerdown',e=>{this.stopFlight();this.down=[e.clientX,e.clientY];});
+    canvas.addEventListener('pointerdown',e=>{this.down=[e.clientX,e.clientY];});
     canvas.addEventListener('pointerup',e=>{if(e.button===0&&this.down&&Math.hypot(e.clientX-this.down[0],e.clientY-this.down[1])<5)this.pick(e);});
-    canvas.addEventListener('wheel',e=>this.wheel(e),{capture:true,passive:false});
+    host.addEventListener('wheel',e=>this.wheel(e),{capture:true,passive:false});
     canvas.addEventListener('keydown',e=>{if(e.key==='Home')this.fit();else if(e.key==='+'||e.key==='=')this.zoom(1.3);else if(e.key==='-')this.zoom(1/1.3);else return;e.preventDefault();});
     this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(host);
   }
   open(data,zone,study,packed){
     this.stopFlight();this.ready=false;
     this.building=new InstalledModel(data,zone,packed);this.zone=zone;
+    this.disposeGround();this.ground=siteGround(this.building);
+    this.ground.visible=this.groundVisible!==false;this.scene.add(this.ground);
     const bounds=new T.Box3(vec(this.building.bounds.lo),vec(this.building.bounds.hi));
     this.sphere=bounds.getBoundingSphere(new T.Sphere());
     this.detail=this.selection=new StudySelection(this.building,study);
-    this.parentArea=null;this.focusScale=null;this.wheelLock=0;this.lastWheel=0;
+    this.parentArea=null;this.focusScale=null;this.pickPoint=null;
     this.layerOff.clear();this.selected=null;this.prepared=null;this.wide=false;
+  }
+  showGround(visible){
+    this.groundVisible=visible;
+    if(this.ground)this.ground.visible=visible;
+    this.draw();
+  }
+  disposeGround(){
+    if(!this.ground)return;
+    this.ground.removeFromParent();this.ground.geometry.dispose();
+    this.ground.material.map.dispose();this.ground.material.dispose();this.ground=null;
   }
   track(path,step){
     if(this.stage!==0)return;
@@ -119,21 +137,16 @@ export class StudyViewport{
     const focus=this.selection.unit.pieces.find(p=>p.layer==='panel'||p.layer==='finish')||this.selection.unit.pieces[0];
     if(this.ready&&!this.emphasis&&previous!==stage&&Math.min(previous,stage)>=1&&focus)
       this.mark(this.byId.get(focus.id));
-    // Exchange the two views partway through the move. Never overlay copies
-    // of the same solid. When moving in, keep the building for orientation.
-    if(this.ready&&(previous!==stage||this.zoneMap)&&Math.max(stage,previous)>=2&&!this.reduced()){
-      this.departure=this.meshes;
-      this.meshes=new T.Group();this.meshes.visible=false;this.scene.add(this.meshes);
-    }
+    if(this.ready&&(previous!==stage||this.zoneMap||this.pickPoint)&&!this.reduced())this.beginBlend();
     if(stage<2){this.zone=this.building.zone;this.parentArea=null;}
     else if(stage===2&&this.parentArea){this.useSelection(this.parentArea);this.parentArea=null;}
     else this.zone=this.selection.zone||this.building.zone;
-    this.loadStep=-1;this.stage=stage;this.wall=false;this.zoneMap=false;this.noDecks=false;
+    this.loadStep=-1;this.stage=stage;this.wall=stage===4&&!!pose?.wall;this.zoneMap=false;this.noDecks=false;
     this.layerOff.clear();this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
     if(pose?.projection===this.camera)this.explosion=pose.explosion;
     this.prepare();
     if(stage===4&&!this.rows.some(r=>r.delta.some(v=>Math.abs(v)>1e-5))){this.explosion=0;this.applyOffsets();}
-    this.fit(null,pose);
+    this.fit(null,pose);this.pickPoint=null;
   }
   useSelection(selection){
     this.selection=selection;this.zone=selection.zone||this.building.zone;this.prepared=null;
@@ -201,7 +214,7 @@ export class StudyViewport{
       const options={color:b.tint,side:T.DoubleSide,transparent:b.opacity<1,opacity:b.opacity,depthWrite:b.opacity===1||b.context};
       const mat=b.context?new T.MeshBasicMaterial(options):new T.MeshStandardMaterial({...options,roughness:.79});
       const m=new T.Mesh(makeGeometry(pos,!b.context),mat);
-      m.userData={hits,context:b.context,offset:b.delta};m.renderOrder=b.context?1:0;
+      m.userData={hits,context:b.context,offset:b.delta,blocks:ranges(b.rows,false)};m.renderOrder=b.context?1:0;
       if(b.context&&!(this.renderer instanceof SoftwareRenderer)){
         // Resolve the nearest context surface once before drawing the wash.
         // Otherwise many transparent storeys would add up to an opaque wall.
@@ -238,7 +251,7 @@ export class StudyViewport{
     const advance=(fn)=>{
       // A moving accent belongs only to the departing scene. The next
       // view uses the installed material and the normal profile strokes.
-      this.mark(row);fn();
+      this.pickPoint=point?vec(point):vec(middle(row.base));this.mark(row);fn();
     };
     if(this.stage===1||this.zoneMap){
       let s=this.detail;
@@ -278,7 +291,7 @@ export class StudyViewport{
   currentPose(){return this.destination||this.capturePose();}
   capturePose(){
     return {projection:this.camera,position:this.camera.position.clone(),target:this.controls.target.clone(),
-      zoom:this.camera.zoom,span:this.baseSpan,near:this.camera.near,far:this.camera.far,explosion:this.explosion};
+      zoom:this.camera.zoom,span:this.baseSpan,near:this.camera.near,far:this.camera.far,explosion:this.explosion,wall:this.wall};
   }
   restorePose(pose){
     if(this.camera!==pose.projection)return;
@@ -305,7 +318,7 @@ export class StudyViewport{
     return frame.isEmpty()?new T.Box3(vec(this.building.bounds.lo),vec(this.building.bounds.hi)):frame;
   }
   fit(direction,pose){
-    if(this.flight)this.stopFlight();
+    if(this.flight||this.dolly)this.stopFlight();
     if(!this.rows?.length){this.finishSwap();return;}
     const from=this.ready?this.capturePose():null;
     const z=this.stage===4&&!this.selection.surface?panelAxes(this.selection):this.zone,angle=this.loadStep>=0?.37:this.stage<2||this.zoneMap?.68:this.stage===4?.72:this.stage===5?(this.wide?.68:1.12):this.stage===3?.68:.44,height=this.loadStep>=0?.28:this.stage<2?.55:.32;
@@ -317,6 +330,15 @@ export class StudyViewport{
       direction=vec(n).addScaledVector(vec(u),angle).addScaledVector(vec(v),height);
     }
     const dir=(direction||vec([side*z.outward[0]+z.along[0]*angle,height,side*z.outward[1]+z.along[1]*angle])).normalize();
+    if(from&&this.pickPoint&&!pose&&this.viewType!=='plan'&&this.viewType!=='elevation'){
+      // A click is a dolly move. Keep the side the visitor is looking
+      // from instead of orbiting to the preset view on the opposite side.
+      const eye=from.position.clone().sub(from.target).normalize();
+      const turn=eye.angleTo(dir);
+      const correction=this.stage===4?.24:.12;
+      if(turn<Math.PI*.62)dir.lerp(eye,1-Math.min(.38,correction/Math.max(.001,turn))).normalize();
+      else dir.copy(eye);
+    }
     const frame=this.frame();
     if(this.stage===5&&!this.wide&&!this.isolated){
       // Aim at a contact on this unit, where it meets its actual support.
@@ -365,58 +387,67 @@ export class StudyViewport{
     this.fit();
   }
   reduced(){return matchMedia('(prefers-reduced-motion: reduce)').matches;}
+  beginBlend(){
+    this.departure=this.meshes;
+    this.outgoing={stage:this.stage,explosion:this.explosion};
+    this.mix=0;
+    this.meshes=new T.Group();this.meshes.visible=false;this.scene.add(this.meshes);
+  }
   finishSwap(){
+    this.mix=1;
+    if(this.ground)this.ground.material.opacity=groundAlpha(this.stage);
     if(!this.departure)return;
     this.scene.remove(this.departure);release(this.departure);
-    this.departure=null;this.meshes.visible=true;
+    this.departure=null;this.outgoing=null;this.meshes.visible=true;
   }
   stopFlight(){
-    // Interruption by a pointer should leave the layers in their chosen state.
-    if(this.destination&&this.stage===4){this.explosion=this.destination.explosion;this.applyOffsets();}
+    if(this.destination){this.explosion=this.destination.explosion;this.applyOffsets();}
     cancelAnimationFrame(this.flight);this.flight=0;this.destination=null;
+    cancelAnimationFrame(this.dolly);this.dolly=0;this.zoomLeft=0;
     this.finishSwap();
-    if(this.renderer.moving){this.renderer.moving=false;}
-    this.draw();
+    this.renderer.moving=false;this.draw();
   }
   fly(a,b){
     this.destination=b;
-    const spherical=p=>new T.Spherical().setFromVector3(p.position.clone().sub(p.target));
-    const u=spherical(a),v=spherical(b),turn=v.theta-u.theta;
-    const yaw=Math.atan2(Math.sin(turn),Math.cos(turn));
-    const begin=performance.now(),duration=780;
-    const ratio=this.camera.isPerspectiveCamera?v.radius/u.radius:(b.span/b.zoom)/(a.span/a.zoom);
-    const travel=a.target.distanceTo(b.target);
-    // Change the aim most when the field of view is wide. Crossing between
-    // nearby details includes a small pull back to show their relationship.
-    const switching=!!this.departure;
-    const arc=switching?0:Math.max(0,.16-Math.abs(Math.log(ratio))*.12);
-    const extra=switching?0:Math.min(travel*.55,Math.max(u.radius,v.radius)*10);
-    const separate=switching&&this.stage===4&&b.explosion>0;
-    if(separate){this.explosion=0;this.applyOffsets();}
+    const path=cameraPath(a,b,this.pickPoint);
+    const change=!!this.departure;
+    const leaving=change&&this.outgoing.explosion>0;
+    const fromOverview=change&&this.outgoing.stage<=1&&this.stage>1;
+    const toOverview=change&&this.stage<=1&&this.outgoing.stage>1;
+    const entering=change&&b.explosion>0;
+    // Restore the starting projection synchronously, including for a second
+    // click between scheduling the move and receiving its first frame.
+    this.restorePose(a);
+    let last=performance.now(),elapsed=0;
     const step=now=>{
       if(this.closed)return;
-      const t=Math.min(1,Math.max(0,(now-begin)/duration)),f=t*t*(3-2*t),bump=Math.sin(Math.PI*f);
-      const aim=ratio<1?1-Math.pow(1-f,2):f*f;
-      const mix=(x,y)=>x*Math.pow(y/x,f);
-      const offset=new T.Spherical(mix(u.radius,v.radius)*(1+arc*bump)+extra*bump,
-        T.MathUtils.lerp(u.phi,v.phi,f),u.theta+yaw*f);
-      this.controls.target.lerpVectors(a.target,b.target,aim);
-      this.camera.position.setFromSpherical(offset).add(this.controls.target);
-      this.baseSpan=mix(a.span,b.span)*(1+arc*bump)+extra*bump;
-      this.camera.zoom=mix(a.zoom,b.zoom);
-      if(t>=(ratio<1?.49:.35))this.finishSwap();
-      if(separate){
-        const unfold=Math.max(0,(t-.5)*2);
-        this.explosion=b.explosion*unfold*unfold*(3-2*unfold);this.applyOffsets();
+      elapsed+=Math.max(0,Math.min(this.renderer instanceof SoftwareRenderer?110:60,now-last));last=now;
+      const t=Math.min(1,elapsed/path.duration);
+      this.baseSpan=path.at(t,this.camera,this.controls.target);
+      if(change){
+        const f=this.mix=ease(t,leaving?.32:toOverview?.44:.12,entering?.66:fromOverview?.56:.88);
+        this.ground.material.opacity=T.MathUtils.lerp(groundAlpha(this.outgoing.stage),groundAlpha(this.stage),f);
+        if(leaving){
+          const amount=this.outgoing.explosion*(1-ease(t,0,.34));
+          for(const obj of this.departure.children)obj.position.fromArray(obj.userData.offset).multiplyScalar(amount);
+        }
+        if(entering){this.explosion=b.explosion*ease(t,.62,1);this.applyOffsets();}
       }
-      this.project();this.controls.update();this.draw();
+      this.project();this.controls.update();
       if(t<1)this.flight=requestAnimationFrame(step);
-      else {this.stopFlight();this.restorePose(b);}
-      // Resize the software buffer and fill it in the same paint. Resizing a
-      // live canvas between two frames clears the picture on slow devices.
-      cancelAnimationFrame(this.request);this.request=0;this.paint();
+      else {
+        const queued=this.zoomLeft;
+        this.stopFlight();this.restorePose(b);
+        if(queued)this.zoom(Math.exp(queued));
+      }
+      cancelAnimationFrame(this.request);this.request=0;
+      if(t===1&&this.renderer instanceof SoftwareRenderer){
+        // Present the last small frame first. A full resolution repaint must
+        // not hold the last moving frame on screen while sharpening the view.
+        this.renderer.moving=true;this.paint();this.renderer.moving=false;this.draw();
+      }else this.paint();
     };
-    if(this.renderer instanceof SoftwareRenderer){this.renderer.moving=true;}
+    this.renderer.moving=true;
     cancelAnimationFrame(this.request);this.request=0;
     this.flight=requestAnimationFrame(step);
   }
@@ -428,25 +459,39 @@ export class StudyViewport{
   scale(){
     return (this.camera.isPerspectiveCamera?this.camera.position.distanceTo(this.controls.target):this.baseSpan)/this.camera.zoom;
   }
-  canReturn(){
-    return this.stage>=2&&this.events.back&&this.scale()>=this.focusScale*.96;
-  }
+  // Wheel input never navigates. Only explicit panel picks and named
+  // controls change the teaching step. Accumulate high-rate trackpad deltas.
   wheel(e){
     if(!this.ready||!e.deltaY)return;
-    const t=performance.now();
-    if(e.deltaY<0){this.lastWheel=0;this.wheelLock=0;return;}
-    const momentum=this.wheelLock&&(t<this.wheelLock||t-this.lastWheel<155);
-    this.lastWheel=t;
-    if(!momentum&&!this.canReturn()&&!(this.flight&&this.stage>=2))return;
     e.preventDefault();e.stopImmediatePropagation();
-    if(momentum)return;
-    this.wheelLock=t+700;
-    this.events.back();
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?this.host.clientHeight:1);
+    this.zoom(Math.exp(-T.MathUtils.clamp(delta*.00135,-.32,.32)));
   }
-  zoom(f){
-    if(f<1&&this.canReturn()){this.events.back();return;}
-    this.stopFlight();if(this.camera.isPerspectiveCamera)this.camera.position.sub(this.controls.target).multiplyScalar(1/f).add(this.controls.target);else this.camera.zoom=T.MathUtils.clamp(this.camera.zoom*f,.05,80);
-    this.camera.updateProjectionMatrix();this.controls.update();this.draw();}
+  zoom(factor){
+    if(!this.ready)return;
+    clearTimeout(this.settle);
+    this.zoomLeft=T.MathUtils.clamp((this.zoomLeft||0)+Math.log(factor),-1.8,1.8);
+    if(this.flight||this.dolly)return;
+    let last=performance.now();
+    const instant=this.reduced();
+    const step=now=>{
+      if(this.closed)return;
+      const dt=T.MathUtils.clamp(now-last,5,90);last=now;
+      const done=instant||Math.abs(this.zoomLeft)<.004;
+      const d=this.zoomLeft*(done?1:1-Math.exp(-dt/47));
+      this.zoomLeft-=d;
+      const cam=this.camera;
+      if(cam.isPerspectiveCamera){
+        const v=cam.position.clone().sub(this.controls.target);
+        v.setLength(T.MathUtils.clamp(v.length()*Math.exp(-d),.015,Math.max(20,this.sphere.radius*20)));
+        cam.position.copy(this.controls.target).add(v);
+      }else cam.zoom=T.MathUtils.clamp(cam.zoom*Math.exp(d),.0125,150);
+      this.renderer.moving=!done;
+      this.dolly=done?0:requestAnimationFrame(step);
+      this.project();this.controls.update();this.draw();
+    };
+    if(instant)step(last);else this.dolly=requestAnimationFrame(step);
+  }
   resize(){if(!this.host.clientWidth||!this.host.clientHeight)return;if(!(this.renderer instanceof SoftwareRenderer))this.renderer.setSize(this.host.clientWidth,this.host.clientHeight,false);this.project();this.draw();}
   draw(){if(this.request||this.closed||this.flight)return;this.request=requestAnimationFrame(()=>{this.request=0;this.paint();});}
   paint(){
@@ -456,11 +501,19 @@ export class StudyViewport{
     if(this.sphere){
       const cam=this.camera,d=cam.position.distanceTo(this.controls.target);
       const offset=cam.position.distanceTo(this.sphere.center),radius=this.sphere.radius+4;
+      this.renderer.contextDistance=cam.isPerspectiveCamera?d*1.35:Infinity;
       cam.near=Math.max(.00025,d*.045,offset-radius);
       cam.far=Math.max(cam.near+1,offset+radius,d*1.3);
       cam.updateProjectionMatrix();
     }
-    this.renderer.render(this.scene,this.camera);
+    if(this.departure){
+      const a=this.departure,b=this.meshes,f=this.mix;
+      a.visible=f<=0;b.visible=f>0;
+      if(f>0&&f<1){
+        if(this.renderer instanceof SoftwareRenderer)this.renderer.blend(this.scene,this.camera,a,b,f);
+        else (this.blender??=new ViewBlend()).draw(this.renderer,this.scene,this.camera,a,b,f);
+      }else this.renderer.render(this.scene,this.camera);
+    }else this.renderer.render(this.scene,this.camera);
     this.locate();
   }
   locate(){
@@ -482,5 +535,5 @@ export class StudyViewport{
     this.marker.classList.toggle('left',c.x>.38);this.marker.classList.toggle('below',c.y>.72);
     this.marker.hidden=false;
   }
-  destroy(){clearTimeout(this.settle);this.closed=true;this.stopFlight();cancelAnimationFrame(this.request);this.resizeObserver.disconnect();this.controls.dispose();release(this.meshes);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.marker?.remove();}
+  destroy(){clearTimeout(this.settle);this.closed=true;this.stopFlight();cancelAnimationFrame(this.request);this.resizeObserver.disconnect();this.controls.dispose();this.disposeGround();this.blender?.dispose();release(this.meshes);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.marker?.remove();}
 }

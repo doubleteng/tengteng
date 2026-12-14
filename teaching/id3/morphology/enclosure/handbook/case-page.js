@@ -39,16 +39,16 @@ class CasePage{
     root.innerHTML=`<header class="study-title"><div><a class="back-index" href="${hub}">Case index</a><h1></h1><p class="hb-byline"></p></div><p class="hb-system"></p></header>
     <div class="study-bar"><div class="hb-stages" role="group" aria-label="Model views"></div><label class="study-variant" hidden>Building<select aria-label="Building or assembly"></select></label></div>
     <div class="study-content"><div class="study-main"><div class="study-context" aria-live="polite"><strong></strong><span></span></div>
-    <div class="hb-panel-focus" role="group" aria-label="Panel detail scale" hidden>
-      <button type="button" class="hb-joint-focus">Joint</button>
-      <button type="button" class="hb-unit-focus">Panel 1</button><button type="button" class="hb-unit-focus">Panel 2</button>
-    </div>
     <div class="load-controls" hidden>
       <button type="button" class="load-start" aria-pressed="false">Follow the load</button>
       <button type="button" class="load-alt" hidden>Track cover</button>
       <div class="load-guide" role="group" aria-label="Load path" hidden></div>
     </div>
-    <div class="hb-screen"><div class="hb-status" role="status">Loading 3D model…</div></div>
+    <div class="hb-screen">    <div class="hb-panel-focus" role="group" aria-label="Panel detail scale" hidden>
+      <button type="button" class="hb-joint-focus">Joint</button>
+      <button type="button" class="hb-unit-focus">Panel 1</button><button type="button" class="hb-unit-focus">Panel 2</button>
+    </div>
+<div class="hb-status" role="status">Loading 3D model…</div></div>
     <div class="hb-tools"><label>Camera<select aria-label="Camera"><option value="perspective">Perspective</option><option value="axon">Parallel view</option><option value="plan">Top view</option><option value="elevation">Front view</option></select></label>
     <div class="hb-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button><button type="button">Fit view</button></div>
     <button class="frame-only" type="button" hidden>Hide floors and roof</button>
@@ -65,11 +65,10 @@ class CasePage{
     <figure class="hb-reference"><label>Drawing or photograph<select aria-label="Drawing or photograph"></select></label><button type="button" class="hb-image-open" aria-label="Enlarge drawing or photograph"><img alt=""></button><figcaption></figcaption></figure>
     </aside></div><details class="hb-sources"><summary>Drawings, photos and further reading</summary><p>These models explain how buildings work. Some dimensions and hidden connections are simplified for teaching.</p><ul></ul></details>`;
     this.get('h1').textContent=item.title;this.get('.hb-byline').textContent=[item.architect,item.location].filter(Boolean).join(' · ');
-    this.stages=steps.map(step=>{const b=button(step.label,()=>this.go(step.view));b.className='hb-stage';this.get('.hb-stages').append(b);return b;});
+    this.stages=steps.map(step=>{const b=button(step.label,()=>this.go(step.view===3&&this.stage===5?this.lastDetail:step.view));b.className='hb-stage';this.get('.hb-stages').append(b);return b;});
     this.viewport=new StudyViewport(this.get('.hb-screen'),{
       change:()=>this.change(),pick:r=>this.inspect(r),
-      zone:()=>this.go(2),joint:()=>this.go(3),panel:unit=>this.openPanel(unit),
-      back:()=>this.go(this.stage===5?this.lastDetail:detailView(this.stage)?2:1)
+      zone:()=>this.go(2),joint:()=>this.go(3),panel:unit=>this.openPanel(unit)
     });
     this.get('.hb-joint-focus').onclick=()=>this.go(3);
     this.panelButtons=[...root.querySelectorAll('.hb-unit-focus')];
@@ -78,6 +77,10 @@ class CasePage{
     const [minus,plus,fit]=this.root.querySelectorAll('.hb-zoom button');minus.onclick=()=>this.viewport.zoom(1/1.32);plus.onclick=()=>this.viewport.zoom(1.32);fit.onclick=()=>this.viewport.fit();
     this.get('.near').onclick=()=>this.viewport.attachmentScale(false);this.get('.far').onclick=()=>this.viewport.attachmentScale(true);
     this.get('.assembled').onclick=()=>this.explode(0);this.get('.exploded').onclick=()=>this.explode(1);this.get('.study-explode input').oninput=e=>this.explode(e.target.value/100);
+    const site=el('label'),ground=el('input');
+    ground.type='checkbox';ground.checked=true;ground.className='ground-visibility';
+    ground.onchange=()=>this.viewport.showGround(ground.checked);
+    site.append(ground,' Ground');this.get('.hb-layerchecks').append(site);
     for(const [id,label] of Object.entries(layers)){
       const l=el('label'),c=el('input');c.type='checkbox';c.checked=true;l.append(c,' '+label);this.get('.hb-layerchecks').append(l);
       c.onchange=()=>{const reset=this.viewport.loadStep>=0;this.viewport.loadStep=-1;if(c.checked)this.viewport.layerOff.delete(id);else this.viewport.layerOff.add(id);this.viewport.prepare();if(reset){this.viewport.fit();this.save?.();}};
@@ -102,7 +105,7 @@ class CasePage{
     this.get('.hb-reference select').onchange=()=>this.reference();this.get('.hb-image-open').onclick=()=>this.enlarge();
   }
   async start(stage,variant,familyIndex,unit,slot=0,area){
-    this.enclosurePose=null;this.zonePose=null;this.lastDetail=3;
+    this.enclosurePose=null;this.zonePose=null;this.panelPose=null;this.lastDetail=3;
     const id=this.item.slug,ticket=this.ticket=(this.ticket||0)+1;this.loading=true;this.pendingStage=stage;this.joint=null;this.jointPose=null;
     try{
       const [cf,zf,sf]=await Promise.all([import('./cases/'+id+'.js'),import('./zones/'+id+'.js'),import('./studies/'+id+'.js')]);
@@ -145,7 +148,7 @@ class CasePage{
       group.replaceChildren(...path.map(([label],j)=>button((j+1)+'  '+label,()=>this.trace(j,rail))));
     }
     this.rail=rail;this.get('.selected-part').hidden=true;
-    for(const input of this.root.querySelectorAll('.hb-layerchecks input'))input.checked=true;
+    for(const input of this.root.querySelectorAll('.hb-layerchecks input:not(.ground-visibility)'))input.checked=true;
     this.viewport.track(path,step);
     this.save?.();
   }
@@ -162,12 +165,14 @@ class CasePage{
     const vp=this.viewport,previous=this.stage;
     let pose=null;
     if(vp.ready){
+      if(stage===5&&detailView(previous))this.panelPose={unit:vp.selection.unit,view:previous,pose:vp.currentPose()};
+      if(previous===5&&this.panelPose?.unit===vp.selection.unit&&stage===this.panelPose.view)pose=this.panelPose.pose;
       if(previous===1&&stage>=2)this.enclosurePose=vp.currentPose();
       if(previous===2&&stage>=3)this.zonePose=vp.currentPose();
       if(previous>=2&&stage===1)pose=this.enclosurePose;
       if(previous>=3&&stage===2)pose=this.zonePose;
     }
-    if(stage<2){this.zonePose=null;this.lastDetail=3;}
+    if(stage<2){this.zonePose=null;this.panelPose=null;this.lastDetail=3;}
     if(stage<1)this.enclosurePose=null;
     if(detailView(stage))this.lastDetail=stage;
     if(stage===4&&!this.joint?.includes(vp.selection.unit))this.joint=vp.selection.pair.slice();
@@ -180,7 +185,7 @@ class CasePage{
     this.stage=stage;
     this.get('.hb-panel-focus').hidden=!detailView(stage);
     this.get('.study-explode').hidden=stage<3;this.get('.study-distance').hidden=stage!==5;
-    for(const input of this.root.querySelectorAll('.hb-layerchecks input'))input.checked=true;
+    for(const input of this.root.querySelectorAll('.hb-layerchecks input:not(.ground-visibility)'))input.checked=true;
 
     this.get('.selected-part').hidden=true;vp.setStage(stage,pose);
     const refkey=(this.data.initialRefs||this.item.initialRefs)?.[stage],ref=this.evidence.findIndex(e=>e.keys.includes(refkey));
@@ -209,7 +214,7 @@ class CasePage{
     const single=i===3&&s.pair.length===1;
     const gesture=this.get('.hb-gesture');
     gesture.textContent=(i===1||vp.zoneMap?'Click a wall to zoom in':i===2?'Click a panel to see its edges':i===3?'Click a panel to look inside':'Drag to turn')+
-      (i>=2?' · Scroll out to go back':' · Scroll to zoom')+' · Shift-drag to move';
+      ' · Scroll to zoom · Shift-drag to move';
     ctx.querySelector('strong').textContent='Step '+(steps.indexOf(stepFor(i))+1)+' of 5';
     ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'The outside of the building':vp.zoneMap?'The wall in context':i===2?'A closer look':vp.wall?'Wall section':i===3?single?'The edge of one piece':'The joint between two pieces':i===4?label:vp.wide?'Panel on the building frame':label;
     this.get('.study-reading h2').textContent=single?'What shape is the edge?':questions[i];
@@ -220,11 +225,11 @@ class CasePage{
         'Turn the piece to see its thickness. The faint outline shows where it sits in the wall.',
         'Find the part that touches the back or edge of this piece. Follow it to the larger frame that carries the weight.'
       ][i-2]:lessonText(this.lesson,s,i,vp.wall);
-    this.get('.try-it').textContent=vp.zoneMap?'Turn the building and click any wall to move closer.':s.surface&&i===4?'Scroll out to return to the wall. Choose Attachment to find the supporting frame.':single?'Select the piece for a closer look. Scroll out to return to the wall.':vp.wall?'Slide the layers together to see where their edges meet.':[
+    this.get('.try-it').textContent=vp.zoneMap?'Turn the building and click any wall to move closer.':s.surface&&i===4?'Choose Façade zones to see the wall again. Choose Attachment to find the supporting frame.':single?'Select the piece for a closer look. Choose Façade zones to see the wall again.':vp.wall?'Slide the layers together to see where their edges meet.':[
       'Select a part to see what it does. Hide the floors and roof to see the frame.',
       'Drag to turn the building. Click a wall or window to look more closely.',
-      'Click a panel to see where it meets the next one. Scroll out to return to the whole building.',
-      'Choose Pull apart to see both edges. Click a panel to look inside. Scroll out to return to the wall.',
+      'Click a panel to see where it meets the next one. Choose Enclosure to see the whole building.',
+      'Choose Pull apart to see both edges. Click a panel to look inside. Choose Façade zones to see the wall again.',
       'Choose Wall section to see the layers behind this piece.',
       'Follow the panel back to its supports. Choose Whole building to find this panel on the frame.'
     ][i];
@@ -247,7 +252,7 @@ class CasePage{
       this.get('.try-it').textContent=n===0?'Weight pushes down on the orange part. This push is a load. Follow one route it takes by choosing the next number.':n+1<path.length?'The orange part carries weight from the previous step. The blue-green parts support it. Choose the next number to follow the weight down.':'The orange supports carry weight from above. At the base of a building, the foundations spread that weight into the ground.';
     }
     this.get('.lesson-next').textContent=(single?'Look at this piece':i===2&&s.pair.length===1?'See the edge':nextSteps[i])+' →';
-    const nav=this.get('.family-list');nav.replaceChildren();nav.hidden=i<3;
+    const nav=this.get('.family-list');nav.replaceChildren();nav.hidden=true;
     const regions=vp.zone.regions||[{label:vp.zone.label,from:vp.zone.extent[0],to:vp.zone.extent[1]}];
     if(i===2&&regions.length>1)for(const region of regions){
       const modules=s.families.flatMap(f=>f.modules).filter(m=>{const x=(m.bounds.lo[0]+m.bounds.hi[0])/2;return x>=region.from&&x<region.to;});
@@ -255,41 +260,6 @@ class CasePage{
       const choose=modules.reduce((a,b)=>Math.abs(a.bounds.lo[0]-(region.from+region.to)/2)<Math.abs(b.bounds.lo[0]-(region.from+region.to)/2)?a:b);
       nav.hidden=false;const b=button(region.label,()=>{vp.activate(choose.family,choose.id);this.go(2);});
       b.setAttribute('aria-pressed',String(i===2&&s.region===region));nav.append(b);
-    }
-    if(i>=3){
-      const control=(title,items,value,choose)=>{
-        const label=el('label','panel-choice',title),select=el('select');
-        select.setAttribute('aria-label',title);
-        pickOption(select,items);select.value=String(value);select.disabled=items.length<2;
-        select.onchange=()=>choose(Number(select.value));
-        label.append(select);nav.append(label);
-      };
-      const center=(unit,d)=>(unit.bounds.lo[d]+unit.bounds.hi[d])*.5;
-      const change=(family,unit)=>{
-        const wall=vp.wall,wide=vp.wide;
-        vp.activate(family,unit?.id,unit?undefined:[0,1,2].map(d=>center(s.unit,d)));
-        this.joint=i===4?s.pair.slice():null;this.jointPose=null;
-        this.go(i);
-        if(wall)this.get('.wall-switch').click();
-        if(wide)vp.attachmentScale(true);
-      };
-      control('Panel type',s.families.map((f,j)=>[this.lesson.names[f.label]||f.label,j]),
-        s.families.indexOf(s.family),j=>change(s.families[j]));
-      const units=s.family.modules.slice().sort((a,b)=>Math.round(center(b,1)*100)-Math.round(center(a,1)*100)||center(a,0)-center(b,0));
-      const heights=new Set(units.map(m=>Math.round(center(m,1)*100)));
-      const staggered=heights.size>units.length*.6&&units.length>4;
-      if(staggered)units.sort((a,b)=>center(a,0)-center(b,0)||center(b,1)-center(a,1));
-      let level=null,row=0,col=0;
-      const positions=units.map((m,j)=>{
-        const plank=String(m.id).match(/^Copper plank (\d+) (upper|lower)$/);
-        if(plank)return ['Strip '+plank[1]+' · '+(plank[2]==='upper'?'Upper piece':'Lower piece'),j];
-        if(staggered)return ['Panel '+(j+1)+' of '+units.length,j];
-        const h=Math.round(center(m,1)*100);
-        if(level!==h){row++;level=h;col=0;}
-        col++;
-        return [heights.size===1?'Panel '+col+' of '+units.length:'Row '+row+' · Panel '+col,j];
-      });
-      control('Position on wall',positions,units.indexOf(s.unit),j=>change(s.family,units[j]));
     }
     const canExplode=i>=3&&vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001));
     if(i===4&&vp.wall&&!canExplode)this.get('.try-it').textContent='Turn the model to see the edge. Follow the supports in the next step.';

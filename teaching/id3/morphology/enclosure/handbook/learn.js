@@ -877,10 +877,23 @@ export function lessonText(lesson,selection,i,wall){
 }
 
 const parts=[
+ [/flash(ing)?\b|drip edge|gutter|sill pan/,'Rain protection','This collects rain and directs it back outside before it can soak into the wall.'],
+ [/hinge|pivot/,'Hinge','This joint holds two pieces together while letting one turn.'],
+ [/backer rod/,'Soft strip in a joint','This strip sits behind the seal and sets how deep the seal can go.'],
+ [/fire[ -]?stop|fire barrier/,'Fire barrier','This closes a gap where fire or smoke could spread between floors.'],
+ [/knife plate|steel plate connector/,'Steel connecting plate','This flat plate links larger pieces and transfers force between them.'],
+ [/spacer.*glass|glass.*spacer|igu.*spacer|edge spacer/,'Window spacer','This strip keeps the glass panes apart and helps seal the gap between them.'],
+ [/fixing shaft|concealed fixing|fixing flange|fixing pin/,'Fastener','This piece holds two parts together. Look at both ends to see what it connects.'],
+ [/insulat(?:ing|ed)[- ]glass|glass lite|glass pane|starphire|triple[- ]glaz|double[- ]glaz/,'Window glass','Look along the edge to find the separate sheets of glass. The sealed space between them slows heat loss.'],
+ [/glass[- ]fi(?:ber|bre)|glass mat/,'Reinforced material','Fine strands of glass help hold this material together.'],
+ [/cladding board|facing board|weatherboard|wood siding/,'Outer board','The board sheds rain. Follow its edges to see where water can drain.'],
+ [/^(?:(?:steel|wide.flange|i.section|steel i) )?(?:beam|column|girder|joist) (?:web|flange)$/,'Part of a beam or column','A thin middle strip joins two wider edges. Spreading the edges apart helps the member resist bending.'],
+ [/^(?:(?:fixed|sloping|inclined|west-facing|clear|glazed|north-facing|recessed|flat|east-facing) )*(?:rooflights?|skylights?)(?: \d+)?$/,'Roof window','Daylight can reach rooms far from the outside walls through this opening.'],
+ [/concrete core|stair core|elevator core|concrete shaft|lift shaft|shear wall/,'Supporting wall','These walls carry forces down through the building and help keep it steady in the wind.'],
  [/thermal.break|isolat.*clip/, 'Insulating piece','This slows the flow of heat where metal passes through the wall.'],
  [/air.barrier|vapou?r|wind paper/,'Protective layer','A continuous thin layer controls air or moisture moving through the wall.'],
- [/insulat(?!ing.glass)|wool|foam/,'Insulation','Tiny pockets of air in this layer slow the flow of heat through the wall.'],
- [/spacer.*glass|glass.*spacer|igu.*spacer|edge spacer/,'Window spacer','This strip keeps the glass panes apart and helps seal the gap between them.'],
+ [/insulated.*(?:panel|spandrel|wall)|(?:metal|wall).*insulated/,'Insulated wall panel','A layer inside this panel slows the passage of heat. The outer face protects it from the weather.'],
+ [/insulation|wool|foam|polystyrene/,'Insulation','Tiny pockets of air in this layer slow the flow of heat through the wall.'],
  [/sealant|gasket|rubber seal|backer rod/,'Flexible joint','This closes the gap while allowing small movements between the pieces.'],
  [/screw|rivet|bolt|dowel|nail|anchor/,'Fastener','This small piece holds two larger parts together. Follow its length to see what it connects.'],
  [/bracket|clip|hanger|cleat|lug|hanger|fitting/,'Connecting piece','This transfers a push or a pull between the parts on either side.'],
@@ -894,17 +907,36 @@ const parts=[
  [/truss|chord|strut/,'Part of a truss','A truss uses connected triangles to carry weight across a space. Some pieces stretch and others are squeezed.'],
  [/girder|beam|lintel|joist|purlin|rafter/,'Beam','This carries weight across a gap to the supports at its ends.'],
  [/column|post|pier\b|upright/,'Vertical support','This carries weight from the parts above it to the floor or foundation below.'],
- [/floor|slab|deck/,'Floor or roof slab','This flat surface spreads weight to the beams, walls or columns below it.'],
- [/bearing pad|seat/,'Support below a part','This piece spreads weight over the surface beneath it.'],
  [/stair|landing|ramp/,'Stair or ramp','This helps people move between levels. Look for the opening in the floor above.'],
+ [/floor|slab|deck|continuous roof|flat insulated roof/,'Floor or roof slab','This flat surface spreads weight to the beams, walls or columns below it.'],
+ [/bearing pad|seat/,'Support below a part','This piece spreads weight over the surface beneath it.'],
  [/stud/,'Wall stud','A stud is an upright piece inside the wall. It supports the wall layers and leaves space for insulation.'],
- [/rail|batten|girt|furring/,'Support strip','A narrow support holds the outer surface away from the wall and gives several pieces a place to attach.'],
- [/shaft|core|shear wall/,'Wall around a vertical opening','A group of connected walls can stiffen the building around stairs or elevators.']
+ [/\brail|batten|girt|furring/,'Support strip','A narrow support holds the outer surface away from the wall and gives several pieces a place to attach.'],
+ [/shaft|stairwell/,'Wall around a vertical opening','A group of connected walls can stiffen the building around stairs or elevators.']
 ];
 const purpose={primary:'This is part of the structure that carries the weight of the building.',secondary:'This carries weight to the larger supports nearby.',support:'This piece connects the outer surface to the wall behind it.',panel:'This piece forms part of the outside wall.',backing:'This layer sits behind the outside surface.',joint:'This piece sits between neighboring parts.',fixing:'This holds the adjoining pieces together.',finish:'This forms the visible outer surface.'};
+// Translate a picked mesh into a name, a material and a job. Fabrication
+// identifiers still belong to the underlying geometry and the source drawings.
+const materials=[
+ [/reinforced[- ]concrete|\brc\b/i,'Concrete with steel bars inside'],
+ [/precast(?:[- ]concrete)?/i,'Concrete cast before installation'],
+ [/concrete/i,'Concrete'],
+ [/weathering[- ]steel/i,'Steel that forms a protective rust layer'],
+ [/stainless[- ]steel/i,'Stainless steel'],[/steel/i,'Steel'],
+ [/alumin[i]?um/i,'Aluminum'],[/copper/i,'Copper'],[/zinc/i,'Zinc'],
+ [/glulam|glue[- ]laminated/i,'Wood strips glued together along their length'],
+ [/\bclt\b|cross.laminat/i,'Layers of wood laid across one another and glued together'],
+ [/timber|wood|\boak\b|spruce|larch|cedar/i,'Wood'],
+ [/travertine/i,'Travertine, a type of limestone'],[/limestone/i,'Limestone'],
+ [/te[r]+a[- ]?cotta|ceramic/i,'Clay hardened by firing'],[/brick/i,'Brick'],
+ [/mineral wool|rock wool/i,'Mineral wool'],[/polystyrene/i,'Rigid foam'],
+ [/rubber|epdm/i,'Rubber'],[/glass(?![- ]fi)|glazing/i,'Glass']
+];
 export function explain(p){
  const name=p.name.split(/ · | \(| — | • /)[0];
  const match=parts.find(([re])=>re.test(name.toLowerCase()));
- const detail=name.replace(/^(?:[A-Z]\d+|[A-Z]\.\d+|[A-Z]\d+\.\d+)\s+/,'').replace(/^\s*(?:Indicative|Assumed|Reconstructed|Proportional|Estimated|Photograph-registered)\s+/i,'');
- return {title:match?.[1]||layers[p.layer],detail:detail.charAt(0).toUpperCase()+detail.slice(1),use:match?.[2]||purpose[p.layer]};
+ const title=match?.[1]||layers[p.layer]||'Building part';
+ const subject=name.split(/ behind | in front of | below | above | beside | over | between | at | beneath | against | into | around | to /i)[0];
+ const detail=materials.find(([re])=>re.test(subject))?.[1]||'';
+ return {title,detail,use:match?.[2]||purpose[p.layer]||'Follow its edges to see which parts it touches.'};
 }

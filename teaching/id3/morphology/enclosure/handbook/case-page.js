@@ -1,3 +1,4 @@
+import {imageList,readingTip} from './reading-images.js';
 import {lessons,questions,nextSteps,layers,lessonText,explain} from './learn.js';
 import {zoneLegend,zoneIndex} from './display-parts.js';
 import {caseImage} from './case-media.js?v=7a7c49e38d';
@@ -51,7 +52,7 @@ class CasePage{
     <button class="frame-only" type="button" hidden>Hide floors and roof</button>
     <button class="zone-switch" type="button" hidden>All sides</button>
     <button class="wall-switch" type="button" hidden>Wall section</button>
-    <div class="study-explode" hidden><button type="button" class="assembled">Together</button><button type="button" class="exploded">Pull apart</button><input aria-label="Explosion distance" type="range" min="0" max="100" value="0"></div>
+    <div class="study-explode" hidden><button type="button" class="assembled">Together</button><button type="button" class="exploded">Pull apart</button><input aria-label="Space between parts" type="range" min="0" max="100" value="0"></div>
     <div class="study-distance" hidden><button type="button" class="near">One panel</button><button type="button" class="far">Whole area</button></div></div>
     <p class="hb-gesture">Drag to turn · Shift-drag to move · Scroll to zoom</p>
     <details class="hb-layerlist"><summary>Show or hide parts</summary><div class="hb-layerchecks"></div></details></div>
@@ -120,11 +121,11 @@ class CasePage{
       if(projectRecords[id])add(projectRecords[id][1],projectRecords[id][0]);
       for(const entry of this.data.sources||[])add(entry.url,entry.label);
       for(const [url,title] of links){const li=el('li');li.append(link(title,url));ul.append(li);}
-      this.evidence=[...(this.data.additionalEvidence||[]),...(this.data.evidence||this.item.evidence)];pickOption(this.get('.hb-reference select'),this.evidence.map((e,i)=>[e.title,i]));
+      this.evidence=imageList(id,[...(this.data.additionalEvidence||[]),...(this.data.evidence||this.item.evidence)]);pickOption(this.get('.hb-reference select'),this.evidence.map((e,i)=>[e.title,i]));
       this.loading=false;
       if(this.pendingStage===4){this.joint=s.pair.slice();this.openPanel(this.joint[slot]||this.joint[0]);}
       else this.go(this.pendingStage);
-    }catch(e){if(ticket!==this.ticket)return;this.loading=false;this.get('.hb-status').hidden=false;this.get('.hb-status').textContent='Model could not load. '+e.message;console.error(id,e);}
+    }catch(e){if(ticket!==this.ticket)return;this.loading=false;this.get('.hb-status').hidden=false;this.get('.hb-status').textContent='The model could not load. Refresh the page to try again.';console.error(id,e);}
   }
   openPanel(unit){
     if(!unit||!this.joint?.includes(unit))return;
@@ -151,7 +152,7 @@ class CasePage{
 
     this.get('.selected-part').hidden=true;vp.setStage(stage);
     if(pose){vp.restorePose(pose);vp.setExplosion(pose.explosion);}
-    const refkey=(this.data.initialRefs||this.item.initialRefs)?.[stage],ref=this.evidence.findIndex(e=>e.key===refkey);
+    const refkey=(this.data.initialRefs||this.item.initialRefs)?.[stage],ref=this.evidence.findIndex(e=>e.keys.includes(refkey));
     this.get('.hb-reference select').value=String(Math.max(0,ref));this.reference();this.explode(this.viewport.explosion);this.save?.();
   }
   change(){
@@ -189,8 +190,8 @@ class CasePage{
     this.get('.try-it').textContent=vp.zoneMap?'Orange marks the area you can explore. Select it for a closer look.':vp.wall?'Slide the layers together to see where their edges meet.':[
       'Select a part to see what it does. Hide the floors and roof to see the frame.',
       'Turn the building to see the other sides. Choose the wall below to move closer.',
-      'A façade is one outside face of a building. Choose a piece below, then look at its joints.',
-      'Choose Pull apart to see both edges. Select Panel 1 or Panel 2 to open a single piece.',
+      'A façade is the outside face of a building. Choose a piece below to see where it meets its neighbors.',
+      'A joint is where two pieces meet. Choose Pull apart to see both edges, or select one panel to look inside.',
       'Choose Wall section to see the layers behind this piece.',
       'Select a part to see its job. Choose Whole area to trace the supports across the wall.'
     ][i];
@@ -230,7 +231,11 @@ class CasePage{
     img.alt=r.title;img.src=caseImage(r.src?new URL(r.src,base):new URL('../'+this.item.slug+'/assets/'+r.file,base));
     const c=this.get('figcaption');c.replaceChildren();if(r.url)c.append(link('Open original',r.url));c.append(el('span','',r.kind));
   }
-  enlarge(){const d=el('dialog','hb-dialog');const h=el('div','hb-dialogtop');h.append(el('strong','',this.ref.title),button('Close',()=>d.close()));const i=el('img');i.src=this.get('.hb-image-open img').src;i.alt=this.ref.title;d.append(h,i,el('p','',this.ref.credit));document.body.append(d);d.onclose=()=>d.remove();d.showModal();}
+  enlarge(){const d=el('dialog','hb-dialog');const h=el('div','hb-dialogtop');h.append(el('strong','',this.ref.title),button('Close',()=>d.close()));const i=el('img');i.src=this.get('.hb-image-open img').src;i.alt=this.ref.title;
+    const tip=readingTip(this.ref);d.append(h,i);
+    if(tip)d.append(el('p','',tip));
+    if(this.ref.credit)d.append(el('p','',this.ref.credit));
+    d.setAttribute('aria-label',this.ref.title);document.body.append(d);d.onclose=()=>d.remove();d.showModal();}
 }
 export async function startCase(root,slug){
   const catalog=await (await fetch(new URL('catalog.json',base))).json();const item=catalog.find(c=>c.slug===slug);if(!item)throw Error('Unknown case');

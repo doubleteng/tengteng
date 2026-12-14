@@ -88,7 +88,7 @@ function structure(g){
  for(const x of [mainX+.25,mainX+10.05,mainX+13.3,xRight-.25])for(const y of [2*floor,3*floor,top])
   g.beam('Longitudinal classroom girder · proportional', [x,y-.25,.4],[x,y-.25,L-.4],.23,.36,steel);
  for(const x of [cafeLeft,cafeRight])for(const y of [floor,2*floor,3*floor])
-  g.wideFlange('Cafeteria wing edge girder · proportional',[x,y-.385,.5],[x,y-.385,23.5],.23,.37,.009,.014,steel);
+  g.wideFlange('Cafeteria wing edge girder · proportional',[x,y-.385,.2],[x,y-.385,23.8],.23,.37,.009,.014,steel);
  for(const x of [cafeLeft,cafeRight])for(const z of [0.20,6,12,18,23.8])
   g.box('Lower frame under cafeteria truss line',[x,1.5*floor,z],[.25,3*floor,.25],steel);
  for(const y of [0,floor,2*floor]){

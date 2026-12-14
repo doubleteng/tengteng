@@ -120,13 +120,23 @@ function primary(g){
       g.beam(name+' · diagonal web, stations proportional',p(a,j%2?hi:lo),p(b,j%2?lo:hi),.28,.38,'#71898d');
     }
   };
-  const stations=[0,10,21,33,44,55];
-  const a=stations.map(v=>pointOn(street,v/len(street))),b=stations.map(v=>pointOn(far,v/len(far)));
+  // The station is inferred by fitting the documented 30 m span to both
+  // plan curves. Use the same nodes for chord ends and transverse bearings.
+  const runA=len(street),runB=len(far);
+  const onA=d=>pointOn(street,d/runA),onB=d=>pointOn(far,d/runB);
+  let near=21,farther=44;
+  for(let k=0;k<40;k++){
+    const d=(near+farther)/2,p=onA(d),q=onB(d);
+    if(Math.hypot(p[0]-q[0],p[1]-q[1])<30)near=d;
+    else farther=d;
+  }
+  const stations=[0,10,21,(near+farther)/2,44,55];
+  const a=stations.map(onA),b=stations.map(onB);
   truss('Curved steel transfer truss · nominal 55 m',a);
   truss('Opposite entrance truss line · extent proportional',b);
-  const t=a[4],end=b[4];
-  truss('Transverse truss · approximate connection between longitudinal truss nodes',[t,blend(t,end,.33),blend(t,end,.67),end]);
-  for(const ref of [a[1],b[1]])g.beam('North overhang bearing line · 10 m behind the tip',[ref[0],4.58,ref[1]],[ref[0],roofY-15,ref[1]],.48,.52,'#677e7e');
+  const t=a[3],end=b[3];
+  truss('Transverse truss · 30 m between chord nodes',[t,blend(t,end,1/3),blend(t,end,2/3),end]);
+  for(const ref of [a[1],b[1]])g.beam('North overhang bearing line · 10 m behind the tip',[ref[0],4.58,ref[1]],[ref[0],roofY-.13-18-.26,ref[1]],.48,.52,'#677e7e');
 }
 function pointOn(path,t){
   const lengths=[];let length=0;

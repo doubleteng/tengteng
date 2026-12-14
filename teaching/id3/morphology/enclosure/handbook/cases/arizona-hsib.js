@@ -57,9 +57,9 @@ function primary(g){
       const outside=floor===6?level7:regularPorch;
       const rings=floor===9?[outside]:[outside,...eastShafts];
       piercedSlab(g,floor===6?'Level 7 east porch · balcony cut and three shaft openings':'East porch floor · persistent elevator and stair penetrations',rings,y-.32,.32,rc);
-      g.beam('East concrete edge beam linking girder seats',[eastMarks[0],y-.44,loft],[eastMarks.at(-1),y-.44,loft],.41,.50,rc);
+      g.beam('East concrete edge beam linking girder seats',[0,y-.44,loft],[L,y-.44,loft],.41,.50,rc);
     }
-    g.beam('West concrete receiving beam across service cores',[westMarks[0],y-.43,0],[westMarks.at(-1),y-.43,0],.46,.52,rc);
+    g.beam('West concrete receiving beam across service cores',[0,y-.43,0],[L,y-.43,0],.46,.52,rc);
     if(floor===1)g.beam('Loft receiver at Forum edge · assumed section',[0,y-.44,loft],[L,y-.44,loft],.41,.50,rc);
     if(floor<9)for(const x of girderX){
       const center=y-11*.0254-.30;
@@ -89,7 +89,10 @@ function sawtooth(g,skin){
    g.beam('Roof slope between truss lines',[a,base+rise-.12,z],[b,base+.2,z],.12,.24,steel);
   }
  }
- g.beam('Roof edge chord at last sawtooth',[L,base+.18,0],[L,base+.18,loft],.24,.32,steel);
+ if(!skin){
+  g.beam('Roof edge chord at last sawtooth',[L,base+.16,0],[L,base+.16,loft],.24,.32,steel);
+  for(const z of [0,loft])g.beam('End bearing at roof edge',[L,base-.25,z],[L,base,z],.24,.24,steel);
+ }
 }
 function fin(g,name,x,y,z,h,width,a,b,shade){
   const vertices=[],faces=[],N=8;

@@ -1,15 +1,5 @@
-import {concreteFlight} from './stair-flight.js';
-import {drive, elevation, rectangle, openDeck} from './five-wall.js';
-
-const glass='#597b87', concrete='#adb1b1', frame='#41535b';
+import {assembly} from '../assembly.js';
 const levels=[0,4.2,8.4,12.6,18.6];
-const article='https://www.iuav.it/sites/default/files/2024-10/VesperNo.5_Moby-Dick_WEB_5_Barozzi-Trinari.pdf';
-const caseSources=[
- {label:'Barozzi & Trinari · executive drawings, cladding and structure',url:article+'#page=7'},
- {label:'Built pair · project photography',url:'https://barozziveiga.com/projects/artists-atelier'}
-];
-// Elevation coordinates are measured from the outside-left corner on each sheet.
-// Each tuple locates the two jambs and the storey; architectural levels set sill and head.
 export const a1={
  id:'a1',title:'A1 · Natural Brite',W:30.6,D:12.2,finish:'Natural Brite aluminium',metal:'#bec8ca',alternate:'#c5cdcd',
  cuts:[0,0,.7,.7], plan:'1qjo9ErJl6fMnZFzX8PWbpC-Pj8xB0Y4i',section:'1NFjaWs8OwFHP-hhCev6AX-C466vFq2ko',
@@ -34,7 +24,6 @@ export const d4={
  ],
  stair:[1.8,10.6,21.4,1.9],core:[8.8,17.9,2.2,7.6]
 };
-// Coordinates traced on each first-floor plan, with the stair elevation at z=0.
 function cores(p){
  const silver=p.id==='a1',bottom=silver?300:328;
  const xyz=(x,z)=>[p.W*(747-x)/745,p.D*(bottom-z)/(bottom-3)];
@@ -44,159 +33,201 @@ function cores(p){
  const roof=rect(silver?[272,412,120,228]:[254,419,121,245]);
  return {stair,lift,roof};
 }
-function slab(g,p,y,holes,name,t,c){
- const k=.245;
- openDeck(g,name,[[k,k],[p.W-k,k],[p.W-k,p.D-k],[k,p.D-k]],holes,y-t,t,c);
-}
-function shaftWalls(g,box,y0,y1,doorSide,door){
- const [l,r,f,b]=box,t=.19;
- rectangle(g,'Reinforced-concrete shaft return',l-t,r+t,y0,y1,f-t,f,'#909795');
- rectangle(g,'Reinforced-concrete shaft return',l-t,r+t,y0,y1,b,b+t,'#909795');
- for(const [side,x0,x1] of [['left',l-t,l],['right',r,r+t]]){
-  if(side!==doorSide){rectangle(g,'Continuous concrete shaft wall',x0,x1,y0,y1,f,b,'#909795');continue;}
-  const z0=b-door-.12,z1=b-.12;
-  rectangle(g,'Concrete entry jamb',x0,x1,y0,y1,f,z0,'#909795');
-  rectangle(g,'Concrete entry jamb',x0,x1,y0,y1,z1,b,'#909795');
-  rectangle(g,'Concrete lintel over core doorway',x0,x1,y0+2.12,y1,z0,z1,'#909795');
- }
-}
-function stairFlights(g,hole,low,rise){
- const [l,r,f,b]=hole,landing=.88,m=(l+r)/2;
- rectangle(g,'Stair-floor landing',l,r,low-.18,low,b-landing,b,'#a2aaa7');
- rectangle(g,'Half-storey stair landing',l,r,low+rise/2-.18,low+rise/2,f,f+landing,'#a2aaa7');
- const n=Math.ceil(rise/.36);
- concreteFlight(g,'First cast stair flight · continuous waist',l,m-.035,b-landing,f+landing,low,low+rise/2,n,.17,'#acb0a8');
- concreteFlight(g,'Return cast stair flight · continuous waist',m+.035,r,f+landing,b-landing,low+rise/2,low+rise,n,.17,'#acb0a8');
-}
-function structure(g,p) {
- const {stair,lift,roof}=cores(p);
- // The stair is external to the principal concrete slab.
- const [outside,head,end,depth]=p.stair,mid=(outside+head)/2;
- for(const z of [-depth+.08,-.08]){
-  for(const [a,b,h] of [[outside,mid-.59,0],[mid+.59,head,2.1]])
-    g.beam('External stair stringer · indicative section',[a,h,z],[b,h+2.1,z],.11,.20,frame);
-  g.beam('External stair landing edge',[mid-.59,2,z],[mid+.59,2,z],.12,.20,frame);
-  g.beam('Upper entrance landing edge',[head,4.1,z],[end,4.1,z],.13,.2,frame);
- }
- outerStair(g,p,true);
- for(const [i,y] of levels.entries()){
-  const roofLevel=i===levels.length-1;
-  slab(g,p,y,roofLevel?[roof]:i?[stair,lift]:[],'RC '+(roofLevel?'roof with service well':'floor '+i),.26,concrete);
-  if(i===0||roofLevel)continue;
-  stairFlights(g,stair,levels[i-1],y-levels[i-1]);
- }
- const [l,r,f,b]=roof;
- rectangle(g,'Recessed roof over service core',l,r,15.52,15.78,f,b,concrete);
- for(const y of levels.slice(0,4)){
-  const high=y===12.6?18.6:y+4.2;
-  shaftWalls(g,stair,y,high-.26,'right',.96);
-  shaftWalls(g,lift,y,Math.min(high-.26,15.52),'left',.86);
- }
- const [sl,sr,sf,sb]=stair;
- rectangle(g,'Upper stair landing at level four',sl,sr,12.42,12.6,sb-.88,sb,concrete);
- const colx=[.088,.363,.637,.912].map(t=>p.W*t),front=p.D*.198,rear=p.D*.802;
- for(const [x,z] of [...colx.map(x=>[x,rear]),[colx[0],front],[colx[3],front]])for(let i=1;i<levels.length;i++){
-  const foot=levels[i-1],head=levels[i]-.26;
-  g.box('250 × 600 mm concrete column',[x,(foot+head)/2,z],[.60,head-foot,.25],'#9c9f9a');
- }
-}
-function cladSide(g,p,from,to,index,zones) {
- const side=elevation(g,from,to),openings=p.faces[index].map(([l,r,f])=>[l,r,levels[f],levels[f]+(f===3?5.4:3.6)]);
- const xCuts=new Set([0,side.length]);
- for(let x=p.cuts[index]||.9;x<side.length-.01;x+=.9)xCuts.add(Number(x.toFixed(3)));
- for(const [l,r] of openings){xCuts.add(l);xCuts.add(r);}
- const xs=[...xCuts].sort((a,b)=>a-b);
- for(let i=0;i<xs.length-1;i++){
-  const x=xs[i],w=xs[i+1]-x;if(w<.012)continue;
-  const intervals=openings.filter(([l,r])=>x+w*.5>l&&x+w*.5<r);
-  const ys=[...new Set([0,4.2,8.4,12.6,16.2,19,...intervals.flatMap(o=>o.slice(2))])].sort((a,b)=>a-b);
-  for(let j=0;j<ys.length-1;j++){
-   const b=ys[j],t=ys[j+1];if(t-b<.015||intervals.some(o=>(b+t)/2>o[2]&&(b+t)/2<o[3]))continue;
-   side.plate(p.finish+' field',x+.0025,b+.0025,w-.005,t-b-.005,.004,.004,zones?'#db9f64':(i%4===0?p.alternate:p.metal));
+function buildFromPlans({v,g,C,S,D,M,R,I,F,P,H,B,E,U,Q,wall,G,pairs,stair,V},variant){
+ const p=variant?d4:a1,w=p.W,d=p.D,r=R(0,w,0,d),c=cores(p),plant=R(...c.roof),[s,h,e,t]=p.stair,m=(s+h)/2;
+ if(!v){
+  const xs=(variant?[.094,.365,.634,.906]:[.088,.363,.637,.912]).map(u=>u*w),z=d*(variant?.19:.198);
+  for(let [j,x] of xs.entries())for(let b of j===0||j===3?[z,d-z]:[d-z])U([x,b],0,18.34,C,.6,.25,'Studio column');
+  levels.forEach((y,k)=>P('Studio slab',r,y,.26,C,k===4?[plant]:k?[R(...c.stair),R(...c.lift)]:[]));
+  wall(plant,15.52,18.34,C,.2,'Recessed plant room');P('Service deck',plant,15.78,.26);
+  pairs(levels,(y,Y,i)=>{
+   for(const [n,box] of [c.stair,c.lift].entries()){
+    F(R(...box),(a,b,j)=>{
+     const top=n?Math.min(15.52,Y):Y;
+     if(j!==(n?3:1))Q(a,b,y,top);
+     else{Q(a,I(a,b,.44),y,top);Q(I(a,b,.44),b,y+2.15,top)}
+    });
+   }
+   if(i<3)stair(...c.stair,y,Y,C,.87);
+  });
+  P('Landing',R(m-.59,m+.59,-t,0),2.1,.16);P('Upper entrance',R(h,e,-t,0),4.2,.16);
+  for(const x of [m,h,e-.1])Q([x,-t],[x,0],0,x===m?1.94:4.04,C,.17,'Landing wall');
+  for(let [a,b,y] of [[s,m-.59,0],[m+.59,h,2.1]]){
+   const section=[[a,y-.14]];
+   for(let k=0;k<12;k++)for(let u of [k,k+1])section.push([a+(b-a)*u/12,y+(k+1)*.175]);
+   section.push([b,y+1.96]);
+   g.plate('Entrance stair',section.map(([x,u])=>[x,u,0]),[0,0,-t],C);
+  }
+ }else{
+  const faces=[[[0,d],[w,d]],[[w,0],[0,0]],[[w,d],[w,0]],[[0,0],[0,d]]];
+  faces.forEach(([a,b],i)=>{
+   let length=i<2?w:d,pt=x=>I(a,b,x/length),seams=[];
+   for(let x=p.cuts[i]||.9;x<length-.01;x+=.9)seams.push(x);
+   pairs([...levels.slice(0,4),19],(y,Y,k)=>{
+    const windows=p.faces[i].filter(o=>o[2]===k),top=y+(k===3?5.4:3.6);
+    pairs([0,...seams,...windows.flatMap(o=>o.slice(0,2)),length].sort((a,b)=>a-b),(l,u,j)=>{
+     if(u-l<.01)return;
+     const low=windows.some(([x,X])=>(l+u)/2>x&&(l+u)/2<X)?top:y;
+     Q(pt(l),pt(u),low,Y,M,.18,'Wall backing');
+     U(pt(l),low,Y,D,.21,.21,'Panel rail');
+     Q(pt(l),pt(u),low,Y,j%4?p.metal:p.alternate,.005,p.finish,.10);
+    });
+    for(const [l,u] of windows)G(pt(l),pt(u),y,top,(u-l)/1.8,V,D,'Studio window',[y+2.4]);
+   });
+  });
+  P('Roof',r,18.68,.08,D,[plant]);P('Plant well',plant,15.85,.07,D);
+  for(let [l,u,y,Y] of [[s,m-.59,0,2.1],[m-.59,m+.59,2.1,2.1],[m+.59,h,2.1,4.2],[h,e,4.2,4.2]]){
+   B('Outside handrail',[l,-t],[u,-t],y+1,Y+1,D,.06,.06);
+   for(let j=0;j<=6;j++)U([l+(u-l)*j/6,-t],y+(Y-y)*j/6-.05,y+(Y-y)*j/6+1,D,.044,.044,'Guard post');
   }
  }
- for(const [l,r,b,t] of openings){
-  side.plate('Studio glazing',l,b,r-l,t-b,-.10,.018,zones?'#409ca8':glass);
-  const cols=Math.max(1,Math.round((r-l)/.9)),rows=Math.max(1,Math.round((t-b)/.9));
-  for(let i=0;i<=cols;i++)side.plate('Glazing mullion',l+(r-l)*i/cols-.025,b,.05,t-b,-.09,.06,frame);
-  for(let i=0;i<=rows;i++)side.plate('Glazing transom',l,b+(t-b)*i/rows-.025,r-l,.05,-.09,.06,frame);
- }
 }
-function outerStair(g,p,frameOnly=false){
- const [start,top,end,depth]=p.stair,mid=(start+top)/2,landing=1.18;
- const flights=[[start,mid-landing/2,0],[mid+landing/2,top,2.1]];
- rectangle(g,'Intermediate external landing',mid-landing/2,mid+landing/2,1.96,2.1,-depth,0,'#949e9c');
- rectangle(g,'First-floor landing',top,end,4.06,4.2,-depth,0,'#949e9c');
- g.beam('Landing guardrail',[top,5.35,-depth],[end,5.35,-depth],.045,.045,frame);
- g.beam('Landing guardrail',[mid-landing/2,3.25,-depth],[mid+landing/2,3.25,-depth],.045,.045,frame);
- for(const [s,e,h] of flights){
-  for(let i=0;i<12;i++){
-   const x=s+(e-s)*i/12,y=h+(i+1)*.175;
-   rectangle(g,'External stair tread',x,x+(e-s)/12,y-.10,y,-depth,0,'#a3adac');
+
+const record={
+ "title": "Artists’ Ateliers",
+ "architect": "Barozzi Veiga",
+ "system": "Riveted aluminium rainscreens on two concrete ateliers",
+ "sources": [
+  {
+   "label": "Barozzi & Trinari · executive drawings, cladding and structure",
+   "url": "https://www.iuav.it/sites/default/files/2024-10/VesperNo.5_Moby-Dick_WEB_5_Barozzi-Trinari.pdf#page=7"
+  },
+  {
+   "label": "Built pair · project photography",
+   "url": "https://barozziveiga.com/projects/artists-atelier"
+  },
+  {
+   "label": "A1 · first-floor plan",
+   "url": "https://drive.google.com/open?id=1qjo9ErJl6fMnZFzX8PWbpC-Pj8xB0Y4i"
+  },
+  {
+   "label": "A1 · longitudinal section",
+   "url": "https://drive.google.com/open?id=1NFjaWs8OwFHP-hhCev6AX-C466vFq2ko"
+  },
+  {
+   "label": "A1 · long elevation",
+   "url": "https://drive.google.com/open?id=1jEkTkt2CiSXGwWsdqXt4rm_BGH7TsRdO"
+  },
+  {
+   "label": "A1 · external stair elevation",
+   "url": "https://drive.google.com/open?id=19yEJH3TBK63GFsW3rM9pprEVSmyQvG6I"
+  },
+  {
+   "label": "A1 · short elevation with second-floor corner glazing",
+   "url": "https://drive.google.com/open?id=1WV7IOzrxdzHME7vV_S3plSKjD6EchH1-"
+  },
+  {
+   "label": "A1 · short elevation with first-floor corner glazing",
+   "url": "https://drive.google.com/open?id=1eqpDRkMi444-Ko4CMEkcRaDckvD8S1Kj"
+  },
+  {
+   "label": "PCS Aluminium · installed A1 mirror composite sheet",
+   "url": "https://pcsaluminium.com/case-studies/greenwich-design-london/"
   }
-  g.beam('Stair guardrail',[s,h+1.15,-depth],[e,h+3.25,-depth],.045,.045,frame);
- }
- for(const [x,h] of [[start,0],[mid-landing/2,2.1],[mid+landing/2,2.1],[top,4.2],[end,4.2]])
-  g.beam('External railing post',[x,h,-depth],[x,h+1.15,-depth],.045,.045,frame);
- if(frameOnly)return;
- const door=(top+end)/2;
- // The Meiser mesh is independent of the entrance enclosure.
- for(const [l,r,b] of [[top,door-.6,0],[door+.6,end,0],[door-.6,door+.6,2.15]]){
-   rectangle(g,'Entrance wall behind open grating',l,r,b,4.06,-depth+.16,-depth+.25,'#525a5b');
-   for(let x=l;x<r-.003;x+=.030)rectangle(g,'External grating · vertical bar',x,x+.003,b,4.06,-depth,-depth+.021,p.metal);
-   for(let y=b;y<4.056;y+=.020)rectangle(g,'External grating · cross bar',l,r,y,y+.003,-depth+.021,-depth+.026,p.metal);
- }
- rectangle(g,'Ground-floor entry leaf',door-.58,door+.58,0,2.12,-depth+.22,-depth+.28,glass);
-}
-function enclosure(g,p,zones){
- const {W,D}=p;
- const sides=[[[0,D],[W,D]],[[W,0],[0,0]],[[W,D],[W,0]],[[0,0],[0,D]]];
- sides.forEach(([from,to],i)=>cladSide(g,p,from,to,i,zones));
- slab(g,p,18.62,[cores(p).roof],'Roof surrounding recessed service well',.04,zones?'#998b9a':'#818b8c');
- outerStair(g,p);
-}
-function rivet(g,x,y,z){
- g.tube('Steel face rivet · head',[x,y,z+.018],[x,y,z+.023],.009,'#626c6c');
- g.tube('Steel face rivet · shank',[x,y,z-.042],[x,y,z+.02],.003,'#717b7b');
-}
-function detail(g,p,view){
- if(view===3){
-  for(const x of [0,.905]){
-   rectangle(g,'900 × 4,000 mm '+p.finish+' sheet',x,x+.9,0,4,0,.006,p.metal);
-   for(const dx of [.03,.87])for(const y of [.10,1.31,2.67,3.90])rivet(g,x+dx,y,-.011);
-  }
-  return;
- }
- const partial=view===5,h=partial?1.25:4;
- for(const [name,front,back,color] of [['Outer aluminium skin',.2535,.254,p.metal],['Composite panel core · grade unresolved',.2505,.2535,'#8b8981'],['Inner aluminium skin',.25,.2505,'#aab1ae']])
-  rectangle(g,name,0,.9,0,h,front,back,color);
- rectangle(g,'Outer rock wool',partial?.53:0,.9,0,h,partial?-.035:-.16,partial?.05:-.08,'#d4ba79');
- rectangle(g,'Inner rock wool',partial?.59:0,.9,0,h,partial?-.13:-.44,partial?-.045:-.36,'#b99868');
- if(partial){
-  for(const y of [.12,1.12])rivet(g,.035,y,.242);
-  rectangle(g,'Concrete slab at facade interface',-.14,1.1,.46,.72,-.90,-.16,concrete);
- }
-}
-function variant(p){
- const id=p.id.toUpperCase(),sources=[...caseSources,{label:id+' · first-floor plan',url:drive(p.plan)},
-  {label:id+' · longitudinal section',url:drive(p.section)},
-  ...p.sheets.map((key,i)=>({label:id+' · '+['long elevation','external stair elevation','short elevation with second-floor corner glazing','short elevation with first-floor corner glazing'][i],url:drive(key)})),{label:'PCS Aluminium · installed A1 mirror composite sheet',url:'https://pcsaluminium.com/case-studies/greenwich-design-london/'}];
- const views=[
-  {title:id+' · Concrete atelier',note:'The central core and six 250 × 600 mm columns support four floors. The section sets levels at 0, 4.2, 8.4 and 12.6 m and the parapet at 19 m. The stair and lift have separate slab openings; the service well drops below the upper roof. Thicknesses and internal stair risers are proportional.',source:2},
-  {title:id+' · '+p.finish,note:'All four elevations register glazing against the 900 mm cladding module. The external stair reaches the first floor. Roof services, guards and small opening profiles are simplified.',source:4},
-  {title:id+' · Sheet, glass and stair',note:'The orange field identifies the aluminium rainscreen. Glazed studio openings cross cladding courses and wrap selected corners. The entrance occupies the space beneath the external landing.',source:5},
-  {title:id+' · Two adjacent sheets',note:'The architect specifies 900 × 4,000 mm sheets, a 5 mm open joint and steel face rivets. Rivet spacing and sheet gauge are illustrative.',source:0},
-  {title:id+' · Ventilated wall layers',note:(p.id==='a1'?'PCS identifies A1’s mirror ALPOLIC composite cladding.':'The architect identifies ALUCOBOND C34 on D4.')+' Two aluminium skins enclose a bonded core. Two separate rock-wool layers sit behind the ventilated cavity. Core grade and project gauges are unresolved.',source:0},
-  {title:id+' · Riveted face at floor edge',note:'The steel rivet, two rock-wool layers and concrete slab show the documented interfaces. The concealed support profile and its slab anchorage are unresolved.',source:0}
- ];
- return {id:p.id,title:p.title,sources,views,build(g,view){if(view===0)structure(g,p);else if(view<=2)enclosure(g,p,view===2);else detail(g,p,view);}};
-}
-const variants=[variant(a1),{
- ...variant(d4),
- evidence:[{key:'d4',title:'D4 long elevation',src:'references/ateliers-d4.png',kind:'Project elevation',credit:'Barozzi Veiga',url:drive(d4.sheets[0])}],
- initialRefs:Array(6).fill('d4')
-}];
-export default {
- ...variants[0],title:'Artists’ Ateliers',architect:'Barozzi Veiga',
- system:'Riveted aluminium rainscreens on two concrete ateliers',variants
+ ]
 };
+record.variants=[
+ {
+  "id": "a1",
+  "title": "A1 · Natural Brite",
+  "sources": [
+   {
+    "label": "Barozzi & Trinari · executive drawings, cladding and structure",
+    "url": "https://www.iuav.it/sites/default/files/2024-10/VesperNo.5_Moby-Dick_WEB_5_Barozzi-Trinari.pdf#page=7"
+   },
+   {
+    "label": "Built pair · project photography",
+    "url": "https://barozziveiga.com/projects/artists-atelier"
+   },
+   {
+    "label": "A1 · first-floor plan",
+    "url": "https://drive.google.com/open?id=1qjo9ErJl6fMnZFzX8PWbpC-Pj8xB0Y4i"
+   },
+   {
+    "label": "A1 · longitudinal section",
+    "url": "https://drive.google.com/open?id=1NFjaWs8OwFHP-hhCev6AX-C466vFq2ko"
+   },
+   {
+    "label": "A1 · long elevation",
+    "url": "https://drive.google.com/open?id=1jEkTkt2CiSXGwWsdqXt4rm_BGH7TsRdO"
+   },
+   {
+    "label": "A1 · external stair elevation",
+    "url": "https://drive.google.com/open?id=19yEJH3TBK63GFsW3rM9pprEVSmyQvG6I"
+   },
+   {
+    "label": "A1 · short elevation with second-floor corner glazing",
+    "url": "https://drive.google.com/open?id=1WV7IOzrxdzHME7vV_S3plSKjD6EchH1-"
+   },
+   {
+    "label": "A1 · short elevation with first-floor corner glazing",
+    "url": "https://drive.google.com/open?id=1eqpDRkMi444-Ko4CMEkcRaDckvD8S1Kj"
+   },
+   {
+    "label": "PCS Aluminium · installed A1 mirror composite sheet",
+    "url": "https://pcsaluminium.com/case-studies/greenwich-design-london/"
+   }
+  ]
+ },
+ {
+  "id": "d4",
+  "title": "D4 · Black aluminium",
+  "sources": [
+   {
+    "label": "Barozzi & Trinari · executive drawings, cladding and structure",
+    "url": "https://www.iuav.it/sites/default/files/2024-10/VesperNo.5_Moby-Dick_WEB_5_Barozzi-Trinari.pdf#page=7"
+   },
+   {
+    "label": "Built pair · project photography",
+    "url": "https://barozziveiga.com/projects/artists-atelier"
+   },
+   {
+    "label": "D4 · first-floor plan",
+    "url": "https://drive.google.com/open?id=1oA5_kV7Q9_55N98b8kihm4GPVx91-EHz"
+   },
+   {
+    "label": "D4 · longitudinal section",
+    "url": "https://drive.google.com/open?id=1rylUQck9i1AD2Up4Uge8BIs4OhMxw7eR"
+   },
+   {
+    "label": "D4 · long elevation",
+    "url": "https://drive.google.com/open?id=1BMIpzzlLbU0leoikBJgjstDceov9yqu9"
+   },
+   {
+    "label": "D4 · external stair elevation",
+    "url": "https://drive.google.com/open?id=1myoPwyzBij7j3FFzyW6dgnQ55j7WHawD"
+   },
+   {
+    "label": "D4 · short elevation with second-floor corner glazing",
+    "url": "https://drive.google.com/open?id=1bczcElelcywNbrsUjqUGSa1UBCSYGLIQ"
+   },
+   {
+    "label": "D4 · short elevation with first-floor corner glazing",
+    "url": "https://drive.google.com/open?id=1F8gh7NOqL6wnqHqLT6NZKhSnzIW8X_k4"
+   },
+   {
+    "label": "PCS Aluminium · installed A1 mirror composite sheet",
+    "url": "https://pcsaluminium.com/case-studies/greenwich-design-london/"
+   }
+  ],
+  "evidence": [
+   {
+    "key": "d4",
+    "title": "D4 long elevation",
+    "src": "references/ateliers-d4.png",
+    "kind": "Project elevation",
+    "credit": "Barozzi Veiga",
+    "url": "https://drive.google.com/open?id=1BMIpzzlLbU0leoikBJgjstDceov9yqu9"
+   }
+  ],
+  "initialRefs": [
+   "d4",
+   "d4",
+   "d4",
+   "d4",
+   "d4",
+   "d4"
+  ]
+ }
+].map((q,i)=>({...q,build(g,v){buildFromPlans(assembly(g,v),i)}}));
+export default {...record,build(g,v){buildFromPlans(assembly(g,v),0)}};

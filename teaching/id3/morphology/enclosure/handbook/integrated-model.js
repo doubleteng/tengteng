@@ -1,9 +1,9 @@
 import {assembleMembers} from './continuous-members.js';
 import {fittedPart} from './fitted-interfaces.js';
-import polygons from './vendor/polygon-clipping.js';
-import {planPrism,structuralPlates} from './structural-plates.js';
-import {GeometryBuilder,triangulate} from './geometry.js';
-import {indexed,intersects,limits,subtractBox} from './solid-section.js';
+
+
+import {GeometryBuilder} from './geometry.js';
+import {limits} from './solid-section.js';
 
 export const LAYERS={primary:'Primary structure',secondary:'Secondary framing',support:'Façade supports',backing:'Backing and control layers',panel:'Panel assembly',joint:'Joints and seals',fixing:'Fixings and anchors',finish:'Outer face'};
 export const BASES={drawing:'Project drawing or project record',product:'Product reference',estimated:'Indicative geometry'};
@@ -44,11 +44,6 @@ export class BuildingModel{
     this.zoneBox={lo:[u0,v0,d0],hi:[u1,v1,d1]};
     this.bounds={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]};
     const seen=new Set(),ordinal=new Map(),tokens=new Map();
-    // Consult the project's elevation zoning once, then attach the designation to the installed solid.
-    const zoning=new Map(),named=new Map();
-    project.build(new Capture((name,verts,faces,color)=>{
-      const tag={label:name,color};zoning.set(signature(verts,faces),tag);named.set(name,tag);
-    }),2);
     const floorLinks=zone.floorSections?.[2]||{};
     const floorMembers=new Set(Object.values(floorLinks).flat());
     const add=(name,vertices,faces,color,meta,loc)=>{
@@ -56,7 +51,7 @@ export class BuildingModel{
       const base=[meta.scope,meta.unit,name].join('/');
       const i=ordinal.get(base)||0,uid=base+'/'+i;
       const originalBounds=limits(vertices);
-      const fit=fittedPart(zone.floorSections,uid,originalBounds)||fittedPart(zone.fittings,uid,originalBounds);
+      const fit=meta.scope==='zone'&&(fittedPart(zone.floorSections,uid,originalBounds)||fittedPart(zone.fittings,uid,originalBounds));
       if(fit){vertices=fit.vertices;faces=fit.faces;}
       const b=limits(vertices);
       this.geometry.role=meta.scope+'|'+meta.layer;
@@ -92,61 +87,22 @@ export class BuildingModel{
     }};
     zone.build(z);
     this.zoneParts=this.parts.slice();
-    const principalCut={lo:[u0,v0,-Infinity],hi:[u1,v1,Infinity]};
-    for(const skin of [false,true]){
-      // Even a complete study elevation is only one face of the building.
-      const cap=new Capture((name,v,faces,color)=>{
+    // The building is an independent set of solids. The close-up is built
+    // separately and never spliced into a wall or used to replace a beam.
+    for(const view of [0,1]){
+      const skin=view===1,scope=skin?'enclosure':'structure';
+      project.build(new Capture((name,v,faces,color)=>{
         if(!v.length||!faces.length)return;
-        const sig=signature(v,faces);if(seen.has(sig))return;seen.add(sig);
-        const registered=tokens.get(sig);
-        if(registered){
-          if(!skin&&['primary','secondary'].includes(registered.layer))registered.wholeStructure=true;
-          return;
-        }
-        const localPoints=v.map(p=>local(zone,p));
-        const bb=limits(localPoints);
-        let onElevation=false;
-        if(skin){
-          const span=bb.hi.map((v,i)=>v-bb.lo[i]),depth=(bb.lo[2]+bb.hi[2])/2;
-          const band=zone.principalBand||[Math.min(-.42,d0-.23),Math.max(.42,d1+.23)];
-          onElevation=zone.principal?zone.principal(name,bb):depth>=band[0]&&depth<=band[1]&&span[2]<=band[1]-band[0]+.25;
-          // Keep returns, roofs and other elevations intact in the building view.
-        }
-        const scope=skin?'enclosure':'structure',zoneTag=skin?(zoning.get(sig)||named.get(name)):null;
-        const meta={scope,layer:defaultLayer(name,skin),unit:null,spec:null,zoneTag,principal:onElevation};
-        if(skin&&onElevation&&intersects(bb,principalCut)){
-          if(bb.lo[0]>=u0-1e-8&&bb.hi[0]<=u1+1e-8&&bb.lo[1]>=v0-1e-8&&bb.hi[1]<=v1+1e-8)return;
-          // For a planar skin subtract the registered elevation footprint in its own plane.
-          // The remaining L-shaped panel has a real cut edge, without a seam across its face.
-          const near=bb.lo[2],far=bb.hi[2];
-          if(far-near>1e-7&&localPoints.every(pt=>Math.min(Math.abs(pt[2]-near),Math.abs(pt[2]-far))<1e-7)){
-            const cap=faces.filter(f=>f.every(i=>Math.abs(localPoints[i][2]-far)<1e-7));
-            if(cap.length){
-              const silhouette=polygons.union(...cap.map(f=>[f.map(i=>localPoints[i].slice(0,2))]));
-              const leftover=polygons.difference(silhouette,[[[u0,v0],[u1,v0],[u1,v1],[u0,v1]]]);
-              for(const loop of leftover){
-                const [vs,faces]=planPrism(loop,[near,far]),q=vs.map(([x,d,y])=>[x,y,d]);
-                add(name,q.map(pt=>world(zone,pt)),faces,color,meta,limits(q));
-              }
-              return;
-            }
-          }
-          const polys=faces.flatMap(face=>{const p=face.map(i=>localPoints[i]);return p.length===3?[p]:triangulate(p).map(t=>t.map(i=>p[i]));});
-          for(const shell of subtractBox(polys,bb,principalCut)){
-            const [q,indices]=indexed(shell);
-            if(q.length)add(name,q.map(pt=>world(zone,pt)),indices,color,meta,limits(q));
-          }
-          return;
-        }
-        add(name,v,faces,color,meta,bb);
-      });
-      if(skin)project.build(cap,1);
-      else {
-        const plates=structuralPlates((...args)=>cap.mesh(...args));
-        const raw=new Set();
-        project.build(new Capture((n,v,f,c)=>{raw.add(signature(v,f));plates.collect(n,v,f,c);}),0);plates.flush();
-        for(const sig of raw)seen.add(sig);
-      }
+        const sig=signature(v,faces);
+        if(seen.has(sig))return;
+        seen.add(sig);
+        const bb=limits(v.map(q=>local(zone,q)));
+        const depth=.5*(bb.lo[2]+bb.hi[2]);
+        const band=zone.principalBand||[Math.min(-.42,d0-.23),Math.max(.42,d1+.23)];
+        const principal=skin&&depth>=band[0]&&depth<=band[1]&&bb.hi[2]-bb.lo[2]<band[1]-band[0]+.25;
+        const studyWall=principal&&bb.hi[0]>u0&&bb.lo[0]<u1&&bb.hi[1]>v0+.06&&bb.lo[1]<v1-.06&&bb.hi[1]-bb.lo[1]>.02;
+        add(name,v,faces,color,{scope,layer:defaultLayer(name,skin),unit:null,spec:null,principal,studyWall},bb);
+      }),view);
     }
     assembleMembers(this,zone.memberContinuity,q=>local(zone,q));
     const [fu,fv]=zone.focus;

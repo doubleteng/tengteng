@@ -1,3 +1,4 @@
+import {loadGroups} from './load-paths.js';
 import {panelAxes} from './panel-assembly.js';
 import * as T from '../../../lib/three.module.min.js';
 import {OrbitControls} from '../../../lib/controls/OrbitControls.js';
@@ -40,8 +41,15 @@ export class StudyViewport{
     this.building=new BuildingModel(data,zone);this.zone=zone;this.selection=new StudySelection(this.building,study);
     this.layerOff.clear();this.selected=null;this.prepared=null;this.wide=false;
   }
+  track(path,step){
+    if(this.stage!==0)return;
+    const refit=this.loadStep<0||step<0||path!==this.path;
+    this.path=path;this.loadStep=step;this.loadGroups=loadGroups(this.building.parts,path);
+    this.selected=null;this.noDecks=false;this.layerOff.clear();this.prepare();
+    if(refit)this.fit();
+  }
   setStage(stage){
-    this.stage=stage;this.wall=false;this.zoneMap=false;this.noDecks=false;
+    this.loadStep=-1;this.stage=stage;this.wall=false;this.zoneMap=false;this.noDecks=false;
     this.layerOff.clear();this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
     this.prepare();
     if(stage===4&&!this.rows.some(r=>r.delta.some(v=>Math.abs(v)>1e-5))){this.explosion=0;this.applyOffsets();}
@@ -57,8 +65,8 @@ export class StudyViewport{
   }
   deck(p){
     if(p.scope!=='structure'&&!p.wholeStructure)return false;
-    if(/girder|beam|truss|joist|chord|column|brac|web |purlin|rib |upright|rafter|strut/i.test(p.name))return false;
-    if(/deck|slab|floor|topping|roof|terrace|plate at|canopy|plank|gallery|pergola panel|saddle|waffle|landing/i.test(p.name)){
+    if(/girder|beam|truss|joist|chord|column|brac|web |purlin|rib|upright|rafter|strut/i.test(p.name))return false;
+    if(/cover flange|deck|slab|floor|topping|roof|timber box skin|terrace|plate at|canopy|plank|gallery|pergola panel|saddle|waffle|landing/i.test(p.name)){
       const [x,y,z]=p.bb.hi.map((v,i)=>v-p.bb.lo[i]);
       return y<1||y<Math.max(x,z)*.35;
     }
@@ -67,9 +75,19 @@ export class StudyViewport{
   rebuild(){
     release(this.meshes);const batches=new Map();
     for(const row of this.rows){
-      const p=row.p,opacity=row.context?.055:transmission(p);
-      const overview=this.stage===1&&p.scope==='enclosure';
-      const tint=row.context?'#bdc8c7':this.selected===p.id?'#df9938':this.zoneMap?zoneLegend[zoneIndex(p)][1]:overview?'#'+new T.Color(p.color).lerp(new T.Color('#a9afaa'),.40).getHexString():p.color;
+      const p=row.p;
+      let opacity=row.context?.055:transmission(p),tint=p.color;
+      if(this.loadStep>=0){
+        const step=this.loadGroups.get(p.id),current=step===this.loadStep;
+        opacity=step===undefined?.052:step<this.loadStep?.085:1;
+        tint=current?'#df5925':step>this.loadStep?'#2b7d7e':'#98adaa';
+      }else if(row.context)tint='#bdc8c7';
+      else if(this.selected===p.id)tint='#df9938';
+      else if(this.zoneMap)tint=zoneLegend[zoneIndex(p)][1];
+      else if(this.stage===1&&p.scope==='enclosure'){
+        if(p.studyWall){tint=zoneLegend[0][1];opacity=1;}
+        else tint='#'+new T.Color(p.color).lerp(new T.Color('#a9afaa'),.11).getHexString();
+      }
       const k=[tint,opacity,...row.delta].join('|');
       if(!batches.has(k))batches.set(k,{pos:[],edges:[],hits:[],tint,opacity,delta:row.delta});
       const b=batches.get(k),source=row.clipped||this.building.geometry.batches.get(p.key);
@@ -80,7 +98,7 @@ export class StudyViewport{
     }
     for(const b of batches.values()){
       const m=new T.Mesh(makeGeometry(b.pos,true),new T.MeshStandardMaterial({color:b.tint,side:T.DoubleSide,roughness:.79,transparent:b.opacity<1,opacity:b.opacity,depthWrite:b.opacity===1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
-      m.userData.hits=b.hits;m.userData.context=b.opacity<.1;const line=new T.LineSegments(makeGeometry(b.edges,false),new T.LineBasicMaterial({color:b.opacity<.1?0x91a5a6:0x243538,transparent:true,opacity:b.opacity<.1?.16:b.opacity<1?.45:.52,depthWrite:false}));
+      m.userData.hits=b.hits;m.userData.context=b.opacity<.1;const line=new T.LineSegments(makeGeometry(b.edges,false),new T.LineBasicMaterial({color:b.opacity<.1?0x91a5a6:0x243538,transparent:true,opacity:b.opacity<.1?.075:b.opacity<1?.45:.52,depthWrite:false}));
       m.userData.offset=line.userData.offset=b.delta;this.meshes.add(m,line);
     }
     this.applyOffsets();this.draw();
@@ -123,7 +141,7 @@ export class StudyViewport{
   }
   frame(allExploded=true){
     const frame=new T.Box3();
-    for(const r of this.rows){if(r.context||r.frameContext&&!r.focusBox)continue;const bounds=r.focusBox||r.base;for(const factor of (allExploded&&this.stage>=3?[0,1]:[this.explosion])){
+    for(const r of this.rows){if(this.loadStep>=0&&!this.loadGroups.has(r.p.id))continue;if(r.context||r.frameContext&&!r.focusBox)continue;const bounds=r.focusBox||r.base;for(const factor of (allExploded&&this.stage>=3?[0,1]:[this.explosion])){
       const delta=vec(r.delta).multiplyScalar(factor);
       frame.expandByPoint(vec(bounds.lo).add(delta));frame.expandByPoint(vec(bounds.hi).add(delta));
     }}
@@ -131,7 +149,7 @@ export class StudyViewport{
   }
   fit(direction){
     if(!this.rows?.length)return;
-    const z=this.stage===4?panelAxes(this.selection):this.zone,angle=this.stage<2?.68:this.stage===4?.72:this.stage===5?1.55:this.stage===3?.68:.44,height=this.stage<2?.55:.32;
+    const z=this.stage===4?panelAxes(this.selection):this.zone,angle=this.loadStep>=0?.37:this.stage<2?.68:this.stage===4?.72:this.stage===5?1.55:this.stage===3?.68:.44,height=this.loadStep>=0?.28:this.stage<2?.55:.32;
     if(!direction&&this.viewType==='plan')direction=vec([0,1,.00001]);
     if(!direction&&this.viewType==='elevation')direction=vec([z.outward[0],0,z.outward[1]]);
     const side=1;

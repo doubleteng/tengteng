@@ -1,8 +1,5 @@
-import {facade,deck,slab,iBeam,drive} from './drawing-geometry.js';
+import {assembly} from '../assembly.js';
 const colors={r:'#ac8073',s:'#d9bc91',w:'#d7d4c8',g:'#92969b',v:'#62818c',m:'#4e5558'};
-const L=38.10,D=13.61,H=14.3764;
-// Boundaries digitized independently from the three architect's elevation drawings.
-// The tall lower solids have a horizontal lift joint where it is visible on the elevation.
 const street=[
  [70,98,[[72,77,'r'],[77,197,'s'],[197,373,'g'],[373,548,'s'],[548,692,'g'],[692,696,'s']]],
  [98,146,[[72,213,'w'],[213,314,'m'],[314,430,'r'],[430,532,'m'],[532,696,'w']]],
@@ -11,97 +8,108 @@ const street=[
  [291,313,[[72,77,'w'],[77,197,'w'],[197,373,'g'],[373,548,'r'],[548,696,'g']]]];
 const main=[[58,85,[[538,713,'r']]],[85,132,[[538,581,'w'],[581,650,'m'],[650,713,'s']]],[132,188,[[538,713,'g']]],[188,277,[[561,602,'s'],[602,699,'v'],[699,713,'r']]],[277,297,[[561,713,'g']]]];
 const rear=[[74,99,[[65,230,'s']]],[99,141,[[65,230,'g']]],[141,193,[[65,230,'r']]],[193,249,[[65,97,'s'],[97,143,'v'],[143,230,'w']]],[249,273,[[65,97,'s'],[97,143,'v'],[143,196,'w']]],[273,292,[[65,196,'r']]]];
-function field(f,rows,bounds,zones,face){
- const [x,u,top,base]=bounds;
- for(const [a,b,runs] of rows)for(const [l,r,k] of runs){
-  const x0=(l-x)*f.length/(u-x),x1=(r-x)*f.length/(u-x),y0=(base-b)*H/(base-top),y1=(base-a)*H/(base-top);
-  const screen=k==='m', window=k==='v',name=screen?'Roof play court · open steel screen':window?'Low-e glazing':'Polished precast concrete';
-  let color=zones?(screen?'#e99860':window?'#66a8ba':'#c9c4ab'):colors[k];
-  if(screen){
-    const lines=Math.max(2,Math.round((y1-y0)/.11));
-    for(let k=1;k<lines;k++){
-      const yy=y0+k*(y1-y0)/lines;
-      f.rect('Open court screen · indicative wire spacing',x0+.015,x1-.015,yy-.004,yy+.004,-.14,.009,color);
-    }
-  }else f.rect(name+' · '+face,x0+.018,x1-.018,y0+.014,y1-.014,window?-.14:0,window?.035:.29,color);
-  if(window||screen){const divisions=Math.max(2,Math.round((x1-x0)/(screen?.78:1.4)));for(let i=1;i<divisions;i++){const at=x0+i*(x1-x0)/divisions;f.rect(screen?'Play court screen upright':'Window mullion',at-.025,at+.025,y0,y1,-.115,.06,'#3b4549');}
-   if(!screen&&y1-y0>4)f.rect('Glazing transom',x0,x1,(y1+y0)/2-.025,(y1+y0)/2+.025,-.115,.06,'#3b4549');
-  } else if(a===203){f.rect('Panel lift joint',x0+.02,x1-.02,(y1+y0)/2-.014,(y1+y0)/2+.014,.002,.005,'#706d66');}
+function buildFromPlans({v,g,P,R,U,Q,J,F,H,G,face,S,C,M,V,D,I,div,pairs,E}){
+ const w=38.1,b=13.61,h=14.3764,u=8.17,r=28.5,zs=[.46,b-.46],axes=[.15,u,18.35,r,w-.15];
+ const outline=[[0,3.55],[2.9,3.55],[2.9,0],[w,0],[w,b],[0,b]],upper=R(0,w,0,b);
+ const roofs=[[[[.15,2.88],[2.51,2.88],[2.51,0],[u,0],[u,b],[.15,b]],9.779],[R(u,r,.15,b-.15),13.91],[[[r,0],[37.05,0],[37.05,2.53],[w-.15,2.53],[w-.15,b],[r,b]],10.0838]];
+ if(!v){
+  const y=3.0734,Y=6.2992;
+  P('Entrance slab',outline,0,.22);
+  const upper2=[[0,6.07],[2.48,6.07],[2.48,0],[w,0],[w,b],[0,b]];
+  for(let [level,ring,open] of [[y,upper2,[R(2.48,7.42,3.04,5.7),R(30.4,36.93,2.6,5.75)]],[Y,upper,[R(2.95,4.88,.65,2.74),R(31.65,37.2,3.05,5.24)]]]){
+   P('Floor around stair openings',ring,level,.2,C,open);
+   E('Perimeter girder',ring,level-.39,S,.28,.38);
+   for(const hole of open)E('Opening beam',hole,level-.39,S,.18,.38);
+   for(const x of axes)J('Floor beam',[x,x===.15&&level===y?6.07:.46],[x,b-.46],level-.39,.22,.38);
+   for(const z of zs)J('Edge girder',[z===.46&&level===y?2.48:.15,z],[w-.15,z],level-.39,.21,.38);
+  }
+  for(const x of axes)for(let z of zs){
+   if(x===.15&&z===.46)z=3.75;
+   if(x===w-.15&&z===.46)z=2.53;
+   U([x,z],0,x===18.35?Y-.2:x===u||x===r?13.73:x===.15?9.459:9.7638,S,.26);
+  }
+  for(let z of zs)J('Deep gym girder',[u,z],[r,z],13.18,.26,1.1);
+  for(let x of div(u,r,8))J('Gym roof beam',[x,.46],[x,b-.46],13.62,.17,.22);
+  for(let i of [0,2]){
+   let [p,y]=roofs[i];E('Low roof girder',p,y-.53,S,.22,.42);
+   for(const z of div(.46,b-.46,5))J('Low roof beam',[i?r:z<2.88?2.51:.15,z],[i?z<2.53?37.05:w-.15:u,z],y-.51,.18,.38);
+  }
+ }else{
+  for(const [p,q,rows,a,X,top,base] of [[[w,b],[0,b],street,72,696,70,313],[[0,b],[0,0],main,538,713,58,297],[[w,0],[w,b],rear,65,230,74,292]]){
+   for(const [t,l,runs] of rows)for(let [s,e,k] of runs){
+    const A=I(p,q,(s-a)/(X-a)),B=I(p,q,(e-a)/(X-a)),y=(base-l)*h/(base-top),Y=(base-t)*h/(base-top);
+    if(k==='v')G(A,B,y,Y,Math.ceil((e-s)/26),colors.v,D);
+    else if(k==='m'){
+     for(let u of [A,B])U(u,y,Y,S,.08,.08,'Screen edge');
+     for(let u of div(y,Y,24))H('Court screen',A,B,u,S,.04,.025);
+    }else Q(A,B,y,Y,colors[k],.29,'Polished concrete panel');
+   }
+  }
+  Q([2.9,0],[w,0],0,h,M,.22,'Rear wall');
+  Q([0,0],[2.9,0],6.07,h,M,.22,'Entry head');
+  G([0,3.55],[2.9,3.55],0,6.07,2,V,S,'Entry',[2.6,3.1]);G([2.9,0],[2.9,3.55],0,6.07,3,V,S,'Entry return',[2.6,3.1]);
+  for(let x of [u,r])face([x,0],[x,b],6.2992,13.91,9,3.8,.92,M);
  }
+ for(let [p,y] of roofs)P(v?'Roof finish':'Roof deck',p,y+(v?.08:0),v?.08:y>12?.18:.32,v?M:C);
 }
-function sectionPlate(g,name,runs,y,t,c){
- for(const [x0,x1,z0,z1] of runs)if(x1>x0&&z1>z0)deck(g,name,x0,x1,z0,z1,y,t,c);
-}
-function courtRoofs(g,skin){
- const color=skin?'#b6b8aa':'#b1afa3',w=(x)=>(x-100)*L/729,d=z=>D-(866-z)*D/260;
- const west=[[103,661],[148,661],[148,606],[260,606],[260,716],[263,716],[263,866],[103,866]];
- const east=[[645,607],[809,607],[809,654],[827,654],[829,866],[645,866]];
- for(const [name,ring,y] of [['West rooftop play court',west,9.779],['East side-room roof',east,10.0838]])
-  slab(g,name,ring.map(([x,z])=>[w(x),d(z)]),y,skin?.08:.32,color);
- deck(g,'Raised gym roof',8.17,28.5,.15,D-.15,13.91,skin?.10:.18,color);
-}
-function frame(g){
- const c='#afada3',steel='#56676d',back=.29,front=D-.30;
- // The 125-foot street edge and corners register the independent floor drawings.
- sectionPlate(g,'Ground slab and recessed street entry',[[.29,2.9,3.55,front],[2.9,L-.29,back,front]],0,.20,c);
- // The white, unhatched area on the second-floor plan is the open entry volume.
- sectionPlate(g,'Second floor around open entrance and east stair',[
-  [.29,2.48,6.07,front],[2.48,7.42,back,3.04],[2.48,4.90,5.70,6.07],
-  [7.42,30.4,back,front],[30.4,36.93,back,2.60],[30.4,36.93,5.75,front],[36.93,L-.29,back,front]
- ],3.0734,.20,c);
- // Gym-floor trace follows the re-entrant corners at the adjoining school and the two circulation holes.
- const wx=x=>(x-75)*L/750,wz=z=>(z-657)*D/273;
- const tiles=[[78,126,720,927],[126,133,659,927],[133,171,659,670],[133,171,712,927],
-  [171,635,659,927],[635,698,660,928],[698,806,660,718],[698,809,762,928],[809,824,712,928],[806,809,712,718]];
- sectionPlate(g,'Gym floor and side rooms around two stair and lift openings',tiles.map(([x,u,z,v])=>[Math.max(back,wx(x)),Math.min(L-.29,wx(u)),Math.max(back,wz(z)),Math.min(front,wz(v))]),6.2992,.20,c);
- courtRoofs(g,false);
- for(const x of [.15,8.17,18.35,28.5,L-.15])for(const z of [.46,D-.46]){
-  const ht=x===18.35?6.2992:(x===8.17||x===28.5)?13.85:(x<8.17?9.779:10.0838);
-  g.wideFlange('Steel frame support · section size indicative',[x,0,z],[x,ht,z],.21,.21,.010,.015,steel);
- }
- for(const z of [.46,D-.46]){
-  for(const y of [2.7234,5.9492])iBeam(g,'Steel floor-edge beam',.2,L-.2,y,z,.29,.16);
-  iBeam(g,'Deep girder at raised gym roof',8.17,28.5,12.64,z,1.1,.24);
-  for(const [a,b,y] of [[.15,8.17,9.779],[28.5,L-.15,10.0838]])iBeam(g,'Court floor or side-room roof edge girder',a,b,y-.69,z,.37,.18);
- }
- for(const y of [3.0734,6.2992])for(const x of [8.17,18.35,28.5])
-  g.wideFlange('Cross beam between drawn framing lines · section estimated',[x,y-.35,.46],[x,y-.35,D-.46],.17,.30,.008,.012,steel);
- for(let j=0;j<=8;j++){
-  const x=8.17+(28.50-8.17)*j/8;
-  g.wideFlange('Gym roof · transverse roof framing above the clear court, spacing proportional',[x,13.62,.46],[x,13.62,D-.46],.14,.22,.008,.012,steel);
- }
-}
-function seam(g){
- const f=facade(g,[0,0],[6,0]);
- f.rect('Lower panel · grey concrete',0,2.6,0,1.85,0,.29,colors.g);f.rect('Lower panel · red concrete',2.62,6,0,1.85,0,.29,colors.r);
- f.rect('Upper panel · continuous white concrete',.10,5.91,1.88,3.86,0,.29,colors.w);
-}
-function opening(g,explode){
- const f=facade(g,[0,0],[2.35,0]);
- f.rect('Polished architectural precast head',0,2.35,2.11,2.75,0,.29,colors.w);
- f.rect('Precast head return',0,2.35,2.06,2.11,-.13,.16,colors.w);
- f.rect('Polished precast sill',0,2.35,-.45,0,0,.29,colors.g);
- const z=explode?.58:-.145;
- f.rect('Low-e glazing · assembly envelope',.07,2.28,.07,2.04,z,.03,colors.v);
- for(const x of [.01,2.28])f.rect('Glazing jamb',x,x+.06,0,2.10,z+.018,.09,'#3e484b');
- for(const y of [0,2.04])f.rect('Glazing head or sill',.01,2.34,y,y+.06,z+.018,.09,'#3e484b');
- if(!explode){iBeam(g,'Steel floor edge at panel head',0,2.35,2.28,-.43,.26,.15);deck(g,'Floor deck adjoining frame',0,2.35,-1.03,-.29,2.55,.12);}
-}
-export default {title:'Erie Elementary Charter School Addition',architect:'John Ronan Architects',system:'Polished precast concrete, low-e glazing and court screens',
-sources:[
- {label:'John Ronan Architects · project and construction',url:'https://www.jrarch.com/erie-elementary-charter-school-10'},
- drive('Architect · long street elevation','16ZcnHCBY5Jo8ngqLqgfjisgC1LO7L_ej'),
- drive('Architect · precast wall sections','1_JsWdYbri-jz41FAgxBIkA1HHL7WfdDd'),
- drive('Architect · longitudinal section','1O0ipmx_f1DI4EWIM-_Sv073Lmhr3UR-a'),
- drive('Architect · third floor and gym plan','1O-i-MaSEaXI8p95E9RsgS4nhmdTE8kki'),
- drive('Architect · front elevation','1O_O-ShQ6FcdZaWsh-cUE1pKguHc_sakC'),drive('Architect · rear elevation','10qwXDR6xLVffibPfgZAER0En4jN37ru0'),
- drive('Construction photograph · T-joint','11hvQy3XmfY6yEgh4dTa_BASz68BWEUcw'),
- {label:'Architectural Record · structural framing and windows',url:'https://www.architecturalrecord.com/articles/7286-erie-elementary-charter-school'},drive('Architect · second floor over entry','1mjzsiUbFzWvAy-x6qRvQnKTIe52aF1gk'),drive('Architect · ground-floor plan','1I1ux3hHGZTBxk4BT7XIi1ojCp4TxHAtH'),drive('Photograph · gym roof framing','19GHSHmwRJnZm1UC11_elzTXJ3gHxIIHq'),drive('Architect · roof court and side-room roofs','1111dBlrBj-mnBmwJVTrCdcup_T4fttIi')],
-views:[
- {title:'Gym over classroom floors',note:'The longitudinal section locates the double-height west entry, raised central gym and lower roof levels. The plans set stair openings and roof setbacks. Roof framing orientation follows the gym photograph. Steel sections, brace elevations and foundations remain unresolved.',source:3},
- {title:'Three exposed elevations',note:'The long elevation and the two returns use separate panel schedules. Recessed glazing and the upper play-court screens interrupt the stack. The two lower roof planes flank the raised gym. The fourth side meets the existing school.',source:1},
- {title:'Opaque panels, glass and open court',note:'Sand marks opaque concrete, blue marks low-e glazing, and orange marks mesh-protected openings at the roof court. The joint layout follows the addition elevations.',source:1},
- {title:'Three panels at a staggered joint',note:'Two lower panels meet below a continuous upper unit. The recess follows the joint photograph. Sealant, bearing pads and their internal profiles are unresolved.',source:7},
- {title:'Precast head and recessed window',note:'The section separates the polished concrete head, its stepped return and the recessed low-e window. Glazing is displaced for inspection. Concrete reinforcement and opaque insulation specifications remain unresolved.',source:2},
- {title:'Window and panel at the steel edge',note:'The drawn cut locates the glazing head below the precast return and the steel section beside the floor. The concealed plate or insert connecting concrete to steel is unresolved.',source:2}],
-build(g,v){if(v===0)return frame(g);if(v===1||v===2){field(facade(g,[L,D],[0,D],true),street,[72,696,70,313],v===2,'long elevation');field(facade(g,[0,D],[0,0],true),main,[538,713,58,297],v===2,'front return');field(facade(g,[L,0],[L,D],true),rear,[65,230,74,292],v===2,'back return');courtRoofs(g,true);return;}if(v===3)return seam(g);opening(g,v===4);}}
+
+const record={
+ "title": "Erie Elementary Charter School Addition",
+ "architect": "John Ronan Architects",
+ "system": "Polished precast concrete, low-e glazing and court screens",
+ "sources": [
+  {
+   "label": "John Ronan Architects · project and construction",
+   "url": "https://www.jrarch.com/erie-elementary-charter-school-10"
+  },
+  {
+   "label": "Architect · long street elevation",
+   "url": "https://drive.google.com/file/d/16ZcnHCBY5Jo8ngqLqgfjisgC1LO7L_ej/view"
+  },
+  {
+   "label": "Architect · precast wall sections",
+   "url": "https://drive.google.com/file/d/1_JsWdYbri-jz41FAgxBIkA1HHL7WfdDd/view"
+  },
+  {
+   "label": "Architect · longitudinal section",
+   "url": "https://drive.google.com/file/d/1O0ipmx_f1DI4EWIM-_Sv073Lmhr3UR-a/view"
+  },
+  {
+   "label": "Architect · third floor and gym plan",
+   "url": "https://drive.google.com/file/d/1O-i-MaSEaXI8p95E9RsgS4nhmdTE8kki/view"
+  },
+  {
+   "label": "Architect · front elevation",
+   "url": "https://drive.google.com/file/d/1O_O-ShQ6FcdZaWsh-cUE1pKguHc_sakC/view"
+  },
+  {
+   "label": "Architect · rear elevation",
+   "url": "https://drive.google.com/file/d/10qwXDR6xLVffibPfgZAER0En4jN37ru0/view"
+  },
+  {
+   "label": "Construction photograph · T-joint",
+   "url": "https://drive.google.com/file/d/11hvQy3XmfY6yEgh4dTa_BASz68BWEUcw/view"
+  },
+  {
+   "label": "Architectural Record · structural framing and windows",
+   "url": "https://www.architecturalrecord.com/articles/7286-erie-elementary-charter-school"
+  },
+  {
+   "label": "Architect · second floor over entry",
+   "url": "https://drive.google.com/file/d/1mjzsiUbFzWvAy-x6qRvQnKTIe52aF1gk/view"
+  },
+  {
+   "label": "Architect · ground-floor plan",
+   "url": "https://drive.google.com/file/d/1I1ux3hHGZTBxk4BT7XIi1ojCp4TxHAtH/view"
+  },
+  {
+   "label": "Photograph · gym roof framing",
+   "url": "https://drive.google.com/file/d/19GHSHmwRJnZm1UC11_elzTXJ3gHxIIHq/view"
+  },
+  {
+   "label": "Architect · roof court and side-room roofs",
+   "url": "https://drive.google.com/file/d/1111dBlrBj-mnBmwJVTrCdcup_T4fttIi/view"
+  }
+ ]
+};
+export default {...record,build(g,v){buildFromPlans(assembly(g,v),0)}};

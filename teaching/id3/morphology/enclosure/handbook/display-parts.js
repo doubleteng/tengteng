@@ -48,7 +48,7 @@ function cutToFootprint(model,p,boxes){
 const dimension=(b,i)=>b.hi[i]-b.lo[i];
 export function studyParts(selection,stage,wide){
   const model=selection.model;
-  if(stage<2)return model.parts.filter(p=>!p.floorDetail&&(p.wholeStructure||p.scope==='structure'&&['primary','secondary'].includes(p.layer)||stage===1&&(p.buildingFloor||p.scope!=='structure'&&(p.scope==='enclosure'||!['primary','secondary'].includes(p.layer))))).map(p=>({p,base:p.bb,delta:[0,0,0]}));
+  if(stage<2)return model.parts.filter(p=>p.scope==='structure'||stage===1&&p.scope==='enclosure').map(p=>({p,base:p.bb,delta:[0,0,0]}));
   const s=selection.scope(stage,wide),rows=[];
   const attachment=stage===5?attachmentScope(selection,s,wide):null;
   for(const p of attachment?.parts||s.parts){
@@ -73,7 +73,7 @@ export function studyParts(selection,stage,wide){
     const selected=new Set(rows.map(r=>r.p.id));
     for(const p of model.parts){
       if(selected.has(p.id))continue;
-      if(p.scope==='enclosure'&&p.principal||p.scope==='zone'&&['panel','finish'].includes(p.layer)){
+      if(p.scope==='enclosure'&&p.principal&&!p.studyWall||p.scope==='zone'&&['panel','finish'].includes(p.layer)){
         rows.push({p,context:true,base:p.bb,delta:[0,0,0]});
       }
     }
@@ -146,9 +146,9 @@ export const zoneLegend=[
   ['Solid walls','#bfafa0'],['Roof and overhangs','#70877a'],['Frame & other','#a9b1b0']
 ];
 export function zoneIndex(p){
-  if(p.scope==='zone')return 0;
+  if(p.scope==='zone'||p.studyWall)return 0;
   if(p.scope==='structure')return 5;
-  const name=p.zoneTag?.label||p.name;
+  const name=p.name;
   if(/opaque|solid wall|cladding between|spandrel|window.head cladding|panel between|beneath (?:the )?window|below (?:the )?window/i.test(name))return 3;
   if(/roof|soffit|canopy|parapet|skylight|pergola|coping|clerestory/i.test(name))return 4;
   if(/fins?\b|screen(?!ed window|ing glass)|shade|shading|louv|lamella|slat|blind|brise|shutter|trellis|visor|mesh|louver/i.test(name)&&!/rainscreen|screened glass/i.test(name))return 2;

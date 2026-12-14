@@ -7,7 +7,7 @@ import {limits} from './solid-section.js';
 export function assembleMembers(model,records,toLocal){
   if(!records)return;
   const [members,,aliases,labels]=records;
-  const byUid=new Map(model.parts.map(p=>[p.uid,p])),ready=new Map(),absorbed=new Set();
+  const byUid=new Map(model.parts.filter(p=>p.scope==='zone').map(p=>[p.uid,p])),ready=new Map(),absorbed=new Set();
   for(const uid of Object.keys(members)){
     const p=byUid.get(uid);
     if(p){const shape=fittedPart(records,uid,p.bb);if(shape)ready.set(uid,shape);}

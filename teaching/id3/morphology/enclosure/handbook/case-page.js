@@ -1,3 +1,4 @@
+import {paths} from './load-paths.js';
 import {imageList,readingTip} from './reading-images.js';
 import {lessons,questions,nextSteps,layers,lessonText,explain} from './learn.js';
 import {zoneLegend,zoneIndex} from './display-parts.js';
@@ -46,6 +47,11 @@ class CasePage{
       <button type="button" class="hb-unit-focus">Panel 1</button><button type="button" class="hb-unit-focus">Panel 2</button>
     </div>
     <div class="zone-key" hidden></div>
+    <div class="load-controls" hidden>
+      <button type="button" class="load-start" aria-pressed="false">Follow the load</button>
+      <button type="button" class="load-alt" hidden>Track cover</button>
+      <div class="load-guide" role="group" aria-label="Load path" hidden></div>
+    </div>
     <div class="hb-screen"><div class="hb-status" role="status">Loading 3D model…</div></div>
     <div class="hb-tools"><label>Camera<select aria-label="Camera"><option value="perspective">Perspective</option><option value="axon">Parallel view</option><option value="plan">Top view</option><option value="elevation">Front view</option></select></label>
     <div class="hb-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button><button type="button">Fit view</button></div>
@@ -74,10 +80,12 @@ class CasePage{
     this.get('.assembled').onclick=()=>this.explode(0);this.get('.exploded').onclick=()=>this.explode(1);this.get('.study-explode input').oninput=e=>this.explode(e.target.value/100);
     for(const [id,label] of Object.entries(layers)){
       const l=el('label'),c=el('input');c.type='checkbox';c.checked=true;l.append(c,' '+label);this.get('.hb-layerchecks').append(l);
-      c.onchange=()=>{if(c.checked)this.viewport.layerOff.delete(id);else this.viewport.layerOff.add(id);this.viewport.prepare();};
+      c.onchange=()=>{const reset=this.viewport.loadStep>=0;this.viewport.loadStep=-1;if(c.checked)this.viewport.layerOff.delete(id);else this.viewport.layerOff.add(id);this.viewport.prepare();if(reset){this.viewport.fit();this.save?.();}};
     }
+    this.get('.load-start').onclick=()=>this.trace(this.viewport.loadStep<0?0:-1);
+    this.get('.load-alt').onclick=()=>this.trace(0,!this.rail);
     this.get('.frame-only').onclick=()=>{
-      const vp=this.viewport;vp.noDecks=!vp.noDecks;vp.selected=null;vp.prepare();
+      const vp=this.viewport,reset=vp.loadStep>=0;vp.loadStep=-1;vp.noDecks=!vp.noDecks;vp.selected=null;vp.prepare();if(reset)vp.fit();this.save?.();
     };
     this.get('.zone-switch').onclick=()=>{
       const vp=this.viewport;vp.zoneMap=!vp.zoneMap;vp.selected=null;
@@ -106,7 +114,7 @@ class CasePage{
       const packed=await import('./joinery/'+key+'.js');
       [zone.fittings,zone.floorSections,zone.memberContinuity]=await Promise.all([readFittings(packed.default),floorSections[key]?readFittings(floorSections[key]):null,memberContinuity[key]?readFittings(memberContinuity[key]):null]);
       if(ticket!==this.ticket)return;
-      this.data={...main,...v};this.study=study;
+      this.data={...main,...v};this.study=study;this.paths=[paths[key],paths[key+'_rail']];
       this.get('.study-variant').hidden=variants.length<2;const variantSelect=this.get('.study-variant select');
       pickOption(variantSelect,variants.map(v=>[v.title,v.id]));variantSelect.value=this.variant;
       this.lesson=lessons[id];this.get('.hb-system').textContent=this.lesson.title;
@@ -126,6 +134,18 @@ class CasePage{
       if(this.pendingStage===4){this.joint=s.pair.slice();this.openPanel(this.joint[slot]||this.joint[0]);}
       else this.go(this.pendingStage);
     }catch(e){if(ticket!==this.ticket)return;this.loading=false;this.get('.hb-status').hidden=false;this.get('.hb-status').textContent='The model could not load. Refresh the page to try again.';console.error(id,e);}
+  }
+  trace(step,rail=false){
+    const path=this.paths[rail?1:0];
+    if(!path||step>=path.length)return;
+    const group=this.get('.load-guide');
+    if(group.hidden||this.rail!==rail){
+      group.replaceChildren(...path.map(([label],j)=>button((j+1)+'  '+label,()=>this.trace(j,rail))));
+    }
+    this.rail=rail;
+    for(const input of this.root.querySelectorAll('.hb-layerchecks input'))input.checked=true;
+    this.viewport.track(path,step);
+    this.save?.();
   }
   openPanel(unit){
     if(!unit||!this.joint?.includes(unit))return;
@@ -195,6 +215,22 @@ class CasePage{
       'Choose Wall section to see the layers behind this piece.',
       'Select a part to see its job. Choose Whole area to trace the supports across the wall.'
     ][i];
+    const tracking=i===0&&vp.loadStep>=0;
+    this.get('.load-controls').hidden=i!==0||!this.paths[0];
+    const start=this.get('.load-start'),other=this.get('.load-alt');
+    start.textContent=tracking?'Show full frame':'Follow the load';
+    start.setAttribute('aria-pressed',String(tracking));
+    other.hidden=!this.paths[1];
+    other.textContent=tracking&&this.rail?'Library floor':'Track cover';
+    const group=this.get('.load-guide');group.hidden=!tracking;
+    if(tracking){
+      const n=vp.loadStep,path=this.paths[this.rail?1:0],part=path[n][0];
+      for(let j=0;j<group.children.length;j++)group.children[j].setAttribute('aria-pressed',String(n===j));
+      ctx.querySelector('span').textContent='Load path · '+(n+1)+' of '+path.length+' · '+part;
+      this.get('.study-reading h2').textContent='Where does the weight go?';
+      if(this.rail)this.get('.stage-note').textContent='The concrete cover crosses the tracks. Look underneath for narrow ribs. They carry the weight of the cover to the walls on either side of the train.';
+      this.get('.try-it').textContent=n===0?'A load is a force, such as the weight of people or a floor. Orange shows where to start. Select the next number to see what carries that weight.':n+1<path.length?'The orange parts carry weight from the previous step. Follow the teal parts down to the next support.':'The orange supports carry the weight from above. The ground ultimately takes that weight through the foundations.';
+    }
     this.get('.lesson-next').textContent=nextSteps[i]+' →';
     const nav=this.get('.family-list');nav.replaceChildren();nav.hidden=i!==1&&i!==2;
     const regions=vp.zone.regions||[{label:vp.zone.label,from:vp.zone.extent[0],to:vp.zone.extent[1]}];
@@ -249,6 +285,8 @@ export async function startCase(root,slug){
     for(const [field,active] of [['map',study.viewport.zoneMap],['wall',study.viewport.wall]]){
       if(active)params.set(field+suffix,'1');else params.delete(field+suffix);
     }
+    if(view===0&&study.viewport.loadStep>=0)params.set('load'+suffix,(study.rail?'rail-':'')+(study.viewport.loadStep+1));
+    else params.delete('load'+suffix);
     if(study.variant)params.set('unit'+suffix,study.variant);else params.delete('unit'+suffix);
     if(origin&&view>=2){params.set('zone'+suffix,origin.family.index);params.set('panel'+suffix,origin.id);}
     else{params.delete('zone'+suffix);params.delete('panel'+suffix);}
@@ -257,10 +295,12 @@ export async function startCase(root,slug){
     const u=new URL(location.href);writeView(u.searchParams,page);
     if(other&&other.stage!=null){
       u.searchParams.set('compare',other.item.slug);writeView(u.searchParams,other,'2');
-    }else{for(const key of ['compare','view2','unit2','panel2','zone2','focus2','map2','wall2'])u.searchParams.delete(key);}
+    }else{for(const key of ['compare','view2','unit2','panel2','zone2','focus2','map2','wall2','load2'])u.searchParams.delete(key);}
     history.replaceState(null,'',u);
   };
   function restoreTools(page,suffix=''){
+    const part=query.get('load'+suffix)?.match(/^(rail-)?([1-9][0-9]?)$/);
+    if(part&&page.stage===0)page.trace(Number(part[2])-1,!!part[1]);
     if(page.stage===2&&query.get('map'+suffix)==='1')page.get('.zone-switch').click();
     if(page.stage===4&&query.get('wall'+suffix)==='1')page.get('.wall-switch').click();
   }

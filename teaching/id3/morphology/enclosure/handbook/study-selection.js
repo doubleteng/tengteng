@@ -89,8 +89,7 @@ export class StudySelection{
     const owners=this.owner.get(p.id);if(owners?.length){const mod=owners.reduce((a,b)=>a.pieces.length<b.pieces.length?a:b);return {family:mod.family,unit:mod};}
     // A distant piece of overview geometry has no construction record at its hit point.
     // Only the region registered at that location can open its panel and attachment sequence.
-    if(p.scope!=='zone')return null;
-    if(p.scope==='zone'){
+    if(p.scope==='zone'||p.studyWall){
       const near=this.families.flatMap(f=>f.modules).sort((a,b)=>distance(middle(a.bounds),at)-distance(middle(b.bounds),at))[0];
       if(near)return {family:near.family,unit:near};
     }

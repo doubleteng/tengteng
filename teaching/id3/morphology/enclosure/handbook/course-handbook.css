@@ -39,3 +39,14 @@
 @media(max-width:680px){.hb-panel-focus{flex-wrap:wrap}.hb .hb-sources ul{columns:1}}
 .study-wrap.hb .hb-case .case-topic{display:block;color:#244a49;font-size:.92rem;line-height:1.35;font-weight:460;margin:.16rem 0 .24rem}
 .study-wrap.hb .hb-case>span:last-child{font-size:.82rem;color:#566c68}
+
+.hb .load-controls,.hb .load-guide{display:flex;align-items:center;gap:.34rem;flex-wrap:wrap}
+.hb .load-controls{padding:.48rem .63rem;border-bottom:1px solid #cad4d2;background:#f9fbfa}
+.hb .load-controls button{border:1px solid #afc3c1;color:#234d4c;font:inherit;font-size:.84rem;line-height:1.32;padding:.34rem .58rem;border-radius:3px;cursor:pointer;background:#fff}
+.hb .load-controls button:hover{border-color:#1e5552}
+.hb .load-controls .load-start{background:#214b49;color:white;border-color:#214b49}
+.hb .load-controls .load-start[aria-pressed=true]{background:white;color:#214b49}
+.hb .load-guide button{color:#215e5e;background:#e9f3f2;white-space:pre}
+.hb .load-guide button[aria-pressed=true]{background:#a64015;color:white;border-color:#a64015}
+.hb .load-controls[hidden],.hb .load-controls [hidden]{display:none}
+@media(max-width:650px){.hb .load-controls{padding:.4rem}.hb .load-controls button{font-size:.79rem;padding:.34rem .50rem}}

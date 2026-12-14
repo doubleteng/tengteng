@@ -34,6 +34,10 @@ export const lessons={
       [
         "Architectural Record · Completed building",
         "https://digital.architecturalrecord.com/articles/full-metal-jacket"
+      ],
+      [
+        "Winnipeg · Warehouse history and photographs",
+        "https://www.winnipeg.ca/ppd/Documents/Heritage/HeritageResourcesReports/Alexander-90-long.pdf#page=13"
       ]
     ]
   },
@@ -75,6 +79,10 @@ export const lessons={
       [
         "PCS Aluminium · A1 panel supplier",
         "https://pcsaluminium.com/case-studies/greenwich-design-london/"
+      ],
+      [
+        "Barozzi Veiga · The two studios, p. 70",
+        "https://barozziveiga.com/media/pages/about/profile/1a54f9e699-1762846820/barozziveiga-2025.pdf#page=70"
       ]
     ]
   },
@@ -119,6 +127,10 @@ export const lessons={
       [
         "Dissimilar Metal Design · Cladding photographs",
         "https://dmd-world.com/projects/bruce-springsteen-archives"
+      ],
+      [
+        "DeSimone · How the steel and timber work together",
+        "https://www.desimone.com/newsroom/structure-magazine-features-springsteen-center-s-hybrid-structure"
       ]
     ]
   },
@@ -131,8 +143,8 @@ export const lessons={
       "Pale insulated metal infill": "Insulated metal panel"
     },
     "steps": [
-      "Trains run under the library, so columns cannot stand everywhere. Deep steel frames made of connected triangles carry the floors across the tracks to supports on either side. These frames are called trusses.",
-      "The outer wall combines clear glass, patterned glass and solid panels. Look below the entrance to find the wood ceiling that curves over the walkway.",
+      "Trains pass under the library. Five large steel frames called trusses use triangles to carry the floors across open space. Find the truss above the entrance, then follow its two ends down to the supports.",
+      "The wall curves around the building. Some glass is clear, some has a pattern baked onto it, and metal panels block the view. Find the curved wood ceiling over the entrance.",
       "Trace a hexagon across the wall. Its edges cross the rectangular frames that workers lift into place. One visible shape can span several panels.",
       "Two neighboring frames meet at a narrow vertical line. Separate them and follow the glass and metal pattern across that joint.",
       "One rectangular frame holds several shapes. Three layers of glass let light in while the sealed spaces between them slow the flow of heat.",
@@ -170,6 +182,42 @@ export const lessons={
       [
         "StructureCraft · Soffit drawings and fabrication",
         "https://structurecraft.com/projects/calgary-central-library"
+      ],
+      [
+        "Snøhetta · Entrance, reading rooms and outer wall",
+        "https://www.snohetta.com/projects/calgary-central-library"
+      ],
+      [
+        "Canam · Steel frame before the outer walls go up",
+        "https://www.canam.com/wp-content/uploads/2023/11/NCL-Rendering.jpg"
+      ],
+      [
+        "Canam · End view of the frame",
+        "https://www.canam.com/wp-content/uploads/2023/11/NCL-Rendering2.jpg"
+      ],
+      [
+        "Canam · Erection photograph",
+        "https://www.canam.com/wp-content/uploads/2023/11/New-Central-Library.jpg"
+      ],
+      [
+        "Entuitive · Structural drawing",
+        "https://media-s3-us-east-1.ceros.com/entuitive/images/2019/08/21/f4064b60062f36086b89f4dcbb4cb938/calgary-structural-drawing.jpg"
+      ],
+      [
+        "CISC · Building the steel frame, p. 26",
+        "https://www.cisc-icca.ca/wp-content/uploads/2017/11/Advantage_Steel_RedesignFall_2017_LR.pdf#page=26"
+      ],
+      [
+        "Entuitive · Building over the train line",
+        "https://www.entuitive.com/post/designing-for-constructability-over-active-rail-lines"
+      ],
+      [
+        "ArchDaily · Section across the library",
+        "https://www.archdaily.com/905263/calgary-central-library-snohetta/5be4362108a5e5f7ac00098c-calgary-central-library-snohetta-section"
+      ],
+      [
+        "ArchDaily · Library and railway",
+        "https://www.archdaily.com/905263/calgary-central-library-snohetta/5be433f508a5e549e3000390-calgary-central-library-snohetta-site-plan"
       ]
     ]
   },
@@ -213,6 +261,14 @@ export const lessons={
       [
         "Architectura · Construction sequence",
         "https://architectura.be/fr/actualite/une-nouvelle-facade-en-caissons-prefabriques-pour-le-crac/"
+      ],
+      [
+        "Hout Info Bois · Making timber wall panels",
+        "https://www.houtinfobois.be/realisations/isolation-de-facade-avec-des-caissons-en-ossature-bois/"
+      ],
+      [
+        "ArchDaily · Wall detail",
+        "https://www.archdaily.com/1003104/crac-building-urban-architectes/649b4c44cb9c4651eea7259d-crac-building-urban-architectes-details-01"
       ]
     ]
   },
@@ -246,6 +302,14 @@ export const lessons={
       [
         "John Ronan Architects · Drawings and photographs",
         "https://www.archdaily.com/559153/erie-elementary-charter-school-john-ronan-architects"
+      ],
+      [
+        "Architizer · Concrete panels and classrooms",
+        "https://architizer.com/projects/erie-elementary-charter-school-1/"
+      ],
+      [
+        "ArchDaily · School photograph",
+        "https://www.archdaily.com/559153/erie-elementary-charter-school-john-ronan-architects/5445a913e58ecea2d5000040-erie-elementary-charter-school-john-ronan-architects-photo"
       ]
     ]
   },
@@ -284,6 +348,14 @@ export const lessons={
       [
         "Domus · four plans and Julien Lanoo photographs",
         "https://www.domusweb.it/en/architecture/2014/05/06/from_euralille_toeuravenir.html"
+      ],
+      [
+        "LAN · Plans and sections",
+        "https://s3-eu-west-1.amazonaws.com/lan-test/projects/project_files/lille/LAN_LILLE_EN-web.pdf?mtime=20160425193811#page=2"
+      ],
+      [
+        "ArchDaily · Office floor plan",
+        "https://www.archdaily.com/504552/lille-offices-lan-architecture/536b8a43c07a80e2980000c8-lille-offices-lan-architecture-floor-plan"
       ]
     ]
   },
@@ -322,6 +394,14 @@ export const lessons={
       [
         "Entuitive · enclosure coordination",
         "https://www.entuitive.com/post/building-the-future-sustainable-design-at-evergreen-charter-school"
+      ],
+      [
+        "Martin Hopp Architect · Timber frame during construction",
+        "https://martinhopp.com/client-uploads/2025_0516_MHA-Mass-Timber-Gala_Insert.pdf#page=1"
+      ],
+      [
+        "WoodWorks · School construction photographs",
+        "https://www.woodworks.org/wp-content/uploads/presentation_slides_Sun_Design_Build_Mass_Timber_3.2025.pdf#page=48"
       ]
     ]
   },
@@ -361,6 +441,18 @@ export const lessons={
       [
         "Vitro · glazing by orientation",
         "https://projects.vitroglazings.com/university-of-arizona-health-sciences-innovation-building-hsib"
+      ],
+      [
+        "MWG · The concrete walls and V-shaped columns",
+        "https://www.mwgstructural.com/portfolio-items/university-of-arizona-health-sciences-innovation-building/"
+      ],
+      [
+        "Doka · Construction photographs",
+        "https://www.doka.com/us/references/north-america/Health-and-Science-Building"
+      ],
+      [
+        "Boston Valley · Making the clay pieces",
+        "https://static1.squarespace.com/static/5d14eae46f8add00017cf2fc/t/60e75a8f93a9c20ad2723b91/1625774745473/BVTC-University-of-Arizona-CaseStudy_Digital.pdf#page=2"
       ]
     ]
   },
@@ -398,6 +490,14 @@ export const lessons={
       [
         "SGH · structural details",
         "https://www.sgh.com/project/university-of-massachusetts-john-w-olver-design-building/"
+      ],
+      [
+        "UMass · Construction of the roof garden and steel truss",
+        "https://www.umass.edu/bct/about-us/the-design-building-at-umass-amherst/design-building-virtual-construction-site-visit/second-floor/"
+      ],
+      [
+        "ArchDaily · Three-dimensional drawing",
+        "https://www.archdaily.com/872034/university-of-massachusetts-amherst-design-building-leers-weinzapfel-associates/5924dfbce58ece27a40008fd-university-of-massachusetts-amherst-design-building-leers-weinzapfel-associates-axonometric"
       ]
     ]
   },
@@ -409,7 +509,7 @@ export const lessons={
       "Exterior venetian blind": "Adjustable window blind"
     },
     "steps": [
-      "The classroom floors rest on columns. Over the sports hall, deep triangles of steel carry the roof from one side to the other so the court stays clear.",
+      "In the school, broad concrete floors rest directly on columns. Above the gym, triangles of steel form long frames called trusses. They carry the roof across the court so no column interrupts play.",
       "The metal screen has many small openings. It softens direct sunlight while the glass behind it keeps the classroom dry.",
       "Compare the broad mesh areas with the narrow windows and the blinds behind them. The mesh stays in place while the blinds can change angle.",
       "The edge of each mesh sheet folds back beside its neighbor. The fold stiffens the edge and makes a narrow shadow between the sheets.",
@@ -432,6 +532,10 @@ export const lessons={
       [
         "Metalltech · screen photographs and panel heights",
         "https://metalltech.nl/project/raumliches-bildungszentrum/"
+      ],
+      [
+        "Fischer + Leisering · School and gym foundations",
+        "https://www.fischer-leisering.de/projekte/detail/neubau-kindertagesstaette-kruemelkiste/"
       ]
     ]
   },
@@ -466,6 +570,14 @@ export const lessons={
       [
         "bauzeit · elevations and photographs",
         "https://bauzeit.com/de/projekte/bibliothek-ludothek-verwaltung-13"
+      ],
+      [
+        "Lignum · Wall and floor sections",
+        "https://www.bauzeit.com/upload/projects/356/BIbliothek_Spiez_Copyright_Holzbulletin_Lignum_2015.pdf#page=1"
+      ],
+      [
+        "ArchDaily · Building section",
+        "https://www.archdaily.com/626917/library-game-library-and-municipality-administration-in-spiez-bauzeit-architekten/5546f45de58ece706c000527-library-game-library-and-municipality-administration-in-spiez-bauzeit-architekten-section"
       ]
     ]
   },
@@ -478,7 +590,7 @@ export const lessons={
       "Balcony deck board": "Balcony board"
     },
     "steps": [
-      "The school sits above a theater and below apartments. Walls in the school support the floors, while a deeper floor over the theater carries loads across the open room below.",
+      "Trains and a theater need clear space below the school. Deep beams bridge these spaces and carry the floor above. The school walls support the next floors, with apartments at the top.",
       "Fixed shades protect the school windows. Above them, residents can fold metal shutters to change how much sun reaches their balconies.",
       "The windows run in a straight line, but the balcony edge turns. Follow one balcony to see where the space between window and shutter grows wider.",
       "A hinge joins two narrow shutters. As they fold, their outer edges move closer together and the window behind comes into view.",
@@ -497,6 +609,14 @@ export const lessons={
       [
         "Pavillon de l’Arsenal · architect interview and film",
         "https://www.pavillon-arsenal.com/fr/arsenal-tv/documentaires/paris-architectures/9051-36-ecole-polyvalente-theatre-et-66-logements.html"
+      ],
+      [
+        "[bp] Architectures · Sections across the tracks and theater",
+        "https://bfv.team/media/pages/projects/superposition/d4c66bcca2-1724961029/dossier-de-presse-m9-c.pdf#page=8"
+      ],
+      [
+        "ArchDaily · Housing, school and theater",
+        "https://www.archdaily.com/287863/m9-c-building-bp-architectures"
       ]
     ]
   },
@@ -527,6 +647,14 @@ export const lessons={
       [
         "Moelven · site assembly and balconies",
         "https://www.moelven.com/globalassets/moelven-limtre/mjostarnet/mjostarnet---18-storey-timber-building-completed.pdf#page=4"
+      ],
+      [
+        "Moelven · Timber tower engineering",
+        "https://www.moelven.com/globalassets/moelven-limtre/mjostarnet/mjostarnet---construction-of-an-81-m-tall-timber-building.pdf#page=9"
+      ],
+      [
+        "ArchDaily · Apartment floor plan",
+        "https://www.archdaily.com/934374/mjostarnet-the-tower-of-lake-mjosa-voll-arkitekter/5e5436c16ee67e4e780000d0-mjostarnet-the-tower-of-lake-mjosa-voll-arkitekter-apartments-layout-plan"
       ]
     ]
   },
@@ -556,6 +684,18 @@ export const lessons={
       [
         "Architectural Record · project specifications",
         "https://www.architecturalrecord.com/articles/7976-museo-jumex"
+      ],
+      [
+        "Kuraray · Glazing",
+        "https://trosifol.kuraray.com/content/dam/trosifol/en/projects/museo-jumex/JP__Museo_Jumex.pdf#page=3"
+      ],
+      [
+        "ArchDaily · Section through the galleries",
+        "https://www.archdaily.com/641093/museo-jumex-david-chipperfield-architects/5578e632e58ecedce50000cb-museo-jumex-david-chipperfield-architects-section"
+      ],
+      [
+        "ArchDaily · Museum drawing",
+        "https://www.archdaily.com/641093/museo-jumex-david-chipperfield-architects/5578e5e5e58eced6280000a8-museo-jumex-david-chipperfield-architects-drawing"
       ]
     ]
   },
@@ -585,6 +725,14 @@ export const lessons={
       [
         "Fairview · cladding specification and photographs",
         "https://fv.com.au/projects/the-australian-national-archives"
+      ],
+      [
+        "WSP · Design and construction",
+        "https://www.wsp.com/en-au/projects/national-archives"
+      ],
+      [
+        "ArchDaily · Ground floor plan",
+        "https://www.archdaily.com/873763/national-archives-preservation-facility-may-plus-russell-architects/594346ceb22e38868f000034-national-archives-preservation-facility-may-plus-russell-architects-ground-floor-plan"
       ]
     ]
   },
@@ -614,6 +762,14 @@ export const lessons={
       [
         "TEC21 · canopy structure and infill",
         "https://www.espazium.ch/de/aktuelles/schirm-und-skelett"
+      ],
+      [
+        "City of Zürich · Conservation drawings",
+        "https://www.stadt-zuerich.ch/content/dam/web/de/planen-bauen/portfolio/dokumente/bauten-anlagen/baudokumentationen/pavillon-le-corbusier-baudokumentation.pdf#page=5"
+      ],
+      [
+        "ArchDaily · Ground floor plan",
+        "https://www.archdaily.com/322782/ad-classics-centre-le-corbusier-heidi-weber-museum-le-corbusier/50fc6fd2b3fc4b068c000069-ad-classics-centre-le-corbusier-heidi-weber-museum-le-corbusier-ground-floor-plan"
       ]
     ]
   },
@@ -624,7 +780,7 @@ export const lessons={
       "Laminated dichroic glass fin": "Colored glass fin"
     },
     "steps": [
-      "A steel frame supports several levels of heavy cooling equipment. On the roof, pairs of machines rest on separate supports. Above them, seven open frames span the building.",
+      "Heavy cooling equipment rests on steel beams. Follow the beams to columns at the edges and inside the building. Look below the ground floor for the concrete supports in the basement.",
       "The equipment needs a steady flow of air. Compare the open upper screen with the solid concrete panels around the lower rooms.",
       "Short pieces of colored glass project from selected joints. Turn the corner to see how their shadows change as the viewing angle changes.",
       "A notch in the edge of the concrete leaves room for a clamp. Adjacent panels form a small recess around the projecting glass.",
@@ -643,6 +799,10 @@ export const lessons={
       [
         "Goldray Glass · fin fabrication",
         "https://www.goldrayglass.com/portfolio/educational/ohio-state-university-chiller-plant/"
+      ],
+      [
+        "ArchDaily · Basement plan",
+        "https://www.archdaily.com/408850/south-campus-chiller-plant-at-osu-ross-barney-architects/51f7df4be8e44ef7d4000124_south-campus-chiller-plant-at-osu-ross-barney-architects_basement_plan-png"
       ]
     ]
   },
@@ -679,6 +839,14 @@ export const lessons={
       [
         "Richärd + Bauer · building and light shafts",
         "https://www.archdaily.com/291105/south-mountain-community-library-richardbauer"
+      ],
+      [
+        "ArchDaily · Floor plans",
+        "https://www.archdaily.com/291105/south-mountain-community-library-richardbauer/0608l_floor-plans-1"
+      ],
+      [
+        "ArchDaily · Outside walls",
+        "https://www.archdaily.com/291105/south-mountain-community-library-richardbauer/0608l_elevations-2"
       ]
     ]
   },
@@ -713,6 +881,10 @@ export const lessons={
       [
         "CONSTRUCT · stair shroud fabrication and joints",
         "https://static1.squarespace.com/static/6148b5e340eea973016fea86/t/6171dc523a072d6b03d9587b/1634851924253/CW%2BJUL%2B16%2BFOD-CONSTRUCT-LTU%2BTaubman%2BStairwell%2BShroud%2BLayout.pdf#page=1"
+      ],
+      [
+        "LTU · The translucent screen, p. 36",
+        "https://ltu-capture-cms.s3.us-east-2.amazonaws.com/external_attach/MAGs%20and%20INNO/Innovation%20Spring%202017.pdf#page=36"
       ]
     ]
   },
@@ -748,6 +920,14 @@ export const lessons={
       [
         "Camps Felip Arquitecturia · plans and photographs",
         "https://www.archdaily.com/955815/tortosa-law-courts-camps-felip-arquitecturia"
+      ],
+      [
+        "Camps and Felip · Wall sections and glass-fiber concrete",
+        "https://revistes.upc.edu/index.php/Palimpsesto/article/download/8533/850#page=1"
+      ],
+      [
+        "Arch2O · Drawings and photographs",
+        "https://www.arch2o.com/tortosa-law-courts-camps-felip-arquitecturia/"
       ]
     ]
   },
@@ -782,6 +962,14 @@ export const lessons={
       [
         "Riverside · R4-500 system section",
         "https://www.riversidegroup.net/systems/"
+      ],
+      [
+        "GSA · The inspection lanes and canopy",
+        "https://snowkreilich.com/wp-content/uploads/2016/10/2014DA-Awards_Book-508_compliant.pdf#page=13"
+      ],
+      [
+        "ArchDaily · Site plan",
+        "https://www.archdaily.com/783928/us-land-port-of-entry-snowkreilich-architects/56e963e5e58ece1713000016-us-land-port-of-entry-snowkreilich-architects-site-plan"
       ]
     ]
   },
@@ -815,6 +1003,10 @@ export const lessons={
       [
         "Yale · 2025 roof conservation",
         "https://britishart.yale.edu/news-and-press/yale-center-british-art-reopen-march-2025"
+      ],
+      [
+        "Yale · Conservation plan and original materials",
+        "https://britishart.yale.edu/publications/louis-i-kahn-and-yale-center-british-art-conservation-plan"
       ]
     ]
   },
@@ -853,6 +1045,18 @@ export const lessons={
       [
         "Penn State · measured light box, fig. 18",
         "https://www.engr.psu.edu/ae/thesis/portfolios/2015/jmb6168/Final/NoAppendices.pdf#page=23"
+      ],
+      [
+        "Penn State · Light and room plans",
+        "https://www.engr.psu.edu/ae/thesis/portfolios/2015/jmb6168/Tech%20Reports/TR1/TechReportI_PartII.pdf#page=2"
+      ],
+      [
+        "ArchDaily · Section through the museum",
+        "https://www.archdaily.com/238238/the-barnes-foundation-building-tod-williams-billie-tsien/50182c9628ba0d4824000929-the-barnes-foundation-building-tod-williams-billie-tsien-section-02"
+      ],
+      [
+        "ArchDaily · Museum plan",
+        "https://www.archdaily.com/238238/the-barnes-foundation-building-tod-williams-billie-tsien/50182c8928ba0d4824000926-the-barnes-foundation-building-tod-williams-billie-tsien-plan-03"
       ]
     ]
   }

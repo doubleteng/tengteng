@@ -1,3 +1,4 @@
+import {mountingParts} from './mounts.js';
 // All distances are metres in the façade's registered (along, height, outward) axes.
 const supportLayers=new Set(['support','fixing']);
 const structural=p=>p.buildingFloor||p.floorDetail||p.layer==='primary'||p.layer==='secondary';
@@ -34,7 +35,17 @@ export function attachmentScope(selection,scope,wide){
   for(const p of wholePath){
     for(let i=0;i<3;i++){bay.lo[i]=Math.min(bay.lo[i],p.localBounds.lo[i]-.025);bay.hi[i]=Math.max(bay.hi[i],p.localBounds.hi[i]+.025);}
   }
-  const required=new Set(wholePath);
+  const route=mountingParts(model,units);
+  const required=new Set([...wholePath,...route]);
+  // Extend a section to the next connection if a support turns past
+  // the edge of the selected panel. Keep the receiving slab cut local.
+  for(const p of route){
+    const b=p.localBounds;
+    for(let i=0;i<3;i++){
+      if(b.lo[i]>bay.hi[i])bay.hi[i]=b.lo[i]+.15;
+      if(b.hi[i]<bay.lo[i])bay.lo[i]=b.hi[i]-.15;
+    }
+  }
   const parts=new Map(scope.parts.filter(p=>!structural(p)).map(p=>[p.id,p])), carrier=new Set(), framing=new Set();
   // A board, louver or window may belong to a transport cassette which is also a selectable family.
   // Recover its real parent rails and fixings even when they are owned by the other family.
@@ -43,7 +54,7 @@ export function attachmentScope(selection,scope,wide){
     const ownedBySelected=units.some(u=>u.pieces.includes(p));
     if(ownedBySelected)continue;
     const linked=family.carrier?.(p,units);
-    const adjacent=scope.windows.some(w=>overlaps(w,p.localBounds));
+    const adjacent=!selection.owner.has(p.id)&&scope.windows.some(w=>overlaps(w,p.localBounds));
     const shared=family.shared?.(p,units);
     if(required.has(p)||linked===true||(supportLayers.has(p.layer)&&adjacent&&shared!==false&&linked!==false)){
       parts.set(p.id,p);carrier.add(p.id);
@@ -61,11 +72,11 @@ export function attachmentScope(selection,scope,wide){
     }
   }
   for(const p of primary){
-    if(p.floorDetail||!overlaps(p.localBounds,bay))continue;
+    if(!overlaps(p.localBounds,bay))continue;
     // Where a drawing-scale section already models a beam, column or slab, retain that section.
     const kind=type(p);
-    if(p.scope==='structure'&&!p.buildingFloor&&kind&&detailed.some(q=>!q.floorDetail&&type(q)===kind&&overlaps(q.localBounds,p.localBounds)))continue;
+    if(p.scope==='structure'&&!required.has(p)&&!p.buildingFloor&&kind&&detailed.some(q=>type(q)===kind&&overlaps(q.localBounds,p.localBounds)))continue;
     parts.set(p.id,p);framing.add(p.id);
   }
-  return {parts:[...parts.values()],carrier,framing,bay,receivingBay};
+  return {route,parts:[...parts.values()],carrier,framing,bay,receivingBay};
 }

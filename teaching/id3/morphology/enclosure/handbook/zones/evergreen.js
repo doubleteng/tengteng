@@ -52,6 +52,9 @@ function window(z,y){
  for(const x of [a,b-.04])box(z,'joint',unit,'Window jamb profile',win,x,x+.04,low,top,-.078,.008,steel);
  for(const v of [low,top-.04])box(z,'joint',unit,'Window head / sill profile',win,a,b,v,v+.04,-.078,.008,steel);
  z.part('finish',unit+' / sunshade','Five projecting timber shade ribs',win,g=>{
+  // The hood is framed back to the window, so the five ribs share a return.
+  for(const x of [a-.004,b-.025])rectangle(g,'Shade return at window head',x,x+.025,top,top+.042,-.069,.735,steel);
+  rectangle(g,'Shade return at jamb',a-.004,a+.015,low,low+.04,-.069,.755,steel);
   for(let n=0;n<5;n++){
    const d=.045+n*.75/5;
    rectangle(g,'Timber head slat',a-.06,b+.06,top,top+.085,d,d+.09,'#af784b');
@@ -81,6 +84,13 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
    box(z,'backing','Floor '+v,'Concrete topping',fl,0,W,v-.0508,v,-1.55,-.24,'#a6a9a5');
   }
   const girtRows=new Map();
+  for(let r=0;r<=2;r++){
+   const y=r*h;
+   z.part('support','Floor return '+r,'Stud track support at the end girder',sub,g=>{
+    rectangle(g,'Edge angle at the upper flange',0,W,y-.060,y+.018,-.244,-.238,steel);
+    rectangle(g,'Bearing leg under the stud track',0,W,y+.012,y+.018,-.238,-.055,steel);
+   });
+  }
   for(let row=0;row<2;row++){
    const y=h*row;
    for(let i=0;i<7;i++)sheet(z,'End / '+(row+1)+' / '+(i+1),startWindow*i/7,startWindow*(i+1)/7,y,y+h);

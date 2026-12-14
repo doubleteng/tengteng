@@ -31,7 +31,7 @@ export default {
    const id='carrier-'+i,ua=Math.min(W-.045,Math.max(.045,x));
    z.part('support',id,'U-section on vertical façade grid',U,g=>{
     const p=[[ua-.045,-.055],[ua+.045,-.055],[ua+.045,.005],[ua+.042,.005],[ua+.042,-.052],[ua-.042,-.052],[ua-.042,.005],[ua-.045,.005]];
-    g.plate('Continuous U carrier',p.map(([w,d])=>[w,0,d]),[0,H,0],rail);
+    g.plate('Continuous U carrier',p.map(([w,d])=>[w,-.175,d]),[0,H+.175,0],rail);
    });
    levels.slice(0,-1).forEach(floor=>{
     const y=floor-.125;
@@ -43,6 +43,11 @@ export default {
    });
   });
   for(let i=0;i<u.length-1;i++){
+   for(const t of levels.slice(1,-1)){
+    const left=u[i]+.014,right=u[i+1]-.014;
+    block(z,'support','glass-'+i,'Glazing anchor at floor edge',spec('estimated','Bearing area of the jamb at the edge beam. The section does not give a fastener schedule.',section),left,left+.036,t-.21,t-.10,-.255,-.218,rail);
+    block(z,'support','glass-'+i,'Glazing anchor at floor edge',spec('estimated','Bearing area of the jamb at the edge beam. The section does not give a fastener schedule.',section),right-.036,right,t-.21,t-.10,-.255,-.218,rail);
+   }
    const x=u[i]+.010,xx=u[i+1]-.010,w=xx-x;
    const strip=(id,l,r)=>block(z,'panel',id,'Solid oxidized copper crown band',panel,x,xx,l,r,.004,.005,copper);
    strip('lower-band-'+i,0,.80);strip('cap-band-'+i,H-1.10,H);

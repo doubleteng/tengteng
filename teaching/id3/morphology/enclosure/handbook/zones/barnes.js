@@ -41,7 +41,7 @@ export default {
     const lower=v0+(v1-v0)*r/2+.0015,upper=v0+(v1-v0)*(r+1)/2-.0015;
     block(z,'panel',id,'Ramon Gray stone '+(r*cols+c+1)+' · super-panel '+(i+1),unitSpec,lo,hi,lower,upper,0,.0762,stone[(i+c+r)%5]);
    }
-   const nj=Math.max(2,Math.ceil(w/1.5));
+   const nj=Math.max(2,cols);
    for(let n=0;n<nj;n++){
     const x=u0+w*(n+.5)/nj;
     block(z,'support',id,'Steel hanging strut behind stone assembly',hanger,x-.028,x+.028,v0+.035,v1-.035,-.095,-.045,'#626d70');

@@ -59,6 +59,8 @@ function curtain(z,id,a,b,y,h,entry){
  });
  z.part('support',id,'Glazing edge support',desc,g=>{
   block(g,'Vertical glazing mullion',a-.025,a+.025,y,h,-.355,-.247,steel);
+  if(y===bands[0])block(g,'Bearing below window mullion',a-.025,a+.025,0,y,-.355,-.247,steel);
+  if(h===height)block(g,'Window seat at roof girder',a-.023,a+.023,height-.497,height-.445,-.39,-.355,steel);
   block(g,'Glazing transom',a+.025,b-.025,h-.025,h,-.33,-.247,steel);
  });
 }
@@ -78,6 +80,9 @@ function build(z){
      profile(g,'Shading plate',[[a,-.10],[a+w,.11],[a+w+.002,.105],[a+.002,-.105]],y+.009,h-.009,patina[i%6]);
     });
     curtain(z,'window-'+k+'-'+i,a,b,y,h,false);
+    z.part('support','shade-'+id,'Bearing of the blade on its back frame',source('Connection envelope at the mullion. Bracket profile is schematic.',process),g=>{
+     for(const end of [y+.07,h-.07])block(g,'Blade support at window',a-.008,a+.008,end-.024,end+.024,-.247,-.095,steel);
+    });
    }else{
     const inclined=k===2?(px<270||px>371&&px<466||px>776):k===1?(px>214&&px<438||px>598&&px<776):(px<214||px>503&&px<531||px>598&&px<704||px>852);
     metal(z,id,a,b,y+.009,h-.009,inclined?'angled':'flat',k===1?-1:1,patina[(i*5+k*3)%6]);
@@ -90,7 +95,7 @@ function build(z){
       block(g,'Indicative cleat bearing leg',x-.026,x+.026,y+.048,y+.094,depth,depth+.004,steel);
     });
     if(!concrete&&k===2)z.part('fixing','seat-'+id,'Indicative roof restraint at perimeter girder',source('Steel edge beam is documented. Bracket section, material and bolt pattern are unpublished.'),g=>{
-      block(g,'Indicative restraint to perimeter steel',x-.032,x+.032,height-.524,height-.520,-.361,-.221,steel);
+      block(g,'Indicative restraint to perimeter steel',x-.032,x+.032,height-.520,height-.48,-.39,-.221,steel);
     });
    }
   }

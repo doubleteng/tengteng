@@ -97,7 +97,7 @@ export default {
     const united=polygons.union(...strips.map(poly=>[poly]));
     for(const [outer] of polygons.intersection(united,inside)){
      const n='Infill receiving rebate';
-     compound('support',id,n,spec('estimated','32 mm nominal internal receiver. Actual extrusion and seal section unpublished.',project),g=>g.plate(n,outer.slice(0,-1).map(q=>plane(q,-.0503)),[0,0,-.030],'#778d8e'));
+     compound('support',id,n,spec('estimated','32 mm nominal internal receiver. Actual extrusion and seal section unpublished.',project),g=>g.plate(n,outer.slice(0,-1).map(q=>plane(q,-.046)),[0,0,-.0343],'#778d8e'));
     }
    }
    for(const [n,label] of [[top,'Unit head'],[bot,'Unit sill']]){
@@ -117,8 +117,8 @@ export default {
     const a=loc(14,n,-.26),b=loc(20,n,-.26);
     g.plate('Curved slab edge cut',[[a[0],v,a[2]],[b[0],v,b[2]],[b[0],v,b[2]-.65],[a[0],v,a[2]-.65]],[0,-.23,0],'#aab2a9');
    });
-   if(n===6)continue;
-   for(const k of [16,18]){
+   if(n===0)continue;
+   for(const k of [14,16,18,20]){
     const at=loc(k,n),base=[at[0],v,at[2]],id='Suspension '+k+' / '+n;
     function move(p){return p.map((a,i)=>a+base[i]);}
     for(const layer of ['fixing','support']){

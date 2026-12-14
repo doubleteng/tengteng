@@ -11,9 +11,23 @@ function role(p){
  if(/hanger|adjustment|backing.plate|suspension/i.test(n))return ['Metal suspension fitting','Couples the split jamb to the bearing at the structural slab edge.'];
 }
 const group=id=>id.split(' · ')[0];
-function cassetteCarrier(p,units){
-  return ['support','fixing'].includes(p.layer)&&units.some(u=>p.unit===u.id.split(' · ')[0]);
+// A cut piece reaches the floor via the frame of the cassette it belongs to.
+// Only the seats at the lower rail carry it. Hardware at the upper rail
+// belongs to the unit above.
+function suspension(p,units){
+ const hook=/^Suspension (\d+) \/ (\d+)$/.exec(p.unit||'');
+ if(!hook)return;
+ return units.some(u=>{
+  const [,col,row]=/^Cassette (\d+) \/ (\d+)/.exec(u.id)||[];
+  return +hook[2]===3*(3-row)&&(+hook[1]===12+col*2||+hook[1]===14+col*2);
+ });
 }
+function cassetteCarrier(p,units){
+ if(!p.unit?.startsWith('Cassette '))return suspension(p,units);
+ if(!['support','joint'].includes(p.layer))return false;
+ return units.some(u=>p.unit===group(u.id));
+}
+const mount={carrier:cassetteCarrier,shared:suspension,through:(p,units)=>cassetteCarrier(p,units)===true};
 export default {
  audit:{
   source:'https://www.entuitive.com/projects/calgary-new-central-library',
@@ -22,9 +36,9 @@ export default {
   limits:'The steel fabricator reports five multistorey trusses. The 18 m truss depth, 55 m curved span and 30 m supported span are documented. Only three truss lines can be located in the available drawings. Lower foundations, complete steel member schedules and the issued steel connections are unresolved.'
  },
  families:[
-  {role,label:'Factory curtain-wall cassette',material:'Unitized aluminum curtain wall',unit:/^Cassette /,group,coarse:/^Registered curtain-wall cassette/},
-  {role,carrier:cassetteCarrier,label:'Clear triple-glazed infill',material:'Coated insulating glass',unit:/ · Vision IGU /,coarse:/^Vision glass · asymmetric/},
-  {role,carrier:cassetteCarrier,label:'Fritted triple-glazed infill',material:'Fritted insulating glass',unit:/ · Fritted IGU /,coarse:/^Fritted glass · asymmetric/},
-  {role,carrier:cassetteCarrier,label:'Pale insulated metal infill',material:'Aluminum-faced insulated panel',unit:/ · Metal infill /,coarse:/^Pale infill · asymmetric/}
+  {role,...mount,label:'Factory curtain-wall cassette',material:'Unitized aluminum curtain wall',unit:/^Cassette /,group,coarse:/^Registered curtain-wall cassette/},
+  {role,...mount,label:'Clear triple-glazed infill',material:'Coated insulating glass',unit:/ · Vision IGU /,coarse:/^Vision glass · asymmetric/},
+  {role,...mount,label:'Fritted triple-glazed infill',material:'Fritted insulating glass',unit:/ · Fritted IGU /,coarse:/^Fritted glass · asymmetric/},
+  {role,...mount,label:'Pale insulated metal infill',material:'Aluminum-faced insulated panel',unit:/ · Metal infill /,coarse:/^Pale infill · asymmetric/}
  ]
 };

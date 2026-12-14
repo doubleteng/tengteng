@@ -12,7 +12,17 @@ function precast(z,id,a,b,y,v,col,gra=false){
  const x0=at(a)+gap,x1=at(b)-gap;
  const geom=s('estimated','Polished face and unit boundaries are documented. The single solid includes the integral ground finish. Approx. 11 in deep by scaling the wall section; reinforcement unresolved.',cut);
  z.part('panel',id,'Architectural precast with integral ground-and-polished surface',geom,g=>box(g,'Ground and polished architectural concrete',x0,x1,y+gap,v-gap,-.29,0,col));
- if(!gra)return;
+ if(!gra){
+  const deck=v<sill?3.0734:6.2992;
+  // The crop stops at the floor. Show only the bearing envelope of the
+  // angle at each end of a panel, without inventing a fastener pattern.
+  const section=s('estimated','Indicative bracket connecting the cast panel to the edge steel at this floor.',pci);
+  for(const u of [x0+.18*(x1-x0),x1-.18*(x1-x0)])z.part('support',id,'Precast support at edge steel',section,g=>{
+   box(g,'Precast back plate',u-.068,u+.068,deck-.25,deck-.11,-.304,-.29,'#84908e');
+   box(g,'Return at beam web',u-.04,u+.04,deck-.218,deck-.202,-.453,-.304,'#728080');
+  });
+  return;
+ }
  for(const x of [x0+.18*(x1-x0),x1-.18*(x1-x0)]){
   const seat=s('estimated','PCI illustrates adjustable cladding support. Steel-edge position follows the project section. The local seat and embedded plate are illustrative.',pci);
   z.part('support',id,'Illustrative precast bearing seat at steel',seat,g=>{
@@ -91,6 +101,6 @@ export default {captions:{
  glass(z,'Gym floor / window',330,415,sill,top);
  const ss=s('estimated','Joint photograph shows a recessed seam. The material and depth behind the exposed joint are unknown; contact face is shown schematically.',jointPhoto);
  z.part('joint','Inter-course joint','Recessed horizontal panel joint',ss,g=>{
-  for(const [x,u] of [[197,213],[314,330]])box(g,'Recessed joint face',at(x),at(u),sill-.008,sill+.008,-.050,-.030,'#535953');
+  for(const [x,u] of [[197,213],[314,330]])box(g,'Recessed joint face',at(x),at(u),sill-.010,sill+.010,-.050,-.030,'#535953');
  });
  }};

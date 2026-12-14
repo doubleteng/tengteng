@@ -98,7 +98,10 @@ export class StudyViewport{
     }
     for(const b of batches.values()){
       const m=new T.Mesh(makeGeometry(b.pos,true),new T.MeshStandardMaterial({color:b.tint,side:T.DoubleSide,roughness:.79,transparent:b.opacity<1,opacity:b.opacity,depthWrite:b.opacity===1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
-      m.userData.hits=b.hits;m.userData.context=b.opacity<.1;const line=new T.LineSegments(makeGeometry(b.edges,false),new T.LineBasicMaterial({color:b.opacity<.1?0x91a5a6:0x243538,transparent:true,opacity:b.opacity<.1?.075:b.opacity<1?.45:.52,depthWrite:false}));
+      m.userData.hits=b.hits;m.userData.context=b.opacity<.1;
+      const wholeWall=this.stage===1||this.zoneMap;
+      const outline=wholeWall?(b.opacity<1?.21:.26):(b.opacity<1?.45:.52);
+      const line=new T.LineSegments(makeGeometry(b.edges,false),new T.LineBasicMaterial({color:b.opacity<.1?0x91a5a6:0x243538,transparent:true,opacity:b.opacity<.1?.075:outline,depthWrite:false}));
       m.userData.offset=line.userData.offset=b.delta;this.meshes.add(m,line);
     }
     this.applyOffsets();this.draw();

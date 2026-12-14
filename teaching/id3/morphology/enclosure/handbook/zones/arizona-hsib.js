@@ -89,12 +89,22 @@ export default {label:'East porch · six terracotta and glass curtain-wall units
     z.part('panel',idTile+' · transition','Transition louver · one part of the 90° twist',sp,g=>specimen(g,'Hollow P2 cross-section along the transition',left+n*ft,t,.051,h,a+(b-a)*k/3,a+(b-a)*(k+1)/3));
     // The case study discloses a custom attachment to each prefabricated unit.
     // Use a bounded interface, without assigning an undocumented clip or bolt type.
-    for(const xx of [left+.02,left+n*ft+.012]){
+    // The rear of a twisted profile moves away from the frame. Use its
+    // rotated end point as the bearing datum at each separate ceramic length.
+    const angle=(a+(b-a)*k/3)*Math.PI/180;
+    const [px,pz]=rings[0].reduce((p,q)=>p[0]+p[1]<q[0]+q[1]?p:q);
+    const tip=left+n*ft+px*Math.cos(angle)-pz*Math.sin(angle);
+    const front=.051+px*Math.sin(angle)+pz*Math.cos(angle);
+    for(let slot=0;slot<=n;slot++){
+     const xx=slot===n?tip:left+slot*ft+px;
      const q=s('estimated','Solid bearing interface only; exact Kovach bracket, fastener and clearances unavailable.',product);
      z.part('support',id+' · ceramic fittings '+(k+1),'Custom ceramic bearing interface · approximate extent',q,g=>{
-      const reach=xx===left+.02?.087:.103;
+      const reach=.0875+(slot===n?front:pz)+.005;
       g.box('Interface from ceramic rear to unit frame',[xx,t+.022,-.0875+reach/2],[.024,.038,reach],'#8a7a68');
-      if(xx===left+.02)g.box('Receiving horizontal member in curtain-wall unit',[left+(n*ft)/2,t+.022,-.092],[n*ft,.03,.009],rail);
+      if(!slot){
+       g.box('Receiving horizontal member in curtain-wall unit',[left+pitch/2,t+.022,-.092],[pitch,.03,.009],rail);
+       for(const u of [left+.013,left+pitch-.013])g.box('Seat on the split jamb',[u,t+.022,-.10175],[.020,.03,.0105],rail);
+      }
      });
     }
    }

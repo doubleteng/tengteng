@@ -55,6 +55,8 @@ export default{
   // Fasteners are visible on the copper return of the portal below the screen, where the photo resolves their rows.
   for(let side=0;side<2;side++){
    const x=side?L:0,inside=side?-1:1;
+   const backFace=x-inside*.05;
+   b(z,'support','Entrance frame','Return panel backing',Math.min(x,backFace),Math.max(x,backFace),-H,0,-back,0,metal,'Extent of receiving surface behind the visible return. Internal build-up and anchors not published.');
    for(let k=0;k<4;k++)for(let row=0;row<2;row++){
     const d0=-back+(back/4)*k+.003,d1=-back+(back/4)*(k+1)-.003;
     const y0=-H+H*row/2+.004,y1=y0+H/2-.008,id='Entrance return '+(side+1)+'.'+(k+1)+'.'+(row+1);
@@ -62,7 +64,7 @@ export default{
     z.part('panel',id,n,{basis:'estimated',size:'The entrance photo locates the returning copper panels and horizontal joint. Sheet gauge estimated at 1.1 mm.',source:facade},g=>g.plate(n,[[x,y0,d0],[x,y1,d0],[x,y1,d1],[x,y0,d1]],[inside*.0011,0,0],copper[(k+row)%5]));
     z.part('fixing',id,'Exposed fixings beside return-panel edges',{basis:'estimated',size:'Head positions constrained by the repeated rows in the entry photo. Head diameter, shank and concealed receiver are unresolved.',source:facade},g=>{
      for(const y of [y0+.06,(y0+y1)/2,y1-.06])for(const d of [d0+.05,d1-.05])
-       g.tube('Visible fixing head at portal return',[x+inside*.0011,y,d],[x+inside*.0051,y,d],.009,'#b08b71');
+       g.tube('Fixing through copper return',[x-inside*.025,y,d],[x+inside*.0051,y,d],.009,'#b08b71');
     });
    }
   }

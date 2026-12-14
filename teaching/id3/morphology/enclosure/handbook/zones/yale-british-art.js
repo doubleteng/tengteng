@@ -43,7 +43,14 @@ function bayFrame(z,i){
    for(let row=0;row<3;row++){const low=.026+(head-.052)*row/3,hi=.026+(head-.052)*(row+1)/3;foldedSheet(z,tag+' / sheet '+(row+1),a,b,low+.005,hi-.005);}
   }
  }
- block(z,'joint','Bay '+(i+2),'Sheet joint · compressible filler at base',spec('Compressible filler / mastic shown at lower folded return; model width proportional.',detailSource,'estimated'),base,end,.015,.026,face-.057,face-.028,'#3f4746');
+ // The folded sheets bear on the tee through the compressible strip.
+ const bedding=spec('Continuous compressible material at folded returns. Joint width is proportional.',detailSource,'estimated');
+ const halfLo=windowSide?base+.009:mid+.009,halfHi=windowSide?mid-.009:end-.009;
+ for(const row of [1,2]){
+  const seam=.026+(head-.052)*row/3;
+  block(z,'joint','Bay '+(i+2),'Compressible strip between folded edges',bedding,halfLo,halfHi,seam-.005,seam+.005,face-.047,face-.027,'#505854');
+ }
+ block(z,'joint','Bay '+(i+2),'Sheet joint · compressible filler at base',spec('Compressible filler / mastic shown at lower folded return; model width proportional.',detailSource,'estimated'),base,end,.019,.031,face-.057,face-.028,'#3f4746');
  z.part('support','Bay '+(i+2),'Continuous steel structural tee at sill',spec('3 × 2½ in structural tee, 6.1 lb/ft, as called out. Rolled fillets simplified.'),g=>{
   const x=(base+end)/2,w=end-base,d=face-.056;
   g.box('Tee flange',[x,.014,d-.036],[w,.010,.0762],steel);

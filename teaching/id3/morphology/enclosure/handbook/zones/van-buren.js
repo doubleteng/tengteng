@@ -30,12 +30,21 @@ function field(z,row,lo,hi,open){
   const a=faceBoundaries[i-1],b=faceBoundaries[i],mid=(a+b)/2;group++;
   const g0=isOpen(open,mid),id=(g0?'Glass':'Plate')+' '+row+'.'+group;
   if(g0){
+    for(const j of [a,b]){
+     const e=U(j),left=j===a;
+     for(const y of [lo+(hi-lo)*.24,lo+(hi-lo)*.76])box(z,'support',id,'Window jamb bearing at precast opening',e-(left?.043:.006),e+(left?.006:.043),y-.033,y+.033,-.13,-.077,'#6a7779','Indicative jamb support between the flush frame and the concrete return.','estimated',axon);
+    }
     box(z,'panel',id,'Flush patterned glazing',U(a)+.008,U(b)-.008,lo+.012,hi-.012,-.022,-.00020,'#96b1b2','Project pattern-register. Glass thickness and silk-screen dot pitch are unresolved.','estimated',pattern);
     for(const x of [a,b])box(z,'support',id,'Flush window frame · exposed edge',U(x)-.008,U(x)+.008,lo+.008,hi-.008,-.077,-.004,'#54615f','Frame footprint diagrammatic. Visible glazing face registers with metal.','estimated',pattern);
     continue;
   }
   const gap=.008;box(z,'panel',id,'Anodised aluminium face plate · ⅛ in',U(a)+gap,U(b)-gap,lo+.007,hi-.007,-.003175,0,colors[(i+row)%4],'3.175 mm solid aluminium. Individual widths follow the registered facade diagram; open reveal width estimated.','product',project);
-  if(U(b)-U(a)<.13)continue;
+  if(U(b)-U(a)<.13){
+   const m=(U(a)+U(b))/2;
+   box(z,'support',id,'Narrow edge return',m-.009,m+.009,lo+.014,hi-.014,-.06,-.003175,'#88928d','Edge of model cuts through the backing of an end strip. Width proportional.','estimated',extrusion);
+   for(const y of [lo+(hi-lo)*.22,lo+(hi-lo)*.78])box(z,'support',id,'End strip seat',m-.008,m+.008,y-.04,y+.04,-.13,-.06,'#778681','End seat shown to the precast surface. Fastener positions are indicative.','estimated',extrusion);
+   continue;
+  }
   edge(z,id,a,lo+.014,hi-.014,false);edge(z,id,b,lo+.014,hi-.014,true);
   for(const y of [lo+.017,hi-.017])box(z,'support',id,'R4-500 horizontal perimeter extrusion',U(a)+.0345,U(b)-.0345,y-.006,y+.006,-.060,-.003175,'#88928d','Manufacturer perimeter frame. Extrusion dimensions illustrative.','product',extrusion);
  }

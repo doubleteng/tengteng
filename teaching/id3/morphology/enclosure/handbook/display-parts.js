@@ -1,3 +1,4 @@
+import {installedContext} from './assembly-contact.js';
 import {explodePanel} from './panel-assembly.js';
 import {attachmentScope} from './attachment-scope.js';
 import {GeometryBuilder} from './geometry.js';
@@ -68,6 +69,10 @@ export function studyParts(selection,stage,wide){
     }
     rows.push({p,owner,clipped,localBox,frameContext:!!(frameMember||carrier),focusBox,carrier:!!carrier,base:clipped?limits(clipped.pos.reduce((v,n,i,a)=>{if(i%3===0)v.push(a.slice(i,i+3));return v;},[])):p.bb,
       info:annotation(p,owner?.family||selection.family),delta:[0,0,0]});
+  }
+  if(stage===5){
+    const connected=installedContext(model,rows);
+    rows.splice(0,rows.length,...connected);
   }
   if(stage===2){
     const selected=new Set(rows.map(r=>r.p.id));

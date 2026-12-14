@@ -16,9 +16,9 @@ export class SoftwareRenderer {
     if(this.w===w&&this.h===h)return;
     this.w=this.domElement.width=w;this.h=this.domElement.height=h;
     this.image=this.ctx.createImageData(w,h);this.pixels=new Uint32Array(this.image.data.buffer);
-    this.depth=new Float32Array(w*h);this.ghostDepth=new Float32Array(w*h);this.ghost=new Uint32Array(w*h);
+    this.edgeMask=new Uint8Array(w*h);this.depth=new Float32Array(w*h);this.ghostDepth=new Float32Array(w*h);this.ghost=new Uint32Array(w*h);
   }
-  dispose(){this.depth=null;this.pixels=null;this.image=null;this.ghost=null;this.ghostDepth=null;}
+  dispose(){this.edgeMask=null;this.depth=null;this.pixels=null;this.image=null;this.ghost=null;this.ghostDepth=null;}
   forceContextLoss(){}
   shade(rgb,nx,ny,nz){
     const facing=nx*this.viewDir.x+ny*this.viewDir.y+nz*this.viewDir.z>0?-1:1;
@@ -60,7 +60,9 @@ export class SoftwareRenderer {
     }
     // Bias by projected depth resolution so small axonometric parts do
     // not show all hidden edges through their front faces.
-    this.lineBias=camera.isOrthographicCamera?Math.max(1e-7,(camera.top-camera.bottom)/camera.zoom/(camera.far-camera.near)*2.5/h):.000035;
+    this.lineBias=camera.isOrthographicCamera?Math.max(1e-7,(camera.top-camera.bottom)/camera.zoom/(camera.far-camera.near)*1.3/h):.000009;
+    // Outlines shared by two pieces must not darken each time a face is drawn.
+    this.edgeMask.fill(0);
     for(const obj of edges)this.drawEdges(obj,matrix(obj));
     this.ctx.putImageData(this.image,0,0);
   }
@@ -121,6 +123,9 @@ export class SoftwareRenderer {
         const t=j/steps,px=Math.floor(u+t*du),py=Math.floor(v+t*dv);
         if(px<0||px>=w||py<0||py>=h||(plane&&qa+t*(qb-qa)<0))continue;
         const k=py*w+px;if(!top&&(d+t*dd>this.depth[k]+this.lineBias ||(faint&&d+t*dd>this.ghostDepth[k]+this.lineBias)))continue;
+        const priority=top?3:faint?1:2;
+        if(this.edgeMask[k]>=priority)continue;
+        this.edgeMask[k]=priority;
         const p=this.pixels[k];if(!p){this.pixels[k]=((top?0xff000000:faint?0x23000000:0x53000000)|(b0<<16)|(g0<<8)|r0)>>>0;continue;}
         const r=((p&255)*(1-opacity)+r0*opacity)|0,g=(((p>>8)&255)*(1-opacity)+g0*opacity)|0,b=(((p>>16)&255)*(1-opacity)+b0*opacity)|0;
         this.pixels[k]=(p&0xff000000)|(b<<16)|(g<<8)|r;

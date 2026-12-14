@@ -83,7 +83,6 @@ class CasePage{
       c.onchange=()=>{const reset=this.viewport.loadStep>=0;this.viewport.loadStep=-1;if(c.checked)this.viewport.layerOff.delete(id);else this.viewport.layerOff.add(id);this.viewport.prepare();if(reset){this.viewport.fit();this.save?.();}};
     }
     this.get('.load-start').onclick=()=>this.trace(this.viewport.loadStep<0?0:-1);
-    this.get('.load-alt').onclick=()=>this.trace(0,!this.rail);
     this.get('.frame-only').onclick=()=>{
       const vp=this.viewport,reset=vp.loadStep>=0;vp.loadStep=-1;vp.noDecks=!vp.noDecks;vp.selected=null;vp.prepare();if(reset)vp.fit();this.save?.();
     };
@@ -142,7 +141,7 @@ class CasePage{
     if(group.hidden||this.rail!==rail){
       group.replaceChildren(...path.map(([label],j)=>button((j+1)+'  '+label,()=>this.trace(j,rail))));
     }
-    this.rail=rail;
+    this.rail=rail;this.get('.selected-part').hidden=true;
     for(const input of this.root.querySelectorAll('.hb-layerchecks input'))input.checked=true;
     this.viewport.track(path,step);
     this.save?.();
@@ -221,7 +220,9 @@ class CasePage{
     start.textContent=tracking?'Show full frame':'Follow the load';
     start.setAttribute('aria-pressed',String(tracking));
     other.hidden=!this.paths[1];
-    other.textContent=tracking&&this.rail?'Library floor':'Track cover';
+    const showingRail=tracking&&this.rail;
+    other.textContent=showingRail?'Library floor':'Track cover';
+    other.onclick=()=>this.trace(0,!showingRail);
     const group=this.get('.load-guide');group.hidden=!tracking;
     if(tracking){
       const n=vp.loadStep,path=this.paths[this.rail?1:0],part=path[n][0];
@@ -229,7 +230,7 @@ class CasePage{
       ctx.querySelector('span').textContent='Load path · '+(n+1)+' of '+path.length+' · '+part;
       this.get('.study-reading h2').textContent='Where does the weight go?';
       if(this.rail)this.get('.stage-note').textContent='The concrete cover crosses the tracks. Look underneath for narrow ribs. They carry the weight of the cover to the walls on either side of the train.';
-      this.get('.try-it').textContent=n===0?'A load is a force, such as the weight of people or a floor. Orange shows where to start. Select the next number to see what carries that weight.':n+1<path.length?'The orange parts carry weight from the previous step. Follow the teal parts down to the next support.':'The orange supports carry the weight from above. The ground ultimately takes that weight through the foundations.';
+      this.get('.try-it').textContent=n===0?'Weight pushes down on the orange part. This push is a load. Follow one route it takes by choosing the next number.':n+1<path.length?'The orange part carries weight from the previous step. The blue-green parts support it. Choose the next number to follow the weight down.':'The orange supports carry weight from above. At the base of a building, the foundations spread that weight into the ground.';
     }
     this.get('.lesson-next').textContent=nextSteps[i]+' →';
     const nav=this.get('.family-list');nav.replaceChildren();nav.hidden=i!==1&&i!==2;

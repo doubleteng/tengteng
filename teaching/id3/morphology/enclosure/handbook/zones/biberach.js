@@ -65,9 +65,9 @@ function frame(z,x,u,level,index){
   const bid=unit+' blind',bottomSlat=bt+(index?1.1:2.25);
   z.part('support',bid,'Blind head housing below the horizontal floor band',estimated('The close-up shows a dark continuous head cover over the blind. Fold, depth and sheet gauge are proportional. The concealed fixing to the band is unresolved.',photograph),g=>{
    const left=s+.037,right=u-.037,base=top-.16;
-   box(g,'Metal head cover · face',left,right,base,top+.035,-.153,-.151,'#59616a');
-   box(g,'Metal head cover · upper return',left,right,top+.033,top+.035,-.230,-.153,'#69727c');
-   box(g,'Metal head cover · underside return',left,right,base,base+.002,-.204,-.153,'#68717b');
+   box(g,'Metal head cover · face',left,right,base,top+.035,-.150,-.148,'#59616a');
+   box(g,'Metal head cover · upper return',left,right,top+.033,top+.035,-.230,-.150,'#69727c');
+   box(g,'Metal head cover · underside return',left,right,base,base+.002,-.204,-.150,'#68717b');
   });
   z.part('support',bid,'Blind suspension lines',estimated('Vertical ladder lines and the head cover are visible in the façade photograph. Cord material, gauge and the concealed lift mechanism are unresolved.',photograph),g=>{
    for(const fraction of [.26,.74]){

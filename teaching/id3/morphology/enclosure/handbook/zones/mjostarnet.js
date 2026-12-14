@@ -82,6 +82,7 @@ function cassette(z,row){
   bx(g,'Factory-fitted glass unit',x+.065,r-.065,lo+.065,hi-.065,.034,.062,'#8dacb3');
  });
  z.part('joint',id,'Horizontal joint between wall elements',spec('Acid-resistant fittings between floors are recorded. The 1 mm folded flashing and its splayed drip are proportional. Its fastening is unresolved.',report),g=>{
+  bx(g,'Flashing upstand at back of drained cavity',a,b,y-.007,y+.045,-.004,-.003,'#89918b');
   bx(g,'Folded metal sill over the cassette below',a,b,y-.008,y-.007,-.004,.122,'#89918b');
   g.plate('Angled drip edge',[[a,y-.008,.122],[b,y-.008,.122],[b,y-.021,.130],[a,y-.021,.130]],[0,-.0007,-.0007],'#89918b');
  });

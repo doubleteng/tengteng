@@ -1,0 +1,68 @@
+from pathlib import Path
+import json,sys
+folder=Path('unified/components')
+source=Path(__file__).with_name('paths.json')
+paths=json.loads(source.read_text())
+def select(label,name):return [label,name,None]
+paths['90-100']=[['Apartment floor','Apartment slab',[0]],select('Sloping column','Inclined concrete column'),select('Shop floor','Shop floor')]
+paths['spiez'][-1]=select('Wood post','Glulam post')
+paths['spiez'].append(select('Concrete base','Concrete base'))
+paths['museo-jumex']=[paths['museo-jumex'][0],select('Deep beam','Column line girder'),select('Round column','Concrete column'),select('Plaza floor','Public plaza')]
+paths['tortosa']+=[['Street level','Concrete floor',[0]],select('Basement wall',['Basement bearing wall','Basement wall','Concrete column']),select('Basement floor','Basement floor')]
+def level(label,name,y):return [label,name,{'base':y}]
+for key in ['artists-ateliers_a1','artists-ateliers_d4']:
+ paths[key]=[['Roof slab','Studio slab',[4]]]
+ for j,y in enumerate([12.6,8.4,4.2,0]):
+  paths[key]+=[level('Column','Studio column',y),['Ground floor' if j==3 else 'Floor below','Studio slab',[3-j]]]
+paths['evergreen']=paths['evergreen'][:3]+[select('Ground floor','Ground floor around gym'),level('Basement column','Column',-4.27),paths['evergreen'][-1]]
+paths['national-archives']=paths['national-archives'][:2]
+for i,y in enumerate([9.8,5.15,0]):
+ paths['national-archives']+=[level('Column','Column',y),['Ground floor' if i==2 else 'Lower floor','Repository floor',[2-i]]]
+paths['calgary-library_building']=paths['calgary-library_building'][:3]+[select('Mezzanine','Lower floor 2'),level('Lower steel post','Transfer support',4.65),select('Lower floor','Lower floor 1'),level('Concrete support','Concrete support',0),select('Ground floor','Lower floor 0')]
+for j in [1,3,5]:paths['tortosa'][j]=level(paths['tortosa'][j][0],'Concrete pier',{1:10.61,3:7.13,5:3.65}[j])
+paths['tortosa'][7]=select('Street wall','Ground bearing wall')
+out={}
+for key,path in paths.items():
+ if len(sys.argv)>1 and key not in sys.argv:continue
+ k=key.removesuffix('_rail')
+ q=json.loads((folder/(k+'.json')).read_bytes())
+ adj,shards,orphan=json.loads((folder/(k+'.contact')).read_bytes())
+ skip={i for group in shards for i in group}
+ ids={j:i for i,j in enumerate(j for j in range(len(q)) if j not in skip)}
+ groups=[];labels=[]
+ for label,name,spec in path:
+  candidates={j for j in ids if q[j][2]=='structure' and (q[j][1] in name if isinstance(name,list) else q[j][1]==name and (spec==None or (abs(q[j][5]['lo'][1]-spec['base'])<.01 if isinstance(spec,dict) else int(q[j][0].split('/')[-1]) in spec)))}
+  groups.append(candidates);labels.append(label)
+ def connected(prev,group):
+  # Keep the part of each named assembly bearing on its next support.
+  found={j for i in prev for j in adj[i] if j in group}
+  edge=list(found)
+  for j in edge:
+   for i in adj[j]:
+    if i in group and i not in found:found.add(i);edge.append(i)
+  return found
+ for j in range(1,len(groups)):
+  viable=connected(groups[j-1],groups[j])
+  if not viable:
+   print('GAP',key,j,labels[j-1:j+1],len(groups[j-1]),len(groups[j]))
+   continue
+  groups[j]=viable
+ for j in range(len(groups)-2,-1,-1):
+  groups[j]=connected(groups[j+1],groups[j])
+ if not all(groups):continue
+ assert len(set().union(*groups))==sum(map(len,groups)),key
+ out[key]=[[label,sorted(ids[j] for j in group)] for label,group in zip(labels,groups)]
+ print(key,','.join(str(len(g)) for g in groups))
+if len(out)==len(paths):
+ Path('hb/load-paths.js').write_text("""// Gravity examples. Each step references installed component ids, filtered
+// in both directions through measured surface contacts by routes.py.
+export const paths={\n"""+',\n'.join('  '+json.dumps(k)+':'+json.dumps(v,separators=(',',':')) for k,v in out.items())+"""
+};
+export function loadGroups(parts,path){
+ const groups=new Map();
+ path.forEach(([,ids],step)=>{for(const id of ids)if(parts[id]?.frame)groups.set(id,step);});
+ return groups;
+}
+""")
+
+else:raise SystemExit('Some load examples do not touch. See GAP above.')

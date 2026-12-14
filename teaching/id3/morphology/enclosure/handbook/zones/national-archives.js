@@ -13,7 +13,7 @@ const bearing=spec('estimated','Two illustrative bearing points per panel per Na
 const lateral=spec('estimated','Illustrative bolted lateral cleat and insert; geometry and locations are unverified on this building.',hardware);
 const W=18,H=18,steel='#758086';
 function attachments(z,id,x,y){
- const receive=archiveFloors[y/6+1];
+ const receive=archiveFloors[y/6+1]-.21;
  for(const u of [x+.42,x+2.58]){
   z.part('support',id,'Two-point bearing at the cast bed · illustrative',bearing,g=>{
    rectangle(g,'Bearing pad at the precast foot',u-.074,u+.074,y-.013,y+.013,-.128,-.042,'#686e69');

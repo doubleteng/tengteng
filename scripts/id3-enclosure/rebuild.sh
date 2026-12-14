@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Run from a checkout with Node 24+, Python 3.11+, and a C++17 compiler.
+set -euo pipefail
+tools_dir="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$tools_dir/../.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+ln -s "$root/teaching/id3/morphology/enclosure/handbook" hb
+mkdir -p unified/{raw,solids,components}
+export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 OUT=unified/raw
+jobs="${JOBS:-3}"
+g++ -std=c++17 -fPIC -O3 -shared "$tools_dir/contact.cpp" -o unified/c.so
+node "$tools_dir/dump.mjs"
+batch() {
+  local script="$1"
+  shift
+  printf '%s\0' "$@" | xargs -0 -P "$jobs" -n 1 python "$tools_dir/$script"
+}
+printf '%s\0' unified/raw/*.json | xargs -0 -P "$jobs" -n 1 python "$tools_dir/solve.py" go
+batch split.py unified/solids/*.json
+batch verify_all.py unified/components/*.json
+batch bearing.py unified/components/*.json
+batch pack.py unified/components/*.json
+batch intersection.py hb/installed/*.js
+python "$tools_dir/routes.py"
+node "$tools_dir/check.mjs"
+cd "$root"
+python "$tools_dir/stamp.py"

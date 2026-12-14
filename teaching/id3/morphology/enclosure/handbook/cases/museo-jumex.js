@@ -27,7 +27,19 @@ function buildFromPlans({g,v,C,S,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,wall,
  if(!v){
   P('Basement',plaza,-4.55,.28);wall(plaza,-4.55,-.36,C,.32,'Retaining wall');
   P('Public plaza',plaza,0,.36,C,shafts);
-  columns.forEach(p=>g.tube('Concrete column',A(p,-4.55),A(p,4.58),.55,W));
+  // The fourteen round shafts meet the deep transfer beams under the terrace.
+  columns.forEach(p=>{
+   g.tube('Lower concrete column',A(p,-4.55),A(p,-.36),.55,W);
+   g.tube('Concrete column',A(p,0),A(p,h[1]-1.38),.55,W);
+  });
+  E('Plaza girder',columns,-.64,C,.72,.56);
+  E('Column line girder',columns,h[1]-.85,C,.84,1.06);
+  for(let [i,j] of [[1,11],[2,10],[3,9],[5,13]])H('Concrete transfer beam',columns[i],columns[j],h[1]-.85,C,.48,1.06);
+  for(const [j,q] of columns.entries()){
+   const i=j<4?0:j<8?1:j<12?2:3;
+   const a=plans[0][i],b=plans[0][(i+1)%4],u=((q[0]-a[0])*(b[0]-a[0])+(q[1]-a[1])*(b[1]-a[1]))/d(a,b)**2;
+   H('Cantilever to perimeter',q,I(a,b,Math.max(0,Math.min(1,u))),h[1]-.85,C,.42,1.06);
+  }
   cores.forEach((r,i)=>F(r,(p,q,k)=>{
    const ys=[-4.55,...h.slice(0,i===2?4:5)];
    if(k)Q(p,q,-4.55,ys.at(-1));else pairs(ys,(y,Y)=>{
@@ -40,7 +52,8 @@ function buildFromPlans({g,v,C,S,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,wall,
   const y=h[j+1],Y=h[j+2],t=j===2?.80:1.38;
   if(!v){
    P('Gallery slab',r,y,.32,C,j===2?tallWells:shafts);
-   E('Concrete edge beam',r,y-(t+.32)/2,C,.52,t-.32);
+   F(r,(a,b)=>Q(a,b,y-t,y-.32,C,.50,'Concrete edge beam',-.50));
+   for(const w of (j===2?tallWells:shafts))E('Shaft trimmer',w,y-(t+.32)/2,C,.27,t-.32);
    const cuts=j===2?tallWells:shafts;
    for(const f of [.14,.28,.34,.47,.60,.86]){
     const p=I(r[0],r[1],f),q=I(r[3],r[2],f),dx=q[0]-p[0],dz=q[1]-p[1],values=[0,1];
@@ -58,7 +71,8 @@ function buildFromPlans({g,v,C,S,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,wall,
    let gap=holes(i,j),p=u=>I(a,b,u/l),L=gap?gap[0]*l:l,R=gap?gap[1]*l:l,lo=j?y:y+1.44,hi=j?Y-.32:Y-.48;
    const strip=(m,n,bottom,top)=>{
     if(n-m<.005||top-bottom<.005)return;
-    if(!v)Q(p(m),p(n),bottom,top,C,.28,'Gallery wall',-.28);
+    if(!v)Q(p(m),p(n),bottom,top,C,j===2&&i===2?.24:.28,'Gallery wall',j===2&&i===2?-.42:-.28);
+    else if(j===2&&i===2)return;
     else for(let k=0;bottom+k<top;k++){
      for(let u=-(k%2);u<n;u+=2){
       const x=Math.max(m,u),X=Math.min(u+2,n);
@@ -70,29 +84,43 @@ function buildFromPlans({g,v,C,S,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,wall,
    if(gap){
     strip(R,l,y,Y);strip(L,R,y,lo);strip(L,R,hi,Y);
     if(v&&j)G(p(L),p(R),lo,hi,3,V,S,'Gallery window');
+    if(!v&&j===0)Q(p(L),p(R),Y-1.38,Y-.32,C,.43,'Terrace lintel',-.43);
     if(v)for(let x of [L,R])Q(p(x-.02),p(x+.02),lo,hi,stone[i],.34,'Stone reveal',-.30);
    }
   });
  });
+ // Tie the sawtooth valleys and ridges into the two long gallery walls.
+ const left=main.map((p,i)=>I(p,main[(3-i)],.014));
+ if(!v){
+  F(main,(a,b,i)=>Q(a,b,21.61,22,C,.28,'Roof bearing',i===2?-.42:-.28));
+ }
  for(let j=0;j<4;j++){
-  const row=(k,s)=>I(main[k?3:0],main[k?2:1],(j+s)/4);
-  const p=(k,s)=>A(row(k,s),22+6*s);
+  const row=(k,s)=>I(left[k?3:0],left[k?2:1],(j+s)/4);
+  const pt=(k,s,y=0)=>A(row(k,s),22.34+5.66*s+y);
+  const at=(s,t,dy)=>I(pt(0,s,dy),pt(1,s,dy),t);
   if(!v){
    for(let k of [0,1]){
-    const low=[...p(k,.55)];low[1]-=1.08;
-    g.beam('Sloping roof truss',p(k,0),p(k,1),.22,.38,S);
-    g.beam('Truss tie',p(k,0),low,.16,.22,S);
-    for(let s of [.38,.76])g.beam('Roof truss web',low,p(k,s),.11,.14,S);
-    U(row(k,1),22,28,S,.2);
+    const lo=pt(k,0,-.21),hi=pt(k,1,-.21),foot=A(row(k,1),22);
+    g.beam('Sloping roof rafter',lo,hi,.24,.30,S);
+    g.beam('Roof end post',foot,hi,.20,.20,S);
+    g.beam('Valley bearing',A(row(k,0),21.96),lo,.22,.19,S);
    }
-   for(let s of [0,.26,.52,.76,1])H('Roof purlin',row(0,s),row(1,s),22+6*s,S,.18,.32);
+   for(const s of [0,1]){
+    const top=t=>at(s,t,-.22),bottom=t=>at(s,t,s?-1.66:-1.01);
+    g.beam('Roof truss chord',top(0),top(1),.21,.22,S);
+    g.beam('Roof truss tie',bottom(0),bottom(1),.17,.17,S);
+    for(const t of div(0,1,8))g.beam('Truss vertical',bottom(t),top(t),.12,.12,S);
+    pairs(div(0,1,8),(l,r,i)=>g.beam('Roof diagonal',i%2?top(l):bottom(l),i%2?bottom(r):top(r),.11,.11,S));
+   }
+   for(let t of div(0,1,8).slice(1,-1))g.beam('Secondary rafter',at(0,t,-.21),at(1,t,-.21),.14,.28,S);
+   for(let s of [.26,.52,.76])g.beam('Roof purlin',at(s,0,-.15),at(s,1,-.15),.15,.16,S);
   }else{
-   for(let [u,t] of [[0,.52],[.52,.76],[.76,1]])roof(u===.52?'Roof light':'Stone slope',p(0,u),p(1,u),p(0,t),p(1,t),.07,u===.52?V:stone[j]);
+   for(let [u,t] of [[0,.52],[.52,.76],[.76,1]])for(let l=0;l<8;l++)roof(u===.52?'Roof light':'Stone slope',at(u,l/8,0),at(u,(l+1)/8,0),at(t,l/8,0),at(t,(l+1)/8,0),.075,u===.52?V:stone[j]);
    Q(row(0,1),row(1,1),22,28,stone[j],.13,'Sawtooth return');
-   for(let k of [0,1])g.plate('Gable wall',[p(k,0),p(k,1),A(row(k,1),22)],[0,0,.09],stone[j]);
-   for(let m of div(0,1,12))g.beam('Rooflight glazing bar',I(p(0,.52),p(1,.52),m),I(p(0,.76),p(1,.76),m),.075,.12,S);
-   P('Daylight diffuser',[row(0,.52),row(0,.76),row(1,.76),row(1,.52)],22.1,.04,W);
-   for(let k of [0,1])for(let s of [.52,.76])U(row(k,s),22.06,22+6*s,S,.035,.035,'Diffuser hanger');
+   for(let k of [0,1])g.plate('Gable wall',[pt(k,0),pt(k,1),A(row(k,1),22),A(row(k,0),22)],[0,0,k?.09:-.09],stone[j]);
+   for(let t of div(0,1,8))g.beam('Rooflight glazing bar',at(.52,t,0),at(.76,t,0),.075,.12,S);
+   for(let l=0;l<8;l++)roof('Daylight diffuser',at(.12,l/8,-1.18),at(.12,(l+1)/8,-1.18),at(.75,l/8,-1.18),at(.75,(l+1)/8,-1.18),.04,W);
+   for(let t of div(0,1,8))for(let s of [.16,.71])g.beam('Diffuser hanger',at(s,t,-1.2),at(s,t,-.23),.035,.035,S);
   }
  }
 }

@@ -33,7 +33,7 @@ function buildFromPlans({g,v,C,S,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,wall,
    const h=j*story;
    if(j>1){
     P('Porch slab',j===6?step:por,h,.32,C,j===9?[]:wells);
-    H('Porch edge girder',[0,Z-.32],[L,Z-.32],h-.58,C,.48,.52);
+    H('Porch edge girder',[0,Z-.49],[L,Z-.49],h-.58,C,.48,.52);
    }
    for(let u of [0,z])H('Concrete girder seat',[0,u],[L,u],h-.54,C,.49,.53);
    if(j===9)break;

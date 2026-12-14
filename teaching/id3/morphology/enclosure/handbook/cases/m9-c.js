@@ -117,8 +117,8 @@ function buildFromPlans({g,v,C,S,L,V,D,M,A,R,I,d,F,P,E,Q,U,H,J,G,wall,line,div,p
    });
   }
   if(j===5)break;
-  for(let [i,poly] of (up?[upperNorth,upperWest]:[northBalcony,westBalcony]).entries()){
-   const back=q=>i?[up?upperB[2][0]:outerB[1][0],q[1]]:[q[0],up?upperA[2][1]:outerA[2][1]];
+  for(let [i,poly] of (up&&(v||j>4)?[upperNorth,upperWest]:[northBalcony,westBalcony]).entries()){
+   const back=q=>i?[up&&(v||j>4)?upperB[2][0]:outerB[1][0],q[1]]:[q[0],up&&(v||j>4)?upperA[2][1]:outerA[2][1]];
    F(poly,(a,b,k,len)=>{
     if(!v){
      const p=[a,b,back(b),back(a)].filter((u,i,arr)=>d(u,arr[(i+1)%4])>.005);

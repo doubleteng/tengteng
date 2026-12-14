@@ -1,6 +1,5 @@
 import {installedContext} from './assembly-contact.js';
 import {explodePanel} from './panel-assembly.js';
-import {attachmentScope} from './attachment-scope.js';
 import {GeometryBuilder} from './geometry.js';
 import {split,indexed,limits} from './solid-section.js';
 import {world,local,worldBox} from './integrated-model.js';
@@ -19,24 +18,7 @@ function clipPart(model,p,bounds){
   }
   if(!polys.length)return null;
   const [vs,fs]=indexed(polys),g=new GeometryBuilder();g.mesh(p.name,vs.map(q=>world(model.zone,q)),fs,p.color);
-  const r=[...g.batches.values()][0];return r?.pos.length?{pos:r.pos,edges:r.edges,bb:limits(vs)}:null;
-}
-// Partition the projected footprint into disjoint rectangles so framing behind another material
-// vanishes as well, including above an opening and below a stepped panel cluster.
-function footprint(p,scope){
-  const bb=p.localBounds;
-  const clipped=scope.windows.map(w=>({lo:[0,1].map(i=>Math.max(bb.lo[i],w.lo[i])),hi:[0,1].map(i=>Math.min(bb.hi[i],w.hi[i]))})).filter(r=>r.lo.every((v,i)=>v<r.hi[i]-1e-8));
-  if(!clipped.length)return [];
-  const xs=[...new Set(clipped.flatMap(r=>[r.lo[0],r.hi[0]]))].sort((a,b)=>a-b);
-  const slabs=[],last=new Map();
-  for(let i=1;i<xs.length;i++){
-    const x0=xs[i-1],x1=xs[i],x=(x0+x1)/2,intervals=clipped.filter(r=>r.lo[0]<=x&&r.hi[0]>=x).map(r=>[r.lo[1],r.hi[1]]).sort((a,b)=>a[0]-b[0]);
-    const runs=[];
-    for(const [a,b] of intervals){const end=runs.at(-1);if(end&&a<=end[1]+1e-6)end[1]=Math.max(end[1],b);else runs.push([a,b]);}
-    for(const [a,b] of runs){const k=[a,b].join('|'),prev=last.get(k);if(prev&&Math.abs(prev.hi[0]-x0)<1e-7)prev.hi[0]=x1;
-      else{const box={lo:[x0,a,scope.bounds.lo[2]],hi:[x1,b,scope.bounds.hi[2]]};slabs.push(box);last.set(k,box);}}
-  }
-  return slabs;
+  const r=[...g.batches.values()][0];return r?.pos.length?{pos:r.pos,bb:limits(vs)}:null;
 }
 function cutToFootprint(model,p,boxes){
   if(!boxes.length)return false;
@@ -44,45 +26,68 @@ function cutToFootprint(model,p,boxes){
   if(boxes.some(b=>bb.lo.every((v,i)=>v>=b.lo[i]-1e-6&&bb.hi[i]<=b.hi[i]+1e-6)))return null;
   const pieces=boxes.map(b=>clipPart(model,p,b)).filter(Boolean);
   if(!pieces.length)return false;if(pieces.length===1)return pieces[0];
-  return {pos:pieces.flatMap(r=>r.pos),edges:pieces.flatMap(r=>r.edges),bb:limits(pieces.flatMap(r=>[r.bb.lo,r.bb.hi]))};
+  return {pos:pieces.flatMap(r=>r.pos),bb:limits(pieces.flatMap(r=>[r.bb.lo,r.bb.hi]))};
 }
 const dimension=(b,i)=>b.hi[i]-b.lo[i];
-export function studyParts(selection,stage,wide){
-  const model=selection.model;
-  if(stage<2)return model.parts.filter(p=>p.scope==='structure'||stage===1&&p.scope==='enclosure').map(p=>({p,base:p.bb,delta:[0,0,0]}));
-  const s=selection.scope(stage,wide),rows=[];
-  const attachment=stage===5?attachmentScope(selection,s,wide):null;
-  for(const p of attachment?.parts||s.parts){
-    if((stage===3||stage===4)&&(p.floorDetail||p.buildingFloor))continue;
-    const owner=s.unitOwner.get(p.id);
-    const bb=p.localBounds;
-    const shared=stage!==4&&!owner;
-    const frameMember=attachment?.framing.has(p.id);
-    const carrier=attachment?.carrier.has(p.id);
-    const clipBoxes=frameMember&&p.scope==='structure'?[attachment.receivingBay]:frameMember||carrier?[attachment.bay]:shared&&stage===2?footprint(p,s):[s.bounds];
-    const clipped=shared?cutToFootprint(model,p,clipBoxes):null;if(clipped===false)continue;
-    const localBox=clipped?.bb||bb;
-    let focusBox;
-    if(frameMember||carrier){
-      const crop={lo:localBox.lo.map((n,i)=>Math.max(n,s.bounds.lo[i])),hi:localBox.hi.map((n,i)=>Math.min(n,s.bounds.hi[i]))};
-      if(crop.lo.every((n,i)=>n<=crop.hi[i]))focusBox=worldBox(model.zone,crop);
-    }
-    rows.push({p,owner,clipped,localBox,frameContext:!!(frameMember||carrier),focusBox,carrier:!!carrier,base:clipped?limits(clipped.pos.reduce((v,n,i,a)=>{if(i%3===0)v.push(a.slice(i,i+3));return v;},[])):p.bb,
-      info:annotation(p,owner?.family||selection.family),delta:[0,0,0]});
+const installed=p=>({p,base:p.bb,localBox:p.localBounds,delta:[0,0,0]});
+function attachment(selection){
+  const {model,unit}=selection,owners=new Set(unit.pieces),all=new Set(model.frame);
+  // Follow the actual touching components. Even a continuous rail or a
+  // receiving beam shared by multiple panels occurs only once.
+  function follow(p){
+    while(p&&!all.has(p)){all.add(p);p=model.parts[p.next];}
   }
-  if(stage===5){
-    const connected=installedContext(model,rows);
-    rows.splice(0,rows.length,...connected);
-  }
-  if(stage===2){
-    const selected=new Set(rows.map(r=>r.p.id));
-    for(const p of model.parts){
-      if(selected.has(p.id))continue;
-      if(p.scope==='enclosure'&&p.principal&&!p.studyWall||p.scope==='zone'&&['panel','finish'].includes(p.layer)){
-        rows.push({p,context:true,base:p.bb,delta:[0,0,0]});
+  const {lo,hi}=unit.bounds;
+  const queue=[...owners],visited=new Set(queue);
+  const reach=[.32,.65].map((v,i)=>Math.min(v,Math.max(.12,(hi[i]-lo[i])*.22)));
+  // Include the brackets at the selected bay even when the rail also
+  // happens to meet a perpendicular wall at the other end of the building.
+  const local=p=>reach.every((d,i)=>p.localBounds.lo[i]<=hi[i]+d&&p.localBounds.hi[i]>=lo[i]-d);
+  if(selection.family.through){
+    for(const p of model.zoneParts){
+      if(!visited.has(p)&&!p.frame&&selection.family.through(p,[unit])&&
+        (local(p)||p.unit==='Entrance frame')){
+        visited.add(p);queue.push(p);
       }
     }
-    return rows;
+  }
+  for(const p of queue){
+    follow(p);
+    for(const i of p.near){
+      const q=model.parts[i];
+      if(visited.has(q)||q.frame||selection.owner.has(i)&&!owners.has(q))continue;
+      if(!['secondary','support','fixing','joint','backing'].includes(q.layer)||!local(q))continue;
+      visited.add(q);queue.push(q);
+    }
+    const next=model.parts[p.next];
+    if(next&&!next.frame&&!visited.has(next)&&local(next)){visited.add(next);queue.push(next);}
+  }
+  return Array.from(all,p=>({...installed(p),frameContext:p.frame,owner:owners.has(p)?unit:null}));
+}
+export function studyParts(selection,stage,wide){
+  const model=selection.model;
+  if(stage===0)return model.frame.map(installed);
+  if(stage===1)return model.parts.map(installed);
+  if(stage===2){
+    const region=new Set(selection.scope(2).parts);
+    return model.parts.map(p=>({...installed(p),context:!region.has(p)}));
+  }
+  const rows=stage===5?attachment(selection):[];
+  if(stage===3||stage===4){
+    const s=selection.scope(stage);
+    for(const p of s.parts){
+      if(p.frame)continue;
+      const owner=s.unitOwner.get(p.id);
+      const clipped=owner?null:cutToFootprint(model,p,[s.bounds]);
+      if(clipped===false)continue;
+      const localBox=clipped?.bb||p.localBounds;
+      rows.push({p,owner,localBox,base:clipped?worldBox(model.zone,localBox):p.bb,clipped,
+        info:annotation(p,selection.family),delta:[0,0,0]});
+    }
+  }
+  if(stage===3){
+    const joined=installedContext(model,rows);
+    rows.splice(0,rows.length,...joined);
   }
   const main=selection.unit.bounds,z=model.zone;
   // Explosion vectors are display transforms. The indexed source solid always retains its installation coordinates.
@@ -122,7 +127,7 @@ export function wallParts(selection){
   for(const r of rows)for(const p of selection.model.units.get(r.p.unit)||[])context.add(p);
   for(const p of context){
     if(!s.parts.includes(p)&&p.localBounds.lo[2]>=box.hi[2]-.001)continue;
-    if(ids.has(p.id)||p.floorDetail||p.buildingFloor||p.layer==='primary')continue;
+    if(ids.has(p.id)||p.frame||p.layer==='primary')continue;
     const b=p.localBounds;
     if(b.lo.some((v,i)=>v>=cut.hi[i]-1e-6||b.hi[i]<=cut.lo[i]+1e-6))continue;
     const clipped=cutToFootprint(selection.model,p,[cut]);if(clipped===false)continue;
@@ -147,7 +152,7 @@ export function wallParts(selection){
 
 // A reading of visible systems, independent of the fabricated-unit tags.
 export const zoneLegend=[
-  ['Selected area','#cc6438'],['Openings','#46889a'],['Screens','#c7a147'],
+  ['Study area','#156b69'],['Openings','#46889a'],['Screens','#c7a147'],
   ['Solid walls','#bfafa0'],['Roof and overhangs','#70877a'],['Frame & other','#a9b1b0']
 ];
 export function zoneIndex(p){

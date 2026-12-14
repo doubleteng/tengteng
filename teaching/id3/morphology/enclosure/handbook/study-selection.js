@@ -116,41 +116,15 @@ export class StudySelection{
     bounds.hi[2]+=.16;
     if(stage!==4){
       const subjects=units.map(m=>({lo:[m.bounds.lo[0]-pad[0],m.bounds.lo[1]-pad[1],bounds.lo[2]],hi:[m.bounds.hi[0]+pad[0],m.bounds.hi[1]+pad[1],bounds.hi[2]]}));
-      const hasZoneFrame=this.model.zoneParts.some(p=>structural(p)&&intersectsBox(p.localBounds,bounds));
       for(const p of this.model.parts){
         if(parts.has(p.id)||this.owner.has(p.id)||p.scope==='enclosure')continue;
-        if(p.scope==='structure'&&(stage===3||hasZoneFrame))continue;
+        if(p.frame||p.scope==='structure')continue;
         if(stage===5&&p.layer==='primary'&&this.family.receiver&&!this.family.receiver(p,units))continue;
         if(structural(p)&&stage===3&&!/girt|batten|mullion|rail|transom|furring|cassette stud/i.test(p.name))continue;
         if(!structural(p)&&!['backing','fixing','joint','support'].includes(p.layer))continue;
         if(!intersectsBox(p.localBounds,bounds)||!subjects.some(b=>intersectsBox(b,p.localBounds)))continue;
         if(this.family.shared&&this.family.shared(p,units)===false)continue;
         parts.set(p.id,p);
-      }
-      if(stage===5&&![...parts.values()].some(p=>p.layer==='primary')){
-        const supports=[...parts.values()].filter(p=>['support','secondary','fixing'].includes(p.layer));
-        // Follow a girt or mullion vertically to its actual bearing, even when the panel sits halfway between floors.
-        // Retain the registered member and extend the displayed cut only as far as its receiving end.
-        const prim=this.model.parts.filter(p=>p.layer==='primary'&&(!this.family.receiver||this.family.receiver(p,units)));
-        const ranked=prim.map(p=>{
-          const bb=p.localBounds,g=[0,1,2].map(i=>gap(bb,faceBox,i));
-          const joins=supports.some(q=>[0,1,2].every(i=>gap(q.localBounds,bb,i)<.14));
-          return {p,score:Math.hypot(...g)+(joins?0:3)+(p.scope==='zone'?0:.3),g};
-        }).sort((a,b)=>a.score-b.score);
-        const first=ranked[0];
-        if(first){
-          const bb=first.p.localBounds;
-          for(let i=0;i<3;i++){
-            if(bb.lo[i]>bounds.hi[i])bounds.hi[i]=bb.lo[i]+Math.min(.25,span(bb,i));
-            else if(bb.hi[i]<bounds.lo[i])bounds.lo[i]=bb.hi[i]-Math.min(.25,span(bb,i));
-          }
-          for(const {p,score} of ranked){if(score>first.score+.16)break;if(intersectsBox(p.localBounds,bounds))parts.set(p.id,p);}
-          for(const p of this.model.zoneParts){
-            if(!['support','secondary','fixing'].includes(p.layer)||this.owner.has(p.id)||!intersectsBox(p.localBounds,bounds))continue;
-            if(this.family.shared&&this.family.shared(p,units)===false)continue;
-            if(this.family.shared?.(p,units)===true||supports.some(q=>q.unit===p.unit))parts.set(p.id,p);
-          }
-        }
       }
     }
     const windows=units.map(m=>({lo:[m.bounds.lo[0]-pad[0],m.bounds.lo[1]-pad[1],bounds.lo[2]],hi:[m.bounds.hi[0]+pad[0],m.bounds.hi[1]+pad[1],bounds.hi[2]]}));

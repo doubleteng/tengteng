@@ -39,6 +39,19 @@ function reveal(z,id,x,y,flip){
  b(z,'backing',id,'Recessed concrete sill band',l,r,y,gy-.003,-.48,-.28,concrete,'Concrete behind the opening closure; crop from facade section.');
  b(z,'backing',id,'Window head behind GRC',l,r,gt,y+h,-.48,-.285,concrete,'Cast-in-place inner skin at window head.');
 }
+export function southBay(z,x,y,flip,id){
+ const rx=flip?x+1.99:x,vx=flip?x:x+.99,rid=id+' reveal';
+    b(z,'primary',id,'Cast-in-place inner concrete pier',rx,rx+.99,y,y+h,-.545,-.335,concrete,'21 cm approximate section through pier; placed on the solid portion of the facade.', 'drawing',plan);
+    ribbed(z,id,rx,y);reveal(z,rid,vx,y,flip);
+    b(z,'backing',id,'Waterproof mortar on concrete pier',rx,rx+.99,y,y+h,-.335,-.325,'#99988b','Waterproof mortar is keyed behind the exterior insulation. Mortar thickness shown at 10 mm proportionally.','drawing',monograph);
+    b(z,'backing',id,'Continuous exterior thermal insulation',rx,rx+.99,y,y+h,-.325,-.225,'#d7c186','100 mm exterior insulation called out in the wall key. Product unspecified.','drawing',monograph);
+    // The south detail confirms stainless support. Profile and distribution are illustrative.
+    for(const end of [rx+.10,rx+.84]){
+     b(z,'support',id,'Stainless-steel support from panel tab to concrete',end,end+.05,y+h*.77,y+h*.77+.009,-.338,-.158,metal,'Stainless steel support keyed behind the fluted casting. 9 mm plate and station proportional to the unit drawing.','estimated',monograph);
+     b(z,'fixing',id,'Stainless-steel support heel at concrete',end,end+.05,y+h*.77-.06,y+h*.77+.009,-.341,-.332,metal,'Stainless support lands at concrete. Heel profile proportional; bolt type and embedment unknown.','estimated',monograph);
+     b(z,'fixing',id,'Rear attachment tab shown on panel sheet',end,end+.05,y+h*.77,y+h*.79,-.20,-.035,metal,'Rear tab located on unit elevation. Thickness, anchor geometry and fastening sequence are unresolved.','estimated',panel);
+    }
+}
 export default{
  label:'South facade · recessed window bays at the roof',
  origin:[southLength-first-6*p,3.65+h,0],along:[-1,0],outward:[0,1],extent:[0,width,0,2*h],skin:[-.5,.14],focus:[p+.48,h+.32],detail:[2.25,1.58],source:wall,
@@ -56,17 +69,7 @@ export default{
   for(let row=0;row<2;row++){
    const flip=row===0,y=row*h;
    for(let j=0;j<3;j++){
-    const x=j*p,rx=flip?x+1.99:x,vx=flip?x:x+.99,id='GRC '+(row+1)+'.'+(j+1),rid=id+' reveal';
-    b(z,'primary',id,'Cast-in-place inner concrete pier',rx,rx+.99,y,y+h,-.545,-.335,concrete,'21 cm approximate section through pier; placed on the solid portion of the facade.', 'drawing',plan);
-    ribbed(z,id,rx,y);reveal(z,rid,vx,y,flip);
-    b(z,'backing',id,'Waterproof mortar on concrete pier',rx,rx+.99,y,y+h,-.335,-.325,'#99988b','Waterproof mortar is keyed behind the exterior insulation. Mortar thickness shown at 10 mm proportionally.','drawing',monograph);
-    b(z,'backing',id,'Continuous exterior thermal insulation',rx,rx+.99,y,y+h,-.325,-.225,'#d7c186','100 mm exterior insulation called out in the wall key. Product unspecified.','drawing',monograph);
-    // The south detail confirms stainless support. Profile and distribution are illustrative.
-    for(const end of [rx+.10,rx+.84]){
-     b(z,'support',id,'Stainless-steel support from panel tab to concrete',end,end+.05,y+h*.77,y+h*.77+.009,-.338,-.158,metal,'Stainless steel support keyed behind the fluted casting. 9 mm plate and station proportional to the unit drawing.','estimated',monograph);
-     b(z,'fixing',id,'Stainless-steel support heel at concrete',end,end+.05,y+h*.77-.06,y+h*.77+.009,-.341,-.332,metal,'Stainless support lands at concrete. Heel profile proportional; bolt type and embedment unknown.','estimated',monograph);
-     b(z,'fixing',id,'Rear attachment tab shown on panel sheet',end,end+.05,y+h*.77,y+h*.79,-.20,-.035,metal,'Rear tab located on unit elevation. Thickness, anchor geometry and fastening sequence are unresolved.','estimated',panel);
-    }
+    southBay(z,j*p,y,flip,'GRC '+(row+1)+'.'+(j+1));
    }
   }
   const capY=2*h;

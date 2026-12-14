@@ -11,11 +11,24 @@ const lanterns=[[296,170,369,244,5.25],[443,170,516,244,2.62],[296,318,369,391,2
 const roofOpenings=[...lanterns.slice(0,5),[554,244,591,317],[222,244,259,317]];
 function buildFromPlans({v,g,C,S,M,V,R,A,I,d,F,div,pairs,P,B,H:beam,J,E,U,Q,wall,G,face,line,ribs}){
  const p=q=>coords(...q),to=r=>r.map(p),ring=([a,b,c,d])=>to(R(a,c,b,d)),roof=to(upper);
- const marks=[[296,170],[296,244],[296,317],[296,390],[517,170],[517,390],[443,96],[370,96],[296,96],[222,96],[222,390],[370,465],[517,465],[222,465],[222,170],[222,244],[259,244],[370,244],[443,244],[517,244],[554,244],[222,317],[259,317],[370,317],[443,317],[517,317],[554,317],[517,96],[591,170],[591,317],[370,390],[443,390],[591,390],[591,465],[370,170],[443,170]];
+ const marks=[[296,170],[296,244],[296,317],[296,390],[517,170],[517,390],[443,96],[370,96],[296,96],[222,96],[222,390],[370,465],[517,465],[222,465],[222,170],[222,244],[259,244],[370,244],[443,244],[517,244],[554,244],[222,317],[259,317],[370,317],[443,317],[517,317],[554,317],[517,96],[591,170],[591,244],[591,317],[370,390],[443,390],[591,390],[591,465],[370,170],[443,170]];
  if(!v){
   P('Ground slab',to(ground),0,.19);
+  // The porch columns outside the recessed window line bear at grade.
+  for(const q of marks){
+   const [x,z]=p(q);
+   P('Steel column footing',R(x-.47,x+.47,z-.47,z+.47),0,.19,C);
+  }
   P('Hall roof',to(singleStorey),H,.24);
   for(let q of marks)U(p(q),0,2*H-.19,S,.24,.24,'Steel column');
+  for(const z of [244,317])beam('Entrance header',p([554,z]),p([591,z]),H-.25,S,.19,.38);
+  beam('Upper screen header',p([591,244]),p([591,317]),2*H-.35,S,.25,.32);
+  beam('Canopy cross member',p([591,244]),p([591,317]),H-.16,S,.25,.32);
+  for(const x of [480,591]){
+   U(p([x,527]),0,H-.24,S,.22,.22,'Hall post');
+   beam('Hall beam',p([x,465]),p([x,527]),H-.45,S,.21,.42);
+  }
+  beam('Hall end beam',p([480,527]),p([591,527]),H-.45,S,.21,.42);
   for(let [y,t,op] of [[H,.27,[...wells,...stairs]],[2*H,.19,roofOpenings]]){
    const holes=op.map(ring),Y=y-t-.14;
    P('Steel deck',roof,y,t,C,holes);E('Edge beam',roof,Y,S,.18,.28);
@@ -27,6 +40,7 @@ function buildFromPlans({v,g,C,S,M,V,R,A,I,d,F,div,pairs,P,B,H:beam,J,E,U,Q,wall
  }else{
   for(const [r,y] of [[ground,0],[upper,H]])F(r,(a,b,k)=>{
    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,l=p(a),u=p(b),len=d(l,u);
+   if((!y&&x===554&&z===280.5)||(y&&x===591&&z>244&&z<317))return;
    const glass=(x<279||x>535)&&z>=244&&z<=318||!y&&z>490;
    if(glass)G(l,u,y,y+H,len/1.28,V,S,'Recessed glass',[y+3.15]);
    else{
@@ -35,14 +49,23 @@ function buildFromPlans({v,g,C,S,M,V,R,A,I,d,F,div,pairs,P,B,H:beam,J,E,U,Q,wall
     while(cursor<len-.0001){
      const end=Math.min(len,cursor+arr[(k+j)%10]);
      const slit=(k+j)%7===1;
-     Q(I(l,u,cursor/len),I(l,u,end/len),y,y+H,slit?V:copper[(k+j)%5],.095,slit?'Glass strip':'Copper fold');
+     const left=I(l,u,cursor/len),right=I(l,u,end/len);
+     if(slit)G(left,right,y,y+H,1,V,S,'Glass strip',[],.09,.034,.14);
+     else{
+      const seam=y+H*[.43,.69,.57,.86,.32][(k+j)%5];
+      for(const [lo,hi] of [[y,seam-.006],[seam+.006,y+H]]){
+       Q(left,right,lo,hi,copper[(k+j+(lo>y?1:0))%5],.003,'Copper facing',.18);
+       for(const f of [0,1])Q(I(left,right,f?.945:0),I(left,right,f?1:.055),lo,hi,copper[(k+j)%5],.105,'Folded copper return',.075);
+      }
+      Q(left,right,y,y+H,M,.075,'Insulated wall',0);
+     }
      cursor=end;j++;
     }
    }
   });
   P('Roof membrane',roof,2*H+.085,.085,M,roofOpenings.map(ring));
   P('Lower roof finish',to(singleStorey),H+.085,.085,M);
-  for(const q of wells)line(ring(q),0,H,1.22,.3,.27,M);
+  for(const q of wells)line(ring(q),0,H-.27,1.22,.3,.27,M);
  }
  for(const q of lanterns){
   const r=ring(q),y=2*H+q[4];

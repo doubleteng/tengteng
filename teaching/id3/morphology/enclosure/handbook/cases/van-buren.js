@@ -26,7 +26,7 @@ const rooflights=apertureCentres.map((cells,wi)=>cells.map(([s,t])=>{
 }));
 const lowOpen=[[183,203],[229,239],[283,303],[318,333],[358,377],[403,413],[428,438],[483,502],[518,533],[558,568],[583,603],[617,628],[667,678],[703,717]];
 const highOpen=[[213,218],[258,268],[313,318],[413,418],[458,468],[513,518],[617,628],[658,668],[713,718]];
-function buildFromPlans({g,v,C,S,M,V,D,P,H,J,B,A,F,Q,U,G,I,div,pairs,E,face}){
+function buildFromPlans({g,v,C,S,M,V,D,P,H,J,B,A,R,F,Q,U,G,I,div,pairs,E,face}){
  for(const [i,w] of wings.entries()){
   const p=mapper(w),e=enclosed(w),y=w.height,n=[18,19,13][i];
   const point=(a,b,f=p)=>{const [x,,z]=f(a,b,0);return [x,z]};
@@ -49,6 +49,9 @@ function buildFromPlans({g,v,C,S,M,V,D,P,H,J,B,A,F,Q,U,G,I,div,pairs,E,face}){
     for(let k=1;k<n;k+=2){
      const s=k/n,o=notch.find(o=>o[0]<s&&o[1]>s),q=point(s,o?o[t<.5?3:2]:t);
      g.tube('Steel column',A(q,0),A(q,y-.65),.11,S);
+     // Bearing at grade for the exposed canopy columns.
+     if(s<w.closed[0]||s>w.closed[1]||i===0&&s>.49)
+       P('Column bearing at grade',R(q[0]-.23,q[0]+.23,q[1]-.23,q[1]+.23),0,.22,C);
     }
    }
    for(let s of div(0,1,n)){

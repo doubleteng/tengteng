@@ -46,7 +46,11 @@ function buildFromPlans({g,v,P,F,G,Q,U,H,J,B,E,div,pairs,A,I,R,V,C,M,S,D,ribs,tr
    if(j===2&&x>end&&k<6)continue;
    if(k>6&&j===1&&z<hall[2][1])continue;
    const bearing=j===2&&k>=6?topMap([650,141])[1]-.21:z;
-   U([x,bearing],0,Y-.18,S,.28,.28,'Steel column');
+   if(j===0&&k>=8){
+    // The face detail and the full frame share the same I-section.
+    for(const d of [-.131,.131])U([x,bearing+d],0,Y-.18,S,.28,.018,'Steel column flange');
+    U([x,bearing],0,Y-.18,S,.012,.244,'Steel column web');
+   }else U([x,bearing],0,Y-.18,S,.28,.28,'Steel column');
    P('Column base',R(x-.28,x+.28,bearing-.28,bearing+.28),0,.23);
   }
   for(let [u,z] of [[126,rows[1]],[159,rows[2]]]){

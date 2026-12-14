@@ -61,6 +61,7 @@ function buildFromPlans({g,v,C,S,M,V,D,R,A,I,d,F,div,pairs,P,B,H,E,U,Q,wall,G,ri
   if(!v){
    for(let s of [lo,hi,...Array.from({length:10},(_,i)=>i).filter(i=>i>lo&&i<hi)])U(p(s),pitch*k,pitch*(k+1),S,.12,.12,'Steel module post');
    H('Module sill',a,b,pitch*k+.06,S,.12,.12);
+   if(!k)H('Module head',a,b,pitch-.06,S,.12,.12);
   }else for(let [x,X,y,Y,c] of schedule(type)){
    const l=Math.max(lo,x),r=Math.min(hi,X),u=Math.max(k,y),t=Math.min(k+1,Y);
    if(r-l>.001&&t-u>.001)Q(p(l),p(r),u*pitch,t*pitch,colours[c],.061,c==='T'?'Glass infill':'Enamel infill');
@@ -76,7 +77,10 @@ function buildFromPlans({g,v,C,S,M,V,D,R,A,I,d,F,div,pairs,P,B,H,E,U,Q,wall,G,ri
   }
   if(!v)for(let [u,w] of [[j?6:-6,0],[0,-6],[0,6]]){
    const q=tip(u,w),p=[q[0],q[2]];
-   if(q[1]>8.37)g.tube('Canopy column',A(p,0),q,.11,S);
+   if(q[1]>8.37){
+    g.tube('Canopy column',A(p,0),q,.11,S);
+    if(p[0]<0)P('Canopy bearing at grade',R(p[0]-.24,p[0]+.24,p[1]-.24,p[1]+.24),0,.24,C);
+   }
    else wall(R(p[0]-.21,p[0]+.21,p[1]-1.13,p[1]+1.13),0,q[1],S,.018,'Steel wall');
   }
  }

@@ -41,7 +41,7 @@ function glass(z,id,a,b,y,v){
  const spec=s('estimated','Low-e glazing documented. 24 mm IGU used to show the sealed cavity; individual lite gauges and coating surface are unresolved.',steelSource);
  const n=Math.max(1,Math.round((r-l)/1.38)),w=(r-l)/n;
  for(let i=0;i<n;i++){
-  const x=l+i*w+jamb*.51,u=l+(i+1)*w-jamb*.51;
+  const x=l+i*w+jamb*.5,u=l+(i+1)*w-jamb*.5;
   const ys=(v-y>4)?[bottom+.032,(bottom+head)/2,head-.032]:[bottom+.032,head-.032];
   for(let j=0;j<ys.length-1;j++){
    const tag=id+' / lite '+(i+1)+(ys.length>2?(j?' upper':' lower'):'');
@@ -59,7 +59,7 @@ function glass(z,id,a,b,y,v){
   for(let i=0;i<=n;i++){const xx=l+(r-l)*i/n;
    box(g,'Window jamb or mullion',xx-jamb/2,xx+jamb/2,bottom,head,-.266,-.144,'#414f53');}
   const edges=[bottom+.024,head-.024];if(head-bottom>4)edges.push((head+bottom)/2);
-  for(const yy of edges)for(let i=0;i<n;i++)box(g,'Window transom',l+i*w+jamb/2,l+(i+1)*w-jamb/2,yy-.023,yy+.023,-.260,-.144,'#414f53');
+  for(const yy of edges)for(let i=0;i<n;i++)box(g,'Window transom',l+i*w+jamb/2,l+(i+1)*w-jamb/2,yy-.026,yy+.026,-.260,-.144,'#414f53');
  });
  z.part('joint',id,'Recessed closure at precast-to-window edge',s('estimated','The project cut locates the window return. Perimeter sealant width assumed at 3/4 in.',cut),g=>{
   for(const yy of [bottom,head-.013])box(g,'Continuous perimeter seal',l,r,yy,yy+.013,-.164,-.142,'#454c48');

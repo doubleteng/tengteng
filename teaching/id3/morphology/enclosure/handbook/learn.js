@@ -7,7 +7,7 @@ export const lessons={
       "Corner-return flashing": "Fold around a corner"
     },
     "steps": [
-      "Look down the lane between the buildings. Thick brick walls carry the old warehouse floors. Across the lane, concrete columns hold up the apartments and leave space for shops below.",
+      "Look under the apartments. The concrete floors carry weight to the walls and columns below. At street level, some columns lean to leave space for the shops. Across the lane, brick walls support the old warehouse.",
       "The metal strips outside the apartments let air pass between them. Windows and solid walls farther in keep the rooms dry.",
       "The screen continues past windows and solid walls. Near the roof it tilts back, leaving space for terraces behind it.",
       "The narrow line between two strips is a joint. One folded edge reaches behind the next, so you can see a gap from one angle and a nearly continuous surface from another.",
@@ -547,12 +547,12 @@ export const lessons={
       "Opaque framed wall · cut between studs": "Insulated wood frame"
     },
     "steps": [
-      "The floor works like a shallow box. Closely spaced wood ribs connect its upper and lower sheets. The walls around the concrete stair help stop the building from swaying.",
+      "Look for the deep wooden floor boxes. Inside the building they rest on beams and posts made of glued strips of wood. Along the outside, a beam spans each opening and rests on posts at its ends. The concrete stair walls help the building resist sideways movement.",
       "Narrow wood pieces stand in front of the wall. Air and light can pass between them, so the same screen can continue across a window.",
       "The screen changes rhythm along the wall. Look for the clear opening at the entrance and compare it with the strips in front of the windows.",
       "The open gap between two strips lets rain through. A second layer of boards behind the screen helps shed that water.",
       "A small pad keeps the outer strip away from the boards so it can dry. Behind the boards, deeper wood uprights leave room for insulation.",
-      "Follow a screw through the square wood strip and its spacer. The supporting wood behind it lets one damaged strip be replaced on its own."
+      "Find the small blocks behind the square strip of wood. They leave room for air to dry the boards. Follow the horizontal strips behind the boards back to the wood frame."
     ],
     "sources": [
       [
@@ -665,7 +665,7 @@ export const lessons={
       "Corner-terminating plate": "Corner stone panel"
     },
     "steps": [
-      "Fourteen concrete columns hold the galleries above the plaza. At the top, triangular steel frames support the sloping roof and leave space for strips of windows.",
+      "Count the fourteen round columns around the plaza. A deep concrete beam above each line of columns carries the gallery floor across the gaps. At the roof, steel triangles span the top gallery and leave space for daylight.",
       "The gallery walls block light from the street. Windows in the raised roof bring light in from above, where it can spread across the ceiling.",
       "Look at a flat stone wall, then turn to its corner. The last stone has to cover the edge where the two walls meet.",
       "The narrow gaps allow the stone panels to move a little as they heat up. Water that passes through can drain behind them.",
@@ -816,7 +816,7 @@ export const lessons={
       "Projecting entrance shade blade": "Overhead sunshade"
     },
     "steps": [
-      "Steel beams carry the roof to columns around the reading rooms. Look for openings in the upper floor that let daylight reach the level below.",
+      "Find the strip of windows that rises above the roof. Short steel posts carry the higher roof down to beams below the windows. The beams pass that weight to the taller columns in the room.",
       "Five raised roof windows bring light down into the library. The copper walls and projecting entrance shades help limit direct sun at eye level.",
       "Compare a solid copper strip with an open mesh strip. The mesh admits light and air while keeping the horizontal pattern of the wall.",
       "The ends of the copper strips line up in some rows and shift in others. Folded edges let one strip overlap the next.",
@@ -897,7 +897,7 @@ export const lessons={
       "Roof-edge coping": "Roof edge cap"
     },
     "steps": [
-      "The building narrows toward one end. Each floor follows the street edge, but the highest floor stops early. The exposed part of the floor below becomes a terrace.",
+      "Find the windows that step back from the street. Above an opening, a concrete beam carries the floor to the supports on each side. Follow those supports down to the basement walls and columns.",
       "The outer wall combines solid panels, deep window openings and narrow fins. The depth of an opening changes how much direct sunlight can reach the glass.",
       "Look for the sloping side of each window. It switches sides on the floor above, so the shadows alternate even where the floors line up.",
       "A narrow grooved panel meets a wider window surround. Together they fill one repeating width of wall, about 10 ft.",

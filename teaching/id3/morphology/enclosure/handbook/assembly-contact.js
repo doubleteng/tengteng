@@ -1,7 +1,7 @@
 // A cut across the adjacent bay can leave pieces of other units in front
 // of the panel. Keep the selected unit intact, and keep context only when
 // it touches the installed assembly after clipping (metres).
-const eps=.001;
+const eps=.00015;
 const near=(a,b)=>a.lo[0]<=b.hi[0]+eps&&b.lo[0]<=a.hi[0]+eps&&a.lo[1]<=b.hi[1]+eps&&b.lo[1]<=a.hi[1]+eps&&a.lo[2]<=b.hi[2]+eps&&b.lo[2]<=a.hi[2]+eps;
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -68,6 +68,9 @@ export function installedContext(model,rows){
   for(let j=i+1;j<items.length&&items[j].lo[0]<=a.hi[0]+eps;j++){
    const b=items[j];
    if(!near(a,b)||root(i)===root(j))continue;
+   if(a.row.owner&&b.row.owner)continue;
+   if(a.row.p.near&&!a.row.p.near.includes(b.row.p.id))continue;
+   if(!a.row.clipped&&!b.row.clipped&&a.row.p.near){set[root(j)]=root(i);continue;}
    if(meets(a,b,model))set[root(j)]=root(i);
   }
  }

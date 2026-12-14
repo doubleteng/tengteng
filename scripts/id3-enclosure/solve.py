@@ -1,0 +1,186 @@
+import os,sys,json,re,collections as cc,math,gzip,base64,itertools
+from pathlib import Path
+import numpy as np
+from manifold3d import Manifold as M,Mesh64,OpType as Op
+def make(a):
+ a=np.array(a).reshape(-1,3)
+ vs,ind=np.unique(a.round(9),axis=0,return_inverse=True)
+ ind=ind.reshape(-1,3)
+ try:solid=M(Mesh64(vs,ind.astype(np.uint64)))
+ except Exception:solid=M()
+ if not solid.is_empty() and solid.status().name=='NoError' and solid.volume()>0:return solid
+ # Recover opposite triangle orientation on hand-entered face loops.
+ links=cc.defaultdict(list)
+ for j,t in enumerate(ind.tolist()):
+  for u,v in zip(t,t[1:]+t[:1]):links[(min(u,v),max(u,v))].append((j,u<v))
+ adj=cc.defaultdict(list)
+ for e in links.values():
+  if len(e)==2:
+   (j,s),(k,t)=e;adj[j].append((k,s==t));adj[k].append((j,s==t))
+ vis={}
+ for i in range(len(ind)):
+  if i in vis:continue
+  vis[i]=False;stack=[i]
+  for j in stack:
+   for k,flip in adj[j]:
+    if k not in vis:vis[k]=vis[j]^flip;stack.append(k)
+  for j in stack:
+   if vis[j]:ind[j]=ind[j,::-1]
+  a,b,c=vs[ind[stack]].transpose(1,0,2)
+  if (np.cross(a,b)*c).sum()<0:ind[stack]=ind[stack,::-1]
+ try:solid=M(Mesh64(vs,ind.astype(np.uint64)))
+ except Exception:solid=M()
+ return solid
+def start(f):
+ o=json.loads(Path(f).read_bytes());q=o['parts'];key=o['key'];z=o['zone'];return key,z,q
+def valid(f):
+ key,z,q=start(f);bad=cc.Counter()
+ for p in q:
+  s=make(p[9])
+  if s.status().name!='NoError' or s.is_empty() or s.volume()<0:bad[p[1]]+=1
+ print(key,len(q),sum(bad.values()),str(bad)[:350],flush=True)
+if __name__=='__main__' and sys.argv[1]=='valid':
+ for f in sys.argv[2:]:valid(f)
+def restore(p):
+ a=np.array(p[9]).reshape(-1,3,3)
+ if np.ptp(a[:,:,1])>0 and len(set(a[:,:,1].flatten().round(7)))==2:
+  import shapely as sh
+  base=a[:,:,1].min();top=a[:,:,1].max()
+  rings=[sh.Polygon(t[:,[0,2]]) for t in a if np.max(t[:,1])-base<1e-7]
+  shape=sh.union_all([i for i in rings if i.is_valid])
+  rings=[np.ascontiguousarray(np.array(r.coords)[:-1]) for poly in sh.get_parts(sh.orient_polygons(shape)) for r in [poly.exterior,*poly.interiors]]
+  import manifold3d
+  return manifold3d.CrossSection(rings).extrude(top-base).rotate((-90,0,0)).mirror([0,0,1]).translate((0,base,0))
+ # one very small clipped outline
+ return M.hull_points(np.unique(a.reshape(-1,3),axis=0))
+# Long shared faces on oblique grids accumulate measurable residual volume
+# if their intersection vertices are rounded before export.
+def precision(key):
+ return 10 if key in {'arizona-hsib','calgary-library_building','museo-jumex','spiez','tortosa','van-buren'} else 8
+
+def installed(f):
+ key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']
+ x0,x1,y0,y1=z['extent'];d0,d1=z['skin']
+ # Depth intervals of the outer wall and its air space at the measured bay.
+ band={'m9-c':(-2.88,1.15),'south-mountain':(-5.08,.72),'taubman':(-1.15,.72),'springsteen':(-.72,.62),
+ 'calgary-library_building':(-.28,.18),'osu-chiller':(-.52,1.1),'barnes':(-.8,.4),'spiez':(-.5,.27),'tortosa':(-.61,.22),'crac':(-.81,.45)}
+ a,b=band.get(key,(min(-.46,d0-.06),max(.42,d1+.09)))
+ def block(l,r,y,Y,s,t):
+  m=np.array([[u[0],0,v[0],o[0]],[0,1,0,o[1]],[u[1],0,v[1],o[2]]])
+  return M.cube((r-l,Y-y,t-s)).translate((l,y,s)).transform(m)
+ mask=block(x0,x1,y0,y1,a,b)
+ if key=="van-buren":mask=block(x0,x1,-.031,y1+.031,a,b)
+ if key=="south-mountain":mask=block(x0-.055,x1+.055,y0,0,-5.09,.69)+block(x0,x1,0,y1+.021,-.24,.23)
+ if key=='national-archives':mask=block(x0-.01,x1,y0,y1,-.46,.67)
+ if key=='spiez':mask=block(x0-.012,x1,y0,y1,a,b)
+ if key=='tortosa':mask=block(x0,x1,y0,y1,a,b)
+ # Recess the continuous deck, not just its outermost strip, wherever the
+ # panel folds behind the original drawing outline.
+ setbacks={'artists-ateliers_a1':-.25,'artists-ateliers_d4':-.25,'evergreen':-.238,'euravenir':-.29,
+ 'tortosa':-.49,'museo-jumex':-.18,'national-archives':-.17,'erie':-.3,'calgary-library_building':-.245,
+ 'yale-british-art':-.49,'spiez':-.1154,'van-buren':-.12,'barnes':-.22}
+ edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
+ def priority(p):
+  uid,n,scope,l=p[:4]
+  if key=='taubman':
+   if scope=='zone' and n in ['Column flange','Column web']:return -1
+   if scope=='structure' and n.startswith('Steel column '):return 0
+  if scope=='zone':
+   if p[6] or (l=='primary' and re.search(r'floor|slab|deck|box .*skin',n,re.I)) or key=='spiez' and re.search('Timber edge rib|floor-box rib',n):return -1
+   if key=='south-mountain' and 'Perimeter steel support' in n:return -1
+   if key=='tortosa' and 'inner concrete pier' in n:return -1
+   if key=='museo-jumex' and 'concrete gallery wall' in n:return -1
+   if key=='spiez' and 'timber stud' in n:return -1
+   if key=='national-archives' and n in ['Ground-plan support','Illustrative receiving foundation at grade']:return -1
+   if l=="fixing" and re.search("bolt|screw|stud|fixing|anchor|pin",n,re.I):return 0
+   if key=='national-archives' and l=='finish':return 0
+   if p[8]:return 1
+   if l=='fixing':return 0
+   if l=='support':return 2
+   if l in ('panel','finish','joint'):return 3
+   if l=='primary':return 5
+   return 4
+  if scope=='structure':
+   if key=="mjostarnet" and n=="Glulam wind brace":return 0
+   if re.search(r'slab|floor|deck|plank|box skin|terrace|upper wing|gallery slab|upper studio|concrete base|public plaza|balcony extension',n,re.I) and not re.search('joist|girder|wall|beam|rib|column|truss',n,re.I):return 6
+   if re.search(r'column|post|pier|bearing wall|core|stair wall|gallery wall|concrete support|glulam upright',n,re.I):return 7
+   if re.search('girder|header|chord|perimeter|edge beam|trimmer|box edge|collector|wall|strut',n,re.I):return 8
+   return 9
+  if re.search('roof|canopy|skylight|parapet|flashing cap|terrace|soffit|coping',n,re.I):return 10
+  return 11 if re.search('mullion|frame|upright|post',n,re.I) else 12 if re.search('transom|rail|support|seat|fin|joist|bracket',n,re.I) else 13
+ def overlap(r,L,R):
+  return all(r['lo'][j]<R[j]-1e-7 and r['hi'][j]>L[j]+1e-7 for j in range(3))
+ def cut(m,c):
+  if not c:return m
+  # keep subtracting solids in small batches to avoid large unions of remote members
+  for j in range(0,len(c),36):
+   m=M.batch_boolean([m]+c[j:j+36],Op.Subtract)
+   if m.is_empty():break
+  return m
+ def disjoint(m,r):
+  if m.is_empty():return True
+  bb=m.bounding_box();ba=r.bounding_box()
+  return any(ba[j]>=bb[j+3]-1e-7 or bb[j]>=ba[j+3]-1e-7 for j in range(3))
+ def clean(m):
+  return m.volume()<1e-12 or m.is_empty()
+ solids={};p0={};tags=cc.Counter();events=cc.Counter()
+ for i,p in enumerate(parts):
+  rank=priority(p)
+  if rank<0:continue
+  n=p[1];r=p[4]
+  s=make(p[9])
+  if s.is_empty():s=restore(p);tags['restored']+=1
+  if s.is_empty():raise ValueError(p[:3])
+  if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
+   if rank!=10 and not disjoint(s,mask):
+    s=s-mask;tags['replaced']+=1
+  if p[2]=='structure' and rank==6 and key in setbacks and not disjoint(s,edge):
+   if key!='spiez' or n=='Timber box skin':s=s-edge
+  if clean(s):continue
+  solids[i]=s;p0[i]=rank
+ # Use plan cells and all three extents to reject remote cutters.
+ index=cc.defaultdict(set);big=set();bounds={};orig={};keep={}
+ def cells(bb):
+  mn=[math.floor((x+1e-7)/2) for x in bb[:3]];mx=[math.floor((x-1e-7)/2) for x in bb[3:]]
+  if math.prod(y-x+1 for x,y in zip(mn,mx))>280:return None
+  return list(itertools.product(*(range(x,y+1) for x,y in zip(mn,mx))))
+ # Cut each intersection exactly once. Full-depth brackets are fitted into the
+ # member behind, not drawn on top of an intact panel or duplicate edge.
+ for i in sorted(solids,key=lambda j:(p0[j],j)):
+  s=solids[i];p=parts[i];bb=s.bounding_box();cs=cells(bb)
+  cand=set(indexed for indexed in big) if cs is not None else set(orig)
+  if cs is not None:
+   for c in cs:cand.update(index[c])
+  def box(j):
+   q=bounds[j]
+   return bb[0]<q[3]-1e-7 and bb[3]>q[0]+1e-7 and bb[1]<q[4]-1e-7 and bb[4]>q[1]+1e-7 and bb[2]<q[5]-1e-7 and bb[5]>q[2]+1e-7
+  candidates=[j for j in sorted(cand) if box(j)]
+  cutters=[]
+  for j in candidates:
+   if (s^orig[j]).volume()>1e-12:
+    cutters.append(orig[j]);events[(parts[i][1],parts[j][1])]+=1
+  new=cut(s,cutters)
+  if len(cutters):tags['fit']+=1
+  if clean(new):
+   if p[8]:tags['lost member']+=1
+   tags['covered']+=1
+   continue
+  keep[i]=new;orig[i]=s;bounds[i]=bb
+  if cs is None:big.add(i)
+  else:
+   for c in cs:index[c].add(i)
+ # Mesh inspection takes the exact same coordinates as the published model.
+ records=[]
+ for i in sorted(keep):
+  mesh=keep[i].to_mesh64()
+  pts=np.asarray(mesh.vert_properties)[:,:3]
+  faces=np.asarray(mesh.tri_verts)
+  p=parts[i];p[9]=pts[faces].flatten().round(precision(key)).tolist();p[5]={'lo':pts.min(0).tolist(),'hi':pts.max(0).tolist()}
+  p[4]=None
+  records.append(p)
+ log=Path('unified/solids',key+'.json')
+ log.write_text(json.dumps(records,separators=(',',':'),ensure_ascii=False))
+ log.with_suffix('.events').write_text(str(tags)+'\n'+'\n'.join(str((k,v)) for k,v in events.most_common()))
+ print(key,len(parts),len(records),dict(tags),len(events),flush=True)
+if __name__=='__main__' and sys.argv[1]=='go':
+ for f in sys.argv[2:]:installed(f)

@@ -11,7 +11,6 @@ function buildFromPlans({v,g,C,S,V,M,D,P,Q,U,E,R,F,G,wall,stair,line,face,pairs,
   for(let j=0;j<=7;j++){
    P('Concrete slab',r,j*story,.15,C,j===0?[]:j<7?holes:[holes[1]]);
    if(j<6)stair(x(217),x(245),z(163),z(112),j*story,(j+1)*story,C,.77);
-   if(j>0)E('Slab edge',r,j*story-.13,C,.21,.26);
    if(j>0&&j<7)for(let a of holes)E('Trimmer',a,j*story-.15,C,.15,.3);
    if(j<6){
     let a=x(363),b=x(384),l=j*story,m=l+story/2,u=z(193),w=z(169),c=(u+w)/2;
@@ -25,6 +24,7 @@ function buildFromPlans({v,g,C,S,V,M,D,P,Q,U,E,R,F,G,wall,stair,line,face,pairs,
   Q([x(276),z(139)],[x(304),z(139)],0,y,C,.13);
   for(let a of [0,len])for(let [l,h] of [[0,62],[82,145]])Q([a,z(109+l)],[a,z(109+h)],0,y,C,.28);
   P('Entrance canopy',entry,story,.16);
+  P('Entrance landing',R(len*.34-.15,len*.87+.15,-3.21,0),0,.17);
   for(let p of entry)U(p,0,story-.16,C,.19);
   wall(head,y,y+1.25);P('Lift room',head,y+1.4,.15);
   return;

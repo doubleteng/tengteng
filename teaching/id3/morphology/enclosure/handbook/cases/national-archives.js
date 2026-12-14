@@ -114,6 +114,7 @@ function buildFromPlans({g,v,C,S,T,L,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,w
   const f=z?z+4.25:-4.25;
   if(!v){
    const bay=R(u,u+4.1,Math.min(z,f),Math.max(z,f));
+   P('Stair landing at grade',R(u-.1,u+4.2,Math.min(z,f)-.1,Math.max(z,f)+.1),0,.16);
    for(let p of bay)U(p,0,12.7,S,.17);
    E('Stair top rail',bay,12.8,S,.17,.2);
    pairs(archiveFloors.slice(0,3),(y,Y)=>stair(u,u+4.1,Math.min(z,f),Math.max(z,f),y,Y,S));

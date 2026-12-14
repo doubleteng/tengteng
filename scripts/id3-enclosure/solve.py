@@ -71,6 +71,8 @@ def installed(f):
  mask=block(x0,x1,y0,y1,a,b)
  if key=="van-buren":mask=block(x0,x1,-.031,y1+.031,a,b)
  if key=="south-mountain":mask=block(x0-.055,x1+.055,y0,0,-5.09,.69)+block(x0,x1,0,y1+.021,-.24,.23)
+ if key=='south-mountain':
+  porch=block(x0+.105,x1-.105,-.8,y1+.1,-.19,.44)
  if key=='national-archives':mask=block(x0-.01,x1,y0,y1,-.46,.67)
  if key=='spiez':mask=block(x0-.012,x1,y0,y1,a,b)
  if key=='tortosa':mask=block(x0,x1,y0,y1,a,b)
@@ -134,6 +136,8 @@ def installed(f):
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
    if rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
+  if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
+   s=s-porch
   if p[2]=='structure' and rank==6 and key in setbacks and not disjoint(s,edge):
    if key!='spiez' or n=='Timber box skin':s=s-edge
   if clean(s):continue

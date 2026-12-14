@@ -22,8 +22,13 @@ function buildFromPlans({v,g,C,S,M,V,R,A,I,d,F,div,pairs,P,B,H:beam,J,E,U,Q,wall
   P('Hall roof',to(singleStorey),H,.24);
   for(let q of marks)U(p(q),0,2*H-.19,S,.24,.24,'Steel column');
   for(const z of [244,317])beam('Entrance header',p([554,z]),p([591,z]),H-.25,S,.19,.38);
-  beam('Upper screen header',p([591,244]),p([591,317]),2*H-.35,S,.25,.32);
-  beam('Canopy cross member',p([591,244]),p([591,317]),H-.16,S,.25,.32);
+  // At the entrance the frame turns in behind the copper. The lower
+  // cross member supports the shade blades, with the receiver above them.
+  const inside=591-.315/unit;
+  for(const [name,y] of [['Upper screen header',2*H-.35],['Canopy cross member',H-.282]]){
+   beam(name,p([inside,244]),p([inside,317]),y,S,.25,.32);
+   for(const z of [244,317])beam('Header end return',p([inside,z]),p([591,z]),y,S,.19,.32);
+  }
   for(const x of [480,591]){
    U(p([x,527]),0,H-.24,S,.22,.22,'Hall post');
    beam('Hall beam',p([x,465]),p([x,527]),H-.45,S,.21,.42);

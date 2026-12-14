@@ -30,7 +30,7 @@ export default{
   // The right-hand edge of the east entrance plan is at F, one half bay outboard of the glazed wall.
   b(z,'primary','Entrance frame','Perimeter steel support at grid F/3',-.12,.12,-H,H,-.12,.12,'#596360','Plan axis matches the whole-building support. The steel section is shown as an indicative envelope.','estimated',plan);
   b(z,'support','Entrance frame','Screen head rail visible between copper planks',0,L,H*.924,H*.954,-.19,-.074,metal,'Rail elevation and continuity read from entrance image. Cross-section dimensions and end bearing are proportional.','drawing',facade);
-  b(z,'support','Entrance frame','Lower receiver behind the screen at canopy datum',0,L,-.06,.08,-.17,-.079,metal,'Receiving zone proportional to the photograph. Exact lower rail profile is concealed.');
+  b(z,'support','Entrance frame','Lower receiver behind the screen at canopy datum',0,L,0,.08,-.19,-.079,metal,'Receiving zone proportional to the photograph. Exact lower rail profile is concealed.');
   b(z,'primary','Vestibule floor','Occupied floor slab behind the recess',0,L,-.14,.06,-back-.85,-back,'#aaa99f','Recess depth from plan. Exposed slab thickness schematic.','estimated',ground);
   for(const [j,[a,c,split]] of planks.entries()){
    const x=u(a),w=u(c-a+292),cut=split*H,deep=.085+(j%3)*.016,id='Copper plank '+(j+1);
@@ -50,7 +50,7 @@ export default{
   }
   for(let i=0;i<30;i++){
    const x=(i+.5)*L/30,id='Entrance shade blade '+(i+1);
-   b(z,'finish',id,'Independent shade blade over entrance walk',x-.028,x+.028,-.075,.047,-back,.63,'#8a9290','Photograph shows projecting rectangular blades running to the recessed vestibule. Spacing and depth proportional.');
+   b(z,'finish',id,'Independent shade blade over entrance walk',x-.028,x+.028,-.122,0,-back,.63,'#8a9290','Photograph shows projecting rectangular blades running to the recessed vestibule. Spacing and depth proportional.');
   }
   // Fasteners are visible on the copper return of the portal below the screen, where the photo resolves their rows.
   for(let side=0;side<2;side++){

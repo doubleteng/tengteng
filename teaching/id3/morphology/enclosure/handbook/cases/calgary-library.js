@@ -122,12 +122,26 @@ function buildFromPlans({g,v,C,S,M:metal,T,L,V,W,D,A,I,d,F,P,B,H,J,E,U,Q,G,div,p
  const records=floorData.map(rec=>({p:rec.perimeter.map(align(rec)),hole:rec.atrium.map(align(rec))}));
  const outer=records[1].p,eye=records[2].hole,Y=roofY,road=[outer[0],...outer.slice(23).reverse()],rear=outer.slice(0,20),end=outer.slice(19,24);
  const lowerPlans=lower.map(rec=>rec.outlines.map(r=>r.map(q=>lowerMap(rec,q))));
+ // The north end of level one finishes at the rail portal. The upper
+ // curtain wall projects past it. Register the plans at the two jambs.
+ const gate=[[108,366],[134,430]].map(q=>lowerMap(lower[0],q));
+ const east=lowerPlans[1][0],mezz=lowerPlans[2][0];
+ east[0]=gate[0];east[1]=I(gate[0],east[2],.5);east[east.length-1]=gate[1];
+ mezz.splice(0,3,...[gate[1],gate[0]]);
+ const insetLine=(ring,w)=>ring.map((p,i)=>{
+  const a=ring[(i+ring.length-1)%ring.length],b=ring[(i+1)%ring.length];
+  const inward=(a,b)=>[(a[1]-b[1])/d(a,b),(b[0]-a[0])/d(a,b)];
+  const n=inward(a,p),m=inward(p,b),scale=w/(1+n[0]*m[0]+n[1]*m[1]);
+  return p.map((x,k)=>x+scale*(n[k]+m[k]));
+ });
+ const innerEdge=insetLine(outer,.18);
  const datum=p=>Y+.32+Math.max(0,(36-p[0])*.044,(p[0]-83)*.106);
  const lantern=Y+4.35;
  if(!v){
   // The curved track cover is supported on its two longitudinal walls.
   const rails=[[[108,366],[145,337],[190,311],[240,289],[293,275],[344,269],[388,269],[438,275],[484,286],[532,302],[577,318]],[[134,430],[173,401],[213,378],[258,360],[301,345],[345,337],[390,335],[432,342],[474,351],[522,365],[567,378]]].map(r=>r.map(q=>lowerMap(lower[0],q)));
   for(let path of rails)F(path,(a,b)=>Q(a,b,-.8,4.13,C,.34,'Rail enclosure wall'),false);
+  H('Rail portal head',...gate,3.99,C,.5,1.04);
   pairs(div(0,1,53),(l,r)=>{
    const p=t=>rails.map(path=>pointOn(path,t));
    P('Track cover flange',[...p(l),...p(r).reverse()],4.65,.14);
@@ -194,14 +208,14 @@ function buildFromPlans({g,v,C,S,M:metal,T,L,V,W,D,A,I,d,F,P,B,H,J,E,U,Q,G,div,p
   [...levels,Y].forEach((y,j)=>{
    const hole=records[Math.min(j,2)].hole,t=j===3?.18:.23,cuts=j===3?[hole]:[hole,...shafts];
    P(j===3?'Roof deck':'Upper floor '+j,outer,y,t,C,cuts);
-   E('Edge girder',outer,y-t-.27,steel,.26,.54);
+   E('Edge girder',innerEdge,y-t-.27,steel,.26,.54);
    E('Atrium girder',hole,y-t-.33,steel,.34,.66);
    pairs(stations,(a,b)=>{for(let k=0;k<3;k++){
     const h=k?.37:.58;
     for(let [p,q] of spans([outer,...cuts],0,a+k*(b-a)/3))J(k?'Floor beam':'Cross girder',p,q,y-t-h/2,k?.17:.24,h);
    }});
   });
-  F(outer,(a,b)=>{
+  F(innerEdge,(a,b)=>{
    B('Parapet edge',a,b,datum(a),datum(b),metal,.14,.18);
    U(a,Y,datum(a),metal,.14,.14,'Parapet post');
   });
@@ -215,44 +229,92 @@ function buildFromPlans({g,v,C,S,M:metal,T,L,V,W,D,A,I,d,F,P,B,H,J,E,U,Q,G,div,p
  P('Roofing',outer,Y+.08,.08,metal,[eye]);
  P('Atrium glazing',eye,lantern+.08,.08,V);
  F(eye,(a,b,k,len)=>G(a,b,Y+.48,lantern-.36,len/1.68,V,S,'Clerestory'));
- lowerPlans.slice(0,2).forEach((rs,j)=>rs.forEach(r=>F(r,(a,b,k,len)=>G(a,b,lower[j].alt,j?levels[0]:4.65,len/1.54,V,S,'Base glazing',j?[7.5]:[]))));
+ // There is a separate run of recessed glazing at the entry level.
+ lowerPlans.slice(0,2).forEach((rs,j)=>rs.forEach((r,h)=>F(r,(a,b,k,len)=>{
+  const onEntry=!h?k>=7&&k<=12:k>=4;
+  G(a,b,lower[j].alt,j?(onEntry?levels[0]:7.5):4.65,len/1.54,V,S,'Base glazing',j?[7.5]:[]);
+ })));
+ const arch=x=>7.1+4.2*Math.pow(Math.max(0,Math.sin(Math.PI*(x-85)/42.8)),.62);
+ const sill=([x,z])=>{
+  if(x<15)return 7.1+2.6*(1-x/15);
+  if(z<-20&&x>55&&x<98)return 7.1+3.8*Math.pow(Math.sin(Math.PI*(x-55)/43),.76);
+  if(z>=-9&&x>=85&&x<127.8)return arch(x);
+  return 7.1;
+ };
+ const cols=new Map(motifs.cells.map(c=>[c.k+','+c.n,c]));
+ const inset=(pts,h,sign)=>{
+  const out=[];
+  F(pts,(a,b)=>{
+   const u=sign*(a[1]-h(a[0])),v=sign*(b[1]-h(b[0]));
+   if(u>=0)out.push(a);
+   if(u*v<0)out.push(I(a,b,u/(u-v)));
+  });
+  return out;
+ };
+ // Cut each sector of the elevation at the physical jambs and storey rails.
+ // The first and last pieces in a bay meet on the same segment in plan.
  for(const path of [road,rear,end]){
   const len=path.slice(1).reduce((s,p,i)=>s+d(p,path[i]),0),start=path===road?-.105*len/half:0,last=start+len/half;
-  const pos=(u,t)=>A(pointOn(path,(u-start)*half/len),Y-(t+3)*R);
-  // Intersect the polar motif with the rectangular unit and storey boundaries.
-  for(let shift=Math.floor(start/64)*64;shift<last;shift+=64){
-   for(let cell of motifs.cells){
-    const centre=cell.k+shift;
-    if(centre+1<=start||centre-1>=last||cell.n+1<=-3||cell.n-1>=6)continue;
-    for(let part of cellParts(cell))for(let row of [-3,0,3]){
-     if(cell.n+1<=row||cell.n-1>=row+3)continue;
-     for(let j of [Math.floor((centre-.99)/2)*2,Math.floor((centre-.99)/2)*2+2]){
-      let low=Math.max(j,start,shift),high=Math.min(j+2,last,shift+64);
-      if(high-low<.001)continue;
-      const poly=rect(part.polygon.map(([u,v])=>[u+shift,v]),low,high,row,row+3);
-      if(poly.length<3)continue;
+  const plan=u=>pointOn(path,(u-start)*half/len),grid=y=>(Y-y)/R-3;
+  const stops=[start];
+  for(let j=Math.ceil((start+.0001)/2)*2;j<last-.0001;j+=2)stops.push(j);
+  stops.push(last);
+  let u0=start;
+  F(path,(a,b)=>{
+   u0+=d(a,b)/half;
+   if(stops.every(x=>Math.abs(u0-x)>.012))stops.push(u0);
+  },false);
+  stops.sort((a,b)=>a-b);
+  pairs(stops,(left,right,bay)=>{
+   const a=plan(left),b=plan(right),th=.06/d(a,b);
+   const sign=path===road?1:-1;
+   const offset=[(a[1]-b[1])*th*sign,0,(b[0]-a[0])*th*sign];
+   const along=u=>(u-left)/(right-left);
+   const pos=([u,n])=>A(I(a,b,along(u)),Y-(n+3)*R);
+   const line=fn=>u=>grid(fn(a)+(fn(b)-fn(a))*along(u));
+   const upper=line(datum),bottom=line(sill);
+   for(let u of (bay?[right]:[left,right]))if(u===start||u===last||Number.isInteger(u/2))g.beam('Curtain wall mullion',pos([u,bottom(u)]),pos([u,upper(u)]),.074,.16,metal);
+   B('Sill rail',a,b,sill(a),sill(b),metal,.115,.14);
+   if(path!==end&&Math.min(a[0],b[0])<18){
+    const back=p=>{const h=Math.max(0,1-p[0]/19);return A(I(p,I(...gate,.5),.18+.82*h),7.5)};
+    const v=A(a,sill(a)),w=A(b,sill(b)),s=back(a),t=back(b);
+    for(const tri of [[v,w,s],[s,w,t]])g.plate('North return',tri,[0,.09,0],metal);
+   }
+   B('Coping',a,b,datum(a),datum(b),metal,.13,.11);
+   const levelsN=[-8,...levels.slice().reverse().map(grid),12];
+   const low=Math.min(upper(left),upper(right)),high=Math.max(bottom(left),bottom(right));
+   for(let n=-6.5;n<=10;n+=1.5){
+    if(n+1<=low||n-1>=high)continue;
+    const first=Number.isInteger(n)?0:1;
+    for(let k=first+2*Math.floor((left-first)/2);k<right+1;k+=2){
+     if(k+1<=left)continue;
+     const key=k+','+n,wrapped=((k%64)+64)%64;
+     // At the transparent northern return continue the glazing of the
+     // adjoining bay. Elsewhere, fill unrecorded faces from the same module.
+     const ref=cols.get(key)||(k<0&&cols.get((-k)+','+n))||cols.get(wrapped+','+n);
+     const cell=ref?{...ref,k}:{k,n,fields:[['light',0]],rays:[]};
+     for(let part of cellParts(cell))pairs(levelsN,(y,Y1)=>{
+      if(n+1<=y||n-1>=Y1)return;
+      let poly=rect(part.polygon,left,right,y,Y1);
+      poly=inset(inset(poly,upper,1),bottom,-1);
+      if(poly.length<3)return;
       let area=0;F(poly,(a,b)=>area+=a[0]*b[1]-b[0]*a[1]);
-      if(Math.abs(area)<.0001)continue;
-      const a=pos(low,0),b=pos(high,0),th=.055/d(a,b);
-      g.plate(({light:'Opaque insert',clear:'Vision glass',frit:'Fritted glass'})[part.mat],poly.map(t=>pos(...t)),[(a[2]-b[2])*th,0,(b[0]-a[0])*th],({light:'#dfe2d8',clear:'#577d89',frit:'#9fbcc0'})[part.mat]);
-     }
+      if(Math.abs(area)<.000001)return;
+      g.plate(({light:'Opaque insert',clear:'Vision glass',frit:'Fritted glass'})[part.mat],poly.map(pos),offset,({light:'#e6e7df',clear:'#537b89',frit:'#9fbcc0'})[part.mat]);
+     });
     }
    }
-  }
-  for(let j=Math.ceil(start/2)*2;j<last;j+=2)g.beam('Curtain wall mullion',pos(j,6),pos(j,-3),.075,.14,metal);
-  for(let y of [...levels,Y])E('Curtain wall transom',path,y,metal,.085,.11,false);
+  });
+  for(let y of levels)E('Curtain wall transom',path,y,'#869296',.174,.11,false);
  }
- F(outer,(a,b,i,len)=>{
-  const k=.14/len;
-  g.plate('Rising parapet',[A(a,Y),A(b,Y),A(b,datum(b)),A(a,datum(a))],[(b[1]-a[1])*k,0,(a[0]-b[0])*k],'#d8dcd6');
- });
+ // The folded wood lining turns up behind the lowest row of panels.
  const soffit=(u,t)=>{
   const x=85+42.8*u,[p,q]=spans([outer],0,x)[0];
-  return A(I(q,p,t),7.1+4.2*Math.pow(Math.sin(Math.PI*u),.62)-t*.68);
+  return A(I(q,p,t),arch(x)-t*.68);
  };
  pairs(div(0,1,26),(a,b,j)=>{
   const p=soffit(a,0),q=soffit(b,0);
-  g.plate('Arch fascia',[p,q,[q[0],11.85,q[2]],[p[0],11.85,p[2]]],[0,0,-.14],W);
+  B('Soffit edge',[p[0],p[2]],[q[0],q[2]],p[1],q[1],W,.21,.26);
   pairs(div(0,.43,12),(u,w,i)=>{
    const p=soffit(a,u),q=soffit(a,w),r=soffit(b,w),s=soffit(b,u);
    for(let tri of [[p,q,r],[r,s,p]])g.plate('Cedar soffit',tri,[0,.08,0],i%2?'#bd8458':'#a57148');

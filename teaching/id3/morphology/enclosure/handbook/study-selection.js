@@ -87,10 +87,12 @@ export class StudySelection{
   match(p,at){
     if(!p)return null;
     const owners=this.owner.get(p.id);if(owners?.length){const mod=owners.reduce((a,b)=>a.pieces.length<b.pieces.length?a:b);return {family:mod.family,unit:mod};}
-    // A distant piece of overview geometry has no construction record at its hit point.
-    // Only the region registered at that location can open its panel and attachment sequence.
-    if(p.scope==='zone'||p.studyWall){
-      const near=this.families.flatMap(f=>f.modules).sort((a,b)=>distance(middle(a.bounds),at)-distance(middle(b.bounds),at))[0];
+    // An independent facing should open itself even when it is outside
+    // the named panel families. For a shared rail, find the bay at the hit.
+    if((p.scope==='zone'||p.studyWall)&&!face(p)){
+      const metric=m=>Math.hypot(...at.map((x,i)=>Math.max(0,m.bounds.lo[i]-x,x-m.bounds.hi[i])))+
+        distance(middle(m.bounds),at)*.001;
+      const near=this.families.flatMap(f=>f.modules).reduce((a,b)=>metric(a)<metric(b)?a:b);
       if(near)return {family:near.family,unit:near};
     }
     return null;

@@ -1,3 +1,4 @@
+import {profileIndices,profilePoints} from './profile-lines.js';
 import {local,worldBox} from './integrated-model.js';
 import {limits} from './solid-section.js';
 
@@ -8,6 +9,7 @@ export class InstalledModel{
     this.project=project;this.zone=zone;this.parts=[];this.units=new Map();this.frame=[];this.zoneParts=[];
     const pos=new Float64Array(records.reduce((n,q)=>n+3*shapes[q[7]][1].length,0));
     this.geometry={batches:new Map([[0,{pos}]]),parts:this.parts};
+    const folds=[];
     let end=0;
     for(const [cat,uid,name,layer,color,unit,assembly,shape,ref,next,near] of records){
       const [coords,indices]=shapes[shape],vertices=[],start=end;
@@ -16,6 +18,8 @@ export class InstalledModel{
       const verts=vertices.map(v=>local(zone,v)),scope=cat===0?'structure':cat===1?'enclosure':'zone';
       const p={scope,uid,name,layer,color,unit,assembly,next,near,key:0,id:this.parts.length,
         start,end,bb:limits(vertices),localBounds:limits(verts),frame:cat===0||cat===3,studyWall:cat>=2};
+      folds[shape]??=profileIndices(vertices,indices);
+      p.lines=profilePoints(vertices,folds[shape]);
       this.parts.push(p);
       if(p.frame)this.frame.push(p);
       if(cat<2)continue;

@@ -11,14 +11,14 @@ export class SoftwareRenderer {
   }
   setPixelRatio() {}
   setSize(width,height){
-    const ratio=this.moving?.78:Math.min(2,2048/Math.max(width,height));
+    const ratio=this.moving?Math.min(.66,740/Math.max(width,height)):Math.min(2,1900/Math.max(width,height));
     const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
     if(this.w===w&&this.h===h)return;
     this.w=this.domElement.width=w;this.h=this.domElement.height=h;
     this.image=this.ctx.createImageData(w,h);this.pixels=new Uint32Array(this.image.data.buffer);
-    this.depth=new Float64Array(w*h);this.ghostDepth=new Float64Array(w*h);this.ghost=new Uint32Array(w*h);
+    this.edgeMask=new Uint8Array(w*h);this.depth=new Float64Array(w*h);this.ghostDepth=new Float64Array(w*h);this.ghost=new Uint32Array(w*h);
   }
-  dispose(){this.depth=null;this.pixels=null;this.image=null;this.ghost=null;this.ghostDepth=null;}
+  dispose(){this.edgeMask=null;this.depth=null;this.pixels=null;this.image=null;this.ghost=null;this.ghostDepth=null;}
   forceContextLoss(){}
   shade(rgb,nx,ny,nz){
     const facing=nx*this.viewDir.x+ny*this.viewDir.y+nz*this.viewDir.z>0?-1:1;
@@ -37,10 +37,11 @@ export class SoftwareRenderer {
         (m[3]-m[1])*h/2,(m[7]-m[5])*h/2,(m[11]-m[9])*h/2,(m[15]-m[13])*h/2,
         m[2],m[6],m[10],m[14],m[3],m[7],m[11],m[15]];
     };
-    const solid=[],ghost=[];
+    const solid=[],ghost=[],lines=[];
     scene.traverseVisible(obj=>{
       if(!obj.visible||!obj.geometry)return;
-      if(obj.isMesh)(obj.material.transparent?ghost:solid).push(obj);
+      if(obj.isLineSegments)lines.push(obj);
+      if(obj.isMesh&&!(this.moving&&obj.userData.context))(obj.material.transparent?ghost:solid).push(obj);
 
     });
     for(const obj of solid)this.drawMesh(obj,matrix(obj),false);
@@ -58,6 +59,9 @@ export class SoftwareRenderer {
           (((((p>>16)&255)*back+((q>>16)&255)*a)|0)<<16);
       }
     }
+    this.edgeMask.fill(0);
+    this.lineBias=camera.isOrthographicCamera?Math.max(1e-7,(camera.top-camera.bottom)/camera.zoom/(camera.far-camera.near)*1.3/h):.000012;
+    for(const obj of lines)this.drawEdges(obj,matrix(obj));
     this.ctx.putImageData(this.image,0,0);
   }
   drawMesh(obj,m,ghost){
@@ -86,11 +90,74 @@ export class SoftwareRenderer {
       const shade=n?this.shade(color,n[i],n[i+1],n[i+2]):this.shade(color,0,1,0);
       for(let py=minY;py<=maxY;py++){
         let s=t1+(py-minY)*dv1,t=t2+(py-minY)*dv2;
-        for(let px=minX,k=py*w+px;px<=maxX;px++,k++,s+=du1,t+=du2){
+        // Intersect the scanline with the three half planes first. This
+        // avoids traversing an empty bounding box for a long thin rail.
+        let start=minX,end=maxX;
+        if(end-start>12){
+          const r=1-s-t,dr=-du1-du2;
+          if(du1>0)start=Math.max(start,minX+Math.ceil((-.000001-s)/du1));
+          else if(du1<0)end=Math.min(end,minX+Math.floor((-.000001-s)/du1));
+          if(du2>0)start=Math.max(start,minX+Math.ceil((-.000001-t)/du2));
+          else if(du2<0)end=Math.min(end,minX+Math.floor((-.000001-t)/du2));
+          if(dr>0)start=Math.max(start,minX+Math.ceil((-.000001-r)/dr));
+          else if(dr<0)end=Math.min(end,minX+Math.floor((-.000001-r)/dr));
+          s+=(start-minX)*du1;t+=(start-minX)*du2;
+        }
+        for(let px=start,k=py*w+px;px<=end;px++,k++,s+=du1,t+=du2){
           if(s<-.000001||t<-.000001||s+t>1.000001)continue;
           const here=d+s*(db-d)+t*(dc-d);
           if(here< -1||here>1||here>=depth[k]-1e-11||(ghost&&here>=this.depth[k]-1e-11)||(plane&&qa+s*(qb-qa)+t*(qc-qa)<0))continue;
           depth[k]=here;pix[k]=ghost?(shade&0xffffff)|(Math.max(1,Math.round(obj.material.opacity*255))<<24):shade;
+        }
+      }
+    }
+  }
+  drawEdges(obj,m){
+    const a=obj.geometry.attributes.position.array,w=this.w,h=this.h;
+    const plane=obj.material.clippingPlanes?.[0], faint=obj.userData.context, top=obj.userData.accent;
+    const ids=obj.geometry.index?.array,count=Math.min(obj.geometry.drawRange.count,ids?ids.length:a.length/3);
+    const color=obj.material.color.getHex(),r0=color>>16,g0=(color>>8)&255,b0=color&255;
+    for(let k=0;k<count;k+=2){
+      const i=(ids?ids[k]:k)*3,j=(ids?ids[k+1]:k+1)*3;
+      const x=a[i],y=a[i+1],z=a[i+2],X=a[j],Y=a[j+1],Z=a[j+2];
+      const qa=plane?plane.normal.x*x+plane.normal.y*y+plane.normal.z*z+plane.constant:1;
+      const qb=plane?plane.normal.x*X+plane.normal.y*Y+plane.normal.z*Z+plane.constant:1;
+      if(qa<0&&qb<0)continue;
+      const wa=m[12]*x+m[13]*y+m[14]*z+m[15],wb=m[12]*X+m[13]*Y+m[14]*Z+m[15];if(wa<=.0001||wb<=.0001)continue;
+      const u=(m[0]*x+m[1]*y+m[2]*z+m[3])/wa,v=(m[4]*x+m[5]*y+m[6]*z+m[7])/wa,d=(m[8]*x+m[9]*y+m[10]*z+m[11])/wa;
+      const du=(m[0]*X+m[1]*Y+m[2]*Z+m[3])/wb-u,dv=(m[4]*X+m[5]*Y+m[6]*Z+m[7])/wb-v,dd=(m[8]*X+m[9]*Y+m[10]*Z+m[11])/wb-d;
+      const steps=Math.ceil(Math.max(Math.abs(du),Math.abs(dv)));
+      if((this.moving&&faint&&steps<3)||!steps||Math.max(u,u+du)<0||Math.max(v,v+dv)<0||Math.min(u,u+du)>=w||Math.min(v,v+dv)>=h)continue;
+      // Clip the line in screen space before sampling. One end can project
+      // thousands of pixels away when the camera is close to the wall.
+      let lo=0,hi=1;
+      if(du){const a=-u/du,b=(w-u)/du;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));}
+      if(dv){const a=-v/dv,b=(h-v)/dv;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));}
+      const opacity=faint&&this.moving?.085:obj.material.opacity,priority=top?3:faint?1:2;
+      const radius=top?(this.moving?1:2):0;
+      const widen=!top&&!faint&&!this.moving&&steps>56;
+      const vertical=Math.abs(dv)>Math.abs(du);
+      const bias=this.lineBias+Math.min(.00045,Math.abs(dd)*.65/steps);
+      const last=Math.min(steps,Math.ceil(steps*hi));
+      for(let j=Math.max(0,Math.floor(steps*lo));j<=last;j++){
+        const t=j/steps,px=Math.floor(u+t*du),py=Math.floor(v+t*dv);
+        if(px<0||px>=w||py<0||py>=h)continue;
+        const index=py*w+px,depth=d+t*dd;
+        if(depth< -1||depth>1||depth>this.depth[index]+bias*2||
+          (faint&&!this.moving&&depth>this.ghostDepth[index]+bias))continue;
+        // Keep long joint lines legible when the high-resolution canvas
+        // is downsampled. The second sample follows the minor axis.
+        const dx=widen&&vertical?(u+t*du-px<.5?-1:1):0;
+        const dy=widen&&!vertical?(v+t*dv-py<.5?-1:1):0;
+        for(let y=Math.max(0,py-radius+Math.min(0,dy));y<=Math.min(h-1,py+radius+Math.max(0,dy));y++)
+        for(let x=Math.max(0,px-radius+Math.min(0,dx));x<=Math.min(w-1,px+radius+Math.max(0,dx));x++){
+          const k=y*w+x;
+          if(this.edgeMask[k]>=priority)continue;
+          this.edgeMask[k]=priority;
+          const a=widen&&k!==index?opacity*.67:opacity;
+          const p=this.pixels[k],base=(p>>>24)/255*(1-a),alpha=base+a;
+          const r=((p&255)*base+r0*a)/alpha,g=(((p>>8)&255)*base+g0*a)/alpha,b=(((p>>16)&255)*base+b0*a)/alpha;
+          this.pixels[k]=(Math.round(alpha*255)<<24)|((b|0)<<16)|((g|0)<<8)|(r|0);
         }
       }
     }

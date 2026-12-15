@@ -57,6 +57,16 @@ def pack(f):
   'Curtain wall transom':'Curtain wall mullion','Curtain wall mullion':('Window cleat','Door threshold','Window head strap'),
   'Window head strap':'Window edge shoe',
   'Window cleat':'Window edge shoe','Window edge shoe':'Studio slab'}
+ springsteen={
+  'Weathering steel sheet':'Sheet fixing','Sheet fixing':'Course rail',
+  'Course rail':'Rail cleat','Rail cleat':('Wall stud','Service header'),
+  'Wall stud':('Ground slab','Service header'),'Service header':'Service door jamb',
+  'Acoustic glass leaf':'Stage glazing carrier','Stage glazing carrier':('Steel knife plate','Stage jamb'),
+  'Shading plate':'Blade bracket','Blade bracket':'Window mullion',
+  'Glazing leaf':('Window mullion','Entrance transom'),'Entrance transom':'Entrance mullion',
+  'Entrance mullion':'Ground slab','Window mullion':('Wall stud','Entrance transom','Entrance mullion','Window transom'),
+  'Window transom':('Wall stud','Entrance mullion','Entrance transom'),
+  'Roof membrane':'Roof insulation'}
  while queue:
   cost,i=heapq.heappop(queue)
   if cost!=D[i]:continue
@@ -64,6 +74,10 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='springsteen':
+    dest=springsteen.get(q[1])
+    if dest and records[i][1] not in (dest if isinstance(dest,tuple) else (dest,)):continue
+    c=cost+(1 if dest else w)
    if key.startswith('artists-ateliers_'):
     destination=atelier.get(q[1])
     if destination:

@@ -33,6 +33,20 @@ let model=new InstalledModel({...main,...v},zone,await readFittings((await impor
 const all=studyParts(s,1)
 assert.equal(all.length,model.parts.length);
 assert(all.every((r,i)=>r.p===model.parts[i]&&!r.clipped));
+if(key==='springsteen'){
+  const knives=model.frame.filter(p=>p.name==='Steel knife plate');
+  assert.equal(knives.length,21);
+  for(const p of knives)assert(p.bb.lo[1]===0&&p.bb.hi[1]>8);
+  for(const p of model.parts){
+    if(p.name==='Weathering steel sheet'){
+      let q=p;
+      for(const name of ['Sheet fixing','Course rail','Rail cleat']){
+        q=model.parts[q.next];assert.equal(q.name,name);
+      }
+    }
+    if(p.name==='Acoustic glass leaf')assert.equal(model.parts[p.next].name,'Stage glazing carrier');
+  }
+}
 const counts=s.families.map(f=>[f.label,f.modules.length]);
 if(main.compiled&&key==='90-100')assert.deepEqual(counts,[['Folded steel wall panel',20]]);
 else if(process.env.OUT)assert.deepEqual(counts,JSON.parse(fs.readFileSync(process.env.OUT+'/'+key+'.json')).families);
@@ -92,7 +106,7 @@ for(const f of s.families){
 if(process.env.ALL_PANELS==='1'){
  const {panels:groups,owners}=panelIndex(model);
  const sampled=new Set();
- if(key==='90-100'){
+ if(key==='90-100'||key==='springsteen'){
   for(const p of model.parts){
    if(p.scope==='enclosure'&&['panel','finish'].includes(p.layer))
     assert(owners.has(p.id),'no pick for '+p.uid);
@@ -100,7 +114,7 @@ if(process.env.ALL_PANELS==='1'){
  }
  for(const g of groups){
   const face=new SurfaceSelection(model,g,[.54,.44,.72]);
-  if((key==='90-100'||main.atelier)&&!sampled.has(g.label)){
+  if((key==='90-100'||key==='springsteen'||main.atelier)&&!sampled.has(g.label)){
    // Exercise the same wall cut and projection as the live viewport.
    // Include a sample of each flat, sloping and vertical assembly.
    sampled.add(g.label);
@@ -112,7 +126,14 @@ if(process.env.ALL_PANELS==='1'){
     const distance=Math.hypot(...r.delta);
     assert(r.delta.every((d,i)=>Math.abs(d-n[i]*distance)<1e-6),g.label+' moved off axis');
    }
-   if(/folded steel/i.test(g.label)){
+   if(key==='springsteen'&&g.label==='Stage acoustic glass'){
+     const panes=layers.filter(r=>r.owner&&r.p.name==='Acoustic glass leaf');
+     assert.equal(panes.length,2);
+     const lo=Math.min(...panes.map(r=>r.p.bb.lo[0])),hi=Math.max(...panes.map(r=>r.p.bb.hi[0]));
+     assert(Math.abs(hi-lo-.060325)<1e-6);
+     assert(panes.every(r=>Math.abs(r.p.bb.hi[1]-r.p.bb.lo[1]-26*.3048)<1e-6));
+    }
+    if(/folded steel/i.test(g.label)){
     for(const name of ['Folded metal strip','Steel stiffening clip','Steel through channel',
       'Channel screw','Exterior air and water barrier','Exterior mineral wool','Sheathing board',
       'Steel wall stud','Insulated stud cavity','Interior gypsum lining']){

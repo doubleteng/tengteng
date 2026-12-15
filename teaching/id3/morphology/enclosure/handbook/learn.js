@@ -92,8 +92,8 @@ export const lessons={
       "Screened window bay": "Window behind a screen"
     },
     "steps": [
-      "A steel beam can cross the 70 ft theater without a column blocking the audience’s view. In the galleries, smaller wood beams rest on pairs of larger beams that run along opposite sides of each post.",
-      "The glass end wall brings daylight to the stage. Along the long walls, steel forms a protective rust-colored surface as it weathers outdoors.",
+      "Steel beams span 70 ft over the stepped auditorium. Across the lobby bridge, three-ply CLT rests on secondary beams and paired glulam girders. Member sizes and concealed seats are estimated.",
+      "At the stage, 21 steel plates support full-height glass. Compare flat sheets, angled sheets and window blades on the boardwalk. Rear and archive panel layouts are approximate.",
       "Find the flat sheets, tilted sheets and thin blades beside the windows. Each projects a different distance, so the shadows change along the wall.",
       "Compare the edges of two neighboring sheets. A tilted face makes a deeper shadow at the joint while the edges behind it still line up with the support.",
       "One sheet can form a face and its side edges. Folding the edges stiffens the sheet and leaves space for a concealed fixing.",

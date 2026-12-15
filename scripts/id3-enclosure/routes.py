@@ -22,6 +22,8 @@ for i,y in enumerate([9.8,5.15,0]):
 paths['calgary-library_building']=paths['calgary-library_building'][:3]+[select('Mezzanine','Lower floor 2'),level('Lower steel post','Transfer support',4.65),select('Lower floor','Lower floor 1'),level('Concrete support','Concrete support',0),select('Ground floor','Lower floor 0')]
 for j in [1,3,5]:paths['tortosa'][j]=level(paths['tortosa'][j][0],'Concrete pier',{1:10.61,3:7.13,5:3.65}[j])
 paths['tortosa'][7]=select('Street wall','Ground bearing wall')
+paths['springsteen']=[select('CLT roof','Three-ply CLT roof'),level('Secondary beams','Glulam secondary',9.144-.4),level('Twin girders','Paired glulam girder',9.144-.88),level('Bearing caps','Girder bearing cap',9.144-.98),level('Upper posts','Glulam post',4.48),select('Post bearing','Glulam transfer block'),level('Lower girders','Paired glulam girder',4.375-.88),level('Bearing caps','Girder bearing cap',4.375-.98),level('Lower posts','Glulam post',0),select('Ground','Ground slab')]
+paths['springsteen_rail']=[select('Composite deck','Composite roof deck'),select('70 ft span','70 ft steel beam'),select('Edge girders','Theater edge girder'),select('Masonry walls','Masonry shear wall'),select('Ground','Ground slab')]
 out={}
 for key,path in paths.items():
  if len(sys.argv)>1 and key not in sys.argv:continue

@@ -20,6 +20,7 @@ batch() {
 printf '%s\0' unified/raw/*.json | xargs -0 -P "$jobs" -n 1 python "$tools_dir/solve.py" go
 batch split.py unified/solids/*.json
 python "$tools_dir/alexander.py"
+python "$tools_dir/springsteen.py"
 for variant in a1 d4; do python "$tools_dir/ateliers.py" "$variant"; done
 batch verify_all.py unified/components/*.json
 batch bearing.py unified/components/*.json

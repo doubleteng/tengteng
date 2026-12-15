@@ -12,6 +12,11 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d);};
 const size=(b,i)=>b.hi[i]-b.lo[i];
 function axes(model,p,eye,selected){
+  if(model.project.mountain&&p.name==='Daylight monitor · glass'){
+    const face=Math.floor(Number(p.uid.split('/').at(-1))/8)%4;
+    const n=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]][face];
+    return [[-n[2],0,n[0]],[0,1,0],n];
+  }
   if(model.project.osu&&p.unit?.startsWith("side/")){
     const n={west:[-1,0,0],east:[1,0,0],south:[0,0,1],north:[0,0,-1]}[p.unit.split("/")[1]];
     return [[-n[2],0,n[0]],[0,1,0],n];

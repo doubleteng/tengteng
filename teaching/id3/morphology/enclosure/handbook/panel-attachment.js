@@ -93,6 +93,24 @@ export function attachmentRows(selection,panel){
       }
     }
     for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.mountain){
+    const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
+    const base=id=>id.replace(/ (upper|lower)$/,'');
+    const bays=new Set([...ids].map(base));
+    for(const p of model.parts){
+      if(!p.unit)continue;
+      const key=p.unit.replace(/(^|\/)Mount\//,'$1');
+      if(ids.has(key)||bays.has(p.unit)||bays.has(p.unit.replace(/^Frame\//,'')))follow(p);
+    }
+    // Both ends of every continuous carrier and both rail anchors.
+    for(const i of reached){
+      const p=model.parts[i];
+      if(/^(Vertical plank carrier|Side frame at infilled strip|Head rail|Sill rail|Return panel backing|Independent shade blade over entrance walk|Aluminium mullion at enclosed facade)$/.test(p.name))
+       for(const j of p.near){
+        const q=model.parts[j];
+        if(q.frame||/^(Head rail|Sill rail|Sill lug|Portal anchor)$/.test(q.name))follow(q);
+       }
+    }
   }else if(model.project.osu){
     const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
     for(const p of model.parts)if(ids.has(p.unit))follow(p);

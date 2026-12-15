@@ -821,11 +821,11 @@ export const lessons={
     },
     "steps": [
       "Find the strip of windows that rises above the roof. Short steel posts carry the higher roof down to beams below the windows. The beams pass that weight to the taller columns in the room.",
-      "Five raised roof windows bring light down into the library. The copper walls and projecting entrance shades help limit direct sun at eye level.",
-      "Compare a solid copper strip with an open mesh strip. The mesh admits light and air while keeping the horizontal pattern of the wall.",
-      "The ends of the copper strips line up in some rows and shift in others. Folded edges let one strip overlap the next.",
+      "Five triple-glazed lanterns bring light down into the library. The central rooftop room contains equipment. The copper walls and projecting entrance shades help limit direct sun at eye level.",
+      "Compare a solid copper strip with an open mesh strip. The mesh admits light and air while keeping the vertical pattern of the wall.",
+      "The ends of the copper strips line up in some rows and shift in others. The edges turn inward at each open joint.",
       "The thin copper face turns back at the edges. The folds stiffen the strip and leave space behind it for air and water to move.",
-      "The folded strips connect to rails behind the copper. The rails spread the wind force from many strips over several supports."
+      "Follow four fixings into two upright carriers. At the entrance these span between the top and bottom rails, leaving the space behind open. The concealed connections are inferred."
     ],
     "sources": [
       [

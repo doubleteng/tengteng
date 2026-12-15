@@ -27,6 +27,8 @@ paths['national-archives']=[level('Roof','Repository floor',17.69),level('Roof g
 paths['national-archives_rail']=[level('Office roof','Office floor',9.79),level('Steel beams','Office beam',9.39),level('Posts','Office column',5),level('Office slab','Office floor',4.79),level('Lower beams','Office beam',4.39),level('Lower posts','Office column',0),level('Grade','Office floor',-.21)]
 plantBase=[select('Columns','Steel column'),select('Ground floor','Ground slab'),select('Concrete beams','Ground floor beam'),
  select('Piers and buttresses',['Wall buttress','Basement pier']),select('Base slab','Basement slab')]
+paths['south-mountain']=[select('Lantern roofs','Lantern lid'),select('Joists','Monitor joist'),select('Head beams','Lantern head'),select('Posts','Lantern post'),select('Curbs','Monitor curb'),select('Roof girders','Roof girder'),select('Columns','Steel column'),select('Footings','Column footing')]
+paths['south-mountain_rail']=[select('Upper floor','Floor deck'),select('Floor girders','Floor girder'),select('Overhang beams','Overhang girder'),select('Porch columns','Porch column'),select('Footings','Column footing')]
 paths['osu-chiller']=[select('Tower feet','Equipment bearing'),select('Rails','Equipment rail'),select('Transfer beams','Tower transfer beam')]+plantBase
 paths['osu-chiller_rail']=[select('Crown girders','Crown girder'),level('Ties','Facade tie beam',37.63),
  select('Heads','Crown head block'),select('Screen posts','Screen post')]+plantBase

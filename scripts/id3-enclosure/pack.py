@@ -155,6 +155,20 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='south-mountain':
+    route={'Folded copper plank':['Copper hem fixing'],
+     'Copper hem fixing':['Vertical plank carrier'],
+     'Vertical plank carrier':['Head rail','Sill rail','Head cleat','Sill shoe'],
+     'Copper panel lining recessed entrance':['Fixing through copper return'],
+     'Fixing through copper return':['Return panel backing'],
+     'Return panel backing':['Portal anchor'],'Portal anchor':['Floor girder'],
+     'Sill rail':['Sill lug'],'Sill lug':['Shade support'],'Head rail':['Roof girder'],
+     'Glazing line at recessed vestibule':['Aluminium mullion at enclosed facade'],
+     'Independent shade blade over entrance walk':['Shade support']}
+    if q[1] in route and records[i][1] not in route[q[1]]:continue
+    if q[1]=='Sill shoe' and i not in structural:continue
+    if q[1]=='Head cleat' and i not in structural and records[i][1]!='Header leg':continue
+    if q[1]=='Header leg' and i not in structural and records[i][1]!='Header upstand':continue
    if key=='osu-chiller':
     route={'Concrete body with cast pockets':['Cast-in plate at rear face'],
      'Cast-in plate at rear face':['Panel hanger'],'Panel hanger':['Bearing seat welded to receiver'],

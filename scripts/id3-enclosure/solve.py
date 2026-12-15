@@ -56,7 +56,7 @@ def restore(p):
 # Long shared faces on oblique grids accumulate measurable residual volume
 # if their intersection vertices are rounded before export.
 def precision(key):
- return 10 if key in {'osu-chiller','pavillon-le-corbusier','evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
+ return 10 if key in {'south-mountain','osu-chiller','pavillon-le-corbusier','evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
 
 def installed(f):
  key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']
@@ -85,9 +85,9 @@ def installed(f):
   for p in parts:
    if p[2]=='zone' and not re.match(r'^(Mount/)?E-([1-6]) / |^E seam [1-5]/|^E bed [0-5]/',p[11]):
     p[2]='enclosure';p[7]=p[8]=0
- if key in ('osu-chiller','museo-jumex'):
+ if key in ('south-mountain','osu-chiller','museo-jumex'):
   for p in parts:
-   if p[2]=='zone' and p[11].startswith('side/'):
+   if p[2]=='zone' and (p[11].startswith('side/') if key!='south-mountain' else p[11].startswith('ax/')):
     p[2]='enclosure';p[7]=p[8]=0
  if key=='arizona-hsib':
   for p in parts:
@@ -103,9 +103,6 @@ def installed(f):
   return M.cube((r-l,Y-y,t-s)).translate((l,y,s)).transform(m)
  mask=block(x0,x1,y0,y1,a,b)
  if key=="van-buren":mask=block(x0,x1,-.031,y1+.031,a,b)
- if key=="south-mountain":mask=block(x0-.055,x1+.055,y0,0,-5.09,.69)+block(x0,x1,0,y1+.021,-.24,.23)
- if key=='south-mountain':
-  porch=block(x0+.105,x1-.105,-.8,y1+.1,-.19,.44)
  if key=='national-archives':
   openings=[]
   for p in parts:
@@ -124,6 +121,17 @@ def installed(f):
   tools={p[11]:make(p[9]) for p in parts if p[1]=='Aperture tool'}
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='south-mountain':
+   if n in ('Steel column','Upper column','Porch column','Hall post','Lantern post','Plant post'):return 0
+   if n in ('Well header','Overhang girder','Shade support','Monitor curb','Courtyard header','Roof return'):return 1
+   if n.endswith((' girder',' head','Hall beam')):return 2
+   if n.endswith('trimmer') or n=='Perimeter diagonal':return 3
+   if scope=='structure':return 4
+   if l=='fixing':return 5
+   if n in ('Folded copper plank','Vertical plank carrier'):return 5.5
+   if l=='support':return 6
+   if l=='backing':return 7
+   return 8
   if key=='osu-chiller':
    if n=='Aperture tool':return -1
    if n=='Stainless pin':return 0
@@ -249,10 +257,8 @@ def installed(f):
   if key=='national-archives' and (n=='Monolithic precast unit with cast relief' or p[3]=='joint'):
    s=cut(s,[door for door in openings if not disjoint(s,door)])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
+   if key not in ('south-mountain','osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
-  if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
-   s=s-porch
   if p[2]=='structure' and rank==6 and key in setbacks and not disjoint(s,edge):
    if key!='spiez' or n=='Timber box skin':s=s-edge
   if clean(s):continue

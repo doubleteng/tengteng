@@ -39,6 +39,16 @@ function collect(model){
     // A panel with a fabrication id already has an explicit parts list.
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
+    // Each of the four lantern faces has eight lites per glazing plane.
+    if(model.project.mountain&&(n==='Daylight monitor · glass'||n==='Monitor outer lite')){
+      const bay=n==='Monitor outer lite'?Math.floor(j/16)*8+j%8:j;
+      add('lantern/'+bay,'Triple-glazed lantern panel',a);
+      continue;
+    }
+    if(model.project.mountain&&product.unit?.startsWith('ax/')){
+      if(product.layer==='panel')add(product.unit,n==='Folded copper plank'?'Folded copper panel':'Glazed bay',a,n==='Folded copper plank'||n==='Facade glazing');
+      continue;
+    }
     if(model.project.osu&&product.unit?.startsWith('side/')){
       if(['panel','finish'].includes(product.layer)){
         const blade=product.unit.includes('optical fin');

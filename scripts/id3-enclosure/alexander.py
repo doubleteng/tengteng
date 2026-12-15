@@ -739,7 +739,7 @@ def facade():
 
 # Fit against occupied volume in installation order. Only subtract material for
 # a positive-volume intersection; coincident bearings remain shared planes.
-def fit(key='90-100',zone_test=lambda g:g.startswith('end-'),priority=None):
+def fit(key='90-100',zone_test=lambda g:g.startswith('end-'),priority=None,materialize=False):
     from itertools import product
     columns=collections.defaultdict(list);solids=[];large=[];bounds=[]
     items=[];orig=collections.Counter();trim=collections.Counter()
@@ -782,7 +782,8 @@ def fit(key='90-100',zone_test=lambda g:g.startswith('end-'),priority=None):
         if len(maps)>260:large.append(i)
         else:
             for c in maps:columns[c].append(i)
-        bounds.append(b);solids.append(m)
+        # Limit nested boolean history on long chains of adjoining members.
+        bounds.append(b);solids.append(M(m.to_mesh64()) if materialize else m)
         scope='structure' if g==None else 'zone' if zone_test(g) else 'enclosure'
         uid=scope+'/'+(g or '')+'/'+name
         seq=orig[uid];orig[uid]+=1

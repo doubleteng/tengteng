@@ -139,8 +139,8 @@ export const lessons={
       "Pale insulated metal infill": "Insulated metal panel"
     },
     "steps": [
-      "Trains pass under the library. Five large steel frames called trusses use triangles to carry the floors across open space. Find the truss above the entrance, then follow its two ends down to the supports.",
-      "The wall curves around the building. Some glass is clear, some has a pattern baked onto it, and metal panels block the view. Find the curved wood ceiling over the entrance.",
+      "The curved 55 m truss carries one end of a 30 m truss. Follow the load above the entrance, then switch to the separate concrete cover over the tracks. Truss positions and member sizes are reconstructed.",
+      "The model uses 464 frames and approximates the reported 60% metal and 40% glass mix. The pattern on unsurveyed elevations is inferred. Look under the entrance for bent cedar battens.",
       "Trace a hexagon across the wall. Its edges cross the rectangular frames that workers lift into place. One visible shape can span several panels.",
       "Two neighboring frames meet at a narrow vertical line. Separate them and follow the glass and metal pattern across that joint.",
       "One rectangular frame holds several shapes. Three layers of glass let light in while the sealed spaces between them slow the flow of heat.",

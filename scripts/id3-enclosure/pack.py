@@ -67,6 +67,23 @@ def pack(f):
   'Entrance mullion':'Ground slab','Window mullion':('Wall stud','Entrance transom','Entrance mullion','Window transom'),
   'Window transom':('Wall stud','Entrance mullion','Entrance transom'),
   'Roof membrane':'Roof insulation'}
+ calgary={
+  'Iridescent aluminum outer skin':('Opaque insulated panel core',),
+  'Opaque insulated panel core':('Opaque unit inner liner',),
+  'Opaque unit inner liner':('Aluminum infill receiver',),
+  'Vision Solarban 72 outer lite':('IGU peripheral spacer',),
+  'Fritted Solarban 72 outer lite':('IGU peripheral spacer',),
+  'Starphire center lite':('IGU peripheral spacer',),
+  'IGU peripheral spacer':('Starphire center lite','Solarban 60 room-side lite'),
+  'Solarban 60 room-side lite':('Aluminum infill receiver',),
+  'Aluminum infill receiver':('Split aluminum perimeter frame',),
+  'Split aluminum perimeter frame':('Suspension cheek',),
+  'Suspension cheek':('Adjustable hanger seat',),
+  'Adjustable hanger seat':('Slab edge angle',),
+  'Slab edge angle':('Slab edge anchor',),
+  'Slab edge anchor':('Upper floor 0','Upper floor 1','Upper floor 2','Edge girder'),
+  'Western red cedar batten':('CNC backing rib',),
+  'CNC backing rib':('Soffit hanger',)}
  while queue:
   cost,i=heapq.heappop(queue)
   if cost!=D[i]:continue
@@ -74,6 +91,11 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='calgary-library_building':
+    preferred=calgary.get(q[1])
+    target=records[i]
+    c=cost+(1 if preferred and target[1] in preferred else 500 if preferred else w)
+    if preferred and q[1] not in ('Split aluminum perimeter frame','CNC backing rib','Slab edge anchor') and q[11]!=target[11]:c+=200
    if key=='springsteen':
     dest=springsteen.get(q[1])
     if dest and records[i][1] not in (dest if isinstance(dest,tuple) else (dest,)):continue

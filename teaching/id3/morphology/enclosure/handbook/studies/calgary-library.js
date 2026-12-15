@@ -11,34 +11,30 @@ function role(p){
  if(/hanger|adjustment|backing.plate|suspension/i.test(n))return ['Metal suspension fitting','Couples the split jamb to the bearing at the structural slab edge.'];
 }
 const group=id=>id.split(' · ')[0];
-// A cut piece reaches the floor via the frame of the cassette it belongs to.
-// Only the seats at the lower rail carry it. Hardware at the upper rail
-// belongs to the unit above.
-function suspension(p,units){
- const hook=/^Suspension (\d+) \/ (\d+)$/.exec(p.unit||'');
- if(!hook)return;
- return units.some(u=>{
-  const [,col,row]=/^Cassette (\d+) \/ (\d+)/.exec(u.id)||[];
-  return +hook[2]===3*(3-row)&&(+hook[1]===12+col*2||+hook[1]===14+col*2);
- });
-}
-function cassetteCarrier(p,units){
- if(!p.unit?.startsWith('Cassette '))return suspension(p,units);
- if(!['support','joint'].includes(p.layer))return false;
- return units.some(u=>p.unit===group(u.id));
-}
-const mount={carrier:cassetteCarrier,shared:suspension,through:(p,units)=>cassetteCarrier(p,units)===true};
 export default {
  audit:{
   source:'https://www.entuitive.com/projects/calgary-new-central-library',
-  records:[['Steel fabricator · five multistorey trusses','https://www.canam.com/en/project/calgary-central-library/'],['Structural engineer · 18 m truss depth and 55 m curved span','https://view.ceros.com/entuitive/gardiner-expressway-rehabilitation']],
-  findings:'The railway occupies a curved 12 m clear span. Fifty-three precast double tees transfer the library across it. Three concrete cores penetrate the floor plates and a three-storey-deep truss reconstruction distinguishes chords from diagonal webs. The three upper plans share registered column locations and a changing atrium outline.',
-  limits:'The steel fabricator reports five multistorey trusses. The 18 m truss depth, 55 m curved span and 30 m supported span are documented. Only three truss lines can be located in the available drawings. Lower foundations, complete steel member schedules and the issued steel connections are unresolved.'
+  records:[['Canam · Five multistorey trusses','https://www.canam.com/en/project/calgary-central-library/'],['CCE · Structural engineering awards, p. 34','https://www.canadianconsultingengineer.com/wp-content/uploads/2019/10/CCE_OctNov-2019_Digital-Edition.pdf#page=34']],
+  findings:'The curved 55 m truss receives a 30 m truss above the entrance. At the north end the cafe projects 10 m beyond its support. The 53 double tees of the rail cover span about 12 m.',
+  limits:'Plan registration, truss lines, stairs, structural sections, skylight slopes and bracket geometry are approximate. Infill on unrecorded faces continues the street pattern. The soffit shows representative batten spacing.'
+ },
+ reading(s,i){
+  const name=s.family.label;
+  if(/cedar/i.test(name))return [
+   'Look along the curved wood strips to see how adjacent panels form the underside of the arch.',
+   'The cedar battens are bent onto shaped backing ribs. Batten density is reduced in this model.',
+   'The backing ribs transfer the soffit weight to hangers beneath the floor. The hanger section is illustrative.'
+  ][i-3];
+  if(/cassette|infill/i.test(name))return [
+   'Follow a diagonal across a vertical joint. The hexagon continues into the next factory frame. A cut infill stops at the frame.',
+   'A Starphire center lite separates two sealed cavities. The pale metal fields have an insulated core between aluminum skins. Cavity and metal thicknesses are estimated.',
+   'Follow the infill receiver into the split aluminum frame, hanger, seat and angle at the floor edge. The individual hanger profiles are schematic.'
+  ][i-3];
  },
  families:[
-  {role,...mount,label:'Factory curtain-wall cassette',material:'Unitized aluminum curtain wall',unit:/^Cassette /,group,coarse:/^Registered curtain-wall cassette/},
-  {role,...mount,label:'Clear triple-glazed infill',material:'Coated insulating glass',unit:/ · Vision IGU /,coarse:/^Vision glass · asymmetric/},
-  {role,...mount,label:'Fritted triple-glazed infill',material:'Fritted insulating glass',unit:/ · Fritted IGU /,coarse:/^Fritted glass · asymmetric/},
-  {role,...mount,label:'Pale insulated metal infill',material:'Aluminum-faced insulated panel',unit:/ · Metal infill /,coarse:/^Pale infill · asymmetric/}
+  {role,label:'Factory curtain-wall cassette',material:'Unitized aluminum curtain wall',unit:/^Cassette /,group,coarse:/^Registered curtain-wall cassette/},
+  {role,label:'Clear triple-glazed infill',material:'Coated insulating glass',unit:/ · Vision IGU /,coarse:/^Vision glass · asymmetric/},
+  {role,label:'Fritted triple-glazed infill',material:'Fritted insulating glass',unit:/ · Fritted IGU /,coarse:/^Fritted glass · asymmetric/},
+  {role,label:'Pale insulated metal infill',material:'Aluminum-faced insulated panel',unit:/ · Metal infill /,coarse:/^Pale infill · asymmetric/}
  ]
 };

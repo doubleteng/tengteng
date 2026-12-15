@@ -19,7 +19,9 @@ paths['evergreen']=paths['evergreen'][:3]+[select('Ground floor','Ground floor a
 paths['national-archives']=paths['national-archives'][:2]
 for i,y in enumerate([9.8,5.15,0]):
  paths['national-archives']+=[level('Column','Column',y),['Ground floor' if i==2 else 'Lower floor','Repository floor',[2-i]]]
-paths['calgary-library_building']=paths['calgary-library_building'][:3]+[select('Mezzanine','Lower floor 2'),level('Lower steel post','Transfer support',4.65),select('Lower floor','Lower floor 1'),level('Concrete support','Concrete support',0),select('Ground floor','Lower floor 0')]
+def truss(prefix):return [prefix+' '+name for name in ('chord','diagonal','vertical')]
+paths['calgary-library_building']=[select('Library floor','Upper floor 0'),select('30 m truss',truss('Branch truss')),select('55 m truss',truss('Entrance truss')),select('Steel bearings','Transfer support'),select('Concrete piers','Concrete support')]
+paths['calgary-library_building_rail']=[select('53 flanges','Double tee flange'),select('106 stems','Precast stem'),select('Track walls','Rail enclosure wall')]
 for j in [1,3,5]:paths['tortosa'][j]=level(paths['tortosa'][j][0],'Concrete pier',{1:10.61,3:7.13,5:3.65}[j])
 paths['tortosa'][7]=select('Street wall','Ground bearing wall')
 paths['springsteen']=[select('CLT roof','Three-ply CLT roof'),level('Secondary beams','Glulam secondary',9.144-.4),level('Twin girders','Paired glulam girder',9.144-.88),level('Bearing caps','Girder bearing cap',9.144-.98),level('Upper posts','Glulam post',4.48),select('Post bearing','Glulam transfer block'),level('Lower girders','Paired glulam girder',4.375-.88),level('Bearing caps','Girder bearing cap',4.375-.98),level('Lower posts','Glulam post',0),select('Ground','Ground slab')]

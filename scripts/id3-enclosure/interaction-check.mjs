@@ -272,7 +272,7 @@ async function check(key){
     assert(vp.detail.match(p)?.unit===unit, key+' wrong unit for '+p.uid);
   for(const panel of lookup.panels)for(const p of panel.body)
     assert(panelAt(vp.building,p)===panel,key+' wrong parent for '+p.uid);
-  const testFace={'90-100':'Folded metal strip','calgary-library':'Vision glass',
+  const testFace={'90-100':'Folded metal strip','calgary-library':'Vision Solarban 72 outer lite',
     'south-mountain':'Folded copper return','arizona-hsib':'Twisting louver',
     'm9-c':'Folding leaf','tortosa':'GRC jamb return','mjostarnet':'Inset window · glass'};
   const other=lookup.panels.find(g=>g.body.length>1&&g.body.some(p=>p.name===testFace[slug]))||

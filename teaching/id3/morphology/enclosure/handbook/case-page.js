@@ -224,7 +224,7 @@ class CasePage{
     ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'Click any panel to see how it meets its neighbor':i===3?single?'The edge of the selected panel':'The joint between two panels':
       'Panel '+(this.slot+1)+' · '+label+(i===5&&vp.wide?' · Whole building':'');
     this.get('.study-reading h2').textContent=single?'What shape is the edge?':questions[i];
-    const reading=i>=3&&(s.surface||['artists-ateliers','springsteen'].includes(this.item.slug))&&this.study.reading?.(s,i);
+    const reading=i>=3&&(s.surface||['artists-ateliers','springsteen','calgary-library'].includes(this.item.slug))&&this.study.reading?.(s,i);
     this.get('.stage-note').textContent=reading||(single?'Look along the edge of this panel. Where does its outer face turn back toward the wall?':
       s.surface&&i>=3?[
         'A joint is where two panels meet. Look at their edges. Do they overlap, or is there a gap?',
@@ -254,7 +254,7 @@ class CasePage{
     const alexander=this.item.slug==='90-100';
     const ateliers=this.item.slug==='artists-ateliers';
     const music=this.item.slug==='springsteen';
-    other.textContent=music?(showingRail?'Gallery timber':'Theater steel'):ateliers?(showingRail?'Core walls':'Six columns'):alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
+    other.textContent=this.item.slug==='calgary-library'?(showingRail?'Entrance truss':'Track cover'):music?(showingRail?'Gallery timber':'Theater steel'):ateliers?(showingRail?'Core walls':'Six columns'):alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
     other.onclick=()=>this.trace(0,!showingRail);
     const group=this.get('.load-guide');group.hidden=!tracking;
     if(tracking){
@@ -262,7 +262,10 @@ class CasePage{
       for(let j=0;j<group.children.length;j++)group.children[j].setAttribute('aria-pressed',String(n===j));
       ctx.querySelector('span').textContent='Load path · '+(n+1)+' of '+path.length+' · '+part;
       this.get('.study-reading h2').textContent='Where does the weight go?';
-      if(music)this.get('.stage-note').textContent=this.rail?
+      if(this.item.slug==='calgary-library')this.get('.stage-note').textContent=this.rail?
+        'Two concrete stems below each flange deliver the cover load to walls on opposite sides of the 12 m rail corridor.':
+        'The 30 m truss meets the curved 55 m truss at a panel point. Follow this reaction to the supports below the entrance truss. The five truss lines are reconstructed.';
+      else if(music)this.get('.stage-note').textContent=this.rail?
         'The composite roof bears on steel beams spanning 70 ft over the auditorium. Edge girders transfer the reactions to masonry walls.':
         'The three-ply CLT roof spans between closely spaced beams. Each pair of girders delivers its load to posts. The bearing pieces at the posts are schematic.';
       else if(ateliers)this.get('.stage-note').textContent=this.rail?

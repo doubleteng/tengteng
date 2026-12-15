@@ -72,6 +72,18 @@ if(process.env.ALL_PANELS==='1'){
   const piece=face.rows(4,false),mounted=face.rows(5,false);
   assert.equal(new Set(mounted.map(r=>r.p.id)).size,mounted.length);
   checkPanel(model,face.unit,piece,mounted,key);
+  const neighbor=face.pair[1];
+  if(neighbor){
+   // A curved wall can turn between two adjacent units. A direct pick
+   // and Panel 2 must resolve to the same plies and outward direction.
+   face.activatePanel(neighbor.family,neighbor.id);
+   const fromJoint=face.rows(4,false);
+   const direct=new SurfaceSelection(model,neighbor.group,[.54,.44,.72]).rows(4,false);
+   assert.equal(fromJoint.length,direct.length,key+' missing layer on '+neighbor.id);
+   assert(fromJoint.every((r,i)=>r.p.id===direct[i].p.id&&
+     r.delta.every((x,j)=>Math.abs(x-direct[i].delta[j])<1e-6)),key+' direction changed on '+neighbor.id);
+   checkPanel(model,neighbor,fromJoint,face.rows(5,false),key);
+  }
  }
  console.log('panels',key,s.panels.length,groups.length);
 }

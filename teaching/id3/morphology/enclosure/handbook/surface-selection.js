@@ -137,7 +137,7 @@ export class SurfaceSelection{
   constructor(model,selected,direction){
     this.surface=true;this.model=model;
     const seed=this.seed=selected.seed,eye=unit(direction).map(v=>+v.toFixed(5));
-    this.address=[seed.id,...eye].join(',');
+    this.eye=eye;this.address=[seed.id,...eye].join(',');
     const origin=selected.c,basis=this.basis=axes(model,seed,eye,selected);
     const [u,,n]=basis;
     const boxes=this.boxes=new Map();
@@ -162,17 +162,28 @@ export class SurfaceSelection{
         return [0,1,2].every(i=>Math.max(bounds.lo[i]-b.hi[i],b.lo[i]-bounds.hi[i])<(i===2?.48:.105));
       });
       const pieces=[...g.body,...trim];
-      const m={family,id:'panel-'+g.seed.id,pieces,owned:pieces,body:g.body,trim,bounds,seed:g.seed};
+      const m={family,id:'panel-'+g.seed.id,pieces,owned:pieces,body:g.body,trim,bounds,seed:g.seed,group:g};
       family.modules.push(m);this.cluster.push(m);
       if(g===selected)this.origin=m;
     }
     this.families=[...families.values()];
     this.zone={label:selected.label,origin,along:[u[0],u[2]],outward:[n[0],n[2]]};
+    this.jointFrame={basis,zone:this.zone};
     this.activatePanel(this.origin.family,this.origin.id);
+  }
+  // The face on the far side of a joint may turn away from the first
+  // one. Its own plane defines glazing thickness, cuts and fixing axes.
+  // Keep the first pick and numbering as the permanent joint address.
+  viewFor(m){
+    if(m===this.origin)return this;
+    return m.view??=new SurfaceSelection(this.model,m.group,this.eye);
   }
   activatePanel(family,unitId){
     this.unit=family.modules.find(m=>m.id===unitId)||this.origin;
     this.family=this.unit.family;
+    this.focus=this.unit===this.origin?null:this.viewFor(this.unit);
+    const frame=this.focus||this.jointFrame;
+    this.basis=frame.basis;this.zone=frame.zone;
     const other=neighbor(this.unit,this.cluster);
     this.pair=other?[this.unit,other.q]:[this.unit];this.axis=other?.i??0;
   }
@@ -180,6 +191,7 @@ export class SurfaceSelection{
     return panelIndex(this.model).owners.get(p.id)?.some(g=>g.faces.includes(p)&&g.seed!==this.unit.seed);
   }
   hasBacking(){
+    if(this.focus)return this.focus.hasBacking();
     return this.unit.pieces.some(p=>{
       const q=this.model.parts[p.next];
       return q&&!q.frame&&!this.unit.pieces.includes(q)&&
@@ -187,7 +199,8 @@ export class SurfaceSelection{
     });
   }
   panelRows(m=this.unit){
-    if(!m.rows)m.rows=this.buildRows([m],false);
+    if(!m.rows)m.rows=m===this.origin?this.buildRows([m],false):
+      this.viewFor(m).panelRows().map(r=>({...r,owner:m}));
     return m.rows;
   }
   continuations(panel){
@@ -214,6 +227,12 @@ export class SurfaceSelection{
     return tails;
   }
   rows(stage,wall){
+    if(this.focus){
+      const view=this.focus;
+      // Retain the same physical IDs and solids, including clipped rails.
+      // Only translate the local owner back to the bookmarked pair.
+      return view.rows(stage,wall).map(r=>r.owner===view.unit?{...r,owner:this.unit}:r);
+    }
     if(stage===5)return attachmentRows(this,this.panelRows());
     const rows=stage===3?this.buildRows(this.pair,false):wall?
       this.buildRows([this.unit],true):this.panelRows().map(r=>({...r}));
@@ -228,7 +247,23 @@ export class SurfaceSelection{
         localBox:this.boxes.get(p)||p.localBounds,...props});
     };
     for(const m of units){
-      if(m.detail===undefined)m.detail=cassetteFields(this,m)||repeatedPanel(this,m)||null;
+      if(m.detail===undefined){
+        if(m===this.origin)m.detail=cassetteFields(this,m)||repeatedPanel(this,m)||null;
+        else {
+          // The joint needs one common depth axis, but the neighbour's
+          // triangles must be identical to a direct pick on that panel.
+          m.detail=this.panelRows(m).filter(r=>r.repeat).map(r=>{
+            const pos=r.clipped.pos,origin=this.zone.origin;
+            const points=[];
+            for(let j=0;j<pos.length;j+=3){
+              const d=[pos[j]-origin[0],pos[j+1]-origin[1],pos[j+2]-origin[2]];
+              points.push(basis.map(axis=>dot(d,axis)));
+            }
+            const localBox=limits(points);
+            return {...r,localBox,datum:r.datum==null?undefined:localBox.hi[2]};
+          });
+        }
+      }
       for(const r of m.detail||[])items.set(r.p.id,{...r});
     }
     for(const m of units)for(const p of m.body)add(p,m);

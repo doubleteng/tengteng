@@ -48,7 +48,20 @@ export function attachmentRows(selection,panel){
     if(r.p.next>=0&&!body.has(r.p.next))follow(model.parts[r.p.next]);
   }
   if(model.project.evergreen&&surface)for(const r of panel)if(r.p.name==='Wood sun fin')for(const id of r.p.near||[])follow(model.parts[id]);
-  if(model.project.hsib&&panel.some(r=>r.p.unit?.startsWith('Bay '))){
+  if(model.project.jumex&&panel.some(r=>r.p.name==='Stone slope'||r.p.unit?.includes('stone-course-'))){
+    // A single shortest path cannot show both ends of a carrier.
+    // Follow only fixings actually seated on the selected pair of rails.
+    const branch=new Map([
+      ['Stone slope','Roof undercut head'],['Roof stone rail','Roof rail shoe'],
+      ['Horizontal hanger profile','Rail to angle screw'],
+      ['Vertical aluminium angle','Bolt through vertical angle'],
+      ['Wall holder fixing plate','Anchor to structural concrete']
+    ]);
+    for(const id of reached){
+      const p=model.parts[id],next=branch.get(p.name);
+      if(next)for(const i of p.near)if(model.parts[i].name===next)follow(model.parts[i]);
+    }
+  }else if(model.project.hsib&&panel.some(r=>r.p.unit?.startsWith('Bay '))){
     // Branch only at actual contacts. Bring both ends of the picked clay
     // length, both rail shoes, and both anchor studs into the same view.
     const branch=new Map([

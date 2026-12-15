@@ -8,9 +8,11 @@ paths['spiez'][-1]=select('Wood post','Glulam post')
 paths['spiez'].append(select('Concrete base','Concrete base'))
 paths['erie']=[select('Gym deck','Gym roof deck'),select('Roof beams','Gym roof beam'),select('Gym girders','Deep gym girder'),select('Steel posts','Column'),select('Column bases','Column footing')]
 paths['euravenir']=[select('Arcade roof','Office slab 1'),select('Inset girder','Arcade girder'),select('Street posts','Arcade post'),select('Ground floor','Office slab 0')]
-paths['museo-jumex']=[paths['museo-jumex'][0],select('Deep beam','Column line girder'),select('Round column','Concrete column'),select('Plaza floor','Public plaza')]
 paths['tortosa']+=[['Street level','Concrete floor',[0]],select('Basement wall',['Basement bearing wall','Basement wall','Concrete column']),select('Basement floor','Basement floor')]
 def level(label,name,y):return [label,name,{'base':y}]
+plazaRoute=[select('Round columns','Concrete column'),select('Plaza slab','Public plaza'),select('Plaza beams','Plaza girder'),select('Lower columns','Lower concrete column'),select('Basement','Basement')]
+paths['museo-jumex']=[level('Event floor','Gallery slab',4.66),level('Ribs','Concrete floor beam',3.67),select('Perimeter','Column line girder')]+plazaRoute
+paths['museo-jumex_rail']=[select('Steel rafters','Secondary rafter'),select('Truss chords','Roof truss chord'),select('End posts','Roof end post'),select('Ring beam','Roof bearing'),level('Upper walls','Gallery wall',16),level('Floor','Gallery slab',15.76),level('Edge beams','Gallery perimeter beam',15.2),level('Walls','Gallery wall',10.8),level('Floor','Gallery slab',10.56),level('Edge beams','Gallery perimeter beam',9.42),level('Terrace piers','Gallery wall',4.9),level('Event floor','Gallery slab',4.66),select('Perimeter','Column line girder')]+plazaRoute
 for key in ['artists-ateliers_a1','artists-ateliers_d4']:
  paths[key]=[['Roof slab','Studio slab',[4]]]
  paths[key+'_rail']=[['Roof slab','Studio slab',[4]]]
@@ -60,6 +62,11 @@ for key,path in paths.items():
  for j in range(len(groups)-2,-1,-1):
   groups[j]=connected(groups[j+1],groups[j])
  if not all(groups):continue
+ if key=='museo-jumex_rail':
+  # Keep every checked intermediate bearing, grouping contiguous steps for display.
+  spans=[('Rafters',0,1),('Trusses',1,3),('Roof bearing',3,4),('Upper walls',4,5),('Gallery floors',5,10),('Terrace',10,13),('Columns',13,14),('Below grade',14,18)]
+  groups=[set().union(*groups[a:b]) for _,a,b in spans]
+  labels=[name for name,_,_ in spans]
  assert len(set().union(*groups))==sum(map(len,groups)),key
  out[key]=[[label,sorted(ids[j] for j in group)] for label,group in zip(labels,groups)]
  print(key,','.join(str(len(g)) for g in groups))

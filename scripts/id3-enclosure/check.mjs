@@ -117,6 +117,13 @@ for(const f of s.families){
  for(const u of f.modules){
   s.activate(f,u.id);total++
   if(main.stackedPrecast)checkPrecast(s);
+  if(main.jumex){
+    const rows=sectionRows(s,5),count=n=>rows.filter(r=>r.p.name===n).length;
+    assert.equal(count("Hooked rear clasp"),4,u.id);
+    assert.equal(count("Rear undercut stud and expansion head"),4,u.id);
+    assert(count("Horizontal hanger profile")>=2,u.id);
+    assert(count("Anchor to structural concrete")>=4,u.id);
+  }
   if(main.hsib){
     const rows=sectionRows(s,5),panel=rows.filter(r=>r.owner);
     assert(bearingPath(s.model,panel,rows.filter(r=>!r.owner)),u.id+" missing support");

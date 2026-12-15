@@ -77,6 +77,10 @@ def installed(f):
    other.append(p)
   parts=other
  x0,x1,y0,y1=z['extent'];d0,d1=z['skin']
+ if key=='museo-jumex':
+  for p in parts:
+   if p[2]=='zone' and p[11].startswith('side/'):
+    p[2]='enclosure';p[7]=p[8]=0
  if key=='arizona-hsib':
   for p in parts:
    if p[2]!='zone':continue
@@ -100,11 +104,24 @@ def installed(f):
  # Recess the continuous deck, not just its outermost strip, wherever the
  # panel folds behind the original drawing outline.
  setbacks={'artists-ateliers_a1':-.25,'artists-ateliers_d4':-.25,'euravenir':-.255,
- 'tortosa':-.49,'museo-jumex':-.18,'national-archives':-.17,'erie':-.3,'calgary-library_building':-.245,
+ 'tortosa':-.49,'national-archives':-.17,'erie':-.3,'calgary-library_building':-.245,
  'yale-british-art':-.49,'spiez':-.1154,'van-buren':-.12,'barnes':-.22}
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='museo-jumex':
+   if n in ('Rail to angle screw','Bolt through vertical angle','Anchor to structural concrete','Rear undercut stud and expansion head'):return 0
+   if n in ('Column line girder','Gallery perimeter beam','Roof bearing','Plaza girder','Gallery slab','Box floor soffit','Public plaza'):return 1
+   if scope in ('zone','enclosure') and p[11]:return 10 if l=='backing' else 2
+   if n in ('Concrete column','Lower concrete column','Shaft trimmer'):return 3
+   if n in ('Gallery wall','Bearing wall'):return 4
+   if n in ('Roof end post','Valley bearing'):return 4.5
+   if n in ('Roof truss chord','Roof truss tie'):return 5
+   if n=='Secondary rafter':return 5.5
+   if n in ('Roof stone anchor','Roof undercut head'):return 0
+   if n=='Roof stone rail':return 6
+   if n=='Roof rail shoe':return 7
+   if n=='Stone slope':return 8
   if key=='arizona-hsib':
    if n in ('Cast-in anchor','Girder bearing seat'):return 0
    if n in ('90 foot plate girder','Girder bearing seat','V transfer beam','V column','Concrete support band','Base slab'):return 1

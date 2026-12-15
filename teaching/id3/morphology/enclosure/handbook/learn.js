@@ -674,7 +674,7 @@ export const lessons={
       "Look at a flat stone wall, then turn to its corner. The last stone has to cover the edge where the two walls meet.",
       "The narrow gaps allow the stone panels to move a little as they heat up. Water that passes through can drain behind them.",
       "The visible stone is a thin facing called travertine. A gap separates it from the thicker concrete wall behind it.",
-      "A metal anchor fits into a hole that widens inside the back of the stone. Its wider end grips the stone without coming through the face. Rails carry the load to the concrete."
+      "A metal anchor fits into a hole that widens inside the back of the stone. Its wider end grips the stone without coming through the face. Four illustrated clasps hang on two rails. Follow the rail screws into the vertical angles and the separate bracket anchors into concrete."
     ],
     "sources": [
       [

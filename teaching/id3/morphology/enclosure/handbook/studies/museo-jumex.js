@@ -5,6 +5,7 @@ function role(p){
  if(/rear clasp/i.test(n))return ['Extruded aluminium reference profile','The bent lip hangs the stone from the horizontal carrier.'];
  if(/undercut stud/i.test(n))return ['Metal undercut anchor, grade unconfirmed','Mechanically keys into the back of the stone and holds its rear clasp.'];
  if(/horizontal .*profile/i.test(n))return ['Extruded aluminium reference profile','Receives multiple removable rear clasps at one course.'];
+ if(/Rail to angle|Bolt through/i.test(n))return ['Illustrative carrier fastener','Joins the horizontal rail to an upright or the upright to a wall holder.'];
  if(/vertical aluminium|wall holder/i.test(n))return ['Aluminium carrier / wall bracket','Transfers the horizontal rail load across the cavity to the concrete wall.'];
  if(/structural concrete/i.test(n))return ['Concrete anchor, alloy unconfirmed','Holds the wall bracket against reinforced concrete.'];
  if(/plywood/i.test(n))return ['Plywood','Backs the gallery plasterboard lining.'];
@@ -16,7 +17,7 @@ const stone=(id,parts,terminal)=>{
  return (lo<.025||hi>26.38)===terminal;
 };
 export default {
- audit:{source,findings:'The four-plan plate registers 14 concrete plaza columns and the lift and stair banks. Section A–A shows a basement below the plaza, drop beams below the gallery floors and a steel roof truss with an inclined lower chord and a horizontal rooflight seat. The short stair stops below the upper gallery.',records:[['TU Graz · four parking levels, p. 52','https://repository.tugraz.at/publications/marc21/nzf9h-nnr62/files/139249_sokolovic_muhamed_2015.pdf?download=1#page=52']],limits:'The thesis counts four parking levels. The construction manager reports five shared basement levels. Only the level cut by section A–A is shown. Lower floors, parking ramps and their column layout remain unresolved. The section establishes the first basement level and rib locations in the cut. Basement perimeter, beam direction beyond the section, steel member sizes, door clearances and reinforcement are proportional or unresolved.'},
+ audit:{source,findings:'The four-plan plate registers 14 concrete plaza columns and the lift and stair banks. Section A–A shows the floor ribs and deep perimeter beams. Steel supports the sawtooth roof above a horizontal diffuser. The short stair stops below the upper gallery.',records:[['TU Graz · four parking levels, p. 52','https://repository.tugraz.at/publications/marc21/nzf9h-nnr62/files/139249_sokolovic_muhamed_2015.pdf?download=1#page=52']],limits:'The thesis counts four parking levels. The construction manager reports five shared basement levels. Only the level cut by section A–A is shown. Lower floors, parking ramps and their column layout remain unresolved. The section establishes the first basement level and rib locations in the cut. The basement perimeter, axes beyond the section, steel truss layout, roof tile subdivision and fixings, floor build-ups and concealed connections are inferred. Four undercut studs per facing plate, bracket spacing and rail joints are illustrative.'},
  families:[
   {label:'Standard gallery facing plate',material:'40 mm travertine',unit:(id,parts)=>stone(id,parts,false),coarse:/travertine plate/i,role},
   {label:'Corner-terminating plate',material:'40 mm travertine at the elevation edge',unit:(id,parts)=>stone(id,parts,true),role,

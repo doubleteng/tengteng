@@ -113,6 +113,10 @@ def pack(f):
   'Head restraint plate':('Bearing wall','Concrete slab'),
   'Storefront glass':('Storefront rail',),'Storefront jamb':('Storefront rail',)}
  def cassette(p):return (p[11] or '').removeprefix('Mount/').split(' • ')[0]
+ jumex=[
+  '40 mm travertine facing plate','Rear undercut stud and expansion head','Hooked rear clasp',
+  'Horizontal hanger profile','Rail to angle screw','Vertical aluminium angle',
+  'Bolt through vertical angle','Wall holder blade','Wall holder fixing plate','Anchor to structural concrete']
  hsib={
   'Hollow P2 section · fixed field':('Ceramic bearing clip',),
   'Hollow P2 cross-section along the transition':('Ceramic bearing clip',),
@@ -151,6 +155,16 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='museo-jumex':
+    path={'Stone slope':'Roof undercut head','Roof undercut head':'Roof stone anchor','Roof stone anchor':'Roof stone rail','Roof stone rail':'Roof rail shoe'}
+    if q[1] in path and records[i][1]!=path[q[1]]:continue
+    if q[1]=='Roof rail shoe' and i not in structural:continue
+   if key=='museo-jumex' and q[1] in jumex:
+    dest=jumex.index(q[1])+1
+    if dest==len(jumex):
+     if i not in structural:continue
+    elif records[i][1]!=jumex[dest]:continue
+    c=cost+1
    if key=='arizona-hsib' and hsibBay(q):
     if i not in structural and hsibBay(q)!=hsibBay(records[i]):continue
     if q[1] in hsib and records[i][1] not in hsib[q[1]]:continue
@@ -219,11 +233,20 @@ def pack(f):
   vertices={};index=[]
   for r in vs:index.append(vertices.setdefault(tuple(r),len(vertices)))
   raw=tuple(vertices),tuple(index)
+  # Repeated stone hardware has the same solid with different triangle
+  # ordering after drilling. Match the complete local vertex set within
+  # 10 nanometres and keep the prototype's original 64-bit coordinates.
+  if key=='museo-jumex' and q[2]!='structure':
+   raw=(q[1],len(index),tuple(sorted(tuple(round(x/100) for x in v) for v in vertices)))
   s=lookup.get(raw)
   if s is None:s=len(shapes);lookup[raw]=s;shapes.append(([x for r in vertices for x in r],index))
   cat=0 if q[2]=='structure' else 1 if q[2]=='enclosure' else 3 if j in structural else 2
   hist[cat]+=1
   near=([ids[k] for k in links[j] if k in ids and records[k][2]!='enclosure'] if cat in [2,3] else [])
+  if key=='museo-jumex' and q[1] in ('Stone slope','Roof stone rail'):
+   near=[ids[k] for k in links[j] if k in ids and records[k][1] in ('Roof undercut head','Roof rail shoe')]
+  if key=='museo-jumex' and q[1] in jumex:
+   near=[ids[k] for k in links[j] if k in ids and records[k][1] in jumex]
   if key=='arizona-hsib' and hsibBay(q):
    near=[ids[k] for k in links[j] if k in ids and hsibBay(records[k])==hsibBay(q)]
   if key=='evergreen' and q[1]=='Wood sun fin':near=[ids[k] for k in links[j] if k in ids and records[k][1]=='Fin outrigger']

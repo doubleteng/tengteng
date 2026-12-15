@@ -254,7 +254,7 @@ class CasePage{
     const alexander=this.item.slug==='90-100';
     const ateliers=this.item.slug==='artists-ateliers';
     const music=this.item.slug==='springsteen';
-    other.textContent=this.item.slug==='arizona-hsib'?(showingRail?'Loft girders':'Porch V-columns'):this.item.slug==='evergreen'?(showingRail?'Gym transfer':'Hung mezzanine'):this.item.slug==='calgary-library'?(showingRail?'Entrance truss':'Track cover'):music?(showingRail?'Gallery timber':'Theater steel'):ateliers?(showingRail?'Core walls':'Six columns'):alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
+    other.textContent=this.item.slug==='museo-jumex'?(showingRail?'Event floor':'Sawtooth roof'):this.item.slug==='arizona-hsib'?(showingRail?'Loft girders':'Porch V-columns'):this.item.slug==='evergreen'?(showingRail?'Gym transfer':'Hung mezzanine'):this.item.slug==='calgary-library'?(showingRail?'Entrance truss':'Track cover'):music?(showingRail?'Gallery timber':'Theater steel'):ateliers?(showingRail?'Core walls':'Six columns'):alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
     other.onclick=()=>this.trace(0,!showingRail);
     const group=this.get('.load-guide');group.hidden=!tracking;
     if(tracking){
@@ -265,6 +265,9 @@ class CasePage{
       if(this.item.slug==='calgary-library')this.get('.stage-note').textContent=this.rail?
         'Two concrete stems below each flange deliver the cover load to walls on opposite sides of the 12 m rail corridor.':
         'The 30 m truss meets the curved 55 m truss at a panel point. Follow this reaction to the supports below the entrance truss. The five truss lines are reconstructed.';
+      else if(this.item.slug==='museo-jumex')this.get('.stage-note').textContent=this.rail?
+        'Follow the roof steel down to the concrete gallery walls. The deep edge beams bridge the terrace openings above the fourteen round plaza columns.':
+        'The ribs span between the perimeter and the framed shaft openings. This example follows the perimeter load through the round columns to the first basement shown in section A–A.';
       else if(this.item.slug==='arizona-hsib')this.get('.stage-note').textContent=this.rail?
         'Follow the front of the porch down through the transfer level to five pairs of tapered V legs. The elevator core also carries the porch.':
         'The deep composite deck spans 25 ft directly between plate girders. The girders span 90 ft across the Forum and bear on concrete at both ends. Seat details are illustrative.';

@@ -39,6 +39,9 @@ function collect(model){
     // A panel with a fabrication id already has an explicit parts list.
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
+    if(model.project.jumex&&product.unit?.includes('/stone-course-')){
+      add(product.unit,'Travertine plate',a,product.layer==='panel');continue;
+    }
     if(model.project.hsib&&product.unit?.startsWith('Bay ')){
       add(product.unit.split(/ · (?:length|ceramic fittings) /)[0],'Five-foot curtain-wall module',a,product.layer==='panel'||product.layer==='finish');continue;
     }

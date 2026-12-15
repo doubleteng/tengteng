@@ -60,7 +60,11 @@ function make(s,joint){
     // bounding box overlaps this wall. Keep roof selections intact.
     if(model.zone.singleSource&&Math.abs(basis[2][1])<.5&&
       /^(?:(?:Rigid|Garden) roof insulation|Roof membrane|Garden waterproofing|Filter and drainage mat|Planting bed|Roof light|Skylight curb)$/.test(p.name))continue;
-    if((p.unit?.startsWith('ax/')||p.unit?.startsWith('end-'))&&model.project.compiled&&
+    // At the ateliers the two wool courses and room lining are installed
+    // behind the detachable sheet and continue up to the window jamb.
+    const behind=model.project.atelier&&p.layer==='backing'&&
+      p.unit?.startsWith('ax/')&&p.unit.split('/').slice(1,4).every((v,i)=>Math.abs(+v-basis[2][i])<.001);
+    if(!behind&&(p.unit?.startsWith('ax/')||p.unit?.startsWith('end-'))&&model.project.compiled&&
        !inPath.has(p.id)&&!owners.some(r=>r.p.unit===p.unit))continue;
     const b=box(p);
     if(!overlaps(b,foot))continue;

@@ -45,6 +45,12 @@ for(const f of s.families){
 
  for(const u of f.modules){
   s.activate(f,u.id);total++
+  if(main.atelier && u.id.endsWith('course 1 / sheet 4')){
+    const names=sectionRows(s,4).filter(r=>!r.context).map(r=>r.p.name);
+    for(const part of ['Exterior aluminium skin','Rear aluminium skin','Bonded composite core',
+      'Steel rivet shank','Vertical aluminium T rail','Outer rock-wool insulation course',
+      'Inner rock-wool insulation course','Ground concrete block'])assert(names.includes(part),key+' lost '+part);
+  }
   if(key==='90-100'&&u.id==='end-3-3'){
     const expected=['Folded metal strip','Steel stiffening clip','Steel through channel',
       'Exterior air and water barrier','Exterior mineral wool','Sheathing board','Interior gypsum lining'];
@@ -94,7 +100,7 @@ if(process.env.ALL_PANELS==='1'){
  }
  for(const g of groups){
   const face=new SurfaceSelection(model,g,[.54,.44,.72]);
-  if(key==='90-100'&&!sampled.has(g.label)){
+  if((key==='90-100'||main.atelier)&&!sampled.has(g.label)){
    // Exercise the same wall cut and projection as the live viewport.
    // Include a sample of each flat, sloping and vertical assembly.
    sampled.add(g.label);

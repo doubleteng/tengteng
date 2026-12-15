@@ -224,7 +224,7 @@ class CasePage{
     ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'Click any panel to see how it meets its neighbor':i===3?single?'The edge of the selected panel':'The joint between two panels':
       'Panel '+(this.slot+1)+' · '+label+(i===5&&vp.wide?' · Whole building':'');
     this.get('.study-reading h2').textContent=single?'What shape is the edge?':questions[i];
-    const reading=i>=3&&s.surface&&this.study.reading?.(s,i);
+    const reading=i>=3&&(s.surface||this.item.slug==='artists-ateliers')&&this.study.reading?.(s,i);
     this.get('.stage-note').textContent=reading||(single?'Look along the edge of this panel. Where does its outer face turn back toward the wall?':
       s.surface&&i>=3?[
         'A joint is where two panels meet. Look at their edges. Do they overlap, or is there a gap?',
@@ -252,7 +252,8 @@ class CasePage{
     const showingRail=tracking&&this.rail;
     const olver=this.item.slug==='olver';
     const alexander=this.item.slug==='90-100';
-    other.textContent=alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
+    const ateliers=this.item.slug==='artists-ateliers';
+    other.textContent=ateliers?(showingRail?'Core walls':'Six columns'):alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
     other.onclick=()=>this.trace(0,!showingRail);
     const group=this.get('.load-guide');group.hidden=!tracking;
     if(tracking){
@@ -260,7 +261,10 @@ class CasePage{
       for(let j=0;j<group.children.length;j++)group.children[j].setAttribute('aria-pressed',String(n===j));
       ctx.querySelector('span').textContent='Load path · '+(n+1)+' of '+path.length+' · '+part;
       this.get('.study-reading h2').textContent='Where does the weight go?';
-      if(alexander)this.get('.stage-note').textContent=this.rail?
+      if(ateliers)this.get('.stage-note').textContent=this.rail?
+        'Six concrete columns carry floor reactions outside the central core. Follow the 250 × 600 mm sections from one slab to the next.':
+        'The concrete walls around the stairs, lift and services carry the floors together with six columns. This view follows the core to the ground slab.';
+      else if(alexander)this.get('.stage-note').textContent=this.rail?
         'Find the square wood posts inside the brick warehouse. The floor planks rest on beams. The beams carry the weight to the posts and outer brick walls.':
         n===4?'The leaning column pushes sideways as well as down. The model shows one possible restraint at the floor and a tie at the base.':
         n>4?'The pedestal and spread footing illustrate one possible foundation. The published drawings do not establish how the column is supported below grade.':

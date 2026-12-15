@@ -11,8 +11,10 @@ paths['tortosa']+=[['Street level','Concrete floor',[0]],select('Basement wall',
 def level(label,name,y):return [label,name,{'base':y}]
 for key in ['artists-ateliers_a1','artists-ateliers_d4']:
  paths[key]=[['Roof slab','Studio slab',[4]]]
+ paths[key+'_rail']=[['Roof slab','Studio slab',[4]]]
  for j,y in enumerate([12.6,8.4,4.2,0]):
-  paths[key]+=[level('Column','Studio column',y),['Ground floor' if j==3 else 'Floor below','Studio slab',[3-j]]]
+  paths[key+'_rail']+=[level('Column','Studio column',y),['Ground floor' if j==3 else 'Floor below','Studio slab',[3-j]]]
+  paths[key]+=[level('Core walls','Concrete core',y),['Ground floor' if j==3 else 'Floor below','Studio slab',[3-j]]]
 paths['evergreen']=paths['evergreen'][:3]+[select('Ground floor','Ground floor around gym'),level('Basement column','Column',-4.27),paths['evergreen'][-1]]
 paths['national-archives']=paths['national-archives'][:2]
 for i,y in enumerate([9.8,5.15,0]):
@@ -64,4 +66,14 @@ export function loadGroups(parts,path){
 }
 """)
 
+elif len(sys.argv)>1 and len(out)==len(sys.argv)-1:
+ import re
+ file=Path('hb/load-paths.js')
+ text=file.read_text()
+ for key,groups in out.items():
+  line='  '+json.dumps(key)+':'+json.dumps(groups,separators=(',',':'))
+  if '  '+json.dumps(key)+':' in text:
+   text=re.sub('^  '+json.dumps(key)+':.*?(,?)$',lambda m:line+m[1],text,flags=re.M)
+  else:text=text.replace('export const paths={\n','export const paths={\n'+line+',\n')
+ file.write_text(text)
 else:raise SystemExit('Some load examples do not touch. See GAP above.')

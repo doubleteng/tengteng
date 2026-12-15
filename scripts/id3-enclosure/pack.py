@@ -47,6 +47,16 @@ def pack(f):
   'End screen rail':('Gable screen steel','Raking gable rail','Gable foot angle'),
   'Steel through channel':('Channel screw',),'Channel screw':('Steel wall stud','Concrete wall pier','Corridor wall','Ground bearing wall'),
   'Steel wall stud':('Stud base track',),'Stud base track':('Transfer slab','Residential slab','Raised dwelling floor','Ground slab')}
+ atelier={
+  'Exterior aluminium skin':'Steel rivet shank','Rear aluminium skin':'Steel rivet shank',
+  'Bonded composite core':'Steel rivet shank','Steel rivet head':'Steel rivet shank',
+  'Steel rivet shank':'Vertical aluminium T rail','Vertical aluminium T rail':'Rail bolt',
+  'Rail bolt':'Rail bracket blade','Rail bracket blade':'Slab angle backplate',
+  'Slab angle backplate':'Concrete edge anchor','Concrete edge anchor':'Studio slab',
+  'Outer glass pane':'Curtain wall transom','Inner glass pane':'Curtain wall transom',
+  'Curtain wall transom':'Curtain wall mullion','Curtain wall mullion':('Window cleat','Door threshold','Window head strap'),
+  'Window head strap':'Window edge shoe',
+  'Window cleat':'Window edge shoe','Window edge shoe':'Studio slab'}
  while queue:
   cost,i=heapq.heappop(queue)
   if cost!=D[i]:continue
@@ -54,6 +64,12 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key.startswith('artists-ateliers_'):
+    destination=atelier.get(q[1])
+    if destination:
+     if records[i][1] not in (destination if isinstance(destination,tuple) else (destination,)):continue
+     c=cost+1
+    else:c=cost+w
    if key=='90-100':
     # The shortest geometric contact can lead to a window or a membrane.
     # Use the bearing chain on the selected module and its own mounting plane.

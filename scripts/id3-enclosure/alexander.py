@@ -739,7 +739,7 @@ def facade():
 
 # Fit against occupied volume in installation order. Only subtract material for
 # a positive-volume intersection; coincident bearings remain shared planes.
-def fit():
+def fit(key='90-100',zone_test=lambda g:g.startswith('end-'),priority=None):
     from itertools import product
     columns=collections.defaultdict(list);solids=[];large=[];bounds=[]
     items=[];orig=collections.Counter();trim=collections.Counter()
@@ -762,7 +762,7 @@ def fit():
         if layer=='joint':return 8
         if layer=='backing':return 9
         return 10
-    recs=sorted(works,key=order)
+    recs=sorted(works,key=priority or order)
     for idx,(name,m,col,g,layer,title) in enumerate(recs):
         if m.is_empty():raise ValueError((name,g,'empty input'))
         b=m.bounding_box()
@@ -783,7 +783,7 @@ def fit():
         else:
             for c in maps:columns[c].append(i)
         bounds.append(b);solids.append(m)
-        scope='structure' if g==None else 'zone' if g.startswith('end-') else 'enclosure'
+        scope='structure' if g==None else 'zone' if zone_test(g) else 'enclosure'
         uid=scope+'/'+(g or '')+'/'+name
         seq=orig[uid];orig[uid]+=1
         for part in m.decompose():
@@ -797,14 +797,14 @@ def fit():
             items.append([uid+'/'+str(seq),name,scope,layer,None,dict(lo=lo.tolist(),hi=hi.tolist()),0,0,int(scope=='zone'),tri.ravel().tolist(),col,g,title])
     print('Fitted:',len(works),len(items),trim.most_common(8),'omitted',[(n,v) for n,v in trim.items() if n.startswith('omit')],flush=True)
     folder=Path('unified/components')
-    with open(folder/'90-100.json','w') as f:
+    with open(folder/(key+'.json'),'w') as f:
         for i,r in enumerate(items):
             f.write('[' if i==0 else ',')
             f.write(json.dumps(r,ensure_ascii=False,separators=(',',':')))
         f.write(']')
     adj=linksFor(items)
-    errors=[audit('90-100',items,adj,k) for k in (True,False)]
-    (folder/'90-100.contact').write_text(json.dumps([adj,*errors]))
+    errors=[audit(key,items,adj,k) for k in (True,False)]
+    (folder/(key+'.contact')).write_text(json.dumps([adj,*errors]))
     if any(errors):raise ValueError('Disconnected assemblies')
 
 if __name__=='__main__':

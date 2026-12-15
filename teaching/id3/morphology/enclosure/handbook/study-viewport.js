@@ -187,6 +187,12 @@ export class StudyViewport{
   }
   deck(p){
     if(!p.frame)return false;
+    // The three layers and shear keys form one composite floor. Hide
+    // them together while retaining the beams, bearings and outriggers.
+    if(this.building.zone.singleSource){
+      if(/ · (concrete topping|five-ply CLT|acoustic layer)$|^Embedded steel shear connector$/.test(p.name))return true;
+      if(p.name==='Gallery outrigger')return false;
+    }
     if(/^(Timber rib|Box rim|Timber box skin)$/.test(p.name))return true;
     if(/girder|beam|truss|joist|chord|column|brac|web |purlin|rib|upright|rafter|strut/i.test(p.name))return false;
     if(/cover flange|deck|slab|floor|topping|roof|timber box skin|terrace|plate at|canopy|plank|gallery|pergola panel|saddle|waffle|landing/i.test(p.name)){

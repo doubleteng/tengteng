@@ -75,9 +75,37 @@ for(const f of s.families){
 // Include every selectable location from the building-scale enclosure.
 // Run with ALL_PANELS=1 to include all repeated and corner conditions.
 if(process.env.ALL_PANELS==='1'){
- const groups=panelIndex(model).panels;
+ const {panels:groups,owners}=panelIndex(model);
+ const sampled=new Set();
+ if(key==='90-100'){
+  for(const p of model.parts){
+   if(p.scope==='enclosure'&&['panel','finish'].includes(p.layer))
+    assert(owners.has(p.id),'no pick for '+p.uid);
+  }
+ }
  for(const g of groups){
   const face=new SurfaceSelection(model,g,[.54,.44,.72]);
+  if(key==='90-100'&&!sampled.has(g.label)){
+   // Exercise the same wall cut and projection as the live viewport.
+   // Include a sample of each flat, sloping and vertical assembly.
+   sampled.add(g.label);
+   const visible=i=>sectionRows(face,i).filter(r=>!r.context&&!r.frameContext);
+   const layers=visible(4),attachment=new Set(visible(5).map(r=>r.p.id));
+   assert(layers.length&&layers.every(r=>!r.owner||attachment.has(r.p.id)),g.label+' lost on attachment');
+   const n=face.basis[2];
+   for(const r of layers){
+    const distance=Math.hypot(...r.delta);
+    assert(r.delta.every((d,i)=>Math.abs(d-n[i]*distance)<1e-6),g.label+' moved off axis');
+   }
+   if(/folded steel/i.test(g.label)){
+    for(const name of ['Folded metal strip','Steel stiffening clip','Steel through channel',
+      'Channel screw','Exterior air and water barrier','Exterior mineral wool','Sheathing board',
+      'Steel wall stud','Insulated stud cavity','Interior gypsum lining']){
+     assert(layers.some(r=>r.p.name===name),g.label+' lost '+name);
+    }
+    assert(layers.some(r=>r.guide),'missing guide to screw hole');
+   }
+  }
   const piece=face.rows(4,false),mounted=face.rows(5,false);
   assert.equal(new Set(mounted.map(r=>r.p.id)).size,mounted.length);
   checkPanel(model,face.unit,piece,mounted,key);

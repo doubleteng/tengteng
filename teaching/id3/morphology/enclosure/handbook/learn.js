@@ -715,7 +715,7 @@ export const lessons={
       "Look for repeated folds of light and shadow. Several panels can come from the same mold, then turn or repeat in different positions.",
       "Three panels stack up the wall. The horizontal gaps give them room to move, and a flexible seal helps keep rain outside.",
       "The raised shapes are cast into the concrete. The narrow colored strips are separate pieces that project from the surface.",
-      "A bearing pad spreads the panel’s weight over its support. A separate metal tie keeps the top of the panel from moving inward or outward in the wind."
+      "In this example two pads carry each panel’s weight to the unit below or a base support. Two steel angles tie its back to the floor for wind restraint."
     ],
     "sources": [
       [

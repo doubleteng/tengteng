@@ -77,6 +77,10 @@ def installed(f):
    other.append(p)
   parts=other
  x0,x1,y0,y1=z['extent'];d0,d1=z['skin']
+ if key=='national-archives':
+  for p in parts:
+   if p[2]=='zone' and not re.match(r'^(Mount/)?E-([1-6]) / |^E seam [1-5]/|^E bed [0-5]/',p[11]):
+    p[2]='enclosure';p[7]=p[8]=0
  if key=='museo-jumex':
   for p in parts:
    if p[2]=='zone' and p[11].startswith('side/'):
@@ -98,17 +102,29 @@ def installed(f):
  if key=="south-mountain":mask=block(x0-.055,x1+.055,y0,0,-5.09,.69)+block(x0,x1,0,y1+.021,-.24,.23)
  if key=='south-mountain':
   porch=block(x0+.105,x1-.105,-.8,y1+.1,-.19,.44)
- if key=='national-archives':mask=block(x0-.01,x1,y0,y1,-.46,.67)
+ if key=='national-archives':
+  openings=[]
+  for p in parts:
+   if p[1]=='Escape door':
+    l,r=p[5]['lo'],p[5]['hi']
+    openings.append(M.cube((r[0]-l[0],2.37,1.2)).translate((l[0],l[1]-.17,l[2]-.6)))
  if key=='spiez':mask=block(x0-.012,x1,y0,y1,a,b)
  if key=='tortosa':mask=block(x0,x1,y0,y1,a,b)
  # Recess the continuous deck, not just its outermost strip, wherever the
  # panel folds behind the original drawing outline.
  setbacks={'artists-ateliers_a1':-.25,'artists-ateliers_d4':-.25,'euravenir':-.255,
- 'tortosa':-.49,'national-archives':-.17,'erie':-.3,'calgary-library_building':-.245,
+ 'tortosa':-.49,'erie':-.3,'calgary-library_building':-.245,
  'yale-british-art':-.49,'spiez':-.1154,'van-buren':-.12,'barnes':-.22}
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='national-archives':
+   if n in ('Panel restraint into cast-in insert','Vertical fixing to deck edge'):return 0
+   if l=='fixing' or n=='Anodised trim at inside return':return 1
+   if l=='support':return 2
+   if n=='Monolithic precast unit with cast relief':return 3
+   if l=='joint':return 4
+   if n in ('Stack girder','Office beam','Roof light support'):return 5
   if key=='museo-jumex':
    if n in ('Rail to angle screw','Bolt through vertical angle','Anchor to structural concrete','Rear undercut stud and expansion head'):return 0
    if n in ('Column line girder','Gallery perimeter beam','Roof bearing','Plaza girder','Gallery slab','Box floor soffit','Public plaza'):return 1
@@ -200,8 +216,10 @@ def installed(f):
   s=make(p[9])
   if s.is_empty():s=restore(p);tags['restored']+=1
   if s.is_empty():raise ValueError(p[:3])
+  if key=='national-archives' and (n=='Monolithic precast unit with cast relief' or p[3]=='joint'):
+   s=cut(s,[door for door in openings if not disjoint(s,door)])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
+   if key not in ('national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
    s=s-porch

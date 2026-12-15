@@ -117,6 +117,11 @@ for(const f of s.families){
  for(const u of f.modules){
   s.activate(f,u.id);total++
   if(main.stackedPrecast)checkPrecast(s);
+  if(main.napf&&f.label==="Moulded repository precast unit"){
+    const rows=sectionRows(s,5);
+    for(const name of ["Bearing pad at the precast foot","Panel restraint into cast-in insert","Vertical fixing to deck edge"])
+      assert.equal(rows.filter(r=>r.p.name===name).length,2,u.id+" "+name);
+  }
   if(main.jumex){
     const rows=sectionRows(s,5),count=n=>rows.filter(r=>r.p.name===n).length;
     assert.equal(count("Hooked rear clasp"),4,u.id);

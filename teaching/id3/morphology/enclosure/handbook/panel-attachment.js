@@ -93,6 +93,20 @@ export function attachmentRows(selection,panel){
       }
     }
     for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.napf&&panel.some(r=>/^[ENS]-/.test(r.p.unit))){
+    const ids=new Set(panel.map(r=>r.p.unit));
+    for(const p of model.parts){
+      if(!p.unit?.startsWith('Mount/')||!ids.has(p.unit.slice(6)))continue;
+      if(p.layer!=='support'){follow(p);continue;}
+      register(p);
+      // Cut the supporting casting at the pad, without adding all its ties.
+      const seat=model.parts[p.next];
+      if(seat.frame)receivers.add(seat.id);
+      else{
+        register(seat);
+        Object.assign(rows.get(seat.id),{receiver:true,context:true,delta:zero});
+      }
+    }
   }else if(model.project.stackedPrecast){
     const keys=new Set(panel.map(r=>r.p.unit.split(' / lite ')[0]));
     for(const p of model.parts){

@@ -1,0 +1,154 @@
+[
+  {
+    "url": "/research/snmm-additive-manufacturing-system/",
+    "title": "Single-Nozzle Gradient Printing",
+    "field": "Foundation",
+    "keys": "composition distribution transitions design performance efficiency"
+  },
+  {
+    "url": "/research/continuous-multi-material-extrusion/",
+    "title": "Multi-Material Slicing",
+    "field": "Foundation",
+    "keys": "composition distribution transitions design efficiency"
+  },
+  {
+    "url": "/research/multi-material-3d-printing-for-tension-compression-structure/",
+    "title": "Tension–Compression Trusses",
+    "field": "Application",
+    "keys": "distribution performance"
+  },
+  {
+    "url": "/research/integrated-and-tailored-thermal-insulation/",
+    "title": "Graded Masonry Units",
+    "field": "Application",
+    "keys": "composition distribution transitions performance"
+  },
+  {
+    "url": "/research/programmable-footwear/",
+    "title": "Graded Footwear",
+    "field": "Application",
+    "keys": "composition distribution transitions design performance efficiency"
+  },
+  {
+    "url": "/research/multi-material-deployable-structures/",
+    "title": "Multi-Material Deployable Structures",
+    "field": "Application",
+    "keys": "morphology distribution design efficiency"
+  },
+  {
+    "url": "/research/tri-arc-pavilion/",
+    "title": "TRI-ARC",
+    "field": "Structures",
+    "keys": "topology distribution performance"
+  },
+  {
+    "url": "/research/diamanti-3d-printed-post-tensioned-concrete-canopy/",
+    "title": "Diamanti",
+    "field": "Structures",
+    "keys": "morphology topology composition performance"
+  },
+  {
+    "url": "/design/floralis-an-etfe-clad-multilaminar-timber-structure/",
+    "title": "Floralis",
+    "field": "Structures",
+    "keys": "morphology topology distribution performance"
+  },
+  {
+    "url": "/research/scutoid-brick/",
+    "title": "Scutoid",
+    "field": "Geometry",
+    "keys": "morphology topology"
+  },
+  {
+    "url": "/research/tuck-folding/",
+    "title": "Tuck-Folding",
+    "field": "Structures",
+    "keys": "morphology topology design efficiency"
+  },
+  {
+    "url": "/research/3d-printing-biomineral-infused-concrete-for-enhanced-carbon-capture/",
+    "title": "Biomineral-Infused Concrete",
+    "field": "Materials",
+    "keys": "morphology composition performance"
+  },
+  {
+    "url": "https://doi.org/10.1016/j.ijbiomac.2025.141406",
+    "title": "Plasticized Agarose Films ↗",
+    "field": "Materials",
+    "keys": "composition performance",
+    "cover": "/assets/media/research/agarose-films.jpg",
+    "year": "2025"
+  },
+  {
+    "url": "/research/minimum-device-maximum-space/",
+    "title": "Minimum Device, Maximum Space",
+    "field": "Fabrication",
+    "keys": "morphology distribution design efficiency"
+  },
+  {
+    "url": "/research/robosense/",
+    "title": "Robosense 3.0",
+    "field": "Robotics",
+    "keys": "morphology design efficiency"
+  },
+  {
+    "url": "/research/pica/",
+    "title": "PICA",
+    "field": "Robotics",
+    "keys": "design efficiency"
+  },
+  {
+    "url": "/research/pinbed/",
+    "title": "Pinbed",
+    "field": "Robotics",
+    "keys": "morphology design"
+  },
+  {
+    "url": "/research/bespoke-paste-printer/",
+    "title": "Bespoke Paste Printer",
+    "field": "Robotics",
+    "keys": "morphology design efficiency"
+  },
+  {
+    "url": "/research/automated-concrete-toolpaths/",
+    "title": "Concrete Toolpaths",
+    "field": "Fabrication",
+    "keys": "topology efficiency"
+  },
+  {
+    "url": "/research/scaled-fabrication-models/",
+    "title": "Scaled Fabrication Models",
+    "field": "Fabrication",
+    "keys": "topology efficiency"
+  },
+  {
+    "url": "/research/stresspath/",
+    "title": "StressPath",
+    "field": "Computation",
+    "keys": "topology composition distribution transitions performance efficiency"
+  },
+  {
+    "url": "/research/inspire/",
+    "title": "INSPIRE",
+    "field": "Interaction",
+    "keys": "morphology design"
+  },
+  {
+    "url": "/research/transformable-physical-design-media/",
+    "title": "Transformable Physical Design Media",
+    "field": "Interaction",
+    "keys": "morphology design performance"
+  },
+  {
+    "url": "/research/after-chinatown/",
+    "title": "After Chinatown",
+    "field": "Digital Humanities",
+    "keys": "design"
+  },
+  {
+    "url": "/research/acadia-author-portal/",
+    "title": "ACADIA Conference System",
+    "field": "Research Tools",
+    "keys": ""
+  }
+]

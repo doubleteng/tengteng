@@ -1062,8 +1062,8 @@ export const lessons={
   }
 };
 
-export const questions=['What holds the building up?', 'What keeps the weather out?', 'Why does the wall change here?', 'How do neighboring pieces meet?', 'What is inside this part?', 'What holds it in place?'];
-export const nextSteps=['Add the walls and roof','Look closer at the wall','See how two pieces meet','Open the first piece','Follow the supports','Return to the building'];
+export const questions=['What holds the building up?', 'What keeps the weather out?', null, 'How do neighboring panels meet?', 'What is inside this panel?', 'What holds it in place?'];
+export const nextSteps=['Add the walls and roof','See a panel joint',null,'Look inside Panel 1','Follow the supports','Return to the building'];
 export const layers={primary:'Main frame and floors',secondary:'Smaller beams and framing',support:'Rails and brackets',backing:'Layers behind the surface',panel:'Wall panels and windows',joint:'Seams and seals',fixing:'Screws and anchors',finish:'Outside surface'};
 export function lessonText(lesson,selection,i,wall){
  const name=lesson.names[selection.family.label];

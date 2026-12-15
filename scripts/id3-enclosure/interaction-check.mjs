@@ -5,6 +5,7 @@ import {readdirSync} from 'node:fs';
 import * as T from '../../teaching/id3/lib/three.module.min.js';
 import {StudyViewport} from '../../teaching/id3/morphology/enclosure/handbook/study-viewport.js';
 import {SoftwareRenderer} from '../../teaching/id3/morphology/enclosure/handbook/software-renderer.js';
+import {panelAt,panelIndex} from '../../teaching/id3/morphology/enclosure/handbook/panel-index.js';
 import {readFittings} from '../../teaching/id3/morphology/enclosure/handbook/fitted-interfaces.js';
 import {profileIndices} from '../../teaching/id3/morphology/enclosure/handbook/profile-lines.js';
 
@@ -44,7 +45,7 @@ function finish(vp){
   assert(!vp.meshes.children.some(o=>o.userData.accent));
 }
 function context(vp){
-  assert.equal(vp.byId.size,vp.building.parts.length);
+  assert.equal(vp.rows.filter(r=>r.p.id>=0).length,vp.building.parts.length);
   assert.equal(vp.rows.length,vp.byId.size,'duplicated panel');
   assert(vp.rows.some(r=>r.context)&&vp.rows.some(r=>!r.context));
   assert(vp.meshes.children.some(o=>o.isLineSegments&&o.userData.context));
@@ -64,6 +65,31 @@ function wheel(vp){
     else assert(Math.abs(1-vp.scale()/start)<1e-5,'reversing the wheel moved the camera');
   }
 }
+function checkMotion(vp){
+  const s=vp.selection,z=s.model.zone,n=new T.Vector3(...(s.basis?.[2]||[z.outward[0],0,z.outward[1]])).normalize();
+  const order=vp.rows.filter(r=>!r.context).sort((a,b)=>a.plane-b.plane);
+  let last=0;
+  for(const r of order){
+    const v=new T.Vector3(...r.delta),d=v.dot(n);
+    assert(Number.isFinite(r.plane)&&d>=last-1e-7,'wrong depth order');
+    assert(v.addScaledVector(n,-d).length()<1e-7,'lateral movement');
+    last=d;
+  }
+  const lines=vp.meshes.children.find(o=>o.userData.guides);
+  if(s.family.label==='Riveted composite rainscreen sheet')assert(lines?.userData.guides.length>=6);
+  if(lines){
+    const amount=vp.explosion;
+    for(const t of [0,.5,1,amount]){
+      vp.setExplosion(t);
+      assert.equal(lines.visible,t>0);
+      const {array}=lines.geometry.attributes.position;
+      const count=lines.geometry.drawRange.count;
+      assert(count%2===0&&array.slice(0,3*count).every(Number.isFinite));
+      if(s.family.label==='Riveted composite rainscreen sheet'&&t>0)
+        assert(count>=lines.userData.guides.length*4,'missing rivet guides');
+    }
+  }
+}
 async function check(key){
   const [slug,variant]=key.split('_');
   const [c,z,s,r]=await Promise.all(['cases','zones','studies','installed'].map(async folder=>
@@ -76,7 +102,7 @@ async function check(key){
   vp.controls={target:new T.Vector3(),update:()=>vp.camera.lookAt(vp.controls.target)};
   vp.layerOff=new Set();
   vp.paint=()=>{assert(vp.camera.position.toArray().every(Number.isFinite));};
-  vp.events={zone:()=>vp.setStage(2),joint:()=>vp.setStage(3),
+  vp.events={joint:()=>vp.setStage(3),
     panel:u=>{vp.activate(u.family,u.id);vp.setStage(4);},
     back:()=>assert.fail("wheel attempted to navigate")};
   vp.open({...c,...c.variants?.find(v=>v.id===variant)},{...z,...z.variants?.[variant]},
@@ -88,28 +114,53 @@ async function check(key){
   vp.showGround(false);assert(!vp.ground.visible);
   vp.setStage(1);finish(vp);assert(!vp.ground.visible);vp.showGround(true);
   runFrame(10);wheel(vp);
-  const main=vp.selection.unit.pieces.find(p=>['panel','finish'].includes(p.layer))||vp.selection.unit.pieces[0];
-  const other=vp.building.parts.find(p=>p.scope==='enclosure'&&/glass|cladding|panel|screen|window/i.test(p.name))||
-    vp.building.parts.find(p=>p.scope==='enclosure');
-  for(const seed of [main,other].filter(Boolean)){
-    const color=seed.color;
+  const main=vp.selection.unit,lookup=panelIndex(vp.building);
+  // Every registered child member must open the same parent, even for
+  // a folded return, small patterned infill, or individual glazing spacer.
+  for(const unit of vp.detail.panels)for(const p of unit.pieces)
+    assert(vp.detail.match(p)?.unit===unit, key+' wrong unit for '+p.uid);
+  for(const panel of lookup.panels)for(const p of panel.body)
+    assert(panelAt(vp.building,p)===panel,key+' wrong parent for '+p.uid);
+  const testFace={'90-100':'Folded metal strip','calgary-library':'Vision glass',
+    'south-mountain':'Folded copper return','arizona-hsib':'Twisting louver',
+    'm9-c':'Folding leaf','tortosa':'GRC jamb return','mjostarnet':'Inset window · glass'};
+  const other=lookup.panels.find(g=>g.body.length>1&&g.body.some(p=>p.name===testFace[slug]))||
+    lookup.panels.find(g=>g.body.some(p=>p.name.endsWith(' · glass'))&&g.trim.length>0)||lookup.panels[0];
+  const support=vp.building.frame.find(p=>p.scope==='structure');
+  vp.select(support.id);assert.equal(vp.stage,1);
+  for(const seed of [main.pieces.at(-1),other.body.at(-1)]){
+    const color=seed.color,isSurface=seed.scope==='enclosure';
     vp.select(seed.id);
-    assert.equal(vp.stage,2);
+    assert.equal(vp.stage,3,'Enclosure should open Joint directly');
     assert(vp.departure.children.some(o=>o.isLineSegments&&o.userData.accent));
-    finish(vp);context(vp);wheel(vp);
-    assert(!vp.byId.get(seed.id).context);
-    const target=vp.selection.surface?vp.selection.family.modules.at(-1).pieces[0]:seed;
-    vp.select(target.id);
-    assert.equal(vp.stage,3);
-    assert(vp.selection.unit.pieces.includes(target));
+    const expected=isSurface?other.body:main.pieces;
+    assert(expected.every(p=>vp.selection.unit.pieces.includes(p)),key+' lost members');
+    const target=seed;
     finish(vp);context(vp);wheel(vp);
     assert.equal(vp.byId.get(target.id).owner,vp.selection.unit);
+    assert(expected.every(p=>vp.byId.get(p.id).owner===vp.selection.unit));
+    checkMotion(vp);
+    for(const o of vp.meshes.children){
+      if(!o.userData.hits)continue;
+      for(const id of new Set(o.userData.hits))assert(vp.byId.has(id),'lost pick ID '+id);
+    }
     const face=vp.meshes.children.find(o=>o.isMesh&&o.userData.hits?.includes(target.id));
     assert.equal(face.material.color.getHex(),new T.Color(target.color).getHex());
     vp.select(target.id);
     assert.equal(vp.stage,4);
     finish(vp);context(vp);wheel(vp);
     assert(vp.rows.some(r=>r.owner===vp.selection.unit));
+    checkMotion(vp);
+    if(isSurface)assert(expected.every(p=>vp.byId.get(p.id)?.owner===vp.selection.unit));
+    if(vp.rows.some(r=>r.guide)){
+      vp.setExplosion(0);vp.animateExplosion(1);
+      runFrame(30);assert(vp.explosion>0&&vp.explosion<1);
+      for(let i=0;vp.spreading&&i<40;i++)runFrame(28);
+      assert.equal(vp.explosion,1);
+      vp.animateExplosion(0);runFrame(40);
+      vp.setExplosion(.49);runFrame(40);
+      assert.equal(vp.explosion,.49,'slider did not interrupt motion');
+    }
     const panel=vp.currentPose();
     vp.setStage(5);finish(vp);wheel(vp);
     vp.attachmentScale(true);
@@ -119,10 +170,10 @@ async function check(key){
     assert.equal(seed.color,color);
     vp.setStage(4,panel);finish(vp);
     assert(vp.camera.position.distanceTo(panel.position)<1e-6);
-    for(const stage of [2,1]){vp.setStage(stage);finish(vp);assert.equal(vp.stage,stage);}
+    vp.setStage(1);finish(vp);assert.equal(vp.stage,1);
   }
   vp.camera=new T.OrthographicCamera(-1,1,1,-1,.005,5000);
-  vp.ready=false;vp.setStage(2);runFrame(16);wheel(vp);
+  vp.ready=false;vp.setStage(1);runFrame(16);wheel(vp);
   vp.setStage(3);finish(vp);wheel(vp);
   assert(!pending.size);
   console.log(key,'ok');

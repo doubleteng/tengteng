@@ -2,7 +2,6 @@ import {ranges} from './motion-render.js';
 import {siteGround,groundAlpha} from './ground.js';
 import {cameraPath,ease,ViewBlend} from './camera-move.js';
 import {loadGroups} from './load-paths.js';
-import {panelAxes} from './panel-assembly.js';
 import * as T from '../../../lib/three.module.min.js';
 import {OrbitControls} from '../../../lib/controls/OrbitControls.js';
 import {SoftwareRenderer} from './software-renderer.js';
@@ -10,6 +9,8 @@ import {InstalledModel} from './installed-model.js';
 import {local} from './integrated-model.js';
 import {StudySelection,middle} from './study-selection.js';
 import {profiles} from './profile-lines.js';
+import {fastenerGuides} from './fastener-guides.js';
+import {panelAt} from './panel-index.js';
 import {SurfaceSelection} from './surface-selection.js';
 import {studyParts,wallParts} from './display-parts.js';
 
@@ -110,7 +111,7 @@ export class StudyViewport{
     const bounds=new T.Box3(vec(this.building.bounds.lo),vec(this.building.bounds.hi));
     this.sphere=bounds.getBoundingSphere(new T.Sphere());
     this.detail=this.selection=new StudySelection(this.building,study);
-    this.parentArea=null;this.focusScale=null;this.pickPoint=null;
+    this.focusScale=null;this.pickPoint=null;
     this.layerOff.clear();this.selected=null;this.prepared=null;this.wide=false;
   }
   showGround(visible){
@@ -136,12 +137,10 @@ export class StudyViewport{
     clearTimeout(this.settle);
     const focus=this.selection.unit.pieces.find(p=>p.layer==='panel'||p.layer==='finish')||this.selection.unit.pieces[0];
     if(this.ready&&!this.emphasis&&previous!==stage&&Math.min(previous,stage)>=1&&focus)
-      this.mark(this.byId.get(focus.id));
-    if(this.ready&&(previous!==stage||this.zoneMap||this.pickPoint)&&!this.reduced())this.beginBlend();
-    if(stage<2){this.zone=this.building.zone;this.parentArea=null;}
-    else if(stage===2&&this.parentArea){this.useSelection(this.parentArea);this.parentArea=null;}
-    else this.zone=this.selection.zone||this.building.zone;
-    this.loadStep=-1;this.stage=stage;this.wall=stage===4&&!!pose?.wall;this.zoneMap=false;this.noDecks=false;
+      this.mark(this.byId.get(focus.id),this.selection.unit);
+    if(this.ready&&(previous!==stage||this.pickPoint)&&!this.reduced())this.beginBlend();
+    this.zone=stage<3?this.building.zone:this.selection.zone||this.building.zone;
+    this.loadStep=-1;this.stage=stage;this.wall=stage===4&&!!pose?.wall;this.noDecks=false;
     this.layerOff.clear();this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
     if(pose?.projection===this.camera)this.explosion=pose.explosion;
     this.prepare();
@@ -154,15 +153,17 @@ export class StudyViewport{
   restoreArea(address){
     if(!address)return;
     const [id,...eye]=address.split(',').map(Number),seed=this.building.parts[id];
-    if(seed&&eye.length===3&&eye.every(Number.isFinite)&&Math.abs(Math.hypot(...eye)-1)<.001)
-      this.useSelection(new SurfaceSelection(this.building,seed,eye));
+    if(seed&&eye.length===3&&eye.every(Number.isFinite)&&Math.abs(Math.hypot(...eye)-1)<.001){
+      const panel=panelAt(this.building,seed);
+      if(panel)this.useSelection(new SurfaceSelection(this.building,panel,eye));
+    }
   }
-  activate(family,unit,point){this.selection.activate(family,unit,point);this.prepared=null;}
+  activate(family,unit,point){this.selection.activatePanel(family,unit,point);this.prepared=null;}
   prepare(){
-    const id=[this.stage,this.selection.family.index,this.selection.unit.id,this.wide,this.wall,this.zoneMap].join('|');
+    const id=[this.stage,this.selection.family.index,this.selection.unit.id,this.wide,this.wall].join('|');
     if(this.prepared!==id){
-      const stage=this.zoneMap?1:this.stage,s=this.selection;
-      this.original=s.surface&&stage>=2?s.rows(stage,this.wall):this.wall?wallParts(s):studyParts(s,stage,this.wide);
+      const stage=this.stage,s=this.selection;
+      this.original=s.surface&&stage>=3?s.rows(stage,this.wall):this.wall?wallParts(s):studyParts(s,stage,this.wide);
       if(stage===3||stage===4){
         const focus=new Set(this.original.map(r=>r.p.id));
         // X-ray only the remainder. An exploded piece must not leave a
@@ -205,7 +206,7 @@ export class StudyViewport{
       const b=batches.get(k);b.rows.push(row);b.length+=row.clipped?row.clipped.pos.length:p.end-p.start;
     }
     for(const b of batches.values()){
-      const pos=new Float32Array(b.length),hits=b.context&&this.stage!==2?null:new Uint32Array(b.length/9);
+      const pos=new Float32Array(b.length),hits=b.context?null:new Int32Array(b.length/9);
       let start=0;
       for(const {p,clipped} of b.rows){
         const slice=clipped?clipped.pos:this.building.geometry.batches.get(p.key).pos.subarray(p.start,p.end);
@@ -226,54 +227,78 @@ export class StudyViewport{
       this.meshes.add(m);
     }
     for(const b of lines.values())this.meshes.add(strokes(b.rows,b.context,false,b.light));
+    const guides=fastenerGuides(this.rows);
+    if(guides)this.meshes.add(guides);
     this.emphasis=null;
     if(this.selected!=null)this.mark(this.byId.get(this.selected));
     this.applyOffsets();this.draw();
   }
-  mark(row){
+  mark(row,panel){
     if(this.emphasis){
       const o=this.emphasis;o.removeFromParent();o.geometry.dispose();o.material.dispose();this.emphasis=null;
     }
     if(row){
-      this.emphasis=strokes([row],false,true);
+      // Highlight the whole unit in the departing scene. Leave shared
+      // continuous framing and neighbouring panels in their own colours.
+      const group=panel&&!this.explosion?this.stage===1?
+        (panel.body||panel.pieces).map(p=>this.byId.get(p.id)).filter(r=>r&&!r.context):
+        this.stage===3?this.rows.filter(r=>r.owner===panel):null:null;
+      this.emphasis=strokes(group?.length?group:[row],false,true);
       this.meshes.add(this.emphasis);this.applyOffsets();
     }
     this.draw();
   }
-  applyOffsets(){for(const o of this.meshes.children)o.position.fromArray(o.userData.offset).multiplyScalar(this.explosion);}
+  applyOffsets(group=this.meshes,amount=this.explosion){
+    for(const o of group.children){
+      if(o.userData.update)o.userData.update(amount);
+      else o.position.fromArray(o.userData.offset).multiplyScalar(amount);
+    }
+  }
+  animateExplosion(goal){
+    if(this.flight||this.reduced()||this.stage===5){
+      this.setExplosion(goal);this.events.explosion?.(goal);return;
+    }
+    cancelAnimationFrame(this.spreading);
+    const start=this.explosion,duration=180+350*Math.abs(goal-start);
+    let last=performance.now(),elapsed=0;
+    const tick=now=>{
+      elapsed+=Math.max(0,Math.min(80,now-last));last=now;
+      const t=Math.min(1,elapsed/duration);
+      this.explosion=start+(goal-start)*ease(t);
+      this.applyOffsets();this.events.explosion?.(this.explosion);
+      this.spreading=t<1?requestAnimationFrame(tick):0;
+      this.draw();
+    };
+    this.spreading=requestAnimationFrame(tick);
+  }
   setExplosion(num){
+    cancelAnimationFrame(this.spreading);this.spreading=0;
     if(this.destination)this.destination.explosion=num;
     this.explosion=num;this.applyOffsets();this.draw();
   }
   select(id,point){
-    const row=this.byId.get(id);if(!row||(row.context&&this.stage!==2))return;
+    const row=this.byId.get(id);if(!row||row.context)return;
     const p=row.p;
-    const advance=(fn)=>{
-      // A moving accent belongs only to the departing scene. The next
-      // view uses the installed material and the normal profile strokes.
-      this.pickPoint=point?vec(point):vec(middle(row.base));this.mark(row);fn();
+    const advance=(panel,fn)=>{
+      this.pickPoint=point?vec(point):vec(middle(row.base));
+      this.mark(row,panel);fn();
     };
-    if(this.stage===1||this.zoneMap){
-      let s=this.detail;
-      const hit=s.match(p,point?local(this.building.zone,point):middle(p.localBounds));
-      if(hit)s.activate(hit.family,hit.unit.id);
-      else s=new SurfaceSelection(this.building,p,this.camera.position.clone().sub(this.controls.target).normalize().toArray());
-      this.useSelection(s);
-      advance(()=>this.events.zone());return;
-    }
-    if(this.stage===2){
-      const before=this.selection;
-      let s=before;
-      if(row.context||p.scope==='zone'&&this.detail.owner.has(p.id))s=this.detail;
-      const hit=s.match(p,point?local(this.building.zone,point):middle(p.localBounds));
-      if(hit)s.activate(hit.family,hit.unit.id);
-      else s=new SurfaceSelection(this.building,p,this.camera.position.clone().sub(this.controls.target).normalize().toArray());
-      if(s!==before)this.parentArea=before;
-      this.useSelection(s);
-      advance(()=>this.events.joint());return;
+    if(this.stage===1){
+      const hit=this.detail.match(p,point?local(this.building.zone,point):middle(p.localBounds));
+      const bay=hit?null:panelAt(this.building,p,point);
+      if(hit||bay){
+        if(hit){
+          this.detail.activatePanel(hit.family,hit.unit.id);
+          this.useSelection(this.detail);
+        }else{
+          const eye=this.camera.position.clone().sub(this.controls.target).normalize().toArray();
+          this.useSelection(new SurfaceSelection(this.building,bay,eye));
+        }
+        advance(this.selection.unit,()=>this.events.joint());return;
+      }
     }
     if(this.stage===3&&row.owner){
-      advance(()=>this.events.panel(row.owner));return;
+      advance(row.owner,()=>this.events.panel(row.owner));return;
     }
     this.selected=id;this.mark(row);this.events.pick?.(row);
   }
@@ -282,10 +307,6 @@ export class StudyViewport{
     const r=this.renderer.domElement.getBoundingClientRect(),xy=new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
     this.camera.updateMatrixWorld();this.ray.setFromCamera(xy,this.camera);this.meshes.updateMatrixWorld(true);
     const hits=this.ray.intersectObjects(this.meshes.children.filter(o=>o.isMesh&&!o.userData.context),false);
-    // Faint context can be in front of the active wall. Prefer the solid
-    // panel, then allow a visible panel outside the area if the ray missed it.
-    if(!hits.length&&this.stage===2&&!this.zoneMap)
-      this.ray.intersectObjects(this.meshes.children.filter(o=>o.isMesh&&o.userData.context&&o.userData.hits),false,hits);
     const hit=hits[0];if(hit)this.select(hit.object.userData.hits[hit.faceIndex],hit.point.toArray());
   }
   currentPose(){return this.destination||this.capturePose();}
@@ -321,23 +342,31 @@ export class StudyViewport{
     if(this.flight||this.dolly)this.stopFlight();
     if(!this.rows?.length){this.finishSwap();return;}
     const from=this.ready?this.capturePose():null;
-    const z=this.stage===4&&!this.selection.surface?panelAxes(this.selection):this.zone,angle=this.loadStep>=0?.37:this.stage<2||this.zoneMap?.68:this.stage===4?.72:this.stage===5?(this.wide?.68:1.12):this.stage===3?.68:.44,height=this.loadStep>=0?.28:this.stage<2?.55:.32;
+    const z=this.zone;
+    const rearFixing=this.stage===4&&this.rows.some(r=>!r.context&&/undercut stud/i.test(r.p.name));
+    const depthAngle=rearFixing?3.6:1.55;
+    const angle=this.loadStep>=0?.37:this.stage===4?depthAngle:this.stage===5&&!this.wide?1.12:.68;
+    const height=this.loadStep>=0?.28:this.stage<3?.55:this.stage===4?.46:.32;
     if(!direction&&this.viewType==='plan')direction=vec([0,1,.00001]);
     if(!direction&&this.viewType==='elevation')direction=vec(this.selection.basis?.[2]||[z.outward[0],0,z.outward[1]]);
-    const side=1;
-    if(this.selection.surface&&this.stage>=2&&!this.zoneMap&&!direction){
+    if(this.selection.surface&&this.stage>=3&&!direction){
       const [u,v,n]=this.selection.basis;
       direction=vec(n).addScaledVector(vec(u),angle).addScaledVector(vec(v),height);
     }
-    const dir=(direction||vec([side*z.outward[0]+z.along[0]*angle,height,side*z.outward[1]+z.along[1]*angle])).normalize();
+    const dir=(direction||vec([z.outward[0]+z.along[0]*angle,height,z.outward[1]+z.along[1]*angle])).normalize();
     if(from&&this.pickPoint&&!pose&&this.viewType!=='plan'&&this.viewType!=='elevation'){
       // A click is a dolly move. Keep the side the visitor is looking
       // from instead of orbiting to the preset view on the opposite side.
       const eye=from.position.clone().sub(from.target).normalize();
+      // In the layer view look along the short side of the stack.
+      // Choose the closer of the two oblique views so no half-turn occurs.
+      if(this.stage===4){
+        const u=vec(this.selection.basis?.[0]||[z.along[0],0,z.along[1]]);
+        if(eye.dot(u)<0)dir.reflect(u.normalize());
+      }
       const turn=eye.angleTo(dir);
-      const correction=this.stage===4?.24:.12;
-      if(turn<Math.PI*.62)dir.lerp(eye,1-Math.min(.38,correction/Math.max(.001,turn))).normalize();
-      else dir.copy(eye);
+      if(turn>=Math.PI*.62)dir.copy(eye);
+      else if(this.stage!==4)dir.lerp(eye,1-Math.min(.38,.12/Math.max(.001,turn))).normalize();
     }
     const frame=this.frame();
     if(this.stage===5&&!this.wide&&!this.isolated){
@@ -365,7 +394,7 @@ export class StudyViewport{
     const temp=new T.OrthographicCamera();temp.position.copy(target).addScaledVector(dir,d*2);temp.lookAt(target);temp.updateMatrixWorld();
     const b=new T.Box3();for(const x of [frame.min.x,frame.max.x])for(const y of [frame.min.y,frame.max.y])for(const zz of [frame.min.z,frame.max.z])b.expandByPoint(new T.Vector3(x,y,zz).applyMatrix4(temp.matrixWorldInverse));
     const s=b.getSize(new T.Vector3()),aspect=this.host.clientWidth/Math.max(this.host.clientHeight,1);
-    this.baseSpan=Math.max(.035,s.y,s.x/Math.max(.2,aspect))*(this.stage===2&&!this.zoneMap?1.36:this.stage===5&&!this.wide?1.22:1.15);
+    this.baseSpan=Math.max(.035,s.y,s.x/Math.max(.2,aspect))*(this.stage===5&&!this.wide?1.22:1.15);
     this.fitting=true;this.camera.zoom=1;this.controls.target.copy(target);
     const dist=this.camera.isPerspectiveCamera?this.baseSpan/(2*Math.tan(T.MathUtils.degToRad(this.camera.fov*.5)))+s.z*.38:d*1.65;
     this.camera.position.copy(target).addScaledVector(dir,dist);this.camera.near=Math.max(.001,dist*.004);this.camera.far=Math.max(1,dist+d*5);
@@ -401,6 +430,7 @@ export class StudyViewport{
     this.departure=null;this.outgoing=null;this.meshes.visible=true;
   }
   stopFlight(){
+    cancelAnimationFrame(this.spreading);this.spreading=0;
     if(this.destination){this.explosion=this.destination.explosion;this.applyOffsets();}
     cancelAnimationFrame(this.flight);this.flight=0;this.destination=null;
     cancelAnimationFrame(this.dolly);this.dolly=0;this.zoomLeft=0;
@@ -429,7 +459,7 @@ export class StudyViewport{
         this.ground.material.opacity=T.MathUtils.lerp(groundAlpha(this.outgoing.stage),groundAlpha(this.stage),f);
         if(leaving){
           const amount=this.outgoing.explosion*(1-ease(t,0,.34));
-          for(const obj of this.departure.children)obj.position.fromArray(obj.userData.offset).multiplyScalar(amount);
+          this.applyOffsets(this.departure,amount);
         }
         if(entering){this.explosion=b.explosion*ease(t,.62,1);this.applyOffsets();}
       }

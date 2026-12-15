@@ -46,63 +46,100 @@ export class StudySelection{
     this.families=(study.families||[]).map((def,i)=>{
       const modules=familyModules(model,def);
       const family={...def,index:i,modules};
-      for(const mod of modules){mod.family=family;for(const p of mod.pieces){if(!this.owner.has(p.id))this.owner.set(p.id,[]);this.owner.get(p.id).push(mod);}}
+      for(const mod of modules)mod.family=family;
       return family;
     }).filter(f=>f.modules.length);
     if(!this.families.length)throw Error('No documented panel family in this drawing zone.');
-    this.activate(this.families[0]);this.cache=new Map();
+    // A publication can describe both a factory panel and its smaller parts.
+    // Use the explicit fabrication groups, regardless of family order or the
+    // number of polygons that happened to survive a cut through the wall.
+    const all=this.families.flatMap(f=>f.modules),parent=new Map();
+    for(const m of all)if(m.family.group)for(const p of m.owned)parent.set(p.id,m);
+    for(const m of all){
+      const container=parent.get(m.pieces[0].id);
+      m.panel=container&&m.pieces.every(p=>parent.get(p.id)===container)?container:m;
+    }
+    const byId=new Map(all.map(m=>[m.id,m]));
+    for(const m of all){
+      if(m.family.label==='Applied coloured fin')m.panel=this.families[0].modules.find(q=>q.id===m.id)||m;
+      if(m.family.label==='Vertical cladding board'){
+        const x=middle(m.bounds)[0];
+        m.panel=this.families.find(f=>f.label.startsWith('Opaque framed wall'))?.modules
+          .find(q=>q.bounds.lo[0]-.025<=x&&x<=q.bounds.hi[0]+.025)||m;
+      }
+      if(m.family.label==='Window shading blade')m.panel=byId.get(m.id.replace(/^W-/,'window-'))||m;
+      if(m.panel!==m){
+        const root=m.panel;
+        for(const p of m.pieces)if(!root.pieces.includes(p))root.pieces.push(p);
+      }
+    }
+    model.studyFamilies=this.families;
+    this.panels=all.filter(m=>m===m.panel&&m.family.label!=='Balcony deck board');
+    this.byPart=new Map();
+    for(const m of this.panels){
+      // Individual retainers are registered to the same station as the
+      // sheet, even though the drawing lists them in a separate schedule.
+      for(const tag of ['retainer-','shade-'])for(const p of model.units.get(tag+m.id)||[]){
+        if(!p.frame&&!structural(p))m.pieces.push(p);
+      }
+      if(['Moulded repository precast unit','Copper portal lining','Three-window transport cassette','Riveted composite rainscreen sheet'].includes(m.family.label))
+        m.pieces=m.owned.filter(p=>!structural(p)&&!p.frame);
+      const skin=m.pieces.filter(face);
+      m.bounds=mergeBoxes((skin.length?skin:m.pieces).map(p=>p.localBounds));
+      for(const p of m.owned){
+        if(!this.byPart.has(p.id))this.byPart.set(p.id,[]);
+        this.byPart.get(p.id).push(m);
+      }
+      for(const p of m.pieces){
+        if(!this.owner.has(p.id))this.owner.set(p.id,[]);
+        this.owner.get(p.id).push(m);
+      }
+    }
+    this.activatePanel(this.families[0]);this.cache=new Map();
+  }
+  activatePanel(family,id,point){
+    const target=family.modules.find(m=>m.id===id);
+    const at=point||[...this.model.zone.focus,0];
+    const nearest=target||family.modules.reduce((a,b)=>distance(middle(a.bounds),at)<distance(middle(b.bounds),at)?a:b);
+    const panel=this.panels.includes(nearest.panel)?nearest.panel:this.panels[0];
+    this.activate(panel.family,panel.id,point);
   }
   activate(family,unitId,point){
     const q=point||[...this.model.zone.focus,0];
     const modules=family.modules,selected=modules.find(m=>m.id===unitId)||modules.reduce((a,b)=>distance(middle(a.bounds),q)<distance(middle(b.bounds),q)?a:b);
     this.family=family;this.unit=selected;
-    const ranked=modules.filter(m=>m!==selected).map(m=>({m,...neighboring(selected,m)})).sort((a,b)=>Number(b.connected)-Number(a.connected)||a.score-b.score);
+    const whole=this.panels.includes(selected);
+    const candidates=whole?this.panels:this.families.flatMap(f=>f.modules);
+    const ranked=candidates.filter(m=>m.family===family).filter(m=>m!==selected).map(m=>({m,...neighboring(selected,m)})).sort((a,b)=>Number(b.connected)-Number(a.connected)||a.score-b.score);
     let closest=ranked[0];
     if(!closest?.connected||closest.score>.58){
-      const other=this.families.filter(f=>f!==family).flatMap(f=>f.modules)
+      const other=candidates.filter(m=>m.family!==family&&m.panel!==selected.panel)
         .filter(m=>gap(selected.bounds,m.bounds,2)<.25)
         .map(m=>({m,...neighboring(selected,m)})).filter(c=>c.connected&&c.score<.48).sort((a,b)=>a.score-b.score)[0];
       if(other&&(!closest||other.score<closest.score))closest=other;
     }
     this.pair=closest?[selected,closest.m]:[selected];this.axis=closest?.axis??0;
-    const zone=this.model.zone;
-    const u=middle(selected.bounds)[0];
-    this.region=zone.regions?.find(r=>u>=r.from&&u<r.to)||{label:zone.label,from:-Infinity,to:Infinity};
-    this.cluster=this.families.flatMap(f=>f.modules).filter(m=>this.inRegion(m.bounds));
     this.cache?.clear();
   }
-  inRegion(b){
-    const x=(b.lo[0]+b.hi[0])/2;
-    return x>=this.region.from&&x<this.region.to;
-  }
-  regionScope(){
-    const region=this.region,model=this.model;
-    const owned=new Map();
-    for(const m of this.cluster)for(const p of m.pieces)if(!owned.has(p.id))owned.set(p.id,m);
-    const parts=model.zoneParts.filter(p=>p.localBounds.hi[0]>region.from+1e-6&&p.localBounds.lo[0]<region.to-1e-6);
-    const b=mergeBoxes(parts.map(p=>p.localBounds)),bounds={lo:[Math.max(region.from,b.lo[0]),b.lo[1],b.lo[2]],hi:[Math.min(region.to,b.hi[0]),b.hi[1],b.hi[2]]};
-    const faceBox=mergeBoxes(this.cluster.map(m=>m.bounds));
-    return {units:this.cluster,parts,unitOwner:owned,faceBox,bounds,windows:[bounds]};
-  }
   match(p,at){
-    if(!p)return null;
-    const owners=this.owner.get(p.id);if(owners?.length){const mod=owners.reduce((a,b)=>a.pieces.length<b.pieces.length?a:b);return {family:mod.family,unit:mod};}
-    // An independent facing should open itself even when it is outside
-    // the named panel families. For a shared rail, find the bay at the hit.
-    if((p.scope==='zone'||p.studyWall)&&!face(p)){
-      const metric=m=>Math.hypot(...at.map((x,i)=>Math.max(0,m.bounds.lo[i]-x,x-m.bounds.hi[i])))+
-        distance(middle(m.bounds),at)*.001;
-      const near=this.families.flatMap(f=>f.modules).reduce((a,b)=>metric(a)<metric(b)?a:b);
-      if(near)return {family:near.family,unit:near};
+    if(!p||p.frame||p.scope!=='zone'||/^Balcony .* \/ board /.test(p.unit))return null;
+    at=at||middle(p.localBounds);
+    // Match a face first, then its registered fittings. For a shared post
+    // choose between the adjacent panels at the picked height on the post.
+    const owners=this.owner.get(p.id)||this.byPart.get(p.id);
+    if(!owners&&/guard|parquet|deck board|floor finish|screed/i.test(p.name))return null;
+    let unit=null,best=Infinity;
+    for(const m of owners||this.panels){
+      const d=at.map((x,i)=>Math.max(0,m.bounds.lo[i]-x,x-m.bounds.hi[i]));
+      if(!owners&&(d[0]>.32||d[1]>.4||d[2]>1.1))continue;
+      const score=Math.hypot(d[0],d[1],.5*d[2])+.001*distance(middle(m.bounds),at);
+      if(score<best){best=score;unit=m;}
     }
-    return null;
+    return unit?{family:unit.family,unit}:null;
   }
   scope(stage,wide=false){
     const key=stage+'-'+wide;if(this.cache?.has(key))return this.cache.get(key);
-    if(stage===2||stage===5&&wide){
-      const result=this.regionScope();this.cache?.set(key,result);return result;
-    }
-    const units=stage===3?this.pair:stage===4||stage===5&&!wide?[this.unit]:this.cluster;
+    const units=stage===3?this.pair:[this.unit];
     const faceBox=mergeBoxes(units.map(m=>m.bounds)),parts=new Map(),unitOwner=new Map();
     for(const m of units)for(const p of stage===4?panelMembers(m):m.pieces){
       parts.set(p.id,p);unitOwner.set(p.id,m);

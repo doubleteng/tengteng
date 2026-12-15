@@ -1,5 +1,5 @@
 import {installedContext} from './assembly-contact.js';
-import {explodePanel} from './panel-assembly.js';
+import {unfold} from './normal-explosion.js';
 import {GeometryBuilder} from './geometry.js';
 import {split,indexed,limits} from './solid-section.js';
 import {world,local,worldBox} from './integrated-model.js';
@@ -68,10 +68,6 @@ export function studyParts(selection,stage,wide){
   const model=selection.model;
   if(stage===0)return model.frame.map(installed);
   if(stage===1)return model.parts.map(installed);
-  if(stage===2){
-    const region=new Set(selection.scope(2).parts);
-    return model.parts.map(p=>({...installed(p),context:!region.has(p)}));
-  }
   const rows=stage===5?attachment(selection):[];
   if(stage===3||stage===4){
     const s=selection.scope(stage);
@@ -93,17 +89,8 @@ export function studyParts(selection,stage,wide){
   // Explosion vectors are display transforms. The indexed source solid always retains its installation coordinates.
   const toWorld=([u,v,d])=>[z.along[0]*u+z.outward[0]*d,v,z.along[1]*u+z.outward[1]*d];
   const h=Math.max(.12,Math.min(dimension(main,0),dimension(main,1))),space=Math.min(.85,Math.max(.12,h*.25));
-  if(stage===4){
-    explodePanel(rows,selection);
-  }else if(stage===3){
-    const axis=selection.axis,a=middle(selection.pair[0].bounds)[axis],b=selection.pair[1]?middle(selection.pair[1].bounds)[axis]:a+1;
-    for(const r of rows){
-      const v=[0,0,0];
-      if(r.owner&&r.p.layer!=='fixing'){v[axis]=(r.owner===selection.unit?-1:1)*Math.sign(b-a)*space;v[2]=space*.35;}
-      else if(r.p.layer==='support'||r.p.layer==='secondary')v[2]=-space*.75;
-      else if(r.p.layer==='fixing')v[2]=-space*.27;
-      r.delta=toWorld(v);
-    }
+  if(stage===3||stage===4){
+    unfold(rows,selection);
   }else if(stage===5){
     const step={primary:0,secondary:.22,support:.52,backing:.75,fixing:.92,joint:1.15,panel:1.35,finish:1.4};
     for(const r of rows)r.delta=toWorld([0,0,(r.frameContext?0:r.owner&&['panel','finish','backing'].includes(r.p.layer)?1.4:step[r.p.layer])*space*1.8]);
@@ -135,34 +122,6 @@ export function wallParts(selection){
     rows.push({p,localBox,base:clipped?worldBox(selection.model.zone,localBox):p.bb,clipped,info:annotation(p,selection.family),delta:[0,0,0]});
     ids.add(p.id);
   }
-  // Separate continuous membranes by their installed depth, not by piece
-  // number. Fasteners follow the closest depth of the assembly.
-  const z=selection.model.zone,depth=r=>middle(r.localBox)[2];
-  const distinct=[...new Set(rows.filter(r=>!r.owner&&r.p.layer!=='fixing').map(r=>Math.round(depth(r)*100)))].sort((a,b)=>a-b);
-  const space=Math.max(.055,Math.min(.36,Math.min(dimension(box,0),dimension(box,1))*.18));
-  const maxSpace=Math.max(1,distinct.length/5);
-  const added=rows.some(r=>!r.owner);
-  for(const r of rows){
-    const n=r.owner?distinct.length+1:distinct.filter(d=>d<Math.round(depth(r)*100)).length;
-    const move=!added?0:(n-(distinct.length+1)*.5)*space/maxSpace;
-    r.delta[0]+=z.outward[0]*move;r.delta[2]+=z.outward[1]*move;
-  }
+  unfold(rows,selection);
   return rows;
-}
-
-// A reading of visible systems, independent of the fabricated-unit tags.
-export const zoneLegend=[
-  ['Study area','#156b69'],['Openings','#46889a'],['Screens','#c7a147'],
-  ['Solid walls','#bfafa0'],['Roof and overhangs','#70877a'],['Frame & other','#a9b1b0']
-];
-export function zoneIndex(p){
-  if(p.scope==='zone'||p.studyWall)return 0;
-  if(p.scope==='structure')return 5;
-  const name=p.name;
-  if(/opaque|solid wall|cladding between|spandrel|window.head cladding|panel between|beneath (?:the )?window|below (?:the )?window/i.test(name))return 3;
-  if(/roof|soffit|canopy|parapet|skylight|pergola|coping|clerestory/i.test(name))return 4;
-  if(/fins?\b|screen(?!ed window|ing glass)|shade|shading|louv|lamella|slat|blind|brise|shutter|trellis|visor|mesh|louver/i.test(name)&&!/rainscreen|screened glass/i.test(name))return 2;
-  if(/glaz|glass(?![- ]fi)|window|openings?|entry|door|curtain.wall|shopfront|transom|mullion/i.test(name))return 1;
-  if(/column|beam|rail|rod|brace|bracket|post|stair|deck|slab|truss|guard|girder/i.test(name))return 5;
-  return 3;
 }

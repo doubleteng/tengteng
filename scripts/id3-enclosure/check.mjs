@@ -14,10 +14,9 @@ let main=cf.default
 for(let v of main.variants?.filter(v=>v.id!=='developed')||[{}]){
 const zone={...zf.default,...zf.default.variants?.[v.id]},study={...sf.default,...sf.default.variants?.[v.id]},key=id+(v.id?'_'+v.id:'');
 let model=new InstalledModel({...main,...v},zone,await readFittings((await import('../../teaching/id3/morphology/enclosure/handbook/installed/'+key+'.js')).default)),s=new StudySelection(model,study)
-const all=studyParts(s,1),area=studyParts(s,2)
+const all=studyParts(s,1)
 assert.equal(all.length,model.parts.length);
-assert.equal(area.length,all.length);
-assert(all.every((r,i)=>r.p===area[i].p&&!r.clipped&&!area[i].clipped));
+assert(all.every((r,i)=>r.p===model.parts[i]&&!r.clipped));
 const counts=s.families.map(f=>[f.label,f.modules.length]);
 if(process.env.OUT)assert.deepEqual(counts,JSON.parse(fs.readFileSync(process.env.OUT+'/'+key+'.json')).families);
 let max=0,total=0;

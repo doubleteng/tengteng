@@ -11,14 +11,14 @@ const base=new URL('.',import.meta.url),hub='/teaching/id3/enclosure/';
 const steps=[
   {label:'Structure',id:'structure',view:0},
   {label:'Enclosure',id:'enclosure',view:1},
-  {label:'Façade zones',id:'zones',view:2},
   {label:'Panel joints & layers',id:'panels',view:3},
   {label:'Attachment',id:'attachment',view:5}
 ];
 const detailView=view=>view===3||view===4;
-const stepFor=view=>steps.find(s=>s.view===view)||(view===4?steps[3]:steps[0]);
+const stepFor=view=>steps.find(s=>s.view===view)||(view===4?steps[2]:steps[0]);
 function route(params,suffix=''){
   const value=params.get('view'+suffix);
+  if(value==='zones')return {view:1,slot:0};
   if(value==='layers')return {view:4,slot:0};
   if(value==='joints')return {view:3,slot:0};
   const step=steps.find(s=>s.id===value)||steps[0];
@@ -52,13 +52,12 @@ class CasePage{
     <div class="hb-tools"><label>Camera<select aria-label="Camera"><option value="perspective">Perspective</option><option value="axon">Parallel view</option><option value="plan">Top view</option><option value="elevation">Front view</option></select></label>
     <div class="hb-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button><button type="button">Fit view</button></div>
     <button class="frame-only" type="button" hidden>Hide floors and roof</button>
-    <button class="zone-switch" type="button" hidden>All sides</button>
     <button class="wall-switch" type="button" hidden>Wall section</button>
     <div class="study-explode" hidden><button type="button" class="assembled">Together</button><button type="button" class="exploded">Pull apart</button><input aria-label="Space between parts" type="range" min="0" max="100" value="0"></div>
     <div class="study-distance" hidden><button type="button" class="near">Connection</button><button type="button" class="far">Whole building</button></div></div>
     <p class="hb-gesture">Drag to turn · Shift-drag to move · Scroll to zoom</p>
     <details class="hb-layerlist"><summary>Show or hide parts</summary><div class="hb-layerchecks"></div></details></div>
-    <aside class="study-rail"><div class="study-reading"><h2></h2><p class="stage-note"></p><p class="try-it"></p></div><div class="family-list"></div>
+    <aside class="study-rail"><div class="study-reading"><h2></h2><p class="stage-note"></p><p class="try-it"></p></div>
     <button class="lesson-next" type="button"></button>
     <section class="selected-part" hidden><h3></h3><p class="material"></p><p class="use"></p></section>
 
@@ -67,8 +66,8 @@ class CasePage{
     this.get('h1').textContent=item.title;this.get('.hb-byline').textContent=[item.architect,item.location].filter(Boolean).join(' · ');
     this.stages=steps.map(step=>{const b=button(step.label,()=>this.go(step.view===3&&this.stage===5?this.lastDetail:step.view));b.className='hb-stage';this.get('.hb-stages').append(b);return b;});
     this.viewport=new StudyViewport(this.get('.hb-screen'),{
-      change:()=>this.change(),pick:r=>this.inspect(r),
-      zone:()=>this.go(2),joint:()=>this.go(3),panel:unit=>this.openPanel(unit)
+      change:()=>this.change(),pick:r=>this.inspect(r),explosion:n=>this.updateSlider(n),
+      joint:()=>this.go(3),panel:unit=>this.openPanel(unit)
     });
     this.get('.hb-joint-focus').onclick=()=>this.go(3);
     this.panelButtons=[...root.querySelectorAll('.hb-unit-focus')];
@@ -76,7 +75,7 @@ class CasePage{
     this.get('select[aria-label=Camera]').onchange=e=>this.viewport.projection(e.target.value);
     const [minus,plus,fit]=this.root.querySelectorAll('.hb-zoom button');minus.onclick=()=>this.viewport.zoom(1/1.32);plus.onclick=()=>this.viewport.zoom(1.32);fit.onclick=()=>this.viewport.fit();
     this.get('.near').onclick=()=>this.viewport.attachmentScale(false);this.get('.far').onclick=()=>this.viewport.attachmentScale(true);
-    this.get('.assembled').onclick=()=>this.explode(0);this.get('.exploded').onclick=()=>this.explode(1);this.get('.study-explode input').oninput=e=>this.explode(e.target.value/100);
+    this.get('.assembled').onclick=()=>this.viewport.animateExplosion(0);this.get('.exploded').onclick=()=>this.viewport.animateExplosion(1);this.get('.study-explode input').oninput=e=>this.explode(e.target.value/100);
     const site=el('label'),ground=el('input');
     ground.type='checkbox';ground.checked=true;ground.className='ground-visibility';
     ground.onchange=()=>this.viewport.showGround(ground.checked);
@@ -89,23 +88,19 @@ class CasePage{
     this.get('.frame-only').onclick=()=>{
       const vp=this.viewport,reset=vp.loadStep>=0;vp.loadStep=-1;vp.noDecks=!vp.noDecks;vp.selected=null;vp.prepare();if(reset)vp.fit();this.save?.();
     };
-    this.get('.zone-switch').onclick=()=>{
-      const vp=this.viewport;vp.zoneMap=!vp.zoneMap;vp.selected=null;
-      vp.prepare();vp.fit();this.save?.();
-    };
     this.get('.wall-switch').onclick=()=>{
       const vp=this.viewport;vp.wall=!vp.wall;vp.selected=null;vp.prepare();vp.fit();this.explode(1);this.save?.();
     };
     this.get('.lesson-next').onclick=()=>{
       if(this.stage===3)this.openPanel(this.joint?.[0]);
-      else this.go(this.stage===5?0:this.stage+1);
+      else this.go(this.stage===5?0:this.stage===1?3:this.stage+1);
       if(this.get('.study-bar').getBoundingClientRect().top<0)this.get('.study-bar').scrollIntoView({block:'start'});
     };
     this.get('.study-variant select').onchange=e=>this.start(this.stage,e.target.value);
     this.get('.hb-reference select').onchange=()=>this.reference();this.get('.hb-image-open').onclick=()=>this.enlarge();
   }
   async start(stage,variant,familyIndex,unit,slot=0,area){
-    this.enclosurePose=null;this.zonePose=null;this.panelPose=null;this.lastDetail=3;
+    this.enclosurePose=null;this.panelPose=null;this.lastDetail=3;
     const id=this.item.slug,ticket=this.ticket=(this.ticket||0)+1;this.loading=true;this.pendingStage=stage;this.joint=null;this.jointPose=null;
     try{
       const [cf,zf,sf]=await Promise.all([import('./cases/'+id+'.js'),import('./zones/'+id+'.js'),import('./studies/'+id+'.js')]);
@@ -122,7 +117,7 @@ class CasePage{
       pickOption(variantSelect,variants.map(v=>[v.title,v.id]));variantSelect.value=this.variant;
       this.lesson=lessons[id];this.get('.hb-system').textContent=this.lesson.title;
       this.viewport.open(this.data,zone,study,installed);
-      if(stage>=2)this.viewport.restoreArea(area);
+      if(stage>=3)this.viewport.restoreArea(area);
       const s=this.viewport.selection;
       const f=s.families.find(f=>f.index===familyIndex)||s.families.find(f=>f.modules.some(m=>m.id===unit));
       if(f)this.viewport.activate(f,unit);
@@ -167,12 +162,10 @@ class CasePage{
     if(vp.ready){
       if(stage===5&&detailView(previous))this.panelPose={unit:vp.selection.unit,view:previous,pose:vp.currentPose()};
       if(previous===5&&this.panelPose?.unit===vp.selection.unit&&stage===this.panelPose.view)pose=this.panelPose.pose;
-      if(previous===1&&stage>=2)this.enclosurePose=vp.currentPose();
-      if(previous===2&&stage>=3)this.zonePose=vp.currentPose();
-      if(previous>=2&&stage===1)pose=this.enclosurePose;
-      if(previous>=3&&stage===2)pose=this.zonePose;
+      if(previous===1&&stage>=3)this.enclosurePose=vp.currentPose();
+      if(previous>=3&&stage===1)pose=this.enclosurePose;
     }
-    if(stage<2){this.zonePose=null;this.panelPose=null;this.lastDetail=3;}
+    if(stage<3){this.panelPose=null;this.lastDetail=3;}
     if(stage<1)this.enclosurePose=null;
     if(detailView(stage))this.lastDetail=stage;
     if(stage===4&&!this.joint?.includes(vp.selection.unit))this.joint=vp.selection.pair.slice();
@@ -205,34 +198,36 @@ class CasePage{
       });
     }
     const toggles=[['.frame-only',i===0,vp.noDecks,'Hide floors and roof','Show floors and roof'],
-      ['.zone-switch',i===2,vp.zoneMap,'All sides','Zoom in on the wall'],
-      ['.wall-switch',i===4&&(!s.surface||s.rows(4,true).length>1),vp.wall,s.surface?'Show supports':'Wall section','Panel only']];
+      ['.wall-switch',i===4&&(!s.surface||vp.wall||s.hasBacking()),vp.wall,s.surface?'Show supports':'Wall section','Panel only']];
     for(const [sel,show,on,label,other] of toggles){
       const b=this.get(sel);b.hidden=!show;b.textContent=on?other:label;b.setAttribute('aria-pressed',String(on));
     }
     const ctx=this.get('.study-context'),label=this.lesson.names[s.family.label]||s.family.label;
     const single=i===3&&s.pair.length===1;
     const gesture=this.get('.hb-gesture');
-    gesture.textContent=(i===1||vp.zoneMap?'Click a wall to zoom in':i===2?'Click a panel to see its edges':i===3?'Click a panel to look inside':'Drag to turn')+
+    gesture.textContent=(i===1?'Click a panel to see its joints':i===3?'Click a panel to look inside':'Drag to turn')+
       ' · Scroll to zoom · Shift-drag to move';
-    ctx.querySelector('strong').textContent='Step '+(steps.indexOf(stepFor(i))+1)+' of 5';
-    ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'The outside of the building':vp.zoneMap?'The wall in context':i===2?'A closer look':vp.wall?'Wall section':i===3?single?'The edge of one piece':'The joint between two pieces':i===4?label:vp.wide?'Panel on the building frame':label;
+    ctx.querySelector('strong').textContent='Step '+(steps.indexOf(stepFor(i))+1)+' of '+steps.length;
+    ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'Click any panel to see how it meets its neighbor':vp.wall?'Wall section':i===3?single?'The edge of the selected panel':'The joint between two panels':i===4?label:vp.wide?'Panel on the building frame':label;
     this.get('.study-reading h2').textContent=single?'What shape is the edge?':questions[i];
-    this.get('.stage-note').textContent=single?'Turn the piece to see where its face ends. Look for a folded edge or a change in thickness.':
-      s.surface&&i>=2?[
-        'A façade is the outside face of a building. The faint parts show where this area sits on the building.',
-        'A joint is where two pieces meet. Look at the space between the edges. Does one cover the other, or is there a gap?',
-        'Turn the piece to see its thickness. The faint outline shows where it sits in the wall.',
-        'Find the part that touches the back or edge of this piece. Follow it to the larger frame that carries the weight.'
-      ][i-2]:lessonText(this.lesson,s,i,vp.wall);
-    this.get('.try-it').textContent=vp.zoneMap?'Turn the building and click any wall to move closer.':s.surface&&i===4?'Choose Façade zones to see the wall again. Choose Attachment to find the supporting frame.':single?'Select the piece for a closer look. Choose Façade zones to see the wall again.':vp.wall?'Slide the layers together to see where their edges meet.':[
+    this.get('.stage-note').textContent=single?'Look along the edge of this panel. Where does its outer face turn back toward the wall?':
+      s.surface&&i>=3?[
+        'A joint is where two panels meet. Look at their edges. Do they overlap, or is there a gap?',
+        'Turn the panel to look at its edge. The faint lines show where it fits in the wall.',
+        'Find the part that touches the back or edge of the panel. Follow it to the frame that carries the weight.'
+      ][i-3]:lessonText(this.lesson,s,i,vp.wall);
+    this.get('.try-it').textContent=single?'Click the panel to look inside. Choose Enclosure to see the building again.':vp.wall?'Slide the parts together to see how they fit.':[
       'Select a part to see what it does. Hide the floors and roof to see the frame.',
-      'Drag to turn the building. Click a wall or window to look more closely.',
-      'Click a panel to see where it meets the next one. Choose Enclosure to see the whole building.',
-      'Choose Pull apart to see both edges. Click a panel to look inside. Choose Façade zones to see the wall again.',
-      'Choose Wall section to see the layers behind this piece.',
+      'A panel is one unit of the wall. Click its face or frame to see the whole panel up close.',
+      null,
+      'Panel 1 is the selected panel. Choose Panel 2 to look inside its neighbor. Choose Enclosure to return to the building.',
+      s.surface?'Choose Joint to see the panel in the wall. Choose Attachment to find its supports.':'Choose Wall section to see the layers behind this panel.',
       'Follow the panel back to its supports. Choose Whole building to find this panel on the frame.'
     ][i];
+    if(detailView(i)&&vp.rows.some(r=>r.guide)){
+      this.get('.try-it').textContent=(i===3?'Choose Panel 1 or Panel 2 to look inside. ':'')+
+        'Use the slider to move the layers. Follow each dashed line from a fastener to its hole.';
+    }
     const tracking=i===0&&vp.loadStep>=0;
     this.get('.load-controls').hidden=i!==0||!this.paths[0];
     const start=this.get('.load-start'),other=this.get('.load-alt');
@@ -251,18 +246,9 @@ class CasePage{
       if(this.rail)this.get('.stage-note').textContent='The concrete cover crosses the tracks. Look underneath for narrow ribs. They carry the weight of the cover to the walls on either side of the train.';
       this.get('.try-it').textContent=n===0?'Weight pushes down on the orange part. This push is a load. Follow one route it takes by choosing the next number.':n+1<path.length?'The orange part carries weight from the previous step. The blue-green parts support it. Choose the next number to follow the weight down.':'The orange supports carry weight from above. At the base of a building, the foundations spread that weight into the ground.';
     }
-    this.get('.lesson-next').textContent=(single?'Look at this piece':i===2&&s.pair.length===1?'See the edge':nextSteps[i])+' →';
-    const nav=this.get('.family-list');nav.replaceChildren();nav.hidden=true;
-    const regions=vp.zone.regions||[{label:vp.zone.label,from:vp.zone.extent[0],to:vp.zone.extent[1]}];
-    if(i===2&&regions.length>1)for(const region of regions){
-      const modules=s.families.flatMap(f=>f.modules).filter(m=>{const x=(m.bounds.lo[0]+m.bounds.hi[0])/2;return x>=region.from&&x<region.to;});
-      if(!modules.length)continue;
-      const choose=modules.reduce((a,b)=>Math.abs(a.bounds.lo[0]-(region.from+region.to)/2)<Math.abs(b.bounds.lo[0]-(region.from+region.to)/2)?a:b);
-      nav.hidden=false;const b=button(region.label,()=>{vp.activate(choose.family,choose.id);this.go(2);});
-      b.setAttribute('aria-pressed',String(i===2&&s.region===region));nav.append(b);
-    }
+    this.get('.lesson-next').textContent=(single?'Look inside this panel':nextSteps[i])+' →';
     const canExplode=i>=3&&vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001));
-    if(i===4&&vp.wall&&!canExplode)this.get('.try-it').textContent='Turn the model to see the edge. Follow the supports in the next step.';
+    if(i===4&&!canExplode)this.get('.try-it').textContent='Turn the model to see the edge. Follow the supports in the next step.';
     this.get('.exploded').disabled=this.get('.study-explode input').disabled=i>=3&&!canExplode;
     const p=vp.byId.get(vp.selected);this.inspect(p);this.get('.near').setAttribute('aria-pressed',String(!vp.wide));this.get('.far').setAttribute('aria-pressed',String(vp.wide));
     const status=this.get('.hb-status');status.hidden=vp.rows.some(r=>!r.context);if(!status.hidden)status.textContent='Open “Show or hide parts” and turn on a layer.';
@@ -275,7 +261,6 @@ class CasePage{
     this.get('.selected-part h3').textContent=info.title;
     this.get('.material').textContent=info.detail===info.title?'':info.detail;
     this.get('.use').textContent=info.use;
-    if(this.stage===2)this.save?.();
   }
   reference(){
     const r=this.evidence[Number(this.get('.hb-reference select').value)];if(!r)return;this.ref=r;const img=this.get('.hb-image-open img');
@@ -297,33 +282,32 @@ export async function startCase(root,slug){
     params.set('view'+suffix,stepFor(view).id);
     if(view===4)params.set('focus'+suffix,study.joint.indexOf(study.viewport.selection.unit)+1);
     else params.delete('focus'+suffix);
-    for(const [field,active] of [['map',study.viewport.zoneMap],['wall',study.viewport.wall]]){
-      if(active)params.set(field+suffix,'1');else params.delete(field+suffix);
-    }
+    params.delete('map'+suffix);
+    if(study.viewport.wall)params.set('wall'+suffix,'1');else params.delete('wall'+suffix);
     if(view===0&&study.viewport.loadStep>=0)params.set('load'+suffix,(study.rail?'rail-':'')+(study.viewport.loadStep+1));
     else params.delete('load'+suffix);
     if(study.variant)params.set('unit'+suffix,study.variant);else params.delete('unit'+suffix);
-    if(study.viewport.selection?.surface&&view>=2)params.set('area'+suffix,study.viewport.selection.address);
+    if(study.viewport.selection?.surface&&view>=3)params.set('area'+suffix,study.viewport.selection.address);
     else params.delete('area'+suffix);
-    if(origin&&view>=2){params.set('zone'+suffix,origin.family.index);params.set('panel'+suffix,origin.id);}
-    else{params.delete('zone'+suffix);params.delete('panel'+suffix);}
+    params.delete('zone'+suffix);
+    if(origin&&view>=3){params.set('family'+suffix,origin.family.index);params.set('panel'+suffix,origin.id);}
+    else{params.delete('family'+suffix);params.delete('panel'+suffix);}
   }
   const save=()=>{
     const u=new URL(location.href);writeView(u.searchParams,page);
     if(other&&other.stage!=null){
       u.searchParams.set('compare',other.item.slug);writeView(u.searchParams,other,'2');
-    }else{for(const key of ['compare','area2','view2','unit2','panel2','zone2','focus2','map2','wall2','load2'])u.searchParams.delete(key);}
+    }else{for(const key of ['compare','area2','view2','unit2','panel2','zone2','family2','focus2','map2','wall2','load2'])u.searchParams.delete(key);}
     history.replaceState(null,'',u);
   };
   function restoreTools(page,suffix=''){
     const part=query.get('load'+suffix)?.match(/^(rail-)?([1-9][0-9]?)$/);
     if(part&&page.stage===0)page.trace(Number(part[2])-1,!!part[1]);
-    if(page.stage===2&&query.get('map'+suffix)==='1')page.get('.zone-switch').click();
     if(page.stage===4&&query.get('wall'+suffix)==='1')page.get('.wall-switch').click();
   }
   const page=new CasePage(root,item,save);
   const mainRoute=route(query);
-  await page.start(mainRoute.view,query.get('unit'),Number(query.get('zone')??-1),query.get('panel'),mainRoute.slot,query.get('area'));
+  await page.start(mainRoute.view,query.get('unit'),Number(query.get('family')??query.get('zone')??-1),query.get('panel'),mainRoute.slot,query.get('area'));
   restoreTools(page);
   const compare=el('details','case-compare'),title=el('summary','','Compare cases'),label=el('label','','Second building '),pick=el('select');
   pickOption(pick,[['Choose a building',''],...catalog.filter(c=>c.slug!==slug).map(c=>[c.title,c.slug])]);label.append(pick);compare.append(title,label);root.after(compare);
@@ -334,7 +318,7 @@ export async function startCase(root,slug){
       const secondary=el('article','case-second');root.after(secondary);root.parentElement.classList.add('two-cases');
       other=new CasePage(secondary,partner,save);
       const partnerRoute=route(query,'2');
-      await other.start(partnerRoute.view,query.get('unit2'),Number(query.get('zone2')??-1),query.get('panel2'),partnerRoute.slot,query.get('area2'));restoreTools(other,'2');
+      await other.start(partnerRoute.view,query.get('unit2'),Number(query.get('family2')??query.get('zone2')??-1),query.get('panel2'),partnerRoute.slot,query.get('area2'));restoreTools(other,'2');
     }
     save();
   }

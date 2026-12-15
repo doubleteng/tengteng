@@ -16,7 +16,7 @@ export default {
  families:[
   
   {label:'Prefabricated limestone super-panel',layerGroup:p=>/Ramon Gray stone/.test(p.name)?'limestone facing plane':null,material:'3 in limestone on steel struts',unit:/^super-panel-/,members:p=>['panel','fixing','support'].includes(p.layer),coarse:/ramon gray super-panel/i,role},
-  {carrier:windowSupport,label:'Pavilion window lite',material:'Glazing in timber frame',unit:/^ribbon-upper-/,coarse:/window or recessed opening/i,role,
+  {carrier:windowSupport,label:'Pavilion window lite',material:'Glazing in timber frame',unit:/^(?:ribbon-(?:upper|lower)-|window-(?:jamb|mullion|transom|head))/,group:()=>"Pavilion window",coarse:/window or recessed opening/i,role,
    captions:{3:'Two upper lites share the central timber mullion in the terminal punched opening.',4:'The elevation establishes the glass limits. The 24 mm glazing build-up is indicative.',5:'The lites sit in a timber-framed opening below the terminal stone head; the head and frame anchors are unresolved.'}},
   {carrier:copingCarrier,label:'Roof-edge coping piece',material:'Sloping limestone cap',unit:/^stone-coping-/,coarse:/parapet coping/i,role,
    captions:{3:'Short open joints divide the sloping cap into separate pieces along the roof edge.',4:'The stone cap thickens toward its projecting drip, above the top edge of the wall panels.',5:'The cap sits above the wall and roof edge. The cap fixing and hidden flashing are unverified.'}}

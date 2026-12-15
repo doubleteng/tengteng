@@ -47,6 +47,12 @@ function collect(model){
   let glass=null,station=0,story=0,start=-1,grc=null,fin=null,bay=0,track=null;
   for(const [i,a] of members.entries()){
     const n=a.name,j=number(a),prev=members[i-1],next=members[i+1];
+    // A panel with a fabrication id already has an explicit parts list.
+    // Keep its folded returns and edge fixings with their parent sheet.
+    const product=a.parts[0];
+    if(product.unit?.startsWith('od/')){
+      add(product.unit,product.assembly,a,product.layer==='panel'||product.layer==='finish');continue;
+    }
     if(rearWindow.has(a)){add(rearWindow.get(a),'Folded metal screen panel',a,false);continue;}
     // The Calgary ornament crosses panel boundaries. A cassette stops at
     // the next mullion and the next storey rail, never at a polygon seam.

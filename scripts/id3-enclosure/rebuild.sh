@@ -21,7 +21,9 @@ printf '%s\0' unified/raw/*.json | xargs -0 -P "$jobs" -n 1 python "$tools_dir/s
 batch split.py unified/solids/*.json
 batch verify_all.py unified/components/*.json
 batch bearing.py unified/components/*.json
+python "$tools_dir/olver-check.py" unified/components/olver.json
 batch pack.py unified/components/*.json
+node "$tools_dir/olver-routes.mjs"
 batch intersection.py hb/installed/*.js
 python "$tools_dir/routes.py"
 node "$tools_dir/check.mjs"

@@ -57,7 +57,10 @@ function axes(model,p,eye,selected){
   }
   const back=[...selected.body,...selected.trim].find(q=>/^(Wall backing|Insulated wall|Opaque backing|Precast backup|Screen support rail)$/.test(q.name));
   const outside=back?sub(selected.c,middle(back.bb)):sub(selected.c,middle(model.bounds));
-  const outward=Math.abs(n[1])>.98?n[1]:Math.abs(dot(n,outside))>.012?dot(n,outside):dot(n,eye);
+  // Recesses can face the centre of a courtyard. The installed sheet
+  // orientation is independent of the camera and of the building centre.
+  const normal=p.unit?.startsWith('od/')?p.unit.split('/').slice(1,3).map(Number):null;
+  const outward=normal&&Math.abs(n[1])<.5?dot(n,[normal[0],0,normal[1]]):Math.abs(n[1])>.98?n[1]:Math.abs(dot(n,outside))>.012?dot(n,outside):dot(n,eye);
   if(outward<0)n=n.map(v=>-v);
   const u=Math.abs(n[1])>.985?unit([1,-n[0]/n[1],0]):unit([n[2],0,-n[0]]);
   return [u,unit([n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]]),n];

@@ -66,6 +66,15 @@ function make(s,joint){
       continue;
     }
     const inside=[0,1].every(i=>Math.min(bounds.hi[i],b.hi[i])-Math.max(bounds.lo[i],b.lo[i])>.00005);
+    if(model.zone.singleSource&&p.unit?.startsWith('wall-')&&unit.family.label==='Folded studio rainscreen cassette'&&
+      !owners.some(r=>r.p.unit?.includes('sheet-'+p.unit.slice(5)+'-'))&&!inPath.has(p.id))continue;
+    if(model.zone.singleSource&&!inPath.has(p.id)){
+      // A fixing belonging only to the next sheet stays in the X-ray.
+      // Keep shared receivers under the cut and the selected returns.
+      if(b.lo[1]>bounds.hi[1]+.001||b.hi[1]<bounds.lo[1]-.001)continue;
+      if(p.unit&&/^(?:sheet-|od\/[^/]+\/[^/]+\/.*-sheet-)/.test(p.unit)&&
+        !owners.some(r=>r.p.unit===p.unit))continue;
+    }
     const localSupport=/support|bracket|girt|mullion|transom|trim|post|batten|angle|anchor|tie|holder|stud|fixing|screw|bolt|clip|clasp|track|spacer|seal|rail|frame|jamb|channel|socket|carrier/i.test(p.name);
     if(!inside&&!inPath.has(p.id)&&!localSupport)continue;
     // At returns a perpendicular wall can run into the viewing prism.
@@ -89,6 +98,7 @@ function make(s,joint){
       continue;
     }
     if(!members.has(r.p.id)){
+      if(model.zone.singleSource&&!r.owner&&!r.context&&!inPath.has(r.p.id)&&!r.frameContext)continue;
       if(!r.context&&!r.continuation&&span(r.base,1)<span(bounds,1)+.8&&
         Math.max(span(r.base,0),span(r.base,2))<span(bounds,0)+.8){
         const b=box(r.p);

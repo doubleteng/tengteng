@@ -3,7 +3,7 @@ import * as T from '../../../lib/three.module.min.js';
 // The registered drawings use y = 0 for the entrance floor, including the
 // school podium over the railway. The site is independent of the foundation.
 export function siteGround(model){
-  const {lo,hi}=model.bounds;
+  const {lo,hi}=model.bounds,change=model.zone?.gradeChange;
   const pad=Math.min(16,Math.max(3.2,Math.hypot(hi[0]-lo[0],hi[2]-lo[2])*.11));
   const left=lo[0]-pad,right=hi[0]+pad,back=lo[2]-pad,front=hi[2]+pad;
   const width=right-left,depth=front-back,grade=-.025;
@@ -12,7 +12,7 @@ export function siteGround(model){
   // its open courts. Nothing here adds a floor or alters an elevation.
   const mask=new Float32Array(w*h),tmp=new Float32Array(w*h);
   for(const p of model.parts){
-    if(p.bb.lo[1]>4.5||p.bb.hi[1]<-.01)continue;
+    if(p.bb.lo[1]>4.5||p.bb.hi[1]<(change?.west||0)-.01)continue;
     const pos=model.geometry.batches.get(p.key).pos;
     for(let k=p.start;k<p.end;k+=9){
       const a=Math.max(0,pos[k+1]),b=Math.max(0,pos[k+4]),c=Math.max(0,pos[k+7]);
@@ -42,11 +42,25 @@ export function siteGround(model){
   }
   const map=new T.DataTexture(texels,w,h,T.RGBAFormat);
   map.colorSpace=T.SRGBColorSpace;map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
-  const g=new T.PlaneGeometry(width,depth);
+  const g=new T.PlaneGeometry(width,depth,change?3:1,change?3:1);
   g.rotateX(-Math.PI/2);g.translate((left+right)/2,grade,(front+back)/2);
+  // Both renderers use the same two level approaches and two ramps.
+  // Their diagonal ridge lies under the entrance court.
+  if(change){
+    const {x0,x1,z0,z1,west}=change,attr=g.attributes;
+    const xs=[left,x0,x1,right],zs=[back,z0,z1,front];
+    const faces=[];
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+      const x=xs[i],z=zs[j],k=i+4*j;
+      attr.position.setXYZ(k,x,grade+(Math.max(i,j)<=1?west:0),z);
+      attr.uv.setXY(k,(x-left)/width,(front-z)/depth);
+      if(i<3&&j<3)faces.push(k,k+4,k+5,k,k+5,k+1);
+    }
+    g.setIndex(faces);g.computeBoundingSphere();
+  }
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}));
   mesh.renderOrder=-5;
-  mesh.userData.site={left,right,front,back,grade,w,h,colors:new Uint32Array(texels.buffer)};
+  mesh.userData.site={left,right,front,back,grade,change,w,h,colors:new Uint32Array(texels.buffer)};
   mesh.raycast=()=>{};
   return mesh;
 }
@@ -62,6 +76,37 @@ export function paintSite(renderer,mesh,inverse){
   const m=inverse.elements,k=m[9]-grade*m[11];
   if(Math.abs(k)<1e-10)return;
   const alpha=mesh.material.opacity,keep=1-alpha,byte=Math.round(alpha*255)<<24;
+  const slope=mesh.userData.site.change;
+  if(slope){
+    // Solve (Y - aX - bZ - cW) = 0 in homogeneous coordinates.
+    // Each patch owns its lower bound and excludes the upper one.
+    const {west,x0,x1,z0,z1}=slope;
+    const ax=-west/(x1-x0),az=-west/(z1-z0);
+    const planes=[[0,0,grade+west],[ax,0,grade-ax*x1],[0,az,grade-az*z1],[0,0,grade]];
+    for(const [idx,[a,b,c]] of planes.entries()){
+      const L=i=>m[i+1]-a*m[i]-b*m[i+2]-c*m[i+3];
+      const k=L(8);if(Math.abs(k)<1e-10)continue;
+      const step=2/w,dd=-step*L(0)/k;
+      for(let j=0;j<h;j++){
+        const v=1-(2*j+1)/h,u=1/w-1;
+        let d=-(L(0)*u+L(4)*v+L(12))/k;
+        const at=n=>m[n]*u+m[4+n]*v+m[8+n]*d+m[12+n];
+        let X=at(0),Z=at(2),W=at(3);
+        const dx=m[0]*step+m[8]*dd,dz=m[2]*step+m[10]*dd,dw=m[3]*step+m[11]*dd;
+        for(let i=j*w,end=i+w;i<end;i++,X+=dx,Z+=dz,W+=dw,d+=dd){
+          if(W<=0||d< -1||d>1||depth[i]<=d)continue;
+          const x=X/W,z=Z/W;if(x<left||x>=right||z<=back||z>front)continue;
+          const A=(x-x0)/(x1-x0),B=(z-z0)/(z1-z0);
+          if((Math.max(A,B)>=1?3:Math.max(A,B)<0?0:A>=B?1:2)!==idx)continue;
+          const col=colors[Math.floor((front-z)/(front-back)*th)*tw+Math.floor((x-left)/(right-left)*tw)],old=pixels[i];
+          pixels[i]=old?0xff000000|((old&255)*keep+(col&255)*alpha)|
+            ((((old>>8)&255)*keep+((col>>8)&255)*alpha)<<8)|((((old>>16)&255)*keep+((col>>16)&255)*alpha)<<16):byte|(col&0xffffff);
+          if(alpha>.9)depth[i]=d;
+        }
+      }
+    }
+    return;
+  }
   for(let j=0;j<h;j++){
     const y=1-(2*j+1)/h;
     const d=((grade*m[7]-m[5])*y+grade*m[15]-m[13])/k;

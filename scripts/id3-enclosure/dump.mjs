@@ -15,6 +15,7 @@ for(let v of main.variants?.filter(v=>v.id!=='developed')||[{}]){
 const zone={...zf.default,...zf.default.variants?.[v.id]},study={...sf.default,...sf.default.variants?.[v.id]},key=id+(v.id?'_'+v.id:'');
 const packed=await import('../../teaching/id3/morphology/enclosure/handbook/joinery/'+key+'.js');
 [zone.fittings,zone.floorSections,zone.memberContinuity]=await Promise.all([readFittings(packed.default),floorSections[key]?readFittings(floorSections[key]):null,memberContinuity[key]?readFittings(memberContinuity[key]):null]);
+if(zone.singleSource)zone.floorSections=zone.memberContinuity=zone.fittings=null;
 let data={...main,...v};
 const b=new BuildingModel(data,zone),s=new StudySelection(b,study);
 const pieces=b.parts.map(p=>[p.uid,p.name,p.scope,p.layer,p.localBounds,p.bb,p.floorDetail?1:0,p.studyWall?1:0,s.owner.has(p.id)?1:0,b.geometry.batches.get(p.key).pos.slice(p.start,p.end),p.color,p.unit,p.assembly,p.spec?.basis,p.verified]);

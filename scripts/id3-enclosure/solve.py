@@ -84,6 +84,17 @@ def installed(f):
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='olver':
+   if n in ('Embedded steel shear connector','Steel heel shoe','South steel end cap','Central steel bullet hub','Stair stringer','Stair suspension rod','Stair hanger plate','Chord connection plate'):return 0
+   if n=='Tension rod clevis':return .5
+   if n in ('Cast steel timber socket','Steel tension rod','Glulam compression strut'):return 1
+   if n.startswith('CLT shear wall'):return 5
+   if scope=='enclosure':
+    if l=='fixing':return 12
+    if l=='support':return 13
+    if l=='joint':return 14
+    if l=='backing':return 15
+    return 16
   if key.startswith('artists-ateliers') and n=='Concrete pier behind the rainscreen':return -1
   if key.startswith('artists-ateliers') and n=='Studio column':return 6.5
   if scope=='enclosure' and n in {'Timber cassette stud','Clip through insulation','Stone support bracket','Cold-formed steel stud','Vertical aluminium carrier'}:return 11
@@ -137,7 +148,7 @@ def installed(f):
   if s.is_empty():s=restore(p);tags['restored']+=1
   if s.is_empty():raise ValueError(p[:3])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key!='museo-jumex' and rank!=10 and not disjoint(s,mask):
+   if key not in ('museo-jumex','olver') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
    s=s-porch

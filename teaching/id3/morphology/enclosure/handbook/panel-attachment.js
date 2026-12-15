@@ -113,6 +113,10 @@ export function attachmentRows(selection,panel){
         const q=model.parts[id];
         if(q.frame){receivers.add(id);continue;}
         if(examined.has(q)||!local(q)||selection.owner.has(id))continue;
+        // A continuous exterior wall can span the next floor. Keep its
+        // seat with that storey, even if a clip lies near the joint.
+        if(model.zone.singleSource&&unit.id.startsWith('sheet-')&&q.unit?.startsWith('wall-')&&
+            !unit.id.startsWith('sheet-'+q.unit.slice(5)+'-'))continue;
         if(!['secondary','support','fixing','joint','backing'].includes(q.layer))continue;
         if(hops>=2&&q.layer!=='fixing')continue;
         examined.add(q);queue.push({p:q,hops:hops+1});

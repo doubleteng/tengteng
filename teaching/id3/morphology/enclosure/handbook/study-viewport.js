@@ -206,8 +206,14 @@ export class StudyViewport{
   }
   drawParts(group,rows){
     const batches=new Map(),lines=new Map();
+    const enclosed=this.building.zone.singleSource&&!this.isolated&&!this.layerOff.size&&!this.noDecks;
     for(const row of rows){
       const p=row.p;
+      // In an intact wall the sealed cavity hides thousands of fasteners
+      // and their holes. Keep every pick ID and the full solids in memory.
+      // Draw those parts when exposed by a section or a layer switch.
+      if(enclosed&&(row.context||this.stage===1||group===this.travellingWall)&&!p.frame&&
+        (/^(Cold-formed steel C-stud|Batt insulation between studs|Air and water barrier|Glass-mat gypsum sheathing|Mineral wool|Furring |Clip |Top track|Window sill channel|Concealed fixing upstand|Folded hook|Hooked tip|Lower inward turn|Cassette head return|Steel track seat|Track angle against deck)/.test(p.name)||p.layer==='fixing'))continue;
       let opacity=row.context?(row.frameContext?.25:.13):transmission(p),tint=p.color;
       if(this.loadStep>=0){
         const step=this.loadGroups.get(p.id),current=step===this.loadStep;
@@ -442,6 +448,22 @@ export class StudyViewport{
     const framing=center&&panelFraming(this.rows,this.displayedUnit,this.building.geometry,center,dir,aspect,this.camera.fov||39);
     if(framing)this.baseSpan=framing.span;
     this.fitting=true;this.camera.zoom=1;this.controls.target.copy(target);
+    // Fit the visible frame or enclosure. A tapered court leaves much
+    // of the enclosing box empty. Project the actual member corners.
+    if(this.building.zone.singleSource&&this.stage<2&&this.loadStep<0&&!this.isolated){
+      const half=Math.tan(T.MathUtils.degToRad(this.camera.fov||39)*.5);
+      let need=0;
+      const v=new T.Vector3(),right=v.clone().setFromMatrixColumn(temp.matrixWorld,0),up=v.clone().setFromMatrixColumn(temp.matrixWorld,1);
+      for(const p of this.stage===0?this.building.frame:this.building.parts){
+        const {lo,hi}=p.bb;
+        for(const x of [lo[0],hi[0]])for(const y of [lo[1],hi[1]])for(const z of [lo[2],hi[2]]){
+          v.set(x,y,z).sub(target);
+          const span=2*Math.max(Math.abs(v.dot(up)),Math.abs(v.dot(right))/aspect);
+          need=Math.max(need,span*1.12+(this.camera.isPerspectiveCamera?2*half*v.dot(dir):0));
+        }
+      }
+      this.baseSpan=Math.min(this.baseSpan,need-(this.camera.isPerspectiveCamera?s.z*.76*half:0));
+    }
     const dist=this.camera.isPerspectiveCamera?
       framing?.distance??(this.baseSpan/(2*Math.tan(T.MathUtils.degToRad(this.camera.fov*.5)))+s.z*.38):d*1.65;
     this.camera.position.copy(target).addScaledVector(dir,dist);this.camera.near=Math.max(.001,dist*.004);this.camera.far=Math.max(1,dist+d*5);

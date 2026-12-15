@@ -2,7 +2,12 @@
 // in double precision. Coordinates are relative to the uncut member. A guard on
 // its original installed bounds prevents a stale cut if a drawing location changes.
 export async function readFittings(packed){
-  const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
+  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(packed):decodeBytes(packed);
+  function decodeBytes(s){
+    const str=atob(s),dest=new Uint8Array(str.length);
+    for(let i=0;i<dest.length;i++)dest[i]=str.charCodeAt(i);
+    return dest;
+  }
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   return JSON.parse(await new Response(stream).text());
 }

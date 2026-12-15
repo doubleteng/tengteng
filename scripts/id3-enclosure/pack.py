@@ -26,6 +26,20 @@ def pack(f):
  parent={};D={};queue=[]
  for i in structural:
   parent[i]=-1;D[i]=0;heapq.heappush(queue,(0,i))
+ # Follow a mechanical fixing before incidental contact with insulation.
+ # A clipped shank in an actual drilled hole must touch its receiving part.
+ via={'Formed aluminium face':'Cassette head return',
+    'Cassette head return':'Concealed fixing upstand',
+    'Concealed fixing upstand':'Cassette head screw',
+    'Cassette head screw':'Furring face for panel screws',
+    'Screw head':'Cassette head screw',
+    'Furring face for panel screws':'Furring-to-clip screw',
+    'Furring-to-clip screw':'Clip outer leg','Clip outer leg':'Clip web through insulation',
+    'Clip web through insulation':'Clip inside leg','Clip inside leg':'Clip-to-stud screw',
+    'Clip-to-stud screw':'Cold-formed steel C-stud',
+    'Cold-formed steel C-stud':('Steel track seat','Window header'),
+    'Window header':'Cold-formed steel C-stud',
+    'Steel track seat':'Track angle against deck','Track angle against deck':'Track anchor into concrete'}
  while queue:
   cost,i=heapq.heappop(queue)
   if cost!=D[i]:continue
@@ -33,6 +47,12 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='olver':
+    requested=via.get(q[1])
+    preferred=(records[i][1] in requested if isinstance(requested,tuple) else records[i][1]==requested)
+    c=cost+(1 if preferred or (q[1]=='Track anchor into concrete' and i in structural) else
+       250 if requested else 80 if q[3]=='backing' else w+3)
+    if preferred and q[1]!='Window header' and q[11] and records[i][11] and q[11]!=records[i][11] and q[11].startswith('wall-'):c+=35
    if c<D.get(j,1e10):parent[j]=i;D[j]=c;heapq.heappush(queue,(c,j))
  assert len(parent)==len(records)-len(shards),(key,'no support',cc.Counter(records[i][1] for i in range(len(records)) if i not in shards and i not in parent))
  # One prototype per untranslated shape. Coordinates use the precision of the original cuts.

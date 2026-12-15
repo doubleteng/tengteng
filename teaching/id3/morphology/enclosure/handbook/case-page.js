@@ -249,7 +249,8 @@ class CasePage{
     start.setAttribute('aria-pressed',String(tracking));
     other.hidden=!this.paths[1];
     const showingRail=tracking&&this.rail;
-    other.textContent=showingRail?'Library floor':'Track cover';
+    const olver=this.item.slug==='olver';
+    other.textContent=olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
     other.onclick=()=>this.trace(0,!showingRail);
     const group=this.get('.load-guide');group.hidden=!tracking;
     if(tracking){
@@ -257,7 +258,11 @@ class CasePage{
       for(let j=0;j<group.children.length;j++)group.children[j].setAttribute('aria-pressed',String(n===j));
       ctx.querySelector('span').textContent='Load path · '+(n+1)+' of '+path.length+' · '+part;
       this.get('.study-reading h2').textContent='Where does the weight go?';
-      if(this.rail)this.get('.stage-note').textContent='The concrete cover crosses the tracks. Look underneath for narrow ribs. They carry the weight of the cover to the walls on either side of the train.';
+      if(olver)this.get('.stage-note').textContent=this.rail?
+        'The upper floor projects beyond the glass entrance. A steel beam reaches back over the columns. The timber floor rests on wood seats fixed to its sides.':n===3?
+        'Under the garden, find a steel joint where eight pieces meet. Four wood struts push on it and four steel rods pull on it. They help the beams span the open hall.':
+        'One end of each wood beam rests on a column. Follow the other end into the long steel truss. It carries the weight to the two ends of the hall, keeping the middle open.';
+      else if(this.rail)this.get('.stage-note').textContent='The concrete cover crosses the tracks. Look underneath for narrow ribs. They carry the weight of the cover to the walls on either side of the train.';
       this.get('.try-it').textContent=n===0?'Weight pushes down on the orange part. This push is a load. Follow one route it takes by choosing the next number.':n+1<path.length?'The orange part carries weight from the previous step. The blue-green parts support it. Choose the next number to follow the weight down.':'The orange supports carry weight from above. At the base of a building, the foundations spread that weight into the ground.';
     }
     this.get('.lesson-next').textContent=(single?'Look inside this panel':i===3?'Look inside Panel '+(this.slot+1):nextSteps[i])+' →';
@@ -301,7 +306,7 @@ class CasePage{
     const active=row&&this.partName?.(row.p);
     for(const [key,b] of this.partButtons||[])b.setAttribute('aria-pressed',String(active===key));
     const div=this.get('.selected-part');div.hidden=!row;if(!row)return;
-    const info=explain(row.p);
+    const info=this.data.explainMember?.(row.p)||explain(row.p);
     this.get('.selected-part h3').textContent=info.title;
     this.get('.material').textContent=info.detail===info.title?'':info.detail;
     this.get('.use').textContent=info.use;

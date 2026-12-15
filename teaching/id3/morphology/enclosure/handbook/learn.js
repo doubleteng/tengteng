@@ -463,14 +463,22 @@ export const lessons={
       "Recessed studio window": "Studio window"
     },
     "steps": [
-      "Look up through the central hall. Wood struts and steel rods meet below the roof garden. The wood resists a push and the rods resist a pull, so the roof can cross the hall without columns in the middle.",
-      "The studio walls combine copper-colored aluminum and windows. Around the hall, taller glass walls let daylight reach the shared space.",
-      "Find two floors of studio windows above the glass entrance. The narrow lines around them mark the edges of smaller metal panels.",
-      "The upper panel covers the screws at the top of the panel below. Separate the two pieces to see how the folded edges overlap.",
-      "Thin aluminum sheds rain. Water that gets behind it can drain through the air gap. Farther in, mineral wool slows heat flow through the wall.",
-      "A screw holds the folded edge to a horizontal rail. Short clips reach through the insulation to upright steel supports beside the timber floor."
+      "Find the roof garden over the hall. The wood beams under it rest on columns at one end and a long steel truss at the other. Follow that truss to the two columns that carry its weight down to the foundations.",
+      "Look under the projecting studios. Steel beams reach past the columns, leaving room for the glass entrance to sit farther back. Above it, narrow windows interrupt the copper-colored aluminum wall.",
+      "Choose a metal panel or a window to see how it fits in the wall.",
+      "Look between the panels. The edges turn back for stiffness. At a horizontal joint, the lower edge of one panel covers the screws at the top of the next.",
+      "Pull the panel forward. Rain can drain down the space behind it. Mineral wool slows heat flow. A thin barrier on the sheathing keeps air and water out of the wall.",
+      "Start at the screw through the folded edge. A horizontal rail carries the panel. Clips reach through the insulation to vertical steel studs, which sit on a track fixed to the floor."
     ],
     "sources": [
+      [
+        "Dri-Design · aluminum panels at UMass",
+        "https://designandbuildwithmetal.com/featured-projects/alphabetical/umass-amherst-design-building"
+      ],
+      [
+        "UMass · installing the exterior wall",
+        "https://www.umass.edu/bct/about-us/the-design-building-at-umass-amherst/design-building-virtual-construction-site-visit/exterior/"
+      ],
       [
         "USDA Forest Products Laboratory · Table 14",
         "https://www.govinfo.gov/content/pkg/GOVPUB-A13-PURL-gpo90993/pdf/GOVPUB-A13-PURL-gpo90993.pdf#page=50"

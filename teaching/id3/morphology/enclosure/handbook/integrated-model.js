@@ -91,7 +91,7 @@ export class BuildingModel{
     // separately and never spliced into a wall or used to replace a beam.
     for(const view of [0,1]){
       const skin=view===1,scope=skin?'enclosure':'structure';
-      project.build(new Capture((name,v,faces,color)=>{
+      project.build(new Capture((name,v,faces,color,member)=>{
         if(!v.length||!faces.length)return;
         const sig=signature(v,faces);
         if(seen.has(sig))return;
@@ -101,7 +101,7 @@ export class BuildingModel{
         const band=zone.principalBand||[Math.min(-.42,d0-.23),Math.max(.42,d1+.23)];
         const principal=skin&&depth>=band[0]&&depth<=band[1]&&bb.hi[2]-bb.lo[2]<band[1]-band[0]+.25;
         const studyWall=principal&&bb.hi[0]>u0&&bb.lo[0]<u1&&bb.hi[1]>v0+.06&&bb.lo[1]<v1-.06&&bb.hi[1]-bb.lo[1]>.02;
-        add(name,v,faces,color,{scope,layer:defaultLayer(name,skin),unit:null,spec:null,principal,studyWall},bb);
+        add(name,v,faces,color,{scope,layer:defaultLayer(name,skin),unit:null,spec:null,principal,studyWall,...member},bb);
       }),view);
     }
     assembleMembers(this,zone.memberContinuity,q=>local(zone,q));

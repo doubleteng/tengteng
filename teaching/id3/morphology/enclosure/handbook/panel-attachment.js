@@ -93,6 +93,21 @@ export function attachmentRows(selection,panel){
       }
     }
     for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.taubman){
+    const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
+    for(const q of model.parts)if(ids.has(q.unit))follow(q);
+    for(const r of panel)if(r.p.name==="Window · glass")for(const j of r.p.near)if(/^Window · (mullion|transom)$/.test(model.parts[j].name))follow(model.parts[j]);
+    for(const r of panel)if(r.p.name==='Moulded joint flange'){
+      for(const i of r.p.near)if(['Flange bolt','Landing ring'].includes(model.parts[i].name))follow(model.parts[i]);
+    }
+    // In the recessed storey a continuous sill also carries adjacent glazing.
+    for(const r of rows.values())if(/^(Sill panel|Head panel)$/.test(r.p.name))r.context=false;
+    // Keep each rail's two restraints and every seat of the receiving girt.
+    const next={'Vertical ETFE edge rail':['Screen outrigger','Return arm'],'Girt return flange':['Girt seat'],'Return post':['Return seat']};
+    for(const i of reached){
+      const p=model.parts[i];
+      if(next[p.name])for(const j of p.near)if(next[p.name].includes(model.parts[j].name))follow(model.parts[j]);
+    }
   }else if(model.project.mountain){
     const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
     const base=id=>id.replace(/ (upper|lower)$/,'');

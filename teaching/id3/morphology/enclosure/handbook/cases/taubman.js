@@ -1,101 +1,123 @@
 import {assembly} from '../assembly.js';
-import {frameSpans,insidePlan,ellipseXZ} from './surveyed-framing.js';
-const ft=.3048, bay=27*ft, length=10*bay, width=70*ft, roof=44*ft;
+import {spans} from '../drawing-solids.js';
+const ft=.3048,bay=27*ft,length=10*bay,width=70*ft,roof=44*ft;
 export const taubmanDatums={bay,roof,width,length,edge:.44,levels:[14*ft,28.5*ft,roof],
-  panel:9*ft,course:3*ft,film:.00025,scrim:.4572,metalEnd:.961*length};
-const steel='#536b70', girt='#82989b', glass='#91b7c1', foil='#dbded3', face='#b7b4a4';
-function profile(g,name,xy,start,len,color){
-  const points=xy.map(([y,z])=>[start,y,z]);g.plate(name,points,[len,0,0],color);
-}
-function panel(g,x,y,z,part,spread=0){
-  const w=9*ft-.008,h=3*ft-.007,d=.077;
-  if(part!=='outer'&&part!=='inner')profile(g,'Factory-bonded insulating core',[[y+.01,z+.009],[y+h-.018,z+.009],[y+h-.018,z+.031],[y+h,z+.038],[y+h-.018,z+.049],[y+h-.018,z+d-.007],[y+.01,z+d-.007],[y+.01,z+.047],[y+.032,z+.038],[y+.01,z+.030]],x,w,'#c9a76a');
-  if(part!=='core'){
-    if(part!=='inner'){
-      g.box('Exterior finished metal face',[x+w/2,y+h/2,z+d+spread],[w,h,.002],face);
-      for(const yy of [y,y+h])g.box('Folded facing return',[x+w/2,yy,z+d-.01+spread],[w,.002,.024],face);
-    }
-    if(part!=='outer')g.box('Interior metal liner',[x+w/2,y+h/2,z-spread],[w,h,.002],'#cad5d1');
-  }
-}
-function buildFromPlans({g,v,P,F,G,Q,U,H,J,B,E,div,pairs,A,I,R,V,C,M,S,D,ribs,truss,face}){
- const {levels:[lab,loft,Y],width:w,length:l,bay,scrim}=taubmanDatums;
-  // Screen-coordinate traces of 2.1, 2.2 and 2.3 plan drawings, independently
-  // registered at the east curtain line, the far bar end and the spiral stair.
-  const groundOuter=[[305,50],[580,50],[580,143],[417,143],[416,156],[393,156],[393,121],[344,121],[344,163],[305,163]];
-  const labOuter=[[365,10],[687,10],[687,128],[661,128],[656,140],[534,140],[534,101],[413,101],[413,115],[372,115],[372,101],[365,101]];
-  const topOuter=[[179,13],[650,13],[650,141],[410,141],[400,132],[391,119],[380,111],[370,108],[357,110],[347,117],[342,127],[342,143],[349,155],[358,166],[179,166]];
-  const groundMap=([u,v])=>[(u-177)*l/(580-177),(v-50)*w/(177-50)];
-  const labMap=([u,v])=>[(u-220)*l/(687-220),(v-10)*w/(165-10)];
-  const topMap=([u,v])=>[(u-179)*l/(650-179),(v-13)*w/(166-13)];
- const base=groundOuter.map(groundMap),second=labOuter.map(labMap),third=topOuter.map(topMap);
- const cut=ellipseXZ(...topMap([259,134]),3,3.8,.55),hall=[[449,18],[645,18],[645,69],[449,69]].map(topMap);
- const rows=[.44,w*.52,w-.44],end=topMap([342,127])[0],px=groundMap([265,126])[0];
+ panel:9*ft,course:3*ft,film:.00025,scrim:.4572,west:128*width/153};
+const {levels:[lab,loft,Y],west, panel:m}=taubmanDatums;
+const cx=4*bay,cz=17.25,neck=13.84;
+function buildFromPlans({g,v,P,F,G,Q,U,H,J,B,E,div,pairs,A,I,R,V,C,M,S,D,face}){
+ const l=length,w=width;
+ const groundOuter=[[305,50],[580,50],[580,143],[417,143],[416,156],[393,156],[393,121],[344,121],[344,163],[305,163]];
+ const groundMap=([u,v])=>[(u-177)*l/(580-177),(v-50)*w/(177-50)];
+ // Align the bar to the steel module. The lower floor steps back at the stair.
+ const base=groundOuter.map(groundMap).map(([x,z])=>[x>29&&x<35?29.15:x,Math.max(2.1,z)]),second=[[3*bay,.29],[l,.29],[l,west-.29],[6*bay,west-.29],[6*bay,neck],[3*bay,neck]];
+ const third=[[0,.29],[l,.29],[l,west-.29],[4.5*bay,west-.29],[4.5*bay,neck],[3.5*bay,neck],[3.5*bay,w-.29],[0,w-.29]];
+ const cut=div(0,2*Math.PI,32).slice(1).map(t=>[1.66*bay+3*Math.cos(t+.55)-1.5*Math.sin(t+.55),16.45+3*Math.sin(t+.55)]);
+ const hall=R(6*bay+.15,l-.15,.59,9.5);
  if(!v){
   P('Recessed base',base,0,.23);
-  for(let [r,y,holes] of [[second,lab,[]],[third,loft,[cut,hall]],[third,Y,[cut]]]){
-   P('Composite deck',r,y,.18,C,holes);
-   E('Edge channel',r,y-.34,S,.18,.32);
-   for(let a of holes)E('Opening girder',a,y-.39,S,.21,.42);
-   ribs(r,1,rows,y-.41,S,.24,.46,'Longitudinal girder',holes);
-   ribs(r,0,div(.06,l-.06,30),y-.34,S,.16,.32,'Secondary steel',holes);
+  for(const [r,y,holes,name] of [[second,lab,[],'Laboratory deck'],[third,loft,[cut,hall],'Bridge deck'],[third,Y,[cut],'Roof deck']]){
+   P(name,r,y,.18,C,holes);
+   const top=y-.18;
+   for(const a of holes)E('Opening header',a,top-.21,S,.18,.42);
+   // Use the floor beams themselves as chords. No second edge member.
+   const girder=(x,X,z,n='Edge girder')=>H(n,[x,z],[X,z],top-.26,S,.30,.52);
+   girder(y===lab?3*bay:0,l,.44);
+   if(y!==lab)girder(0,3.5*bay,w-.44,'Bridge chord');
+   girder((y===lab?6:4.5)*bay,l,west-.44);
+   girder((y===lab?3:3.5)*bay,(y===lab?6:4.5)*bay,neck-.15,'Landing girder');
+   for(const [a,b] of spans([r,...holes],1,9.65))H('Spine girder',a,b,top-.26,S,.30,.52);
+   const stations=div(0,l,30).map((x,i)=>i===0?.15:i===30?l-.15:x);
+   if(y!==lab)stations.push(3.5*bay-.15,4.5*bay+.15);
+   for(const [i,x] of stations.entries())for(const [a,b] of spans([r,...holes],0,x)){
+    const primary=i%3===0||i>30;
+    H(primary?'Transverse girder':'Secondary steel',a,b,top-(primary?.24:.16),S,primary?.26:.15,primary?.48:.32);
+   }
   }
-  for(let k=0;k<=10;k++)for(let [j,z] of rows.entries()){
-   const x=k*bay;
-   if(k&&k<4)continue;
-   if(j===2&&x>end&&k<6)continue;
-   if(k>6&&j===1&&z<hall[2][1])continue;
-   const bearing=j===2&&k>=6?topMap([650,141])[1]-.21:z;
-   if(j===0&&k>=8){
-    // The face detail and the full frame share the same I-section.
-    for(const d of [-.131,.131])U([x,bearing+d],0,Y-.18,S,.28,.018,'Steel column flange');
-    U([x,bearing],0,Y-.18,S,.012,.244,'Steel column web');
-   }else U([x,bearing],0,Y-.18,S,.28,.28,'Steel column');
-   P('Column base',R(x-.28,x+.28,bearing-.28,bearing+.28),0,.23);
+  const foot=(x,z)=>P('Column footing',R(x-.46,x+.46,z-.46,z+.46),0,.52);
+  for(const k of [0,3,4,5,6,7,8,9,10]){
+   const x=k===10?l-.15:k===0?.15:k*bay;
+   for(const z of [.44,9.65,k<=3?w-.44:k<=5?neck-.15:west-.44]){
+    const inset=k>=3&&(z===.44||z===west-.44);
+    if(inset){
+     const seat=z===.44?2.42:west-2.42;
+     foot(x,seat);
+     U([x,seat],0,lab-.66,S,.28,.28,'Inset column');
+     U([x,z],lab-.18,Y-.18,S,.28,.28,'Upper column');
+    }else{
+     foot(x,z);
+     U([x,z],0,Y-.18,S,.28,.28,'Steel column');
+    }
+   }
   }
-  for(let [u,z] of [[126,rows[1]],[159,rows[2]]]){
-   const [x,t]=groundMap([265,u]);
-   B('Sloping support',[x,t],[x,z],0,loft-.31,S,.29,.38);
-   P('Raker base',R(x-.34,x+.34,t-.34,t+.34),0,.23);
+  for(const z of [w-.44,9.65]){
+   const x=2*bay;
+   P('Raker footing',R(x-.9,x+.9,z-.62,z+.62),0,.58);
+   for(const sign of [-1,1]){
+    const a=x+sign*.28;
+    g.plate('Steel raker',R(a-.18,a+.18,z-.15,z+.15).map(p=>A(p,0)),[sign*(m-.28),loft-.70,0],S);
+   }
   }
-  J('Collector',[px,rows[1]],[px,rows[2]],loft-.4,.3,.44);
-  truss([0,rows[2]],[end,rows[2]],loft-.33,Y-.34,10,S,.23,'West bridge');
-  for(let z of rows.slice(0,2))J('Steel bridge girder',[0,z],[4*bay,z],loft-.49,.28,.62);
+  for(const z of [.44,w-.44])for(let i=0;i<9;i++){
+   const a=i===0?.15:i*m,b=(i+1)*m;
+   B('Bridge diagonal',[a,z],[b,z],i%2?Y-.56:loft-.32,i%2?loft-.32:Y-.56,S,.19,.20);
+  }
+  for(const x of [cx-.55,cx+.55]){
+   U([x,neck+.12],lab-.62,Y-.18,S,.10,.54,'Stair suspension plate');
+  }
  }else{
-  F(base,(a,b,j,len)=>face(a,b,0,lab,len/1.6,.23,.78,M));
-  F(second,(a,b,j,len)=>face(a,b,lab,loft,len/2.74,.86,.91,M));
-  F(third,(a,b,j,len)=>{
-   const n=Math.max(1,Math.round(len/(9*ft)));
-   pairs(div(0,1,n),(l,r)=>{
-    const p=I(a,b,l),q=I(a,b,r);
-    Q(p,q,loft,32*ft,M,.0762,'Insulated metal');
-    G(p,q,32*ft,41*ft,1,V,D,'Clerestory');
-    Q(p,q,41*ft,Y,M,.0762,'Metal coping');
-   });
-   if(len<7)return;
-   pairs(div(0,1,2*n),(s,t)=>{
-    const p=I(a,b,s),q=I(a,b,t),y=22.6*ft;
-    Q(p,q,y,Y,'#d1dedb',.001,'ETFE screen',scrim);
-    const outside=[p[0]+scrim*(b[1]-a[1])/len,p[1]-scrim*(b[0]-a[0])/len];
-    U(outside,y,Y,S,.049,.049,'Screen rail');
-    for(let h of [loft-.2,Y-.25])H('Screen bracket',p,outside,h,D,.055,.075);
-   });
-  });
+  F(base,(a,b,j,len)=>face(a,b,0,lab,Math.ceil(len/1.6),.23,.78,M));
+  for(const [a,b,y,h] of [[3*bay,cx-.8,lab,loft],[cx+.8,6*bay,lab,loft],[3.5*bay,cx-.8,loft,Y],[cx+.8,4.5*bay,loft,Y]])
+   face([b,neck],[a,neck],y,h,Math.ceil((b-a)/m),.12,.78,M);
+  face([l-m,.29],[l,.29],lab,loft,2,.12,.65,M);
+  F(second,(a,b,j,len)=>{if(j!==0&&j!==2&&j!==4)face(a,b,lab,loft,Math.ceil(len/m),.86,.91,M)});
+  F(third,(a,b,j,len)=>{if(j!==0&&j!==2&&j!==6&&j!==4)face(a,b,loft,Y,Math.ceil(len/m),.86,.91,M)});
   P('Roof membrane',third,Y+.075,.075,D,[cut]);
   E('Rooflight curb',cut,Y+.08,S,.11,.16);
   P('Stair rooflight',cut,Y+.15,.15,V);
  }
- const section=[[0,480,510,675,732],[.14,472,518,654,747],[.35,464,525,635,760],[.51,462,525,630,766],[.70,470,521,644,762],[.88,482,513,660,745],[.97,488,506,675,731],[1,491,504,681,723]];
- const pt=([h,a,b,c,d],u)=>[((b+a)/2-202)*l/803+3.05*(b-a)/63*Math.cos(u),h*Y,w+((c+d)/2-766)*Y/278+3.05*(d-c)/136*Math.sin(u)];
- pairs(section,(a,b)=>pairs(div(0,2*Math.PI,32),(t,u,j)=>{
-  const p=pt(a,t),q=pt(a,u),r=pt(b,u),s=pt(b,t);
-  if(!v){
-   if(!(j%4))g.beam('Curved stair rib',p,s,.085,.10,S);
-   g.beam('Stair ring',p,q,.07,.11,S);if(b[0]===1)g.beam('Top ring',s,r,.09,.12,S);
-  }else g.plate('Stair shell',[p,q,r,s],[.00635*Math.cos(t),0,.00635*Math.sin(t)],'#c3c5c1');
- }));
+ shroud(g,v,S);
 }
-
+// Five closed laminate shells. The access cut straddles the inside seam.
+function shroud(g,v,S){
+ const tau=Math.PI*2,r=h=>1.24+1.86*Math.sin(Math.PI*(.16+.87*h));
+ const point=(a,h,d=0)=>[cx+(r(h)+d)*Math.sin(a),.25+h*Y,cz-(r(h)+d)*Math.cos(a)];
+ if(!v){
+  for(const y of [lab,loft]){
+   const h=(y-.25)/Y;
+   for(let i=0;i<40;i++)g.beam('Landing ring',point(i*tau/40,h,-.055),point((i+1)*tau/40,h,-.055),.076,.082,S);
+   for(const x of [cx-.55,cx+.55])g.box('Landing tie',[x,y,14.63],[.1,.12,1.3],S);
+  }
+  return;
+ }
+ for(let j=0;j<5;j++){
+  const angle=(i,h)=>{
+   const gap=Math.asin(.75/r(h))*Math.min(1,h*15,Math.max(0,(.89-h)*15));
+   return (j+i)*tau/5+(j===0?(1-i)*gap:j===4?-i*gap:0);
+  };
+  for(const mode of [0,1,2]){
+   const pts=[],faces=[],N=mode?1:10,L=24;
+   for(let k=0;k<=L;k++)for(let i=0;i<=N;i++)for(let b=0;b<2;b++){
+    const h=k/L,t=mode?(mode===1?0:1):i/N;
+    pts.push(point(angle(t,h)+(mode?(mode===1?1:-1)*i*.006/r(h):0),h,mode?-.051*b:.00635*b));
+    const p=pts.length-1,q=2*(N+1);
+    if(k&&i)faces.push([p-q-2,p-q,p,p-2].map((x,n,a)=>b?x:a[3-n]));
+    if(b&&k&&(i===0||i===N)){
+     const f=[p-q-1,p-q,p,p-1];faces.push(i?f.reverse():f);
+    }
+    if(b&&i&&(k===0||k===L)){
+     const f=[p-3,p-1,p,p-2];faces.push(k?f:f.reverse());
+    }
+   }
+   g.mesh(mode?'Moulded joint flange':'Glass fibre shroud',pts,faces,'#c3c5c1');
+  }
+  for(let i=0;i<52;i++){
+   const h=(i+.5)/52;if(!j&&h<.92)continue;
+   const t=j*tau/5;
+   g.tube('Flange bolt',point(t-.014/r(h),h,-.026),point(t+.014/r(h),h,-.026),.00476,S);
+  }
+ }
+}
 const record={
  "title": "A. Alfred Taubman Complex · Lawrence Technological University",
  "architect": "Morphosis and Albert Kahn Associates",
@@ -151,4 +173,4 @@ const record={
   }
  ]
 };
-export default {...record,build(g,v){buildFromPlans(assembly(g,v),0)}};
+export default {...record,taubman:true,build(g,v){buildFromPlans(assembly(g,v))}};

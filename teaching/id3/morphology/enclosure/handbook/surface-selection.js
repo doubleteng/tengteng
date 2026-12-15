@@ -12,6 +12,10 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d);};
 const size=(b,i)=>b.hi[i]-b.lo[i];
 function axes(model,p,eye,selected){
+  if(model.project.taubman&&p.name==='Glass fibre shroud'){
+    const a=(Number(p.uid.split('/').at(-1))+.5)*2*Math.PI/5;
+    return [[Math.cos(a),0,Math.sin(a)],[0,1,0],[Math.sin(a),0,-Math.cos(a)]];
+  }
   if(model.project.mountain&&p.name==='Daylight monitor · glass'){
     const face=Math.floor(Number(p.uid.split('/').at(-1))/8)%4;
     const n=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]][face];
@@ -302,6 +306,7 @@ export class SurfaceSelection{
       if(view)add(p,owner,view);
     };
     for(const m of units)for(const p of m.trim){
+      if(model.project.taubman&&m.seed.name==='Window · glass')continue;
       if(p.unit?.startsWith('ax/'))continue; // sectionRows adds the actual wall behind the face
       include(p,m);
     }

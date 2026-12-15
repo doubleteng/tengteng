@@ -40,6 +40,16 @@ function collect(model){
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
     // Each of the four lantern faces has eight lites per glazing plane.
+    if(model.project.taubman&&(n==='Glass fibre shroud'||n==='Moulded joint flange')){
+      add('orb/'+(n==='Glass fibre shroud'?j:Math.floor(j/2)),'Moulded stair enclosure',a,n==='Glass fibre shroud');
+      continue;
+    }
+    if(model.project.taubman&&product.unit?.startsWith('ax/')){
+      const u=product.unit;
+      const family=u.includes('/IMP ')?'Horizontal insulated metal panel':u.includes('/ETFE ')?'Tensioned ETFE screen panel':u.includes('/Clerestory ')?'Clerestory light':null;
+      if(family&&product.layer!=='fixing')add(u,family,a,product.layer==='finish'||n==='Clerestory glass lite');
+      continue;
+    }
     if(model.project.mountain&&(n==='Daylight monitor · glass'||n==='Monitor outer lite')){
       const bay=n==='Monitor outer lite'?Math.floor(j/16)*8+j%8:j;
       add('lantern/'+bay,'Triple-glazed lantern panel',a);

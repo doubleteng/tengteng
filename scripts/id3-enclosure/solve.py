@@ -56,7 +56,7 @@ def restore(p):
 # Long shared faces on oblique grids accumulate measurable residual volume
 # if their intersection vertices are rounded before export.
 def precision(key):
- return 10 if key in {'south-mountain','osu-chiller','pavillon-le-corbusier','evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
+ return 10 if key in {'taubman','south-mountain','osu-chiller','pavillon-le-corbusier','evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
 
 def installed(f):
  key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']
@@ -85,9 +85,9 @@ def installed(f):
   for p in parts:
    if p[2]=='zone' and not re.match(r'^(Mount/)?E-([1-6]) / |^E seam [1-5]/|^E bed [0-5]/',p[11]):
     p[2]='enclosure';p[7]=p[8]=0
- if key in ('south-mountain','osu-chiller','museo-jumex'):
+ if key in ('taubman','south-mountain','osu-chiller','museo-jumex'):
   for p in parts:
-   if p[2]=='zone' and (p[11].startswith('side/') if key!='south-mountain' else p[11].startswith('ax/')):
+   if p[2]=='zone' and (p[11].startswith('side/') if key not in ('south-mountain','taubman') else p[11].startswith('ax/')):
     p[2]='enclosure';p[7]=p[8]=0
  if key=='arizona-hsib':
   for p in parts:
@@ -121,6 +121,17 @@ def installed(f):
   tools={p[11]:make(p[9]) for p in parts if p[1]=='Aperture tool'}
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='taubman':
+   if n in ('Flange bolt','Indicative concealed fixing axis'):return 0
+   if n in ('Steel column','Upper column','Inset column','Raker footing','Column footing'):return .1
+   if n in ('Edge girder','Spine girder','Bridge chord','Landing girder'):return .2
+   if n in ('Opening header','Transverse girder'):return 1
+   if n in ('Glass fibre shroud','Moulded joint flange'):return 1.5
+   if scope=='structure':return 2
+   if l in ('fixing','support'):return 3
+   if l=='joint':return 4
+   if l in ('panel','finish','backing'):return 5
+   return 6
   if key=='south-mountain':
    if n in ('Steel column','Upper column','Porch column','Hall post','Lantern post','Plant post'):return 0
    if n in ('Well header','Overhang girder','Shade support','Monitor curb','Courtyard header','Roof return'):return 1
@@ -204,9 +215,6 @@ def installed(f):
   if key.startswith('artists-ateliers') and n=='Concrete pier behind the rainscreen':return -1
   if key.startswith('artists-ateliers') and n=='Studio column':return 6.5
   if scope=='enclosure' and n in {'Timber cassette stud','Clip through insulation','Stone support bracket','Cold-formed steel stud','Vertical aluminium carrier'}:return 11
-  if key=='taubman':
-   if scope=='zone' and n in ['Column flange','Column web']:return -1
-   if scope=='structure' and n.startswith('Steel column '):return 0
   if scope=='zone':
    if p[6] or (l=='primary' and re.search(r'floor|slab|deck|box .*skin',n,re.I)) or key=='spiez' and re.search('Timber edge rib|floor-box rib',n):return -1
    if key=='south-mountain' and 'Perimeter steel support' in n:return -1
@@ -257,7 +265,7 @@ def installed(f):
   if key=='national-archives' and (n=='Monolithic precast unit with cast relief' or p[3]=='joint'):
    s=cut(s,[door for door in openings if not disjoint(s,door)])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('south-mountain','osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
+   if key not in ('taubman','south-mountain','osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if p[2]=='structure' and rank==6 and key in setbacks and not disjoint(s,edge):
    if key!='spiez' or n=='Timber box skin':s=s-edge

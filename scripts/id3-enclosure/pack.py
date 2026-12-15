@@ -155,6 +155,26 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='taubman':
+    route={'Exterior coated steel face':['Factory-bonded insulating core'],
+     'Interior galvanized steel liner':['Factory-bonded insulating core'],
+     'Factory-bonded insulating core':['Clip leg'],'Continuous tongue at horizontal lap':['Clip leg'],
+     'Folded steel face return at horizontal joint':['Exterior coated steel face'],
+     'Clip leg':['Clip foot'],'Clip foot':['Indicative concealed fixing axis'],
+     'Indicative concealed fixing axis':['Girt face'],
+     'Girt face':['Girt web'],'Girt web':['Girt return flange'],'Girt return flange':['Girt seat'],
+     'Glazing jamb':['Girt face'],'Clerestory glass lite':['Glazing jamb'],
+     'Head or sill bound to the steel girt line':['Glazing jamb'],
+     'Single-layer tensioned ETFE foil':['Vertical ETFE edge rail'],
+     'ETFE perimeter tensioning rail':['Vertical ETFE edge rail'],
+     'Return arm':['Return post'],'Return post':['Return seat'],
+     'Vertical ETFE edge rail':['Screen outrigger','Return arm'],'Screen outrigger':['Girt face'],
+     'Glass fibre shroud':['Moulded joint flange'],'Moulded joint flange':['Landing ring'],
+     'Flange bolt':['Moulded joint flange']}
+    if q[1] in route and records[i][1] not in route[q[1]]:continue
+    if q[1] in ('Girt seat','Return seat') and i not in structural:continue
+    if q[1] in route and q[1] not in ('Glass fibre shroud','Moulded joint flange','Flange bolt','Glazing jamb','Indicative concealed fixing axis','Vertical ETFE edge rail','Screen outrigger') and q[11]!=records[i][11]:continue
+    c=cost+1
    if key=='south-mountain':
     route={'Folded copper plank':['Copper hem fixing'],
      'Copper hem fixing':['Vertical plank carrier'],
@@ -300,6 +320,8 @@ def pack(f):
    near=[ids[k] for k in links[j] if k in ids and hsibBay(records[k])==hsibBay(q)]
   if key=='evergreen' and q[1]=='Wood sun fin':near=[ids[k] for k in links[j] if k in ids and records[k][1]=='Fin outrigger']
   if key=="erie" and q[1].endswith("bearing pad"):near=[ids[k] for k in links[j] if k in ids]
+  if key=='taubman':
+   near=[ids[k] for k in links[j] if k in ids]
   packed.append([cat,q[0],q[1],q[3],q[10],q[11],q[12],s,ref.tolist(),ids.get(parent[j],-1),near])
  raw=json.dumps([shapes,packed]+([1/scale] if scale!=100000000 else []),separators=(',',':'),ensure_ascii=False).encode('utf8')
  b=base64.b64encode(gzip.compress(raw,compresslevel=7,mtime=0)).decode()

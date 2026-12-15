@@ -855,19 +855,19 @@ export const lessons={
     ]
   },
   "taubman": {
-    "title": "Metal walls and a thin screen above the roof",
+    "title": "Metal walls and a translucent outer screen",
     "names": {
       "Horizontal insulated metal panel": "Insulated metal panel",
       "Clerestory light": "High window",
-      "Tensioned ETFE screen panel": "Roof screen"
+      "Tensioned ETFE screen panel": "ETFE screen"
     },
     "steps": [
-      "Look for the paired sloping columns beside the entrance. They support the raised laboratory floor while keeping the walkway below open. Triangles of steel help the building span the gap between its neighbors.",
-      "A solid metal band encloses the labs. A row of high windows brings daylight in above it, and a thin screen extends past the roof.",
-      "Find where the metal stops and the high windows begin. Follow that horizontal line around the corner and compare it with the taller screen.",
+      "Look for the paired sloping columns beside the entrance. They support the bridge floor while keeping the walkway below open. Triangles of steel help the building span the gap between its neighbors.",
+      "A solid metal band encloses the labs. A row of high windows brings daylight in above it, and a separate ETFE screen filters daylight.",
+      "Look behind the translucent screen to find the strip of glass between the opaque metal courses.",
       "A horizontal seam connects the long metal panels. The turned edges help keep water moving down the outside of the wall.",
       "A layer of insulation sits between two thin metal faces. The outer face sheds rain, the middle slows heat flow and the inner face closes the panel.",
-      "Horizontal steel rails support the wall panels between columns. The thin plastic roof screen is pulled tight on its own steel frame."
+      "Each full metal panel meets three vertical girts. Follow the concealed clips to the girts and their seats on the edge steel. The ETFE screen has separate tensioning rails and projecting brackets."
     ],
     "sources": [
       [

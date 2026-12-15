@@ -14,8 +14,13 @@ description: Computational Materiality makes material composition, spatial distr
 #atlas .axis b{width:160px;flex:none}
 #atlas .terms{gap:3px}
 #atlas .axes button{border:0;padding:6px 9px;background:transparent;font:inherit;font-size:var(--text-caption);border-radius:3px}
-#atlas .branch{margin-left:4px}
-#atlas .branch:before{content:"";width:12px;height:12px;border-top:1px solid var(--teal);border-right:1px solid var(--teal);transform:rotate(45deg);margin:0 8px 0 0}
+#atlas .dimensions{display:grid;grid-template-columns:160px max-content max-content 1fr;justify-items:start;column-gap:3px}
+#atlas .variable-label{grid-column:1/4}
+#atlas .branch{grid-column:4;position:relative;padding-left:14px}
+#atlas .branch:before{content:"";position:absolute;left:8px;top:0;height:50%;width:10px;border-left:1px solid var(--teal);border-bottom:1px solid var(--teal)}
+#atlas .catalog-statement + .catalog-statement{margin-top:8px}
+#atlas .axis b{width:160px;letter-spacing:.075em}
+#atlas .goals{border-top:1px solid var(--line);padding-top:2px}
 #atlas .branch button{font-size:var(--text-label);color:var(--teal)}
 #atlas .feedback{grid-area:1/2/3/3;font-size:var(--text-label);gap:6px}
 #atlas .axes .reset{text-decoration:underline;text-underline-offset:3px;font-size:12px}
@@ -27,7 +32,10 @@ description: Computational Materiality makes material composition, spatial distr
 #atlas section{margin:18px 0 30px;scroll-margin-top:115px}
 #atlas section h2{margin:0 0 11px}
 #atlas .wall{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 14px}
-#atlas .project-image{aspect-ratio:3/2;margin:0 0 7px;background:var(--wash);transition:opacity .18s,filter .18s}
+#atlas .project-image{width:100%;aspect-ratio:3/2;margin:0 0 7px;background:var(--wash);transition:opacity .18s,filter .18s}
+#atlas .project-image .thumbnail-preview:not(iframe){width:100%;height:100%;object-fit:cover;object-position:center}
+#atlas .project-image:has(iframe.thumbnail-preview){container-type:inline-size}
+#atlas .project-image iframe.thumbnail-preview{width:max(100cqw,calc(100cqw * var(--preview-ratio,1.778) / 1.5));height:max(66.667cqw,calc(100cqw / var(--preview-ratio,1.778)));transform:translate(-50%,-50%)}
 #atlas .project-image img{display:block;width:100%;height:100%;object-fit:cover}
 #atlas .eyebrow{margin:0 0 5px;flex-wrap:wrap;gap:2px}
 #atlas .eyebrow span{margin:0}
@@ -38,7 +46,8 @@ description: Computational Materiality makes material composition, spatial distr
 #atlas .project-card:is(.match,:hover,:focus-within) h3{color:var(--teal)}
 @media(max-width:1100px){
  #atlas .wall{grid-template-columns:repeat(4,minmax(0,1fr))}
- #atlas .axis b{width:139px;font-size:10px}
+ #atlas .axis b{width:150px;font-size:10px}
+ #atlas .dimensions{grid-template-columns:150px max-content max-content 1fr}
  #atlas .axes button{padding:6px;font-size:12px}
 }
 @media(max-width:1150px){
@@ -52,7 +61,11 @@ description: Computational Materiality makes material composition, spatial distr
  #atlas .framework-overview{grid-template-columns:1fr;gap:0;padding:16px 0 4px}
  #atlas .framework-animation{height:auto;aspect-ratio:8/5;max-height:360px}
  #atlas .axis{display:block}
- #atlas .branch{margin:0 0 3px 5px;padding-left:3px;border-left:1px solid var(--teal)}
+ #atlas .dimensions{display:grid;grid-template-columns:repeat(3,1fr);justify-items:stretch;column-gap:0}
+ #atlas .dimensions b,#atlas .branch{grid-column:1/-1}
+ #atlas .dimensions .variable-label{border-top:1px solid var(--teal);padding-top:5px;color:var(--teal);position:relative}
+ #atlas .variable-label:after{content:"";position:absolute;bottom:100%;left:83.33%;height:6px;border-left:1px solid var(--teal)}
+ #atlas .branch{padding:0;justify-content:space-around}
  #atlas .branch:before{display:none}
  #atlas .axis b{display:block;width:auto;margin:4px 0}
  #atlas .feedback{position:absolute;right:0;top:0;font-size:11px}
@@ -69,15 +82,36 @@ description: Computational Materiality makes material composition, spatial distr
 @media(max-height:540px){#atlas .axes{position:relative;top:auto}}
 
 @media(min-width:761px) and (max-width:1150px){#atlas .axis{flex-wrap:wrap}}
-@media(max-width:760px){#atlas .branch:before{display:block;content:"Materiality ›";border:0;transform:none;width:auto;height:auto;font-size:10px;margin:0 4px;color:var(--teal)}}
-@media(max-width:370px){#atlas .branch:before{content:"↳"}#atlas .feedback{font-size:10px;gap:0}#atlas .axis b{font-size:9px}}
+@media(max-width:370px){#atlas .feedback{font-size:10px;gap:0}#atlas .axis b{font-size:9px}}
+#atlas .research-link{font-size:var(--text-small);line-height:1.5;color:var(--muted);max-width:1150px;margin:0 0 14px}
+#atlas .primary-groups{display:grid;grid-template-columns:calc((100% - 28px)/3) 1fr;gap:14px}
+#atlas .foundations .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
+#atlas .applications .wall{grid-template-columns:repeat(4,minmax(0,1fr))}
+#atlas .group-label{border-top:2px solid var(--teal);padding-top:6px;margin:0 0 9px;color:var(--teal);font-size:var(--text-card)}
+#atlas .applications .group-label:before{content:"→";margin-right:8px}
+#atlas .project-card{scroll-margin-top:calc(var(--site-top,80px) + 155px)}
+@media(max-width:1000px){
+ #atlas .primary-groups{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+ #atlas .foundations{grid-column:span 1}
+ #atlas .applications{grid-column:span 2}
+ #atlas .foundations .wall{grid-template-columns:1fr}
+ #atlas .applications .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ #atlas .project-card{scroll-margin-top:calc(var(--site-top,70px) + 240px)}
+ #atlas .primary-groups{grid-template-columns:1fr;gap:18px}
+ #atlas .applications{grid-column:auto}
+ #atlas .foundations .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #atlas .applications .group-label:before{content:"↓"}
+}
 </style>
 <div id="atlas">
   <header class="framework-overview" id="computational-materiality">
     <div class="catalog-heading">
       <h1>Research</h1>
       <h2>Computational Materiality</h2>
-      <p class="catalog-statement">My research establishes computational materiality as a third design dimension alongside morphology and topology. By computationally controlling material composition, spatial distribution, and graded transitions, I investigate how architects can integrate multiple functions within a single heterogeneous building component, expand design opportunities, improve building performance, and increase construction efficiency.</p>
+      <p class="catalog-statement">My research establishes computational materiality as a third design dimension alongside morphology and topology. Morphology describes the geometry of architectural elements, including their dimensions, curvature, and cross sections, while topology describes how those elements connect to form an assembly.</p>
+      <p class="catalog-statement">By computationally controlling material composition, spatial distribution, and graded transitions, I investigate how architects can integrate multiple functions within a single heterogeneous building component, expand design opportunities, improve building performance, and increase construction efficiency.</p>
       <details class="framework-questions">
         <summary>Research questions</summary>
         <dl>
@@ -94,13 +128,14 @@ description: Computational Materiality makes material composition, spatial distr
     </figure>
   </header>
   <div class="axes" aria-label="Research framework" role="group">
-    <div class="axis">
+    <div class="axis dimensions">
       <b>Design dimensions</b>
-      <div class="terms"><button type="button" data-key="morphology" aria-pressed="false">Morphology</button><button type="button" data-key="topology" aria-pressed="false">Topology</button><button type="button" aria-describedby="material-vars" data-key="materiality" aria-pressed="false">Materiality</button></div>
-      <div id="material-vars" class="terms branch" role="group" aria-label="Materiality variables"><button type="button" data-key="composition" aria-pressed="false">Composition</button><button type="button" data-key="distribution" aria-pressed="false">Distribution</button><button type="button" data-key="transitions" aria-pressed="false">Transitions</button></div>
+      <button type="button" data-key="morphology" aria-pressed="false">Morphology</button><button type="button" data-key="topology" aria-pressed="false">Topology</button><button type="button" aria-describedby="material-vars" data-key="materiality" aria-pressed="false">Materiality</button>
+      <b class="variable-label" id="var-title">Materiality Variable</b>
+      <div id="material-vars" class="terms branch" role="group" aria-labelledby="var-title"><button type="button" data-key="composition" aria-pressed="false">Composition</button><button type="button" data-key="distribution" aria-pressed="false">Distribution</button><button type="button" data-key="transitions" aria-pressed="false">Transitions</button></div>
     </div>
     <div class="axis goals">
-      <b>Design objectives</b>
+      <b>Research objectives</b>
       <div class="terms"><button type="button" data-key="design" aria-pressed="false">Expand Design Opportunities</button><button type="button" data-key="performance" aria-pressed="false">Improve Building Performance</button><button type="button" data-key="efficiency" aria-pressed="false">Increase Construction Efficiency</button></div>
     </div>
     <div class="feedback"><span aria-live="polite"></span><button type="button" class="reset">Reset</button></div>
@@ -111,10 +146,28 @@ description: Computational Materiality makes material composition, spatial distr
     {% assign work = site.data.research_atlas %}
     {% for entry in work %}
       {% if forloop.first %}
-        <section id="primary-research"><h2>Primary Research</h2><div class="wall">
+        <section id="primary-research">
+          <h2>Primary Research</h2>
+          <p class="research-link">I developed a single-nozzle printing system that mixes materials during extrusion and co-developed slicing software that controls where those mixtures change. Together, these tools let me test how material placement affects structural strength, thermal insulation, flexibility, and shape change.</p>
+          <div class="primary-groups">
+            <div class="foundations" role="group" aria-labelledby="foundation-label">
+              <p class="group-label" id="foundation-label">Two Foundational Works</p>
+              <div class="wall">
+      {% elsif forloop.index == 3 %}
+              </div>
+            </div>
+            <div class="applications" role="group" aria-labelledby="application-label">
+              <p class="group-label" id="application-label">Four Applications</p>
+              <div class="wall">
       {% elsif forloop.index == 7 %}
-        </div></section>
-        <section id="interdisciplinary-research"><h2>Interdisciplinary Research</h2><div class="wall">
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="interdisciplinary-research">
+          <h2>Interdisciplinary Research</h2>
+          <p class="research-link">My research in structural engineering, materials science, mechatronics, and advanced manufacturing informs how I design and fabricate graded components. TRI-ARC and Diamanti gave me experience translating load paths into full-scale assemblies. Tests on agarose films showed how composition affects stiffness, while developing Robosense taught me how to coordinate material flow with robot motion.</p>
+          <div class="wall">
       {% endif %}
       {% assign item = published_items | where: 'url', entry.url | first %}
       {% if item or entry.cover %}

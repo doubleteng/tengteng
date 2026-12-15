@@ -45,6 +45,15 @@ for(const f of s.families){
 
  for(const u of f.modules){
   s.activate(f,u.id);total++
+  if(key==='90-100'&&u.id==='end-3-3'){
+    const expected=['Folded metal strip','Steel stiffening clip','Steel through channel',
+      'Exterior air and water barrier','Exterior mineral wool','Sheathing board','Interior gypsum lining'];
+    for(const stage of [3,4,5]){
+      const rows=sectionRows(s,stage).filter(r=>!r.context&&!r.frameContext&&r.localBox);
+      const names=[...new Set(rows.sort((a,b)=>main.installedDepth(b)-main.installedDepth(a)).map(r=>r.p.name))];
+      assert.deepEqual(names.filter(name=>expected.includes(name)),expected,'installed wall order at stage '+stage);
+    }
+  }
   if(key==='olver'&&u.id==='sheet-W2-bay8-2'){
     for(const stage of [3,4,5]){
       const visible=sectionRows(s,stage).filter(r=>!r.context&&!r.frameContext);

@@ -262,7 +262,8 @@ class CasePage{
       this.get('.study-reading h2').textContent='Where does the weight go?';
       if(alexander)this.get('.stage-note').textContent=this.rail?
         'Find the square wood posts inside the brick warehouse. The floor planks rest on beams. The beams carry the weight to the posts and outer brick walls.':
-        n===4?'The column leans away from the shop. Its push has a sideways component. The floor and the ties at the base help keep the two ends in place.':
+        n===4?'The leaning column pushes sideways as well as down. The model shows one possible restraint at the floor and a tie at the base.':
+        n>4?'The pedestal and spread footing illustrate one possible foundation. The published drawings do not establish how the column is supported below grade.':
         'The apartments sit above an open passage. A deep concrete beam under the floor carries the weight across that gap to the columns.';
       else if(olver)this.get('.stage-note').textContent=this.rail?
         'The upper floor projects beyond the glass entrance. A steel beam reaches back over the columns. The timber floor rests on wood seats fixed to its sides.':n===3?
@@ -296,7 +297,7 @@ class CasePage{
       if(!entries.has(key)||entries.get(key).score<score)entries.set(key,{key,score,r});
     }
     section.hidden=!entries.size;list.replaceChildren();this.partButtons=new Map();
-    const rank=r=>r.p.frame?-Infinity:vp.stage===5?(r.localBox.lo[2]+r.localBox.hi[2])/2:r.plane;
+    const rank=r=>r.p.frame?-Infinity:this.data.installedDepth?this.data.installedDepth(r):vp.stage===5?(r.localBox.lo[2]+r.localBox.hi[2])/2:r.plane;
     const ordered=[...entries.values()].sort((a,b)=>rank(b.r)-rank(a.r));
     for(const {key,r} of ordered){
       const b=button('',()=>{

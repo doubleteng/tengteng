@@ -192,8 +192,7 @@ description: Materiality as an active dimension of computational design. Researc
       history.replaceState({ ...history.state, portfolioHome: { mode: sort.value, ids: selection.map(card => card.dataset.projectId) } }, '');
     } catch { /* Storage and history may be unavailable in embedded previews. */ }
     if (announce) {
-      const order = { random: core.length + ' core projects followed by a refreshed selection', date: 'newest first', type: 'grouped by project type' };
-      status.textContent = selection.length + ' of ' + pool.length + ' projects, ' + order[sort.value] + '.';
+      status.textContent = { random: 'Selection refreshed.', date: 'Newest first.', type: 'Grouped by project type.' }[sort.value];
     }
   }
 

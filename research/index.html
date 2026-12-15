@@ -18,7 +18,6 @@ main.container:has(#atlas){max-width:1680px}
 #atlas .directory>summary{list-style:none;font-size:var(--text-section);line-height:1.14;font-weight:300;letter-spacing:-.025em;margin-bottom:12px;pointer-events:none}
 #atlas .directory>summary::-webkit-details-marker{display:none}
 #atlas .directory button{display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:left;background:transparent;border:none;border-radius:2px;width:100%;padding:4px 6px;color:var(--ink);line-height:1.25;font-size:var(--text-caption)}
-#atlas .directory button small{font-size:11px;font-variant-numeric:tabular-nums;opacity:.82}
 #atlas .directory button:is(:hover,.linked,:focus-visible){background:var(--tint);color:var(--teal)}
 #atlas .directory button[aria-pressed=true]{background:var(--teal);color:white}
 #atlas .directory button:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
@@ -137,35 +136,35 @@ main.container:has(#atlas){max-width:1680px}
     <details class="directory" open>
       <summary>Research Framework</summary>
       <nav aria-label="Research framework">
-        <button type="button" data-key="all" aria-pressed="false"><span>All Projects</span><small aria-hidden="true"></small></button>
+        <button type="button" data-key="all" aria-pressed="false"><span>All Projects</span></button>
         <label class="enable-motion"><input type="checkbox" checked autocomplete="off"> Animate grid changes</label>
         <div class="block">
           <span class="label">Design Dimensions</span>
-          <button type="button" data-key="morphology" aria-pressed="false"><span>Morphology</span><small aria-hidden="true"></small></button>
-          <button type="button" data-key="topology" aria-pressed="false"><span>Topology</span><small aria-hidden="true"></small></button>
-          <button type="button" data-key="materiality" aria-pressed="false"><span>Materiality</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="morphology" aria-pressed="false"><span>Morphology</span></button>
+          <button type="button" data-key="topology" aria-pressed="false"><span>Topology</span></button>
+          <button type="button" data-key="materiality" aria-pressed="false"><span>Materiality</span></button>
           <div class="branch" role="group" aria-label="Materiality variables">
             <span class="label">Materiality Variables</span>
-            <button type="button" data-key="composition" aria-pressed="false"><span>Material Composition</span><small aria-hidden="true"></small></button>
-            <button type="button" data-key="distribution" aria-pressed="false"><span>Material Distribution</span><small aria-hidden="true"></small></button>
-            <button type="button" data-key="transitions" aria-pressed="false"><span>Material Transitions</span><small aria-hidden="true"></small></button>
+            <button type="button" data-key="composition" aria-pressed="false"><span>Material Composition</span></button>
+            <button type="button" data-key="distribution" aria-pressed="false"><span>Material Distribution</span></button>
+            <button type="button" data-key="transitions" aria-pressed="false"><span>Material Transitions</span></button>
           </div>
         </div>
         <div class="block">
           <span class="label">Research Objectives</span>
-          <button type="button" data-key="design" aria-pressed="false"><span>Expand Design Opportunities</span><small aria-hidden="true"></small></button>
-          <button type="button" data-key="performance" aria-pressed="false"><span>Improve Building Performance</span><small aria-hidden="true"></small></button>
-          <button type="button" data-key="efficiency" aria-pressed="false"><span>Increase Construction Efficiency</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="design" aria-pressed="false"><span>Expand Design Opportunities</span></button>
+          <button type="button" data-key="performance" aria-pressed="false"><span>Improve Building Performance</span></button>
+          <button type="button" data-key="efficiency" aria-pressed="false"><span>Increase Construction Efficiency</span></button>
         </div>
         <div class="block">
-          <button type="button" data-key="primary-research" class="section-key" aria-pressed="false"><span>Primary Research</span><small aria-hidden="true"></small></button>
-          <button type="button" data-key="foundations" aria-pressed="false"><span>Two Foundational Works</span><small aria-hidden="true"></small></button>
-          <button type="button" data-key="applications" aria-pressed="false"><span>Four Applications</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="primary-research" class="section-key" aria-pressed="false"><span>Primary Research</span></button>
+          <button type="button" data-key="foundations" aria-pressed="false"><span>Foundational Works</span></button>
+          <button type="button" data-key="applications" aria-pressed="false"><span>Applications</span></button>
         </div>
         <div class="block">
-          <button type="button" data-key="interdisciplinary-research" class="section-key" aria-pressed="false"><span>Interdisciplinary Research</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="interdisciplinary-research" class="section-key" aria-pressed="false"><span>Interdisciplinary Research</span></button>
           {% for field in disciplines %}
-            <button type="button" data-key="field-{{ forloop.index }}" aria-pressed="false"><span>{{ field | escape }}</span><small aria-hidden="true"></small></button>
+            <button type="button" data-key="field-{{ forloop.index }}" aria-pressed="false"><span>{{ field | escape }}</span></button>
           {% endfor %}
         </div>
         <p class="hint">Shift-click to combine categories.</p>
@@ -183,13 +182,13 @@ main.container:has(#atlas){max-width:1680px}
 
           <div class="primary-groups">
             <div id="foundations" class="foundations" role="group" aria-labelledby="foundation-label">
-              <p class="group-label" id="foundation-label">Two Foundational Works</p>
+              <p class="group-label" id="foundation-label">Foundational Works</p>
               <div class="wall">
       {% elsif forloop.index == 3 %}
               </div>
             </div>
             <div id="applications" class="applications" role="group" aria-labelledby="application-label">
-              <p class="group-label" id="application-label">Four Applications</p>
+              <p class="group-label" id="application-label">Applications</p>
               <div class="wall">
       {% elsif forloop.index == 7 %}
               </div>
@@ -321,7 +320,7 @@ main.container:has(#atlas){max-width:1680px}
     for (const card of cards) card.hidden = !visible.includes(card);
     panel.classList.toggle('filtered',!!keys.length);
     title.hidden = !keys.length;
-    title.textContent = labels.join(' + ') + ' · ' + visible.length;
+    title.textContent = labels.join(' + ');
     empty.hidden = !!visible.length;
     if (!animate) return;
     if (narrow.matches) {
@@ -403,7 +402,6 @@ main.container:has(#atlas){max-width:1680px}
   }
   controls.forEach(button => {
     const key = button.dataset.key;
-    button.querySelector('small').textContent = cards.filter(c => terms.get(c).has(key)).length;
     button.addEventListener('click', event => {
       if (key === 'all') selected.clear();
       else if (event.shiftKey) {

@@ -5,33 +5,45 @@ description: Computational Materiality makes material composition, spatial distr
 <style>
 #atlas{--teal:#006979;--tint:#d0e4e7;line-height:1.35}
 #atlas .framework-overview{grid-template-columns:minmax(290px, .85fr) minmax(0, 1.25fr);gap:20px;padding:8px 0}
-#atlas .axis b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:400}
 #atlas .catalog-heading h2{margin:0 0 8px}
 #atlas .catalog-statement{max-width:68ch;margin:0}
 #atlas .framework-animation{height:clamp(300px,42vh,460px)}
-#atlas .axes{display:grid;grid-template-columns:minmax(0,1fr) auto;position:sticky;top:var(--site-top,0px);z-index:9;background:var(--paper);border-block:1px solid var(--navy);padding:6px 0;gap:2px 10px}
-#atlas .axis,#atlas .terms,#atlas .feedback{display:flex;align-items:center}
-#atlas .axis b{width:160px;flex:none}
-#atlas .terms{gap:3px}
-#atlas .axes button{border:0;padding:6px 9px;background:transparent;font:inherit;font-size:var(--text-caption);border-radius:3px}
-#atlas .dimensions{display:grid;grid-template-columns:160px max-content max-content 1fr;justify-items:start;column-gap:3px}
-#atlas .variable-label{grid-column:1/4}
-#atlas .branch{grid-column:4;position:relative;padding-left:14px}
-#atlas .branch:before{content:"";position:absolute;left:8px;top:0;height:50%;width:10px;border-left:1px solid var(--teal);border-bottom:1px solid var(--teal)}
+
+main.container:has(#atlas){max-width:1680px}
+#atlas .framework-overview{max-width:1296px;margin:auto}
 #atlas .catalog-statement + .catalog-statement{margin-top:8px}
-#atlas .axis b{width:160px;letter-spacing:.075em}
-#atlas .goals{border-top:1px solid var(--line);padding-top:2px}
-#atlas .branch button{font-size:var(--text-label);color:var(--teal)}
-#atlas .feedback{grid-area:1/2/3/3;font-size:var(--text-label);gap:6px}
-#atlas .axes .reset{text-decoration:underline;text-underline-offset:3px;font-size:12px}
-#atlas .axes button:is(.linked,:focus-visible){background:var(--tint);color:var(--teal);box-shadow:inset 0 -2px var(--teal)}
-@media(hover:hover){#atlas .axes button:hover{background:var(--wash)}}
-#atlas .axes button[aria-pressed=true]{background:var(--teal);color:white}
-#atlas .axes button[aria-pressed=true].linked{box-shadow:inset 0 -3px #83e0e5}
-#atlas .hint{font-size:var(--text-label);color:var(--slate);margin:7px 0 0}
-#atlas section{margin:18px 0 30px;scroll-margin-top:115px}
-#atlas section h2{margin:0 0 11px}
-#atlas .wall{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 14px}
+#atlas .layout{--gap:14px;display:grid;grid-template-columns:244px minmax(0,1fr);gap:28px;border-top:1px solid var(--navy);padding-top:16px;align-items:start;overflow-anchor:none}
+#atlas .directory{position:sticky;top:calc(var(--site-top,80px) + 10px);max-height:calc(100dvh - var(--site-top,80px) - 20px);overflow-y:auto;scrollbar-width:thin;padding-right:10px;border-right:1px solid var(--line)}
+#atlas summary{cursor:pointer}
+#atlas .directory>summary{list-style:none;font-size:var(--text-section);line-height:1.14;font-weight:300;letter-spacing:-.025em;margin-bottom:12px;pointer-events:none}
+#atlas .directory>summary::-webkit-details-marker{display:none}
+#atlas .directory button{display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:left;background:transparent;border:none;border-radius:2px;width:100%;padding:4px 6px;color:var(--ink);line-height:1.25;font-size:var(--text-caption)}
+#atlas .directory button small{font-size:11px;font-variant-numeric:tabular-nums;opacity:.82}
+#atlas .directory button:is(:hover,.linked,:focus-visible){background:var(--tint);color:var(--teal)}
+#atlas .directory button[aria-pressed=true]{background:var(--teal);color:white}
+#atlas .directory button:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+#atlas .block{border-top:1px solid var(--line);margin-top:7px;padding-top:6px}
+#atlas .label,#atlas .directory .section-key{font-size:11px;letter-spacing:.075em;text-transform:uppercase;padding:3px 6px;display:block}
+#atlas .directory .section-key{display:flex}
+#atlas .branch{margin:2px 0 0 10px;border-left:1px solid var(--teal);padding-left:8px}
+#atlas .branch .label{color:var(--teal);font-size:10px}
+#atlas .directory .branch button{font-size:var(--text-label)}
+#atlas .hint{font-size:var(--text-label);color:var(--slate);margin:10px 6px}
+#atlas #research-projects{min-width:0;overflow:clip;overflow-clip-margin:4px;padding-bottom:32px;min-height:calc(100dvh - var(--site-top,80px) - 20px)}
+#atlas section,#atlas .field,#atlas .primary-groups>div,#research-projects{scroll-margin-top:20px}
+#atlas section+section{margin-top:28px}
+#atlas section h2,#atlas .results{margin:0 0 10px}
+#atlas .research-link{font-size:var(--text-small);line-height:1.5;color:var(--muted);margin:0 0 14px}
+#atlas .group-label{border-top:2px solid var(--teal);padding-top:6px;margin:0 0 9px;color:var(--teal);font-size:var(--text-card)}
+#atlas .applications .group-label:before{content:"→";margin-right:8px}
+#atlas .wall{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:20px var(--gap)}
+#atlas .primary-groups,#atlas .disciplines{display:grid;grid-template-columns:repeat(42,minmax(0,1fr));gap:22px 0;margin-inline:calc(var(--gap) / -2)}
+#atlas .foundations{--count:2}
+#atlas .applications{--count:4}
+#atlas :is(.field,.foundations,.applications){grid-column:span calc(var(--count) * 7);padding-inline:calc(var(--gap) / 2);min-width:0}
+#atlas .field:nth-child(n+5){grid-column:span calc(var(--count) * 6)}
+#atlas .field:nth-child(n+5) .group-label{min-height:3.3em}
+#atlas .project-card{min-width:0;scroll-margin-top:28px}
 #atlas .project-image{width:100%;aspect-ratio:3/2;margin:0 0 7px;background:var(--wash);transition:opacity .18s,filter .18s}
 #atlas .project-image .thumbnail-preview:not(iframe){width:100%;height:100%;object-fit:cover;object-position:center}
 #atlas .project-image:has(iframe.thumbnail-preview){container-type:inline-size}
@@ -40,98 +52,51 @@ description: Computational Materiality makes material composition, spatial distr
 #atlas .eyebrow{margin:0 0 5px;flex-wrap:wrap;gap:2px}
 #atlas .eyebrow span{margin:0}
 #atlas h3{margin:0}
-#atlas .project-card{scroll-margin-top:calc(var(--site-top,80px) + 115px)}
-#atlas .muted:not(:hover,:focus-within) .project-image{filter:grayscale(1);opacity:.35}
-#atlas .project-card:is(.match,:hover,:focus-within) .project-image{outline:2px solid var(--teal);outline-offset:1px}
-#atlas .project-card:is(.match,:hover,:focus-within) h3{color:var(--teal)}
-@media(max-width:1100px){
- #atlas .wall{grid-template-columns:repeat(4,minmax(0,1fr))}
- #atlas .axis b{width:150px;font-size:10px}
- #atlas .dimensions{grid-template-columns:150px max-content max-content 1fr}
- #atlas .axes button{padding:6px;font-size:12px}
-}
-@media(max-width:1150px){
- #atlas .wall{grid-template-columns:repeat(3,minmax(0,1fr))}
- #atlas .axes{display:block}
- #atlas .axis{flex-wrap:wrap}
- #atlas .feedback{justify-content:flex-end}
- #atlas .project-card{scroll-margin-top:calc(var(--site-top,70px) + 190px)}
-}
-@media(max-width:760px){
- #atlas .framework-overview{grid-template-columns:1fr;gap:0;padding:16px 0 4px}
- #atlas .framework-animation{height:auto;aspect-ratio:8/5;max-height:360px}
- #atlas .axis{display:block}
- #atlas .dimensions{display:grid;grid-template-columns:repeat(3,1fr);justify-items:stretch;column-gap:0}
- #atlas .dimensions b,#atlas .branch{grid-column:1/-1}
- #atlas .dimensions .variable-label{border-top:1px solid var(--teal);padding-top:5px;color:var(--teal);position:relative}
- #atlas .variable-label:after{content:"";position:absolute;bottom:100%;left:83.33%;height:6px;border-left:1px solid var(--teal)}
- #atlas .branch{padding:0;justify-content:space-around}
- #atlas .branch:before{display:none}
- #atlas .axis b{display:block;width:auto;margin:4px 0}
- #atlas .feedback{position:absolute;right:0;top:0;font-size:11px}
- #atlas .terms{flex-wrap:wrap;gap:0}
- #atlas .axes button{padding:6px 5px}
- #atlas .goals button{width:33.33%;padding-inline:2px;text-wrap:balance;overflow-wrap:anywhere;font-size:11px;line-height:1.2}
- #atlas .goals .terms{justify-content:space-between}
- #atlas .hint{font-size:11px}
- #atlas .branch button{font-size:11px;padding:6px 4px}
-}
-@media(max-width:620px){
- #atlas .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 11px}
-}
-@media(max-height:540px){#atlas .axes{position:relative;top:auto}}
 
-@media(min-width:761px) and (max-width:1150px){#atlas .axis{flex-wrap:wrap}}
-@media(max-width:370px){#atlas .feedback{font-size:10px;gap:0}#atlas .axis b{font-size:9px}}
-#atlas .research-link{font-size:var(--text-small);line-height:1.5;color:var(--muted);max-width:1150px;margin:0 0 14px}
-#atlas .primary-groups{display:grid;grid-template-columns:calc((100% - 28px)/3) 1fr;gap:14px}
-#atlas .foundations .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
-#atlas .applications .wall{grid-template-columns:repeat(4,minmax(0,1fr))}
-#atlas .group-label{border-top:2px solid var(--teal);padding-top:6px;margin:0 0 9px;color:var(--teal);font-size:var(--text-card)}
-#atlas .applications .group-label:before{content:"→";margin-right:8px}
-#atlas .project-card{scroll-margin-top:calc(var(--site-top,80px) + 155px)}
-@media(max-width:1000px){
- #atlas .primary-groups{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
- #atlas .foundations{grid-column:span 1}
- #atlas .applications{grid-column:span 2}
+#atlas .project-card:is(:hover,:focus-within) .project-image{outline:2px solid var(--teal);outline-offset:1px}
+#atlas .project-card:is(:hover,:focus-within) h3{color:var(--teal)}
+#atlas [hidden]{display:none!important}
+#atlas .filtered{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px var(--gap);align-content:start}
+#atlas .filtered .results,#atlas .filtered .empty{grid-column:1/-1;margin-bottom:0}
+#atlas .filtered :is(section,.wall,.primary-groups,.disciplines,.field,.foundations,.applications){display:contents}
+#atlas .filtered :is(section h2,.research-link,.group-label){display:none}
+@media(max-height:860px){
+ #atlas .directory button{padding-block:3px;font-size:12px}
+ #atlas .block{margin-top:4px;padding-top:4px}
+}
+@media(max-width:1320px){
+ #atlas .layout{gap:18px;grid-template-columns:230px minmax(0,1fr)}
+ #atlas .disciplines{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #atlas .disciplines .field:nth-child(n){grid-column:span 1}
+ #atlas .field .wall{grid-template-columns:repeat(min(var(--count),2),minmax(0,1fr))}
+ #atlas .field:nth-child(n) .group-label{min-height:0}
+ #atlas .filtered{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1160px){
  #atlas .foundations .wall{grid-template-columns:1fr}
  #atlas .applications .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:960px){
+ #atlas .layout{display:block;padding-top:0}
+ #atlas .directory{z-index:9;top:var(--site-top,70px);background:var(--paper);border-right:0;border-bottom:1px solid var(--line);padding:0;margin-bottom:16px;max-height:65dvh}
+ #atlas .directory>summary{pointer-events:auto;font-size:17px;display:flex;justify-content:space-between;align-items:center;margin:0;padding:12px 0}
+ #atlas .directory>summary:after{content:"+"}
+ #atlas .directory[open]>summary:after{content:"−"}
+ #atlas .directory button{padding:7px;font-size:14px}
+ #atlas .hint{display:none}
+ #atlas .block:last-of-type{margin-bottom:14px}
+ #atlas section,#atlas .field,#atlas .primary-groups>div,#research-projects{scroll-margin-top:60px}
+}
 @media(max-width:760px){
- #atlas .project-card{scroll-margin-top:calc(var(--site-top,70px) + 240px)}
- #atlas .primary-groups{grid-template-columns:1fr;gap:18px}
- #atlas .applications{grid-column:auto}
+ #atlas .framework-overview{grid-template-columns:1fr;gap:0;padding:4px 0}
+ #atlas .framework-animation{height:auto;aspect-ratio:8/5;max-height:360px}
+ #atlas .layout{--gap:11px}
+ #atlas .filtered{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #atlas .primary-groups{grid-template-columns:1fr}
+ #atlas .primary-groups>div:nth-child(n),#atlas .disciplines .field:nth-child(n){grid-column:1/-1}
+ #atlas .disciplines .field:nth-last-child(-n+2){grid-column:span 1}
  #atlas .foundations .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
  #atlas .applications .group-label:before{content:"↓"}
-}
-#atlas .framework-title{margin:0 0 10px}
-#atlas .research-index{border-bottom:1px solid var(--navy);font-size:var(--text-caption);padding:6px 0}
-#atlas .research-index>div{display:grid;grid-template-columns:200px 1fr;gap:8px}
-#atlas .research-index>div>div{display:flex;flex-wrap:wrap;gap:0 18px}
-#atlas .research-index a{padding:5px 0;line-height:1.35;text-decoration:none}
-#atlas .research-index a:is(:hover,:focus-visible){text-decoration:underline;color:var(--teal)}
-#atlas .index-label{font-size:11px;letter-spacing:.075em;text-transform:uppercase;align-self:start}
-#atlas .research-index span{align-self:center;color:var(--teal)}
-#atlas .disciplines{display:grid;grid-template-columns:repeat(42,minmax(0,1fr));gap:22px 0;margin-inline:-7px}
-#atlas .field{grid-column:span calc(var(--count) * 7);padding-inline:7px}
-#atlas .field:nth-child(n+5){grid-column:span calc(var(--count) * 6)}
-#atlas .field .wall{grid-template-columns:repeat(var(--count),minmax(0,1fr))}
-#atlas .field,#atlas .primary-groups>div,#atlas section{scroll-margin-top:calc(var(--axis-height,145px) + 12px)}
-#atlas .field .group-label{min-height:3.3em;text-wrap:balance}
-@media(max-width:1100px){
- #atlas .disciplines{grid-template-columns:repeat(2,minmax(0,1fr))}
- #atlas .disciplines .field{grid-column:span 1}
- #atlas .field .wall{grid-template-columns:repeat(min(2,var(--count)),minmax(0,1fr))}
- #atlas .field .group-label{min-height:0}
-}
-@media(max-width:760px){
- #atlas .research-index>div{display:block}
- #atlas .research-index .index-label{display:block;margin-top:4px}
- #atlas .research-index>div>div{gap:0 10px;font-size:12px}
- #atlas .disciplines .field{grid-column:span 2}
- #atlas .disciplines .field:nth-last-child(-n+2){grid-column:span 1}
- #atlas .field .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
- #atlas .field:nth-last-child(-n+2) .wall{grid-template-columns:1fr}
 }
 </style>
 <div id="atlas">
@@ -159,30 +124,46 @@ description: Computational Materiality makes material composition, spatial distr
   {% assign work = site.data.research_atlas %}
   {% assign indexed_work = work | slice: 6, work.size %}
   {% assign disciplines = indexed_work | map: 'discipline' | uniq %}
-  <h2 class="framework-title">Research Framework</h2>
-  <div class="axes" aria-label="Research framework" role="group">
-    <div class="axis dimensions">
-      <b>Design dimensions</b>
-      <button type="button" data-key="morphology" aria-pressed="false">Morphology</button><button type="button" data-key="topology" aria-pressed="false">Topology</button><button type="button" aria-describedby="material-vars" data-key="materiality" aria-pressed="false">Materiality</button>
-      <b class="variable-label" id="var-title">Materiality Variable</b>
-      <div id="material-vars" class="terms branch" role="group" aria-labelledby="var-title"><button type="button" data-key="composition" aria-pressed="false">Composition</button><button type="button" data-key="distribution" aria-pressed="false">Distribution</button><button type="button" data-key="transitions" aria-pressed="false">Transitions</button></div>
-    </div>
-    <div class="axis goals">
-      <b>Research objectives</b>
-      <div class="terms"><button type="button" data-key="design" aria-pressed="false">Expand Design Opportunities</button><button type="button" data-key="performance" aria-pressed="false">Improve Building Performance</button><button type="button" data-key="efficiency" aria-pressed="false">Increase Construction Efficiency</button></div>
-    </div>
-    <div class="feedback"><span aria-live="polite"></span><button type="button" class="reset">Reset</button></div>
-  </div>
-  <nav class="research-index" aria-label="Research contents">
-    <div><a class="index-label" href="#primary-research">Primary Research</a>
-      <div><a href="#foundations">Two Foundational Works</a><span aria-hidden="true"> → </span><a href="#applications">Four Applications</a></div>
-    </div>
-    <div><a class="index-label" href="#interdisciplinary-research">Interdisciplinary Research</a>
-      <div>{% for field in disciplines %}<a href="#field-{{ forloop.index }}">{{ field | escape }}</a>{% endfor %}</div>
-    </div>
-  </nav>
-  <p class="hint">Select terms to highlight related projects. Follow a section link to jump to its projects.</p>
-  <div id="research-projects">
+  <div class="layout">
+    <details class="directory" open>
+      <summary>Research Framework</summary>
+      <nav aria-label="Research framework">
+        <button type="button" data-key="all" aria-pressed="false"><span>All Projects</span><small aria-hidden="true"></small></button>
+        <div class="block">
+          <span class="label">Design Dimensions</span>
+          <button type="button" data-key="morphology" aria-pressed="false"><span>Morphology</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="topology" aria-pressed="false"><span>Topology</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="materiality" aria-pressed="false"><span>Materiality</span><small aria-hidden="true"></small></button>
+          <div class="branch" role="group" aria-label="Materiality variables">
+            <span class="label">Materiality Variables</span>
+            <button type="button" data-key="composition" aria-pressed="false"><span>Composition</span><small aria-hidden="true"></small></button>
+            <button type="button" data-key="distribution" aria-pressed="false"><span>Distribution</span><small aria-hidden="true"></small></button>
+            <button type="button" data-key="transitions" aria-pressed="false"><span>Transitions</span><small aria-hidden="true"></small></button>
+          </div>
+        </div>
+        <div class="block">
+          <span class="label">Research Objectives</span>
+          <button type="button" data-key="design" aria-pressed="false"><span>Expand Design Opportunities</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="performance" aria-pressed="false"><span>Improve Building Performance</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="efficiency" aria-pressed="false"><span>Increase Construction Efficiency</span><small aria-hidden="true"></small></button>
+        </div>
+        <div class="block">
+          <button type="button" data-key="primary-research" class="section-key" aria-pressed="false"><span>Primary Research</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="foundations" aria-pressed="false"><span>Two Foundational Works</span><small aria-hidden="true"></small></button>
+          <button type="button" data-key="applications" aria-pressed="false"><span>Four Applications</span><small aria-hidden="true"></small></button>
+        </div>
+        <div class="block">
+          <button type="button" data-key="interdisciplinary-research" class="section-key" aria-pressed="false"><span>Interdisciplinary Research</span><small aria-hidden="true"></small></button>
+          {% for field in disciplines %}
+            <button type="button" data-key="field-{{ forloop.index }}" aria-pressed="false"><span>{{ field | escape }}</span><small aria-hidden="true"></small></button>
+          {% endfor %}
+        </div>
+        <p class="hint">Shift-click to combine categories.</p>
+      </nav>
+    </details>
+    <div id="research-projects">
+      <h2 class="results" aria-live="polite" hidden></h2>
+      <p class="empty" hidden>No projects match all selected categories. Choose All Projects to reset.</p>
     {% assign published_items = site.projects | where: 'published', true %}
     {% assign previous_field = '' %}
     {% for entry in work %}
@@ -207,7 +188,7 @@ description: Computational Materiality makes material composition, spatial distr
         </section>
         <section id="interdisciplinary-research">
           <h2>Interdisciplinary Research</h2>
-          <p class="research-link">My research in structural engineering, materials science, mechatronics, and advanced manufacturing informs how I design and fabricate graded components. TRI-ARC and Diamanti gave me experience translating load paths into full-scale assemblies. Tests on agarose films showed how composition affects stiffness, while developing Robosense taught me how to coordinate material flow with robot motion.</p>
+          <p class="research-link">My interdisciplinary research in structural engineering, materials science, mechatronics, and advanced manufacturing provides the technical foundation for advancing computational materiality.</p>
           <div class="disciplines">
       {% endif %}
       {% if entry.discipline and entry.discipline != previous_field %}
@@ -237,60 +218,131 @@ description: Computational Materiality makes material composition, spatial distr
     </div></div></div></section>
   </div>
 </div>
+</div>
 <script>
 (() => {
   const root = document.getElementById('atlas');
-  const controls = [...root.querySelectorAll('[data-key]')];
-  const cards = [...root.querySelectorAll('[data-keys]')];
-  const reset = root.querySelector('.reset');
+  const directory = root.querySelector('.directory');
+  const summary = directory.querySelector('summary');
+  const panel = root.querySelector('#research-projects');
+  const title = panel.querySelector('.results');
+  const empty = panel.querySelector('.empty');
+  const controls = [...directory.querySelectorAll('[data-key]')];
+  const cards = [...panel.querySelectorAll('[data-keys]')];
+  const header = document.querySelector('.site-header');
+  const narrow = matchMedia('(max-width:960px)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const selected = new Set();
+  const motions = new Map();
   const terms = new Map(cards.map(card => {
-    const keys = new Set(card.dataset.keys.split(' '));
+    const keys = new Set(card.dataset.keys.split(' ').filter(Boolean));
     if (['composition','distribution','transitions'].some(k => keys.has(k))) keys.add('materiality');
+    keys.add('all');
+    keys.add(card.closest('section').id);
+    keys.add(card.closest('.field,.foundations,.applications').id);
     return [card, keys];
   }));
-  function render() {
-    let count = 0;
-    for (const [card, keys] of terms) {
-      const ok = [...selected].every(key => keys.has(key));
-      card.classList.toggle('muted', !ok);
-      card.classList.toggle('match', ok && selected.size > 0);
-      if (ok) count++;
-    }
-    for (const b of controls) b.setAttribute('aria-pressed', selected.has(b.dataset.key));
-    root.querySelector('[aria-live]').textContent = selected.size ? count + ' of ' + cards.length + ' highlighted' : cards.length + ' projects';
-    reset.disabled = !selected.size;
+  function measure() {
+    root.style.setProperty('--site-top', header.offsetHeight + 'px');
   }
-  controls.forEach(button => button.addEventListener('click', () => {
-    const key = button.dataset.key;
-    if (selected.has(key)) selected.delete(key);
-    else selected.add(key);
-    render();
-  }));
-  reset.addEventListener('click', () => { selected.clear(); render(); });
-  let hovered, focused;
-  function preview() {
-    const keys = terms.get(hovered || focused);
-    controls.forEach(b => b.classList.toggle('linked', !!keys?.has(b.dataset.key)));
+  function layout() {
+    directory.open = !narrow.matches;
+    summary.tabIndex = narrow.matches ? 0 : -1;
+    measure();
   }
-  cards.forEach(card => {
-    card.addEventListener('pointerenter', e => {
-      if (e.pointerType !== 'touch') { hovered = card; preview(); }
-    });
-    card.addEventListener('pointerleave', () => { hovered = null; preview(); });
-    card.addEventListener('focusin', () => { focused = card; preview(); });
-    card.addEventListener('focusout', () => { focused = null; preview(); });
-  });
-  const header = document.querySelector('.site-header');
-  const measure = () => root.style.setProperty('--site-top', header.offsetHeight + 'px');
-  const axes = root.querySelector('.axes');
-  const sizeAxes = () => root.style.setProperty('--axis-height', axes.offsetHeight + 'px');
-  sizeAxes();
-  new ResizeObserver(sizeAxes).observe(axes);
-  measure();
+  layout();
+  narrow.addEventListener('change', layout);
   new ResizeObserver(measure).observe(header);
+  summary.addEventListener('click', event => {
+    if (!narrow.matches) event.preventDefault();
+  });
+  function preview(card) {
+    controls.forEach(button => button.classList.toggle('linked',
+      button.dataset.key !== 'all' && !!terms.get(card)?.has(button.dataset.key)));
+  }
+  for (const card of cards) {
+    card.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') preview(card); });
+    card.addEventListener('pointerleave', () => preview(null));
+    card.addEventListener('focusin', () => preview(card));
+    card.addEventListener('focusout', () => preview(null));
+  }
+  function render(animate) {
+    const before = new Map();
+    const move = animate && !reduced.matches && !!Element.prototype.animate;
+    if (move) for (const card of cards) {
+      if (!card.hidden) before.set(card,card.getBoundingClientRect());
+    }
+    motions.forEach(m => m.cancel());
+    motions.clear();
+    preview(null);
+    const keys = [...selected];
+    const labels = [];
+    for (const b of controls) {
+      const key = b.dataset.key;
+      const active = key === 'all' ? !keys.length : selected.has(key);
+      b.setAttribute('aria-pressed', String(active));
+      if (active && keys.length) labels.push(b.querySelector('span').textContent);
+    }
+    let count = 0;
+    for (const [card, tags] of terms) {
+      card.hidden = !keys.every(k => tags.has(k));
+      if (!card.hidden) count++;
+    }
+    panel.classList.toggle('filtered', !!keys.length);
+    title.hidden = !keys.length;
+    title.textContent = labels.join(' + ') + ' · ' + count;
+    empty.hidden = count > 0;
+    if (!animate) return;
+    if (narrow.matches) {
+      directory.open = false;
+      summary.focus({preventScroll:true});
+    }
+    const top = header.offsetHeight + (narrow.matches ? summary.offsetHeight + 16 : 10);
+    const delta = panel.getBoundingClientRect().top - top;
+    if (delta < -1 || narrow.matches || delta > window.innerHeight * .45) window.scrollBy({top:delta,behavior:'instant'});
+    if (!move) return;
+    // Measure all final positions before starting any animation.
+    const after = cards.filter(c => !c.hidden).map(c => [c,c.getBoundingClientRect()]);
+    for (const [card,to] of after) {
+      const from = before.get(card);
+      const duration = 520;
+      const start = from && from.width && from.height
+        ? {transform:'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scale('+(from.width/to.width)+')',opacity:1}
+        : {transform:'translateY(15px) scale(.94)',opacity:0};
+      const motion = card.animate([
+        {...start,transformOrigin:'top left'},
+        {transform:'none',transformOrigin:'top left',opacity:1}
+      ],{duration,easing:'cubic-bezier(.22,.7,.24,1)'});
+      motions.set(card,motion);
+      motion.onfinish = () => { if (motions.get(card) === motion) motions.delete(card); };
+    }
+  }
+  controls.forEach(button => {
+    const key = button.dataset.key;
+    button.querySelector('small').textContent = cards.filter(c => terms.get(c).has(key)).length;
+    button.addEventListener('click', event => {
+      if (key === 'all') selected.clear();
+      else if (event.shiftKey) {
+        if (selected.has(key)) selected.delete(key);
+        else selected.add(key);
+      } else {
+        const repeat = selected.size === 1 && selected.has(key);
+        selected.clear();
+        if (!repeat) selected.add(key);
+      }
+      render(true);
+    });
+  });
+  render(false);
   const anchors = {'material-computation':0,'interfaces-and-tools':21,'material-distribution':2,'behavior-and-form':5,'transitions-and-fabrication':0,'equilibrium-and-materialization':6,'interaction-and-media':21,'spatial-history':23};
-  const follow = () => cards[anchors[location.hash.slice(1)]]?.scrollIntoView();
+  const follow = () => {
+    const id = location.hash.slice(1);
+    const target = cards[anchors[id]] || document.getElementById(id);
+    if (target && panel.contains(target)) {
+      if (selected.size) { selected.clear(); render(false); }
+      target.scrollIntoView();
+    }
+  };
   window.addEventListener('hashchange', follow);
   render();
   follow();

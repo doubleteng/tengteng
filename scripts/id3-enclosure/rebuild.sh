@@ -32,6 +32,7 @@ python "$tools_dir/evergreen-check.py"
 python "$tools_dir/hsib-check.py"
 python "$tools_dir/jumex-check.py"
 python "$tools_dir/archives-check.py"
+python "$tools_dir/pavillon-check.py"
 python "$tools_dir/olver-check.py" unified/components/olver.json
 batch pack.py unified/components/*.json
 python "$tools_dir/alexander-check.py" --packed

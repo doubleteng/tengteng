@@ -56,7 +56,7 @@ def restore(p):
 # Long shared faces on oblique grids accumulate measurable residual volume
 # if their intersection vertices are rounded before export.
 def precision(key):
- return 10 if key in {'evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
+ return 10 if key in {'pavillon-le-corbusier','evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
 
 def installed(f):
  key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']
@@ -77,6 +77,10 @@ def installed(f):
    other.append(p)
   parts=other
  x0,x1,y0,y1=z['extent'];d0,d1=z['skin']
+ if key=='pavillon-le-corbusier':
+  for p in parts:
+   if p[2]=='zone' and p[11].startswith('face/'):
+    p[2]='enclosure';p[7]=p[8]=0
  if key=='national-archives':
   for p in parts:
    if p[2]=='zone' and not re.match(r'^(Mount/)?E-([1-6]) / |^E seam [1-5]/|^E bed [0-5]/',p[11]):
@@ -118,6 +122,21 @@ def installed(f):
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='pavillon-le-corbusier':
+   if n in ('Welded canopy sheet','Link sheet'):return 0
+   if n in ('Canopy edge girder','Link girder'):return 1
+   if n in ('Canopy spine','Link seam','Canopy seat'):return 2
+   if n.startswith('Canopy') or n=='Link wall pier':return 3
+   if n=='Welded stiffener':return 4
+   if l=='fixing' or n=='Frame through bolt':return 5
+   if n in ('Module upright','Module rail','Bolted frame node'):return 6
+   if n in ('Intermediate upright','Intermediate rail','Brace gusset'):return 7
+   if l=='support':return 8
+   if l=='panel':return 9
+   if scope!='structure':return 10 if l!='joint' else 11
+   if n=='Ground deck':return 12
+   if n=='Basement lid':return 13
+   return 14
   if key=='national-archives':
    if n in ('Panel restraint into cast-in insert','Vertical fixing to deck edge'):return 0
    if l=='fixing' or n=='Anodised trim at inside return':return 1
@@ -219,7 +238,7 @@ def installed(f):
   if key=='national-archives' and (n=='Monolithic precast unit with cast relief' or p[3]=='joint'):
    s=cut(s,[door for door in openings if not disjoint(s,door)])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
+   if key not in ('pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
    s=s-porch

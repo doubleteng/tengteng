@@ -39,6 +39,12 @@ function collect(model){
     // A panel with a fabrication id already has an explicit parts list.
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
+    if(model.project.pavillon&&product.unit){
+      const glass=product.unit.includes('/glass-');
+      if((glass||product.unit.includes('/enamel-'))&&n!=='Carrier-to-frame screw at edge')
+        add(product.unit,glass?'Insulating-glass infill':'Opaque enamelled cassette',a,n==='Glass lite'||n==='Enamelled pan');
+      continue;
+    }
     if(model.project.napf&&product.unit){
       if(/^[ENS]-/.test(product.unit))add(product.unit,'Moulded repository precast unit',a,product.layer==='panel');
       continue;

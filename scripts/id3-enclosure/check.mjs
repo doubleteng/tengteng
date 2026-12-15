@@ -117,6 +117,12 @@ for(const f of s.families){
  for(const u of f.modules){
   s.activate(f,u.id);total++
   if(main.stackedPrecast)checkPrecast(s);
+  if(main.pavillon){
+    const rows=sectionRows(s,5),n=name=>rows.filter(r=>r.p.name===name).length;
+    assert.equal(n("Carrier-to-frame screw at edge"),4,u.id);
+    assert(n("Module upright")>=4,u.id);
+    if(n("Enamelled pan"))assert.equal(n("Pan-to-carrier screw"),4,u.id);
+  }
   if(main.napf&&f.label==="Moulded repository precast unit"){
     const rows=sectionRows(s,5);
     for(const name of ["Bearing pad at the precast foot","Panel restraint into cast-in insert","Vertical fixing to deck edge"])

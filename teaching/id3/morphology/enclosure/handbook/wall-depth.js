@@ -48,7 +48,7 @@ function make(s,joint){
   const foot={lo:[bounds.lo[0]-e[0],bounds.lo[1]-e[1],bounds.lo[2]-reach],
     hi:[bounds.hi[0]+e[0],bounds.hi[1]+e[1],bounds.hi[2]+.014]};
   const broad=toWorld(foot,origin,basis);
-  const local=r=>({...r,p:(model.project.napf||model.project.jumex||model.project.hsib||model.project.evergreen||model.project.retrofit||model.project.stackedPrecast)?r.p:role(r.p),localBox:r.clipped?r.localBox:box(r.p),delta:[0,0,0]});
+  const local=r=>({...r,p:(model.project.pavillon||model.project.napf||model.project.jumex||model.project.hsib||model.project.evergreen||model.project.retrofit||model.project.stackedPrecast)?r.p:role(r.p),localBox:r.clipped?r.localBox:box(r.p),delta:[0,0,0]});
   for(const r of owners)members.set(r.p.id,local(r));
   const receivers=new Set(mounting.filter(r=>r.receiver).map(r=>r.p.id));
   const inPath=new Set(mounting.filter(r=>!r.context&&!r.frameContext&&!r.owner).map(r=>r.p.id));
@@ -141,7 +141,7 @@ function make(s,joint){
   }
   const rows=[];
   for(const r of members.values()){
-    const divided=(model.project.napf||model.project.jumex||model.project.hsib||model.project.evergreen||model.project.retrofit||model.project.stackedPrecast)?[r]:plies(r,model,origin,basis);
+    const divided=(model.project.pavillon||model.project.napf||model.project.jumex||model.project.hsib||model.project.evergreen||model.project.retrofit||model.project.stackedPrecast)?[r]:plies(r,model,origin,basis);
     if(divided.length>1)for(const part of divided)delete part.whole;
     rows.push(...divided);
   }
@@ -211,7 +211,7 @@ export function sectionRows(s,stage){
     cache.local??=evergreenAttachment(s);
     return cache.local.map(r=>({...r,delta:[...r.delta]}));
   }
-  if((s.model.project.napf||s.model.project.jumex||s.model.project.hsib||s.model.project.retrofit||s.model.project.stackedPrecast)&&stage===5){
+  if((s.model.project.pavillon||s.model.project.napf||s.model.project.jumex||s.model.project.hsib||s.model.project.retrofit||s.model.project.stackedPrecast)&&stage===5){
     cache.local??=retrofitAttachment(s);
     return cache.local.map(r=>({...r,delta:[...r.delta]}));
   }

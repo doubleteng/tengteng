@@ -18,7 +18,16 @@ def audit(key,a,links,frame=False):
   for j in loop:
    for x in links[j]:
     if x in live:loop.append(x);live.remove(x)
-  if min(a[j][5]['lo'][1] for j in loop)>bottom+.001:b.append(loop)
+  if min(a[j][5]['lo'][1] for j in loop)>bottom+.001:
+   # The canopy is freestanding. Require its own nine founded supports,
+   # rather than a false tie to the lower concrete basement.
+   if key=='pavillon-le-corbusier' and any(a[j][1]=='Welded canopy sheet' for j in loop):
+    feet=[j for j in loop if a[j][1]=='Canopy footing']
+    assert len(feet)==9 and all(abs(a[j][5]['lo'][1]+.58)<.00001 for j in feet)
+    assert all(any(a[n][1]=='Canopy base plate' for n in links[j]) for j in feet)
+    assert not any(a[j][1]=='Module upright' for j in loop)
+    continue
+   b.append(loop)
  if b:
   print(key,'S' if frame else 'E',len(b),sum(map(len,b)),sum(a[j][8] for g in b for j in g),str(cc.Counter(a[j][1] for g in b for j in g).most_common(6))[:175],flush=True)
   if os.getenv("DETAIL"):

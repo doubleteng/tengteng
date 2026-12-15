@@ -43,6 +43,6 @@ function bodyMembers(module){
 
 export function panelMembers(module){
   const members=new Set(bodyMembers(module));
-  for(const p of module.pieces)if(!p.frame&&fastener(p))members.add(p);
+  for(const p of module.pieces)if(!p.frame&&fastener(p)&&p.name!=='Carrier-to-frame screw at edge')members.add(p);
   return [...members];
 }

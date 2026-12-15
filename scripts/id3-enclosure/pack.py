@@ -155,6 +155,19 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='pavillon-le-corbusier' and q[11]:
+    # Follow each cassette's own folded carrier and installation screws.
+    route={'Enamelled pan':['Returned edge of enamel pan'],
+     'Returned edge of enamel pan':['Pan fixing lip'],
+     'Pan fixing lip':['Pan fixing lip','Pan-to-carrier screw'],
+     'Pan-to-carrier screw':['Carrier outer flange'],
+     'Glass lite':['Glazing channel body'],'Glazing channel body':['Carrier outer flange'],
+     'Carrier outer flange':['Carrier folded edge'],
+     'Carrier folded edge':['Carrier folded edge','Carrier-to-frame screw at edge'],
+     'Carrier-to-frame screw at edge':['Module upright','Intermediate upright'],
+     'Intermediate upright':['Module rail'],'Intermediate rail':['Module upright']}
+    if q[1] in route and records[i][1] not in route[q[1]]:continue
+    if i not in structural and records[i][11]!=q[11] and not records[i][1].startswith('Intermediate'):continue
    if key=='national-archives':
     # Keep the lateral connection independent of the stacked gravity bearing.
     route={'Monolithic precast unit with cast relief':'Panel restraint into cast-in insert',

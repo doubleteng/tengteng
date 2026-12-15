@@ -25,6 +25,17 @@ paths['evergreen']=[select('Topping','Concrete topping'),select('Acoustic mat','
 paths['evergreen_rail']=[level('Mezzanine','Dining wing floor',4.0672),select('Edge beams','Hung mezzanine beam'),select('Hangers','Mezzanine hanger'),select('Upper girders','Upper dining girder'),select('Dining columns','Dining steel column'),select('Lower floor','Below grade floor')]
 paths['national-archives']=[level('Roof','Repository floor',17.69),level('Roof girders','Stack girder',17.15),level('Top columns','Repository column',9.8),level('Storage floor','Repository floor',9.54),level('Girders','Stack girder',9),level('Columns','Repository column',5.15),level('Lower slab','Repository floor',4.89),level('Lower girders','Stack girder',4.35),level('Lower posts','Repository column',0),level('Grade','Repository floor',-.26)]
 paths['national-archives_rail']=[level('Office roof','Office floor',9.79),level('Steel beams','Office beam',9.39),level('Posts','Office column',5),level('Office slab','Office floor',4.79),level('Lower beams','Office beam',4.39),level('Lower posts','Office column',0),level('Grade','Office floor',-.21)]
+paths['pavillon-le-corbusier']=[
+ select('Steel sheets',['Welded canopy sheet','Link sheet']),
+ select('Welded ribs',['Welded stiffener','Canopy spine','Link seam']),
+ select('Plate girders',['Canopy edge girder','Link girder']),
+ select('Seats','Canopy seat'),select('Nine supports',['Canopy column','Canopy wall pier','Link wall pier']),
+ select('Base plates','Canopy base plate'),select('Footings','Canopy footing')]
+paths['pavillon-le-corbusier_rail']=[
+ select('Floor cassettes','Gallery cassette'),level('Seat angles','Cassette bearing angle',2.428),
+ level('Frame rails','Module rail',2.383),level('Frame joints','Bolted frame node',2.32),
+ level('Uprights','Module upright',.06),level('Feet','Bolted frame node',-.06),
+ select('Concrete deck',['Ground deck','Basement lid']),select('Basement walls','Bearing wall'),select('Base slab','Basement')]
 def truss(prefix):return [prefix+' '+name for name in ('chord','diagonal','vertical')]
 paths['calgary-library_building']=[select('Library floor','Upper floor 0'),select('30 m truss',truss('Branch truss')),select('55 m truss',truss('Entrance truss')),select('Steel bearings','Transfer support'),select('Concrete piers','Concrete support')]
 paths['calgary-library_building_rail']=[select('53 flanges','Double tee flange'),select('106 stems','Precast stem'),select('Track walls','Rail enclosure wall')]
@@ -61,6 +72,9 @@ for key,path in paths.items():
  for j in range(len(groups)-2,-1,-1):
   groups[j]=connected(groups[j+1],groups[j])
  if not all(groups):continue
+ if key=='pavillon-le-corbusier_rail':
+  groups=groups[:2]+[groups[2]|groups[3]]+groups[4:]
+  labels=labels[:2]+['Rails + joints']+labels[4:]
  if key=="national-archives":
   groups=groups[:3]+[groups[3]|groups[4],groups[5],groups[6]|groups[7]]+groups[8:]
   labels=["Roof","Roof girders","Top columns","Upper floor + beams","Middle columns","Lower floor + beams","Lower columns","Grade"]

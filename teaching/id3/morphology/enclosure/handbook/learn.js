@@ -747,7 +747,7 @@ export const lessons={
       "Insulating-glass infill": "Glass panel"
     },
     "steps": [
-      "Find the tall supports that reach the folded roof, then the smaller steel frames below it. The large roof can stand on its own, so the glass walls below do not have to carry it.",
+      "Find the tall supports that reach the folded roof, then the smaller steel frames below it. Three round columns and six hollow steel piers carry the roof independently of the smaller frame.",
       "The wide roof shelters the terrace. A second enclosure of glass and colored steel keeps wind and rain out of the rooms beneath it.",
       "Compare the clear and colored rectangles beside the pool. They fit the same grid, so a change of material can control the view without moving the frame.",
       "Two panels meet at a narrow steel member. In a close view, four folded strips of steel make up its cross shape.",

@@ -93,6 +93,13 @@ export function attachmentRows(selection,panel){
       }
     }
     for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.pavillon){
+    const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
+    for(const p of model.parts)if(ids.has(p.unit))follow(p);
+    // A screw reaches one quadrant. Show the complete four-angle section
+    // at that axis, including the through bolts connecting adjacent legs.
+    const axes=new Set([...receivers].map(i=>model.parts[i]).filter(p=>/^Module (upright|rail)$/.test(p.name)).map(p=>p.name+':'+Math.floor(Number(p.uid.split('/').at(-1))/4)));
+    for(const p of model.frame)if(axes.has(p.name+':'+Math.floor(Number(p.uid.split('/').at(-1))/4)))receivers.add(p.id);
   }else if(model.project.napf&&panel.some(r=>/^[ENS]-/.test(r.p.unit))){
     const ids=new Set(panel.map(r=>r.p.unit));
     for(const p of model.parts){

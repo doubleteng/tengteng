@@ -16,7 +16,7 @@ const folded=[
   /40 mm travertine facing plate|Travertine edge beside unfilled reveal/,
   /Perforated folded aluminium|Folded sheet (jamb|head)/,
   /Through-punched copper|Folded sheet return at shared vertical grid/,
-  /Enamelled pan|Returned edge of enamel pan/,
+  /Enamelled pan|Returned edge of enamel pan|Pan fixing lip/,
   /Carrier outer flange|Carrier folded edge/,
   /Formed aluminium face|Side return of the same sheet|Cassette head return|Concealed fixing upstand|Lower inward turn|Folded hook|Hooked tip/,
   /Exterior facing|Side return|End return|Illustrative concealed fixing flange/,

@@ -70,7 +70,7 @@ const members={
  'Suspension cheek':['Metal · illustrative','Connects the back of the cassette frame to the adjustable seat.'],
  'Adjustable hanger seat':['Metal · illustrative','Receives the cassette hanger at the slab-edge angle. Individual connection shapes vary.']
 };
-export default {...record,compiled:true,variants:[{id:'building',title:'Building and cassette'}],
+export default {...record,compiled:true,denseCurtain:true,variants:[{id:'building',title:'Building and cassette'}],
  installedDepth:r=>r.localBox.hi[2],
  explainMember({name}){const a=members[name];if(a)return {title:name,detail:a[0],use:a[1]};}
 };

@@ -213,8 +213,18 @@ export class StudyViewport{
   drawParts(group,rows){
     const batches=new Map(),lines=new Map();
     const enclosed=this.building.zone.singleSource&&!this.isolated&&!this.layerOff.size&&!this.noDecks;
+    const library=this.building.project.denseCurtain;
     for(const row of rows){
       const p=row.p;
+      // The intact Calgary wall uses its actual exterior skins. Keep the
+      // second and third lites, spacers and hangers for the exposed detail.
+      if(library&&enclosed&&(row.context||this.stage===1||group===this.travellingWall)){
+        if(!p.frame&&/^(Starphire center|Solarban 60|IGU peripheral|Opaque insulated|Opaque unit inner|Adjustable hanger|Slab edge|CNC backing|Parapet backing|Parapet upstand|Corner return clip)/.test(p.name))continue;
+        if(row.context&&this.stage>=3&&group!==this.travellingWall&&!row.receiver){
+          if(p.frame&&!/floor|deck|core|truss|girder/i.test(p.name))continue;
+          if(!p.frame&&p.layer==='support')continue;
+        }
+      }
       // In an intact wall the sealed cavity hides thousands of fasteners
       // and their holes. Keep every pick ID and the full solids in memory.
       // Draw those parts when exposed by a section or a layer switch.
@@ -549,7 +559,8 @@ export class StudyViewport{
     const step=now=>{
       if(this.closed)return;
       // A shader compilation or heavy assembly cannot eat the whole shot.
-      elapsed+=Math.max(0,Math.min(this.renderer instanceof SoftwareRenderer?78:50,now-last));last=now;
+      const budget=this.building.project.denseCurtain&&elapsed>0?245:this.renderer instanceof SoftwareRenderer?78:50;
+      elapsed+=Math.max(0,Math.min(budget,now-last));last=now;
       const t=Math.min(1,elapsed/plan.duration);
       this.baseSpan=path.at(plan.move(t),this.camera,this.controls.target);
       if(source){
@@ -628,6 +639,10 @@ export class StudyViewport{
   paint(){
     if(this.closed)return;
     if(this.renderer instanceof SoftwareRenderer)this.renderer.setSize(this.host.clientWidth,this.host.clientHeight);
+    else if(this.building.project.denseCurtain&&this.renderer.getPixelRatio){
+      const ratio=this.renderer.moving?.8:Math.min(2,Math.max(1.4,devicePixelRatio));
+      if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio);
+    }
     // Keep usable depth precision both at a fastener and far outside a block.
     if(this.sphere){
       const cam=this.camera,d=cam.position.distanceTo(this.controls.target);

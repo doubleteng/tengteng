@@ -58,7 +58,7 @@ main.container:has(#atlas){max-width:1680px}
 #atlas .project-card:is(:hover,:focus-within) .project-image{outline:2px solid var(--teal);outline-offset:1px}
 #atlas .project-card:is(:hover,:focus-within) h3{color:var(--teal)}
 #atlas [hidden]{display:none!important}
-#atlas .filtered{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px var(--gap);align-content:start}
+#atlas .filtered{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:22px var(--gap);align-content:start}
 #atlas .filtered .results,#atlas .filtered .empty{grid-column:1/-1;margin-bottom:0}
 #atlas .filtered :is(section,.wall,.primary-groups,.disciplines,.field,.foundations,.applications){display:contents}
 #atlas .filtered :is(section h2,.research-link,.group-label){display:none}
@@ -100,6 +100,13 @@ main.container:has(#atlas){max-width:1680px}
  #atlas .foundations .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
  #atlas .applications .group-label:before{content:"↓"}
 }
+#atlas .leaving{position:absolute;pointer-events:none;z-index:1;margin:0}
+#atlas .leaving .project-image{outline:0}
+#atlas .leaving .eyebrow{display:flex;justify-content:space-between}
+#atlas .leaving h3{font:var(--text-card)/1.25 var(--serif);letter-spacing:-.015em}
+#atlas #research-projects{position:relative}
+#atlas .in-flight{position:relative;z-index:2;will-change:transform,opacity;pointer-events:none}
+#atlas .in-flight .project-image{transition:none}
 </style>
 <div id="atlas">
   <header class="framework-overview" id="computational-materiality">
@@ -268,13 +275,26 @@ main.container:has(#atlas){max-width:1680px}
     card.addEventListener('focusin', () => preview(card));
     card.addEventListener('focusout', () => preview(null));
   }
+  const ghosts = new Set();
+  let generation = 0;
   function render(animate) {
+    const turn = ++generation;
     const before = new Map();
     const move = animate && !reduced.matches && !!Element.prototype.animate;
-    if (move) for (const card of cards) {
-      if (!card.hidden) before.set(card,card.getBoundingClientRect());
-    }
-    motions.forEach(m => m.cancel());
+    const oldPanel = panel.getBoundingClientRect();
+    if (move) {
+      for (const card of cards) {
+        if (card.hidden) continue;
+        const rect = card.querySelector('.project-image').getBoundingClientRect();
+        before.set(card,{left:rect.left-oldPanel.left,top:rect.top-oldPanel.top,
+          width:rect.width,opacity:Number(getComputedStyle(card).opacity)});
+      }
+      // Keep the document tall enough while the browser scrolls back from a lower row.
+      panel.style.minHeight = oldPanel.height + 'px';
+    } else panel.style.minHeight = '';
+    ghosts.forEach(el => el.remove());
+    ghosts.clear();
+    motions.forEach((m,card) => { m.cancel(); card.classList.remove('in-flight'); });
     motions.clear();
     preview(null);
     const keys = [...selected];
@@ -300,24 +320,59 @@ main.container:has(#atlas){max-width:1680px}
       summary.focus({preventScroll:true});
     }
     const top = header.offsetHeight + (narrow.matches ? summary.offsetHeight + 16 : 10);
-    const delta = panel.getBoundingClientRect().top - top;
-    if (delta < -1 || narrow.matches || delta > window.innerHeight * .45) window.scrollBy({top:delta,behavior:'instant'});
-    if (!move) return;
-    // Measure all final positions before starting any animation.
-    const after = cards.filter(c => !c.hidden).map(c => [c,c.getBoundingClientRect()]);
-    for (const [card,to] of after) {
-      const from = before.get(card);
-      const duration = 520;
-      const start = from && from.width && from.height
-        ? {transform:'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scale('+(from.width/to.width)+')',opacity:1}
-        : {transform:'translateY(15px) scale(.94)',opacity:0};
-      const motion = card.animate([
-        {...start,transformOrigin:'top left'},
-        {transform:'none',transformOrigin:'top left',opacity:1}
-      ],{duration,easing:'cubic-bezier(.22,.7,.24,1)'});
-      motions.set(card,motion);
-      motion.onfinish = () => { if (motions.get(card) === motion) motions.delete(card); };
+    const origin = panel.getBoundingClientRect();
+    const delta = origin.top - top;
+    if (delta < -1 || narrow.matches || delta > window.innerHeight * .45) {
+      window.scrollBy({top:delta,behavior:move ? 'smooth' : 'instant'});
     }
+    if (!move) return;
+    // Work in grid coordinates so page scrolling never changes a tile's path.
+    const after = cards.filter(c => !c.hidden).map(card => {
+      const rect = card.querySelector('.project-image').getBoundingClientRect();
+      return [card,rect.left-origin.left,rect.top-origin.top,rect.width];
+    });
+    const running = [];
+    for (const [card,from] of before) {
+      if (!card.hidden || from.opacity < .05) continue;
+      const ghost = card.querySelector('.project-link').cloneNode(true);
+      ghost.removeAttribute('href');
+      ghost.hidden = false;
+      ghost.inert = true;
+      ghost.setAttribute('aria-hidden','true');
+      ghost.removeAttribute('data-keys');
+      ghost.className = 'leaving project-link';
+      ghost.querySelectorAll('.thumbnail-preview').forEach(el => el.remove());
+      ghost.querySelector('.project-image').classList.remove('is-previewing');
+      Object.assign(ghost.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px'});
+      panel.append(ghost);
+      ghosts.add(ghost);
+      const fade = ghost.animate([{opacity:from.opacity,transform:'scale(1)'},{opacity:0,transform:'scale(.9)'}],
+        {duration:240,easing:'ease-out',fill:'forwards'});
+      fade.onfinish = () => { ghost.remove(); ghosts.delete(ghost); };
+      running.push(fade.finished);
+    }
+    for (const [card,x,y,width] of after) {
+      const from = before.get(card);
+      const dx = from ? from.left-x : 0;
+      const dy = from ? from.top-y : 36;
+      const scale = from ? from.width/width : .92;
+      if (from && Math.abs(dx)+Math.abs(dy)<.5 && Math.abs(scale-1)<.002 && from.opacity===1) continue;
+      card.classList.add('in-flight');
+      const motion = card.animate([
+        {transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')',transformOrigin:'top left',opacity:from?.opacity ?? 0},
+        {transform:'translate3d(0,0,0) scale(1)',transformOrigin:'top left',opacity:1}
+      ],{duration:from ? 740 : 520,delay:from ? 0 : 100,fill:'backwards',easing:'cubic-bezier(.32,0,.16,1)'});
+      motions.set(card,motion);
+      running.push(motion.finished);
+      motion.onfinish = () => {
+        if (motions.get(card) !== motion) return;
+        card.classList.remove('in-flight');
+        motions.delete(card);
+      };
+    }
+    Promise.allSettled(running).then(() => {
+      if (generation === turn) panel.style.minHeight = '';
+    });
   }
   controls.forEach(button => {
     const key = button.dataset.key;

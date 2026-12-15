@@ -93,6 +93,16 @@ export function attachmentRows(selection,panel){
       }
     }
     for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.osu){
+    const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
+    for(const p of model.parts)if(ids.has(p.unit))follow(p);
+    // A fin bridges two concrete edges. Collect both sets of hangers
+    // and restraints without selecting another fin in the stack.
+    for(const i of reached){
+      const p=model.parts[i];
+      if(p.name.startsWith('Concrete body')){ids.add(p.unit);rows.get(i).context=false;}
+    }
+    for(const p of model.parts)if(p.unit?.includes(' / bearing ')&&ids.has(p.unit.split(' / bearing ')[0]))follow(p);
   }else if(model.project.pavillon){
     const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
     for(const p of model.parts)if(ids.has(p.unit))follow(p);

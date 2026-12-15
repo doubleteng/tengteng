@@ -789,7 +789,7 @@ export const lessons={
       "Short pieces of colored glass project from selected joints. Turn the corner to see how their shadows change as the viewing angle changes.",
       "A notch in the edge of the concrete leaves room for a clamp. Adjacent panels form a small recess around the projecting glass.",
       "A transparent colored film sits between layers of glass. It reflects some wavelengths of light and lets others pass, so the color changes as you move.",
-      "Clamps grip the glass at its edge. They connect to metal pieces set into the concrete panel, which is held by the steel building frame."
+      "Three clamps connect each fin to notches in the precast. In this model two upper hangers carry the panel weight and two lower ties restrain the panel against wind. The hardware layout is estimated."
     ],
     "sources": [
       [

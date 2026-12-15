@@ -25,6 +25,11 @@ paths['evergreen']=[select('Topping','Concrete topping'),select('Acoustic mat','
 paths['evergreen_rail']=[level('Mezzanine','Dining wing floor',4.0672),select('Edge beams','Hung mezzanine beam'),select('Hangers','Mezzanine hanger'),select('Upper girders','Upper dining girder'),select('Dining columns','Dining steel column'),select('Lower floor','Below grade floor')]
 paths['national-archives']=[level('Roof','Repository floor',17.69),level('Roof girders','Stack girder',17.15),level('Top columns','Repository column',9.8),level('Storage floor','Repository floor',9.54),level('Girders','Stack girder',9),level('Columns','Repository column',5.15),level('Lower slab','Repository floor',4.89),level('Lower girders','Stack girder',4.35),level('Lower posts','Repository column',0),level('Grade','Repository floor',-.26)]
 paths['national-archives_rail']=[level('Office roof','Office floor',9.79),level('Steel beams','Office beam',9.39),level('Posts','Office column',5),level('Office slab','Office floor',4.79),level('Lower beams','Office beam',4.39),level('Lower posts','Office column',0),level('Grade','Office floor',-.21)]
+plantBase=[select('Columns','Steel column'),select('Ground floor','Ground slab'),select('Concrete beams','Ground floor beam'),
+ select('Piers and buttresses',['Wall buttress','Basement pier']),select('Base slab','Basement slab')]
+paths['osu-chiller']=[select('Tower feet','Equipment bearing'),select('Rails','Equipment rail'),select('Transfer beams','Tower transfer beam')]+plantBase
+paths['osu-chiller_rail']=[select('Crown girders','Crown girder'),level('Ties','Facade tie beam',37.63),
+ select('Heads','Crown head block'),select('Screen posts','Screen post')]+plantBase
 paths['pavillon-le-corbusier']=[
  select('Steel sheets',['Welded canopy sheet','Link sheet']),
  select('Welded ribs',['Welded stiffener','Canopy spine','Link seam']),
@@ -72,6 +77,9 @@ for key,path in paths.items():
  for j in range(len(groups)-2,-1,-1):
   groups[j]=connected(groups[j+1],groups[j])
  if not all(groups):continue
+ if key=='osu-chiller_rail':
+  groups=groups[:1]+[groups[1]|groups[2]]+groups[3:]
+  labels=labels[:1]+['Ties and heads']+labels[3:]
  if key=='pavillon-le-corbusier_rail':
   groups=groups[:2]+[groups[2]|groups[3]]+groups[4:]
   labels=labels[:2]+['Rails + joints']+labels[4:]

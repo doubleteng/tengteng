@@ -12,6 +12,10 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d);};
 const size=(b,i)=>b.hi[i]-b.lo[i];
 function axes(model,p,eye,selected){
+  if(model.project.osu&&p.unit?.startsWith("side/")){
+    const n={west:[-1,0,0],east:[1,0,0],south:[0,0,1],north:[0,0,-1]}[p.unit.split("/")[1]];
+    return [[-n[2],0,n[0]],[0,1,0],n];
+  }
   // Local sheet axes are independent of the folds, the camera and the
   // long axis of the roof. The normal points out of this installed bay.
   if(p.unit?.startsWith('ax/')){

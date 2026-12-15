@@ -39,6 +39,13 @@ function collect(model){
     // A panel with a fabrication id already has an explicit parts list.
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
+    if(model.project.osu&&product.unit?.startsWith('side/')){
+      if(['panel','finish'].includes(product.layer)){
+        const blade=product.unit.includes('optical fin');
+        add(product.unit,blade?'Laminated dichroic glass fin':'Notched precast enclosure unit',a,product.layer==='panel');
+      }
+      continue;
+    }
     if(model.project.pavillon&&product.unit){
       const glass=product.unit.includes('/glass-');
       if((glass||product.unit.includes('/enamel-'))&&n!=='Carrier-to-frame screw at edge')

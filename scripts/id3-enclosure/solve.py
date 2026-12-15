@@ -56,7 +56,7 @@ def restore(p):
 # Long shared faces on oblique grids accumulate measurable residual volume
 # if their intersection vertices are rounded before export.
 def precision(key):
- return 10 if key in {'pavillon-le-corbusier','evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
+ return 10 if key in {'osu-chiller','pavillon-le-corbusier','evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
 
 def installed(f):
  key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']
@@ -85,7 +85,7 @@ def installed(f):
   for p in parts:
    if p[2]=='zone' and not re.match(r'^(Mount/)?E-([1-6]) / |^E seam [1-5]/|^E bed [0-5]/',p[11]):
     p[2]='enclosure';p[7]=p[8]=0
- if key=='museo-jumex':
+ if key in ('osu-chiller','museo-jumex'):
   for p in parts:
    if p[2]=='zone' and p[11].startswith('side/'):
     p[2]='enclosure';p[7]=p[8]=0
@@ -120,8 +120,18 @@ def installed(f):
  'tortosa':-.49,'erie':-.3,'calgary-library_building':-.245,
  'yale-british-art':-.49,'spiez':-.1154,'van-buren':-.12,'barnes':-.22}
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
+ if key=='osu-chiller':
+  tools={p[11]:make(p[9]) for p in parts if p[1]=='Aperture tool'}
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='osu-chiller':
+   if n=='Aperture tool':return -1
+   if n=='Stainless pin':return 0
+   if l in ('joint','support','fixing'):return 1
+   if scope!='structure':return 3 if n.startswith('Concrete body') else 2
+   if n in ('Steel column','Screen post','Facade girder','Crown girder','Ground floor beam','Facade tie beam'):return 4
+   if n in ('Opening trimmer','Facade tie beam'):return 6
+   return 5
   if key=='pavillon-le-corbusier':
    if n in ('Welded canopy sheet','Link sheet'):return 0
    if n in ('Canopy edge girder','Link girder'):return 1
@@ -235,10 +245,11 @@ def installed(f):
   s=make(p[9])
   if s.is_empty():s=restore(p);tags['restored']+=1
   if s.is_empty():raise ValueError(p[:3])
+  if key=='osu-chiller' and n.startswith('Concrete body') and p[11] in tools:s=s-tools[p[11]]
   if key=='national-archives' and (n=='Monolithic precast unit with cast relief' or p[3]=='joint'):
    s=cut(s,[door for door in openings if not disjoint(s,door)])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
+   if key not in ('osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
    s=s-porch

@@ -155,6 +155,17 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='osu-chiller':
+    route={'Concrete body with cast pockets':['Cast-in plate at rear face'],
+     'Cast-in plate at rear face':['Panel hanger'],'Panel hanger':['Bearing seat welded to receiver'],
+     'Bearing seat welded to receiver':['Facade girder','Crown girder'],
+     'Insert at rear face':['Bent restraint plate'],'Bent restraint plate':['Return at primary frame'],
+     'Return at primary frame':['Facade girder'],
+     'First glass lite':['Stainless pin'],'Second glass lite':['Stainless pin'],'Optical film':['Stainless pin'],
+     'Stainless pin':['Clamp cheek through panel notch'],
+     'Clamp cheek through panel notch':['Backing leg embedded at precast edge'],
+     'Backing leg embedded at precast edge':['Concrete body with cast pockets']}
+    if q[1] in route and records[i][1] not in route[q[1]]:continue
    if key=='pavillon-le-corbusier' and q[11]:
     # Follow each cassette's own folded carrier and installation screws.
     route={'Enamelled pan':['Returned edge of enamel pan'],

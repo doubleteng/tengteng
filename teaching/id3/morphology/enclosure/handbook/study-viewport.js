@@ -166,7 +166,7 @@ export class StudyViewport{
     const id=[this.stage,this.selection.family.index,this.selection.unit.id,this.wide,this.wall].join('|');
     if(this.prepared!==id){
       const stage=this.stage,s=this.selection;
-      this.original=stage===5&&this.wide&&(this.building.project.retrofit||this.building.project.stackedPrecast||this.building.project.evergreen||this.building.project.pavillon||this.building.project.napf||this.building.project.hsib||this.building.project.jumex)?
+      this.original=stage===5&&this.wide&&(this.building.project.retrofit||this.building.project.stackedPrecast||this.building.project.evergreen||this.building.project.osu||this.building.project.pavillon||this.building.project.napf||this.building.project.hsib||this.building.project.jumex)?
         (s.surface?s.rows(5,false):studyParts(s,5,true)):stage>=3?sectionRows(s,stage):studyParts(s,stage,this.wide);
       if(stage===5&&!this.wide){
         // The receiving part stays solid. Retain all other floors and
@@ -448,7 +448,7 @@ export class StudyViewport{
       const normal=vec(this.selection.basis?.[2]||[z.outward[0],0,z.outward[1]]);
       if((this.pickPoint||axis.dot(normal)>.13)&&Math.abs(axis.y)<.99999)dir.copy(axis);
     }
-    if((this.building.project.retrofit||this.building.project.stackedPrecast||this.building.project.evergreen||this.building.project.pavillon||this.building.project.napf||this.building.project.hsib||this.building.project.jumex)&&this.stage===5&&!this.wide&&freeView){
+    if((this.building.project.retrofit||this.building.project.stackedPrecast||this.building.project.evergreen||this.building.project.osu||this.building.project.pavillon||this.building.project.napf||this.building.project.hsib||this.building.project.jumex)&&this.stage===5&&!this.wide&&freeView){
       const [along,up,out]=this.selection.basis||[[z.along[0],0,z.along[1]],[0,1,0],[z.outward[0],0,z.outward[1]]];
       dir.copy(vec(out)).negate().addScaledVector(vec(along),.78).addScaledVector(vec(up),.32).normalize();
     }
@@ -461,7 +461,7 @@ export class StudyViewport{
       for(const r of this.rows){
         if(r.owner||r.context||r.continuation||r.frameContext&&!r.receiver)continue;
         const contact=new T.Box3(vec(r.base.lo),vec(r.base.hi));
-        if(!(this.building.project.retrofit||this.building.project.stackedPrecast||this.building.project.evergreen||this.building.project.pavillon||this.building.project.napf||this.building.project.hsib||this.building.project.jumex))contact.intersect(region);
+        if(!(this.building.project.retrofit||this.building.project.stackedPrecast||this.building.project.evergreen||this.building.project.osu||this.building.project.pavillon||this.building.project.napf||this.building.project.hsib||this.building.project.jumex))contact.intersect(region);
         if(!contact.isEmpty())frame.union(contact);
       }
     }

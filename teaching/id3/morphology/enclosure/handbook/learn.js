@@ -280,7 +280,7 @@ export const lessons={
       "Find the line of the gym floor, then look for the nearest horizontal panel joint. These two lines can sit at different heights.",
       "A flexible seal fills the narrow gap between concrete panels. It can stretch as the panels warm up and cool down.",
       "The polished surface is part of the concrete. Grinding away a thin outer layer exposes small stones in the mix. The window sits back from that surface.",
-      "A small seat under a heavy panel can carry its weight. Another connection higher up keeps the panel from tipping when wind pushes or pulls on it."
+      "In this study, pads pass the weight of each panel to concrete below. Separate ties restrain the panel against wind. The window has its own frame and clips."
     ],
     "sources": [
       [

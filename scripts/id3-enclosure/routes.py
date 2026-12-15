@@ -6,6 +6,7 @@ paths=json.loads(source.read_text())
 def select(label,name):return [label,name,None]
 paths['spiez'][-1]=select('Wood post','Glulam post')
 paths['spiez'].append(select('Concrete base','Concrete base'))
+paths['erie']=[select('Gym deck','Gym roof deck'),select('Roof beams','Gym roof beam'),select('Gym girders','Deep gym girder'),select('Steel posts','Column'),select('Column bases','Column footing')]
 paths['museo-jumex']=[paths['museo-jumex'][0],select('Deep beam','Column line girder'),select('Round column','Concrete column'),select('Plaza floor','Public plaza')]
 paths['tortosa']+=[['Street level','Concrete floor',[0]],select('Basement wall',['Basement bearing wall','Basement wall','Concrete column']),select('Basement floor','Basement floor')]
 def level(label,name,y):return [label,name,{'base':y}]

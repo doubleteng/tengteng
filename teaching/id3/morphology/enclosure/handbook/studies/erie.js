@@ -7,12 +7,10 @@ function role(p){
  if(/bearing pad/i.test(n))return ['Bearing pad, compound unconfirmed','Distributes the precast reaction at the illustrated bearing.'];
  if(/recessed joint face|perimeter seal/i.test(n))return ['Joint closure, material unconfirmed','Closes the exposed gap while accommodating relative movement.'];
  if(/mullion|transom/i.test(n))return ['Metal window frame, alloy unconfirmed','Locates glass edges and transfers pressure into the window perimeter.'];
- if(/plate at concrete|seat|adjusting plate/i.test(n))return ['Steel, illustrated precast connection','Transfers a bearing or restraint reaction from the concrete unit to the floor-edge steel.'];
+ if(/plate|lateral tie|fixing clip/i.test(n))return ['Steel, illustrated precast connection','Illustrates lateral restraint at the steel frame.'];
 }
-export default {audit:{source,findings:'The ground, second and gym plans have different footprints and circulation openings. The model retains the double-height west entrance below the gym, the raised roof over the central court, and two lower roofs with separate notches at the existing school. The gym photograph locates transverse members between longitudinal steel girders.',limits:'Architectural Record identifies braced steel framing. These sources leave the complete brace elevations, footings, secondary member sizes and individual panel embeds unresolved. The illustrated precast seats are estimated.'},families:[
- {label:'Polished architectural precast panel',material:'Pigmented concrete with an integral polished surface',unit:/panel/i,coarse:/precast|opaque|concrete head/i,role},
- {through:(p,units)=>{
-   if(units.some(u=>p.unit===u.id.split(' / lite ')[0])&&p.layer==='support')return true;
-   return p.unit==='Gym floor / sand panel'&&['panel','fixing','support'].includes(p.layer);
- },captions:{5:'The wall section places the recessed glass and its frame behind the precast edges. The adjacent sand-coloured panel bears on the floor-edge steel. The as-built anchorage of the window frame is unresolved.'},label:'Recessed insulating glass unit',material:'Low-e insulating glass',unit:/window \/ lite \d+/i,coarse:/low-e|glaz|window/i,role}
+export default {audit:{source,findings:'The long elevation distinguishes classroom frames, gym windows and staggered precast courses. The section places the gym roof between two lower roofs. The front court has a mesh screen.',limits:'The plans and wall sections establish the principal openings and levels. The gym roof is scaled from the section. The 44 ft 2 in datum labels the existing roof. Steel sizes, framing layout, interface with the existing school, rear perforations, foundation sizes and connection hardware are schematic. The complete bracing layout and panel reinforcement remain unknown.'},families:[
+ {label:'Polished architectural precast panel',material:'Pigmented concrete with an integral polished surface',unit:/^Study .* panel$/,coarse:/precast|opaque|concrete head/i,role},
+ {label:'Recessed insulating glass unit',material:'Low-e insulating glass',unit:/^Study .*window \/ lite \d+$/i,coarse:/low-e|glaz|window/i,role,
+ captions:{4:'Two glass sheets enclose a sealed space. The perimeter spacer maintains their separation.',5:'Trace the glass edges to the window frame. The sill bears on two pads over concrete. The two jamb clips illustrate a possible lateral connection to steel.'}}
 ]};

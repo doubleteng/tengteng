@@ -120,6 +120,15 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='erie':
+    to=records[i]
+    def owner(t):return (t[11] or '').removeprefix('Mount/').split(' / lite ')[0]
+    if q[1] not in ('Recessed joint face','School interface','Entry rail','Entry jamb','Entry glazing','Gym end lining','Roof membrane'):
+     if i not in structural and owner(q)!=owner(to):continue
+     if q[1]=='Glass lite' and to[1] not in ('Window mullion','Window transom'):continue
+     if q[1].endswith('bearing pad') and i in structural and to[1]!='Foundation wall':continue
+     if q[1]=='Polished architectural concrete panel' and to[1] not in ('Panel restraint plate','Panel bearing pad'):continue
+    c=cost+1
    if key=='crac':
     to=records[i]
     if i not in structural and cassette(q)!=cassette(to):continue
@@ -176,6 +185,7 @@ def pack(f):
   cat=0 if q[2]=='structure' else 1 if q[2]=='enclosure' else 3 if j in structural else 2
   hist[cat]+=1
   near=([ids[k] for k in links[j] if k in ids and records[k][2]!='enclosure'] if cat in [2,3] else [])
+  if key=="erie" and q[1].endswith("bearing pad"):near=[ids[k] for k in links[j] if k in ids]
   packed.append([cat,q[0],q[1],q[3],q[10],q[11],q[12],s,ref.tolist(),ids.get(parent[j],-1),near])
  raw=json.dumps([shapes,packed]+([1/scale] if scale!=100000000 else []),separators=(',',':'),ensure_ascii=False).encode('utf8')
  b=base64.b64encode(gzip.compress(raw,compresslevel=7,mtime=0)).decode()

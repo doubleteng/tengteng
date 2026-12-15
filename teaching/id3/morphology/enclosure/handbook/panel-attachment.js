@@ -47,7 +47,23 @@ export function attachmentRows(selection,panel){
     if(r.p.id>=0)follow(model.parts[r.p.id]);
     if(r.p.next>=0&&!body.has(r.p.next))follow(model.parts[r.p.next]);
   }
-  if(model.project.retrofit){
+  if(model.project.stackedPrecast){
+    const keys=new Set(panel.map(r=>r.p.unit.split(' / lite ')[0]));
+    for(const p of model.parts){
+      if(p.frame||!keys.has(p.unit.replace(/^Mount\//,'')))continue;
+      follow(p);
+      // Display the real lower bearing surface without recursively selecting its hardware.
+      if(p.name.endsWith('bearing pad'))for(const id of p.near){
+        const q=model.parts[id];
+        if(q.bb.hi[1]>p.bb.lo[1]+.00001)continue;
+        if(q.frame)receivers.add(id);
+        else if(q.name==='Polished architectural concrete panel'){
+          register(q);
+          Object.assign(rows.get(id),{receiver:true,context:true,delta:zero});
+        }
+      }
+    }
+  }else if(model.project.retrofit){
     // Register the timber chassis and all the steel for this lift only.
     // A through route from one sheet alone misses parallel bearings.
     const ids=new Set(panel.map(r=>r.p.unit.split(' • ')[0]));

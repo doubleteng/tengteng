@@ -56,7 +56,7 @@ def restore(p):
 # Long shared faces on oblique grids accumulate measurable residual volume
 # if their intersection vertices are rounded before export.
 def precision(key):
- return 10 if key in {'crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
+ return 10 if key in {'erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
 
 def installed(f):
  key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']

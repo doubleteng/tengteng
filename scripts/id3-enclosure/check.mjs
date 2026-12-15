@@ -32,6 +32,23 @@ function checkMount(s){
     assert(parts.every(r=>r.p.unit===group),group+' wrong support');
   }
 }
+function checkPrecast(s){
+  const rows=sectionRows(s,5),model=s.model;
+  const selected=rows.filter(r=>r.owner);
+  const key=selected[0].p.unit.split(' / lite ')[0];
+  const mounts=model.parts.filter(p=>p.unit==='Mount/'+key);
+  assert(rows.every(r=>r.receiver||r.p.unit===key||r.p.unit.split(' / lite ')[0]===key||
+    mounts.includes(r.p)),key+' unrelated attachment');
+  assert(mounts.every(p=>rows.some(r=>r.p===p)),key+' incomplete attachment');
+  assert(bearingPath(model,selected,rows.filter(r=>!r.owner)),key+' lost contact with steel');
+  const seats=mounts.filter(p=>p.name.endsWith('bearing pad'));
+  assert.equal(seats.length,2);
+  for(const p of seats){
+    // End this contact test at the underlying panel, which is a skin in the full graph.
+    const below=rows.filter(r=>r.receiver&&r.p.bb.hi[1]<=p.bb.lo[1]+.00001);
+    assert(bearingPath(model,rows.filter(r=>r.p===p),below.map(r=>({...r,p:{...r.p,frame:true}}))),key+' gap below bearing');
+  }
+}
 function checkRetrofit(s){
   const rows=sectionRows(s,5),panel=rows.filter(r=>r.owner);
   const key=panel[0].p.unit.split(' • ')[0];
@@ -80,6 +97,13 @@ if(key==='springsteen'){
     if(p.name==='Acoustic glass leaf')assert.equal(model.parts[p.next].name,'Stage glazing carrier');
   }
 }
+if(main.stackedPrecast)for(const p of model.parts){
+  if(p.name==='Glass lite')assert(/^Window (mullion|transom)$/.test(model.parts[p.next].name));
+  if(p.name.endsWith('bearing pad')){
+    const below=p.near.map(i=>model.parts[i]).filter(q=>q.bb.hi[1]<=p.bb.lo[1]+.00001);
+    assert(below.some(q=>['Polished architectural concrete panel','Foundation wall'].includes(q.name)));
+  }
+}
 const counts=s.families.map(f=>[f.label,f.modules.length]);
 if(main.compiled&&key==='90-100')assert.deepEqual(counts,[['Folded steel wall panel',20]]);
 else if(process.env.OUT)assert.deepEqual(counts,JSON.parse(fs.readFileSync(process.env.OUT+'/'+key+'.json')).families);
@@ -92,6 +116,7 @@ for(const f of s.families){
 
  for(const u of f.modules){
   s.activate(f,u.id);total++
+  if(main.stackedPrecast)checkPrecast(s);
   if(main.retrofit)checkRetrofit(s);
   if(main.mountGroup&&f===s.families[0])checkMount(s);
   if(main.atelier && u.id.endsWith('course 1 / sheet 4')){

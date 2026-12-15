@@ -48,14 +48,17 @@ function make(s,joint){
   const foot={lo:[bounds.lo[0]-e[0],bounds.lo[1]-e[1],bounds.lo[2]-reach],
     hi:[bounds.hi[0]+e[0],bounds.hi[1]+e[1],bounds.hi[2]+.014]};
   const broad=toWorld(foot,origin,basis);
-  const local=r=>({...r,p:model.project.retrofit?r.p:role(r.p),localBox:r.clipped?r.localBox:box(r.p),delta:[0,0,0]});
+  const local=r=>({...r,p:(model.project.retrofit||model.project.stackedPrecast)?r.p:role(r.p),localBox:r.clipped?r.localBox:box(r.p),delta:[0,0,0]});
   for(const r of owners)members.set(r.p.id,local(r));
   const receivers=new Set(mounting.filter(r=>r.receiver).map(r=>r.p.id));
   const inPath=new Set(mounting.filter(r=>!r.context&&!r.frameContext&&!r.owner).map(r=>r.p.id));
   const walls=[];
   for(const p of model.parts){
     if(members.has(p.id)||!overlaps(p.bb,broad))continue;
-    if(model.project.retrofit){
+    if(model.project.stackedPrecast){
+      if(p.frame||p.unit.startsWith('Mount/'))continue;
+      if(!owners.some(r=>r.p.unit.split(' / lite ')[0]===p.unit)&&!(joint&&p.layer==='joint'&&p.name==='Recessed joint face'))continue;
+    }else if(model.project.retrofit){
       if(p.frame||p.unit.startsWith('Mount/'))continue;
       const key=p.unit.split(' • ')[0];
       if(!owners.some(r=>r.p.unit.split(' • ')[0]===key))continue;
@@ -134,7 +137,7 @@ function make(s,joint){
   }
   const rows=[];
   for(const r of members.values()){
-    const divided=model.project.retrofit?[r]:plies(r,model,origin,basis);
+    const divided=(model.project.retrofit||model.project.stackedPrecast)?[r]:plies(r,model,origin,basis);
     if(divided.length>1)for(const part of divided)delete part.whole;
     rows.push(...divided);
   }
@@ -173,7 +176,7 @@ function retrofitAttachment(s){
   for(const r of path)if(r.receiver){
     const b=box(r.p);
     const crop=section(model,r.p,origin,basis,b,foot);
-    active.push({...r,localBox:b,...crop});
+    active.push({...r,context:false,localBox:b,...crop});
   }
   constrain(active,s,basis,origin,true);
   return active;
@@ -183,7 +186,7 @@ export function sectionRows(s,stage){
   const joint=stage===3;
   let cache=cached.get(s.unit);
   if(!cache||cache.unit!==s.unit){cache={unit:s.unit};cached.set(s.unit,cache);}
-  if(s.model.project.retrofit&&stage===5){
+  if((s.model.project.retrofit||s.model.project.stackedPrecast)&&stage===5){
     cache.local??=retrofitAttachment(s);
     return cache.local.map(r=>({...r,delta:[...r.delta]}));
   }

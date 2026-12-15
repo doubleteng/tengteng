@@ -367,13 +367,14 @@ main.container:has(#atlas){max-width:1680px}
       card.classList.add('in-flight');
       tracks.push({card,from:initial,to,base:to,exit:false});
     }
+    const duration = 2000;
     const clamp = v => Math.min(1,Math.max(0,v));
     const smooth = v => v*v*(3-2*v);
     function paint(elapsed) {
       for (const track of tracks) {
         const {card,from,to,base,exit} = track;
         if (track.done) continue;
-        const p = clamp((elapsed-(exit ? 0 : 55))/(exit ? 370 : 990));
+        const p = clamp(elapsed / (exit ? duration * .32 : duration));
         const t = smooth(p);
         const x = from.x+(to.x-from.x)*t-base.x;
         const y = from.y+(to.y-from.y)*t-base.y;
@@ -387,15 +388,15 @@ main.container:has(#atlas){max-width:1680px}
         }
       }
     }
-    // Start the clock after the first paint. Cap each advance on a slow frame.
-    let last, elapsed = 0;
+    // Measure two seconds from the first rendered frame, regardless of refresh rate.
+    let started;
     paint(0);
     if (scroll) window.scrollBy({top:delta,behavior:'smooth'});
     function step(now) {
-      if (last !== undefined) elapsed += Math.min(40,now-last);
-      last = now;
+      if (started === undefined) started = now;
+      const elapsed = now-started;
       paint(elapsed);
-      if (elapsed<1045) raf = requestAnimationFrame(step);
+      if (elapsed<duration) raf = requestAnimationFrame(step);
       else panel.style.minHeight = '';
     }
     raf = requestAnimationFrame(step);

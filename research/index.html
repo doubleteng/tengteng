@@ -25,6 +25,8 @@ main.container:has(#atlas){max-width:1680px}
 #atlas .block{border-top:1px solid var(--line);margin-top:7px;padding-top:6px}
 #atlas .label,#atlas .directory .section-key{font-size:11px;letter-spacing:.075em;text-transform:uppercase;padding:3px 6px;display:block}
 #atlas .directory .section-key{display:flex}
+#atlas .directory .block>.label,#atlas .directory button.section-key{color:#000;font-weight:700}
+#atlas .directory button.section-key[aria-pressed=true]{background:var(--tint);box-shadow:inset 3px 0 var(--teal)}
 #atlas .branch{margin:2px 0 0 10px;border-left:1px solid var(--teal);padding-left:8px}
 #atlas .branch .label{color:var(--teal);font-size:10px}
 #atlas .directory .branch button{font-size:var(--text-label)}
@@ -136,9 +138,9 @@ main.container:has(#atlas){max-width:1680px}
           <button type="button" data-key="materiality" aria-pressed="false"><span>Materiality</span><small aria-hidden="true"></small></button>
           <div class="branch" role="group" aria-label="Materiality variables">
             <span class="label">Materiality Variables</span>
-            <button type="button" data-key="composition" aria-pressed="false"><span>Composition</span><small aria-hidden="true"></small></button>
-            <button type="button" data-key="distribution" aria-pressed="false"><span>Distribution</span><small aria-hidden="true"></small></button>
-            <button type="button" data-key="transitions" aria-pressed="false"><span>Transitions</span><small aria-hidden="true"></small></button>
+            <button type="button" data-key="composition" aria-pressed="false"><span>Material Composition</span><small aria-hidden="true"></small></button>
+            <button type="button" data-key="distribution" aria-pressed="false"><span>Material Distribution</span><small aria-hidden="true"></small></button>
+            <button type="button" data-key="transitions" aria-pressed="false"><span>Material Transitions</span><small aria-hidden="true"></small></button>
           </div>
         </div>
         <div class="block">

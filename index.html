@@ -1,6 +1,6 @@
 ---
 title: Computational Design through Materiality
-description: Materiality as an active dimension of computational design. Research, teaching, and architectural practice by Teng Teng.
+description: Materiality as an active dimension of computational design. Research, design, and computational tools by Teng Teng.
 ---
 <style>
 .home-index-heading {
@@ -78,6 +78,7 @@ description: Materiality as an active dimension of computational design. Researc
 {% assign published_projects = site.projects | where: 'published', true %}
 <div class="project-grid home-catalog" id="home-projects">
   {% for project in published_projects %}
+    {% if project.category == 'teaching' %}{% continue %}{% endif %}
     {% assign core_order = 0 %}
     {% for core_url in site.data.home.core_projects %}
       {% if project.url == core_url %}{% assign core_order = forloop.index %}{% endif %}
@@ -90,8 +91,6 @@ description: Materiality as an active dimension of computational design. Researc
       {% if project.research_areas contains 'material-computation' or home_topics contains 'fabrication' or home_topics contains 'material' or home_topics contains 'printing' %}{% assign home_weight = site.data.home.priority_weight %}{% endif %}
     {% elsif project.category == 'design' %}
       {% if project.built == true or site.data.home.built_design_projects contains project.url %}{% assign home_weight = site.data.home.priority_weight %}{% endif %}
-    {% elsif project.category == 'teaching' %}
-      {% if home_type contains 'design studio' or home_type contains 'thesis supervision' or home_tags contains 'design-build' %}{% assign home_weight = site.data.home.priority_weight %}{% endif %}
     {% endif %}
     <article class="project-card" data-project-id="{{ project.url | escape }}" data-core-order="{{ core_order }}" data-year="{{ project.year | escape }}" data-category="{{ project.category | escape }}" data-title="{{ project.card_title | default: project.title | escape }}" data-weight="{{ home_weight }}">
       <a href="{{ project.url | relative_url }}" class="project-link">
@@ -121,7 +120,7 @@ description: Materiality as an active dimension of computational design. Researc
   const core = pool.filter(card => Number(card.dataset.coreOrder) > 0)
     .sort((a, b) => Number(a.dataset.coreOrder) - Number(b.dataset.coreOrder)).slice(0, 4);
   const rotatingPool = pool.filter(card => !core.includes(card));
-  const typeOrder = { research: 0, teaching: 1, design: 2, tools: 3 };
+  const typeOrder = { research: 0, design: 1, tools: 2 };
   const year = card => Math.max(0, ...(card.dataset.year.match(/\b\d{4}\b/g) || []).map(Number));
   const byDate = (a, b) => year(b) - year(a) || a.dataset.title.localeCompare(b.dataset.title);
   let selection = [];
@@ -141,9 +140,9 @@ description: Materiality as an active dimension of computational design. Researc
 
   function randomSelection() {
     // Tools share the design discovery quota; core projects use no quota.
-    const groups = ['research', 'design', 'teaching'].map(category => ({
+    const groups = ['research', 'design'].map(category => ({
       category,
-      cards: freshFirst(rotatingPool.filter(card => card.dataset.category === category || (category === 'design' && card.dataset.category === 'tools'))).slice(0, 4)
+      cards: freshFirst(rotatingPool.filter(card => card.dataset.category === category || (category === 'design' && card.dataset.category === 'tools'))).slice(0, Math.ceil((limit - core.length) / 2))
     }));
     const cards = [];
     let previousCategory = core.at(-1)?.dataset.category;

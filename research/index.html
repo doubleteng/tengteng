@@ -104,6 +104,35 @@ description: Computational Materiality makes material composition, spatial distr
  #atlas .foundations .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
  #atlas .applications .group-label:before{content:"↓"}
 }
+#atlas .framework-title{margin:0 0 10px}
+#atlas .research-index{border-bottom:1px solid var(--navy);font-size:var(--text-caption);padding:6px 0}
+#atlas .research-index>div{display:grid;grid-template-columns:200px 1fr;gap:8px}
+#atlas .research-index>div>div{display:flex;flex-wrap:wrap;gap:0 18px}
+#atlas .research-index a{padding:5px 0;line-height:1.35;text-decoration:none}
+#atlas .research-index a:is(:hover,:focus-visible){text-decoration:underline;color:var(--teal)}
+#atlas .index-label{font-size:11px;letter-spacing:.075em;text-transform:uppercase;align-self:start}
+#atlas .research-index span{align-self:center;color:var(--teal)}
+#atlas .disciplines{display:grid;grid-template-columns:repeat(42,minmax(0,1fr));gap:22px 0;margin-inline:-7px}
+#atlas .field{grid-column:span calc(var(--count) * 7);padding-inline:7px}
+#atlas .field:nth-child(n+5){grid-column:span calc(var(--count) * 6)}
+#atlas .field .wall{grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+#atlas .field,#atlas .primary-groups>div,#atlas section{scroll-margin-top:calc(var(--axis-height,145px) + 12px)}
+#atlas .field .group-label{min-height:3.3em;text-wrap:balance}
+@media(max-width:1100px){
+ #atlas .disciplines{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #atlas .disciplines .field{grid-column:span 1}
+ #atlas .field .wall{grid-template-columns:repeat(min(2,var(--count)),minmax(0,1fr))}
+ #atlas .field .group-label{min-height:0}
+}
+@media(max-width:760px){
+ #atlas .research-index>div{display:block}
+ #atlas .research-index .index-label{display:block;margin-top:4px}
+ #atlas .research-index>div>div{gap:0 10px;font-size:12px}
+ #atlas .disciplines .field{grid-column:span 2}
+ #atlas .disciplines .field:nth-last-child(-n+2){grid-column:span 1}
+ #atlas .field .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #atlas .field:nth-last-child(-n+2) .wall{grid-template-columns:1fr}
+}
 </style>
 <div id="atlas">
   <header class="framework-overview" id="computational-materiality">
@@ -127,6 +156,10 @@ description: Computational Materiality makes material composition, spatial distr
       </button>
     </figure>
   </header>
+  {% assign work = site.data.research_atlas %}
+  {% assign indexed_work = work | slice: 6, work.size %}
+  {% assign disciplines = indexed_work | map: 'discipline' | uniq %}
+  <h2 class="framework-title">Research Framework</h2>
   <div class="axes" aria-label="Research framework" role="group">
     <div class="axis dimensions">
       <b>Design dimensions</b>
@@ -140,23 +173,31 @@ description: Computational Materiality makes material composition, spatial distr
     </div>
     <div class="feedback"><span aria-live="polite"></span><button type="button" class="reset">Reset</button></div>
   </div>
-  <p class="hint">Select terms to highlight projects that match all of them. Hover over a project or focus it to see its connections.</p>
+  <nav class="research-index" aria-label="Research contents">
+    <div><a class="index-label" href="#primary-research">Primary Research</a>
+      <div><a href="#foundations">Two Foundational Works</a><span aria-hidden="true"> → </span><a href="#applications">Four Applications</a></div>
+    </div>
+    <div><a class="index-label" href="#interdisciplinary-research">Interdisciplinary Research</a>
+      <div>{% for field in disciplines %}<a href="#field-{{ forloop.index }}">{{ field | escape }}</a>{% endfor %}</div>
+    </div>
+  </nav>
+  <p class="hint">Select terms to highlight related projects. Follow a section link to jump to its projects.</p>
   <div id="research-projects">
     {% assign published_items = site.projects | where: 'published', true %}
-    {% assign work = site.data.research_atlas %}
+    {% assign previous_field = '' %}
     {% for entry in work %}
       {% if forloop.first %}
         <section id="primary-research">
           <h2>Primary Research</h2>
           <p class="research-link">I developed a single-nozzle printing system that mixes materials during extrusion and co-developed slicing software that controls where those mixtures change. Together, these tools let me test how material placement affects structural strength, thermal insulation, flexibility, and shape change.</p>
           <div class="primary-groups">
-            <div class="foundations" role="group" aria-labelledby="foundation-label">
+            <div id="foundations" class="foundations" role="group" aria-labelledby="foundation-label">
               <p class="group-label" id="foundation-label">Two Foundational Works</p>
               <div class="wall">
       {% elsif forloop.index == 3 %}
               </div>
             </div>
-            <div class="applications" role="group" aria-labelledby="application-label">
+            <div id="applications" class="applications" role="group" aria-labelledby="application-label">
               <p class="group-label" id="application-label">Four Applications</p>
               <div class="wall">
       {% elsif forloop.index == 7 %}
@@ -167,6 +208,15 @@ description: Computational Materiality makes material composition, spatial distr
         <section id="interdisciplinary-research">
           <h2>Interdisciplinary Research</h2>
           <p class="research-link">My research in structural engineering, materials science, mechatronics, and advanced manufacturing informs how I design and fabricate graded components. TRI-ARC and Diamanti gave me experience translating load paths into full-scale assemblies. Tests on agarose films showed how composition affects stiffness, while developing Robosense taught me how to coordinate material flow with robot motion.</p>
+          <div class="disciplines">
+      {% endif %}
+      {% if entry.discipline and entry.discipline != previous_field %}
+        {% if previous_field != '' %}</div></div>{% endif %}
+        {% assign previous_field = entry.discipline %}
+        {% assign field_items = work | where: 'discipline', entry.discipline %}
+        {% assign field_number = field_number | default: 0 | plus: 1 %}
+        <div class="field" id="field-{{ field_number }}" role="group" aria-labelledby="field-name-{{ field_number }}" style="--count:{{ field_items.size }}">
+          <p class="group-label" id="field-name-{{ field_number }}">{{ entry.discipline | escape }}</p>
           <div class="wall">
       {% endif %}
       {% assign item = published_items | where: 'url', entry.url | first %}
@@ -184,7 +234,7 @@ description: Computational Materiality makes material composition, spatial distr
         </article>
       {% endif %}
     {% endfor %}
-    </div></section>
+    </div></div></div></section>
   </div>
 </div>
 <script>
@@ -233,6 +283,10 @@ description: Computational Materiality makes material composition, spatial distr
   });
   const header = document.querySelector('.site-header');
   const measure = () => root.style.setProperty('--site-top', header.offsetHeight + 'px');
+  const axes = root.querySelector('.axes');
+  const sizeAxes = () => root.style.setProperty('--axis-height', axes.offsetHeight + 'px');
+  sizeAxes();
+  new ResizeObserver(sizeAxes).observe(axes);
   measure();
   new ResizeObserver(measure).observe(header);
   const anchors = {'material-computation':0,'interfaces-and-tools':21,'material-distribution':2,'behavior-and-form':5,'transitions-and-fabrication':0,'equilibrium-and-materialization':6,'interaction-and-media':21,'spatial-history':23};

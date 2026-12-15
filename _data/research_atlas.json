@@ -39,37 +39,78 @@
     "url": "/research/tri-arc-pavilion/",
     "title": "TRI-ARC",
     "field": "Structures",
-    "keys": "topology distribution performance"
-  },
-  {
-    "url": "/research/diamanti-3d-printed-post-tensioned-concrete-canopy/",
-    "title": "Diamanti",
-    "field": "Structures",
-    "keys": "morphology topology composition performance"
-  },
-  {
-    "url": "/design/floralis-an-etfe-clad-multilaminar-timber-structure/",
-    "title": "Floralis",
-    "field": "Structures",
-    "keys": "morphology topology distribution performance"
-  },
-  {
-    "url": "/research/scutoid-brick/",
-    "title": "Scutoid",
-    "field": "Geometry",
-    "keys": "morphology topology"
+    "keys": "topology distribution performance",
+    "discipline": "Structural Engineering"
   },
   {
     "url": "/research/tuck-folding/",
     "title": "Tuck-Folding",
     "field": "Structures",
-    "keys": "morphology topology design efficiency"
+    "keys": "morphology topology design efficiency",
+    "discipline": "Structural Engineering"
+  },
+  {
+    "url": "/design/floralis-an-etfe-clad-multilaminar-timber-structure/",
+    "title": "Floralis",
+    "field": "Structures",
+    "keys": "morphology topology distribution performance",
+    "discipline": "Structural Engineering"
+  },
+  {
+    "url": "/research/diamanti-3d-printed-post-tensioned-concrete-canopy/",
+    "title": "Diamanti",
+    "field": "Structures",
+    "keys": "morphology topology composition performance",
+    "discipline": "Advanced Manufacturing"
+  },
+  {
+    "url": "/research/minimum-device-maximum-space/",
+    "title": "Minimum Device, Maximum Space",
+    "field": "Fabrication",
+    "keys": "morphology distribution design efficiency",
+    "discipline": "Advanced Manufacturing"
+  },
+  {
+    "url": "/research/scaled-fabrication-models/",
+    "title": "Scaled Fabrication Models",
+    "field": "Fabrication",
+    "keys": "topology efficiency",
+    "discipline": "Advanced Manufacturing"
+  },
+  {
+    "url": "/research/robosense/",
+    "title": "Robosense 3.0",
+    "field": "Robotics",
+    "keys": "morphology design efficiency",
+    "discipline": "Mechatronics & Robotics"
+  },
+  {
+    "url": "/research/pica/",
+    "title": "PICA",
+    "field": "Robotics",
+    "keys": "design efficiency",
+    "discipline": "Mechatronics & Robotics"
+  },
+  {
+    "url": "/research/pinbed/",
+    "title": "Pinbed",
+    "field": "Robotics",
+    "keys": "morphology design",
+    "discipline": "Mechatronics & Robotics"
+  },
+  {
+    "url": "/research/bespoke-paste-printer/",
+    "title": "Bespoke Paste Printer",
+    "field": "Robotics",
+    "keys": "morphology design efficiency",
+    "discipline": "Mechatronics & Robotics"
   },
   {
     "url": "/research/3d-printing-biomineral-infused-concrete-for-enhanced-carbon-capture/",
     "title": "Biomineral-Infused Concrete",
     "field": "Materials",
-    "keys": "morphology composition performance"
+    "keys": "morphology composition performance",
+    "discipline": "Materials Science"
   },
   {
     "url": "https://doi.org/10.1016/j.ijbiomac.2025.141406",
@@ -77,78 +118,56 @@
     "field": "Materials",
     "keys": "composition performance",
     "cover": "/assets/media/research/agarose-films.jpg",
-    "year": "2025"
+    "year": "2025",
+    "discipline": "Materials Science"
   },
   {
-    "url": "/research/minimum-device-maximum-space/",
-    "title": "Minimum Device, Maximum Space",
-    "field": "Fabrication",
-    "keys": "morphology distribution design efficiency"
-  },
-  {
-    "url": "/research/robosense/",
-    "title": "Robosense 3.0",
-    "field": "Robotics",
-    "keys": "morphology design efficiency"
-  },
-  {
-    "url": "/research/pica/",
-    "title": "PICA",
-    "field": "Robotics",
-    "keys": "design efficiency"
-  },
-  {
-    "url": "/research/pinbed/",
-    "title": "Pinbed",
-    "field": "Robotics",
-    "keys": "morphology design"
-  },
-  {
-    "url": "/research/bespoke-paste-printer/",
-    "title": "Bespoke Paste Printer",
-    "field": "Robotics",
-    "keys": "morphology design efficiency"
+    "url": "/research/scutoid-brick/",
+    "title": "Scutoid",
+    "field": "Geometry",
+    "keys": "morphology topology",
+    "discipline": "Computational Design"
   },
   {
     "url": "/research/automated-concrete-toolpaths/",
     "title": "Concrete Toolpaths",
     "field": "Fabrication",
-    "keys": "topology efficiency"
-  },
-  {
-    "url": "/research/scaled-fabrication-models/",
-    "title": "Scaled Fabrication Models",
-    "field": "Fabrication",
-    "keys": "topology efficiency"
+    "keys": "topology efficiency",
+    "discipline": "Computational Design"
   },
   {
     "url": "/research/stresspath/",
     "title": "StressPath",
     "field": "Computation",
-    "keys": "topology composition distribution transitions performance efficiency"
+    "keys": "topology composition distribution transitions performance efficiency",
+    "discipline": "Computational Design"
   },
   {
     "url": "/research/inspire/",
     "title": "INSPIRE",
     "field": "Interaction",
-    "keys": "morphology design"
+    "keys": "morphology design",
+    "discipline": "Human–Computer Interaction"
   },
   {
     "url": "/research/transformable-physical-design-media/",
     "title": "Transformable Physical Design Media",
     "field": "Interaction",
-    "keys": "morphology design performance"
+    "keys": "morphology design performance",
+    "discipline": "Human–Computer Interaction"
   },
   {
     "url": "/research/after-chinatown/",
     "title": "After Chinatown",
     "field": "Digital Humanities",
-    "keys": "design"
+    "keys": "design",
+    "discipline": "Digital Humanities"
   },
   {
     "url": "/research/acadia-author-portal/",
     "title": "ACADIA Conference System",
     "field": "Research Tools",
-    "keys": ""
+    "keys": "",
+    "discipline": "Research Software"
   }
 ]

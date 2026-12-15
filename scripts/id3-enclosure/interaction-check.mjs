@@ -17,6 +17,44 @@ assert.equal(edges.length,24);
 for(let i=0;i<edges.length;i+=2)
   assert.equal(box[edges[i]].filter((x,d)=>x!==box[edges[i+1]][d]).length,1,'face diagonal');
 
+// One long diagonal meets two short diagonals at a nearly collapsed
+// boolean cut. The shared edge vanishes only when both faces are flat.
+const splitPlane=[...box.slice(0,4),[.5,.5+1e-10,1e-10],[1e-10,0,0]];
+const cut=[0,1,2,0,2,4,5,4,3,4,2,3];
+assert.equal(profileIndices(splitPlane,cut).length,8,'cut left a mark across a flat face');
+const folded=splitPlane.map(p=>p.slice());folded[3][2]=1;
+assert.equal(profileIndices(folded,cut).length,12,'actual folded edge was removed');
+
+// At an oblique angle a hidden profile can fall within the usual
+// line-depth bias. Keep the exposed seam, suppress the rear line.
+function glassTest(){
+  const r=Object.create(SoftwareRenderer.prototype);
+  r.projection=new T.Matrix4();r.viewDir=new T.Vector3();
+  r.domElement={};r.ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}};
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,200);
+  cam.position.z=4;
+  const glass=new T.Mesh(new T.PlaneGeometry(2.5,2.5),new T.MeshBasicMaterial({transparent:true,opacity:.52}));
+  glass.rotation.y=.28;scene.add(glass);
+  const lines=[];
+  for(const [y,z] of [[.45,0],[0,-.001],[-.45,-.2]]){
+    const a=new T.Vector3(-.7,y,z),b=new T.Vector3(.7,y,z);
+    lines.push(a.applyEuler(glass.rotation),b.applyEuler(glass.rotation));
+  }
+  const edges=new T.LineSegments(new T.BufferGeometry().setFromPoints(lines),new T.LineBasicMaterial());
+  edges.userData.blocks=new Float32Array([lines.length*3,0,0,0,1]);
+  scene.add(edges);
+  for(const moving of [true,false]){
+    r.moving=moving;r.setSize(190,132);r.render(scene,cam);
+    const bright=r.edgeMask.subarray(0,r.w*Math.floor(r.h*.4));
+    const hidden=r.edgeMask.subarray(r.w*Math.ceil(r.h*.4));
+    assert(bright.filter(Boolean).length>r.w*.5,'missing visible seam');
+    assert(!hidden.some(Boolean),'profile visible through a pane');
+  }
+  for(const o of [glass,edges]){o.geometry.dispose();o.material.dispose();}
+  r.dispose();
+}
+glassTest();
+
 const pending=new Map();
 let clock=0,next=0;
 globalThis.performance={now:()=>clock};
@@ -33,20 +71,22 @@ function finish(vp){
   const end=vp.destination.position.clone();
   runFrame(24);
   assert(vp.flight&&vp.departure,'stage changed without an intermediate frame');
-  let intermediate=0,last=0;
+  let intermediate=0;
   for(let i=0;vp.flight&&i<64;i++){
-    runFrame(25);assert(vp.mix>=last);last=vp.mix;
-    if(vp.mix>0&&vp.mix<1)intermediate++;
+    runFrame(25);
+    if(vp.departure){
+      assert.notEqual(vp.departure.visible,vp.meshes.visible,'two states visible at once');
+      if(vp.camera.position.distanceTo(end)>1e-6)intermediate++;
+    }
   }
-  assert(intermediate>=6,'missing gradual context transition');
+  assert(intermediate>=6,'missing camera travel');
   assert.equal(vp.flight,0);runFrame(16);
-  assert(vp.meshes.visible&&!vp.departure);
+  assert(vp.meshes.visible&&!vp.departure&&!vp.travellingWall);
   assert(vp.camera.position.distanceTo(end)<1e-6);
   assert(!vp.meshes.children.some(o=>o.userData.accent));
 }
 // Traverse all twelve directed edges of the four-button navigation.
-// Test camera movement as well as the visibility mix: the two building
-// views used to share virtually the same position and direction.
+// The outgoing building must stay solid until the panel is in frame.
 function mainViews(vp){
   vp.setStage(0);finish(vp);
   for(const stage of [1,3,5,0,3,1,5,3,0,5,1,0]){
@@ -59,18 +99,25 @@ function mainViews(vp){
       const dir=start.position.clone().sub(start.target);
       assert(dir.angleTo(end.clone().sub(vp.destination.target))>.13,'missing turn toward the wall');
     }
-    let moving=0,mixed=0;
+    let moving=0;
     for(let i=0;i<72&&vp.flight;i++){
       runFrame(25);
       if(vp.camera.position.distanceTo(start.position)>distance*.05&&vp.camera.position.distanceTo(end)>distance*.05)moving++;
-      if(vp.mix>.05&&vp.mix<.95)mixed++;
+      if(vp.departure){
+        assert.notEqual(vp.meshes.visible,vp.departure.visible);
+        if(from<=1&&stage>=3){
+          assert(vp.departure.visible,'installed wall disappeared during approach');
+          if(from===0&&i===20)assert(vp.travellingWall?.visible);
+        }
+        if(from>=3&&stage<=1)assert(vp.meshes.visible,'missing wall on retreat');
+      }
       assert.equal(vp.stage,stage);
     }
-    assert(moving>=14&&mixed>=10,'a main view changed abruptly');
+    assert(moving>=14,'a main view changed abruptly');
     assert(!vp.departure&&!vp.flight&&vp.camera.position.distanceTo(end)<1e-7);
     runFrame(16);
   }
-  // Interrupt before and after the material change. Reversing should
+  // Interrupt a camera move and immediately start another. Reversing should
   // start from the current frame, without going to the former destination.
   for(const [stage,frames] of [[1,3],[3,15],[5,4],[0,7]]){
     const p=vp.camera.position.clone();vp.setStage(stage);
@@ -79,18 +126,41 @@ function mainViews(vp){
   }
   for(let i=0;i<36&&vp.flight;i++)runFrame(50);
   assert.equal(vp.stage,0);assert(!vp.departure&&!vp.flight);
-  // A system preference for less motion keeps the camera still, with
-  // a short dissolve using two independently framed endpoint views.
+  // An explicit zoom must still approach the panel when the OS
+  // disables decorative transitions. Never replace it with a fade.
   vp.reduced=()=>true;
-  const from=vp.camera.position.clone();vp.setStage(1);
-  const to=vp.destination.position.clone();
-  assert(vp.outgoing.camera.position.distanceTo(from)<1e-7);
-  for(let i=0;i<5;i++){
-    runFrame(35);
-    assert(vp.mix>0&&vp.mix<1&&vp.camera.position.distanceTo(to)<1e-7);
+  vp.setStage(1);
+  for(let i=0;i<20;i++)runFrame(35);
+  vp.setStage(3);
+  verifyApproach(vp,true);delete vp.reduced;
+}
+function verifyApproach(vp,short=false){
+  const center=vp.panelCenter(),start=vp.camera.position.clone();
+  const ray=start.clone().sub(center).normalize(),end=vp.destination.position.clone();
+  const perspective=vp.camera.isPerspectiveCamera;
+  let distance=vp.scale(),moved=0;
+  const source=vp.departure;
+  assert(center.distanceTo(vp.destination.target)<1e-6,'camera missed the selected panel');
+  for(let i=0;i<75&&vp.flight;i++){
+    runFrame(25);
+    const scale=vp.scale();
+    assert(scale<=distance+1e-6,'zoom reversed direction');
+    if(scale<distance-1e-6)moved++;
+    distance=scale;
+    if(vp.flight){
+      assert(vp.departure===source&&source.visible&&!vp.meshes.visible,'switched wall before arrival');
+      if(perspective&&!short){
+        const view=vp.camera.position.clone().sub(center).normalize();
+        assert(view.dot(ray)>.9999999,'dolly left the original line of sight');
+      }
+    }
   }
-  for(let i=0;i<5;i++)runFrame(35);
-  assert(!vp.departure&&!vp.flight);delete vp.reduced;
+  assert(!vp.flight&&moved>=(short?12:25),'missing zoom');
+  assert(!vp.departure&&vp.meshes.visible&&vp.camera.position.distanceTo(end)<1e-7);
+  vp.camera.updateMatrixWorld();
+  const q=center.clone().project(vp.camera);
+  assert(Math.hypot(q.x,q.y)<1e-5,'panel is off-centre');
+  runFrame(16);
 }
 function context(vp){
   assert.equal(vp.rows.filter(r=>r.p.id>=0).length,vp.building.parts.length);
@@ -195,7 +265,7 @@ async function check(key){
     const expected=isSurface?other.body:main.pieces;
     assert(expected.every(p=>vp.selection.unit.pieces.includes(p)),key+' lost members');
     const target=seed,neighbor=vp.selection.pair[1];
-    finish(vp);context(vp);wheel(vp);
+    verifyApproach(vp);context(vp);wheel(vp);
     assert(vp.byId.get(target.id).owner===vp.selection.unit,key+" missing selected member "+target.name);
     assert(expected.every(p=>vp.byId.get(p.id).owner===vp.selection.unit));
     checkMotion(vp);

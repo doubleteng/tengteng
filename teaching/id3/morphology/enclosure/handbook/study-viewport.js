@@ -1,6 +1,6 @@
 import {ranges} from './motion-render.js';
 import {siteGround,groundAlpha} from './ground.js';
-import {cameraPath,ease,transitionPlan,ViewBlend} from './camera-move.js';
+import {cameraPath,ease,transitionPlan,panelFraming} from './camera-move.js';
 import {loadGroups} from './load-paths.js';
 import * as T from '../../../lib/three.module.min.js';
 import {OrbitControls} from '../../../lib/controls/OrbitControls.js';
@@ -139,7 +139,7 @@ export class StudyViewport{
     const focus=this.selection.unit.pieces.find(p=>p.layer==='panel'||p.layer==='finish')||this.selection.unit.pieces[0];
     if(this.ready&&!retarget&&!this.emphasis&&previous!==stage&&(previous===1||previous===3)&&stage>=3&&focus)
       this.mark(this.byId.get(focus.id),this.selection.unit);
-    if(this.ready&&(previous!==stage||changedPanel||this.pickPoint||retarget))this.beginBlend();
+    if(this.ready&&(previous!==stage||changedPanel||this.pickPoint||retarget))this.startTravel();
     this.displayedUnit=this.selection.unit;
     this.zone=stage<3?this.building.zone:this.selection.zone||this.building.zone;
     this.loadStep=-1;this.stage=stage;this.wall=stage===4&&!!pose?.wall;this.noDecks=false;
@@ -195,8 +195,17 @@ export class StudyViewport{
     return false;
   }
   rebuild(){
-    release(this.meshes);const batches=new Map(),lines=new Map();
-    for(const row of this.rows){
+    release(this.meshes);
+    this.drawParts(this.meshes,this.rows);
+    const guides=fastenerGuides(this.rows);
+    if(guides)this.meshes.add(guides);
+    this.emphasis=null;
+    if(this.selected!=null)this.mark(this.byId.get(this.selected));
+    this.applyOffsets();this.draw();
+  }
+  drawParts(group,rows){
+    const batches=new Map(),lines=new Map();
+    for(const row of rows){
       const p=row.p;
       let opacity=row.context?(row.frameContext?.25:.13):transmission(p),tint=p.color;
       if(this.loadStep>=0){
@@ -228,17 +237,36 @@ export class StudyViewport{
         // Otherwise many transparent storeys would add up to an opaque wall.
         const depth=new T.Mesh(m.geometry,new T.MeshBasicMaterial({...options,colorWrite:false}));
         depth.material.forceSinglePass=true;depth.userData={context:true,offset:b.delta};
-        depth.renderOrder=.5;this.meshes.add(depth);
+        depth.renderOrder=.5;group.add(depth);
         mat.forceSinglePass=true;mat.depthFunc=T.EqualDepth;mat.depthWrite=false;
       }
-      this.meshes.add(m);
+      if(!b.context&&b.opacity<1&&!(this.renderer instanceof SoftwareRenderer)){
+        // Keep the colour through glass. Just before drawing profiles,
+        // let the nearest pane occlude edges at the back of that pane
+        // and the cut ends of members behind it. No second colour pass.
+        const mask=new T.Mesh(m.geometry,new T.MeshBasicMaterial({
+          side:T.DoubleSide,transparent:true,colorWrite:false,depthWrite:true
+        }));
+        mask.material.forceSinglePass=true;
+        mask.renderOrder=1.5;mask.userData={context:true,offset:b.delta,edgeDepth:true};
+        mask.raycast=()=>{};
+        group.add(mask);
+      }
+      group.add(m);
     }
-    for(const b of lines.values())this.meshes.add(strokes(b.rows,b.context,false,b.light));
-    const guides=fastenerGuides(this.rows);
-    if(guides)this.meshes.add(guides);
-    this.emphasis=null;
-    if(this.selected!=null)this.mark(this.byId.get(this.selected));
-    this.applyOffsets();this.draw();
+    for(const b of lines.values())group.add(strokes(b.rows,b.context,false,b.light));
+  }
+  // A direct jump between Structure and a panel passes its installed
+  // facade. Draw the enclosure once, on the frame, for the moving camera.
+  addWallForTravel(){
+    const rows=this.building.parts.filter(p=>!p.frame).map(p=>({p,base:p.bb,delta:[0,0,0]}));
+    const wall=this.travellingWall=new T.Group();
+    this.drawParts(wall,rows);
+    this.scene.add(wall);wall.visible=false;
+    const unit=this.stage===0?this.outgoing.unit:this.displayedUnit;
+    const body=new Set(unit.body||unit.pieces);
+    const picked=rows.filter(r=>body.has(r.p));
+    if(picked.length)wall.add(strokes(picked,false,true));
   }
   mark(row,panel){
     if(this.emphasis){
@@ -350,7 +378,8 @@ export class StudyViewport{
     if(!this.rows?.length){this.finishSwap();return;}
     const from=this.ready?this.capturePose():null;
     const z=this.zone;
-    const lookFromSide=from&&this.stage===5&&!this.wide&&!direction&&!pose&&this.viewType!=='plan'&&this.viewType!=='elevation';
+    const freeView=!direction&&!pose&&this.viewType!=='plan'&&this.viewType!=='elevation';
+    const lookFromSide=from&&this.stage===5&&!this.wide&&freeView;
     const rearFixing=this.stage===4&&this.rows.some(r=>!r.context&&/undercut stud/i.test(r.p.name));
     // Look down through the frame, then lower and turn toward its skin.
     // At the joint face the wall. Turn along it to expose the brackets.
@@ -384,6 +413,14 @@ export class StudyViewport{
       if(turn>=Math.PI*.62)dir.copy(eye);
       else if(this.stage!==4)dir.lerp(eye,1-Math.min(.38,.12/Math.max(.001,turn))).normalize();
     }
+    const center=this.stage===3&&!this.isolated&&this.explosion===0?this.panelCenter():null;
+    // For a picked panel, keep the eye on the visitor's sight line.
+    // For a button jump to a wall facing away, use its outside direction.
+    if(center&&from&&this.outgoing?.stage<=1&&freeView){
+      const axis=from.position.clone().sub(this.camera.isPerspectiveCamera?center:from.target).normalize();
+      const normal=vec(this.selection.basis?.[2]||[z.outward[0],0,z.outward[1]]);
+      if((this.pickPoint||axis.dot(normal)>.13)&&Math.abs(axis.y)<.99999)dir.copy(axis);
+    }
     const frame=this.frame();
     if(this.stage===5&&!this.wide&&!this.isolated){
       // Keep the whole panel in shot at both ends of its travel. Include
@@ -396,13 +433,16 @@ export class StudyViewport{
         if(!contact.isEmpty())frame.union(contact);
       }
     }
-    const target=frame.getCenter(new T.Vector3()),size=frame.getSize(new T.Vector3()),d=Math.max(.05,size.length());
+    const target=center||frame.getCenter(new T.Vector3()),size=frame.getSize(new T.Vector3()),d=Math.max(.05,size.length());
     const temp=new T.OrthographicCamera();temp.position.copy(target).addScaledVector(dir,d*2);temp.lookAt(target);temp.updateMatrixWorld();
     const b=new T.Box3();for(const x of [frame.min.x,frame.max.x])for(const y of [frame.min.y,frame.max.y])for(const zz of [frame.min.z,frame.max.z])b.expandByPoint(new T.Vector3(x,y,zz).applyMatrix4(temp.matrixWorldInverse));
     const s=b.getSize(new T.Vector3()),aspect=this.host.clientWidth/Math.max(this.host.clientHeight,1);
     this.baseSpan=Math.max(.035,s.y,s.x/Math.max(.2,aspect))*(this.stage===0&&this.loadStep<0?1.23:this.stage===5&&!this.wide?1.19:1.15);
+    const framing=center&&panelFraming(this.rows,this.displayedUnit,this.building.geometry,center,dir,aspect,this.camera.fov||39);
+    if(framing)this.baseSpan=framing.span;
     this.fitting=true;this.camera.zoom=1;this.controls.target.copy(target);
-    const dist=this.camera.isPerspectiveCamera?this.baseSpan/(2*Math.tan(T.MathUtils.degToRad(this.camera.fov*.5)))+s.z*.38:d*1.65;
+    const dist=this.camera.isPerspectiveCamera?
+      framing?.distance??(this.baseSpan/(2*Math.tan(T.MathUtils.degToRad(this.camera.fov*.5)))+s.z*.38):d*1.65;
     this.camera.position.copy(target).addScaledVector(dir,dist);this.camera.near=Math.max(.001,dist*.004);this.camera.far=Math.max(1,dist+d*5);
     this.camera.lookAt(target);this.project();this.controls.update();this.fitting=false;
     if(pose?.projection===this.camera)this.restorePose(pose);
@@ -430,20 +470,21 @@ export class StudyViewport{
     }
     return box.isEmpty()?null:box.getCenter(new T.Vector3());
   }
-  beginBlend(){
+  startTravel(){
     this.departure=this.meshes;
     this.host.setAttribute?.('aria-busy','true');
     this.outgoing={stage:this.stage,explosion:this.explosion,visibleExplosion:this.explosion,
-      focus:this.panelCenter(),camera:this.reduced()?this.camera.clone():null};
-    this.mix=0;
+      focus:this.panelCenter(),unit:this.displayedUnit,rows:this.rows};
     this.meshes=new T.Group();this.meshes.visible=false;this.scene.add(this.meshes);
   }
   finishSwap(){
-    this.mix=1;
     if(this.ground)this.ground.material.opacity=groundAlpha(this.stage);
     if(!this.departure)return;
     this.host.setAttribute?.('aria-busy','false');
     this.scene.remove(this.departure);release(this.departure);
+    if(this.travellingWall){
+      this.scene.remove(this.travellingWall);release(this.travellingWall);this.travellingWall=null;
+    }
     this.departure=null;this.outgoing=null;this.meshes.visible=true;
   }
   stopFlight(retarget=false){
@@ -451,11 +492,11 @@ export class StudyViewport{
     if(retarget&&this.departure){
       // Turn again from the current camera and visible assembly, even if
       // another button was pressed before the first rendered frame.
-      if(this.mix<.5){
+      if(this.departure.visible){
         [this.meshes,this.departure]=[this.departure,this.meshes];
         this.explosion=this.outgoing.visibleExplosion;
         this.stage=this.outgoing.stage;
-        this.displayedUnit=null;
+        this.displayedUnit=this.outgoing.unit;this.rows=this.outgoing.rows;
         this.prepared=null;
       }
     }else if(this.destination){this.explosion=this.destination.explosion;this.applyOffsets();}
@@ -467,12 +508,13 @@ export class StudyViewport{
   fly(a,b){
     this.destination=b;
     const source=this.outgoing;
-    const anchor=this.pickPoint||(source&&(this.panelCenter()||source.focus));
-    const path=cameraPath(a,b,anchor);
-    const plan=transitionPlan(source,this.stage,b.explosion,path);
-    // With reduced motion keep two fixed endpoint cameras and dissolve.
-    // Otherwise travel continuously through the installed 3D scene.
-    if(!plan.still)this.restorePose(a);
+    const crossing=source&&((source.stage<=1)!==(this.stage<=1));
+    const center=source&&(this.panelCenter()||source.focus);
+    const anchor=crossing?center||this.pickPoint:this.pickPoint||center;
+    const path=cameraPath(a,b,anchor,crossing);
+    const plan=transitionPlan(source,this.stage,b.explosion,path,this.reduced());
+    if(crossing&&(source.stage===0||this.stage===0))this.addWallForTravel();
+    this.restorePose(a);
     if(plan.open){this.explosion=0;this.applyOffsets();}
     let last=performance.now(),elapsed=0;
     const step=now=>{
@@ -480,10 +522,16 @@ export class StudyViewport{
       // A shader compilation or heavy assembly cannot eat the whole shot.
       elapsed+=Math.max(0,Math.min(this.renderer instanceof SoftwareRenderer?78:50,now-last));last=now;
       const t=Math.min(1,elapsed/plan.duration);
-      if(!plan.still)this.baseSpan=path.at(t,this.camera,this.controls.target);
+      this.baseSpan=path.at(plan.move(t),this.camera,this.controls.target);
       if(source){
-        const f=this.mix=plan.fade(t);
-        this.ground.material.opacity=T.MathUtils.lerp(groundAlpha(source.stage),groundAlpha(this.stage),f);
+        const arrived=plan.showDestination(t);
+        this.departure.visible=!arrived;
+        this.meshes.visible=arrived;
+        if(this.travellingWall){
+          const progress=plan.move(t);
+          this.travellingWall.visible=this.stage===0?arrived&&progress<.89:!arrived&&progress>.11;
+        }
+        this.ground.material.opacity=groundAlpha(arrived?this.stage:source.stage);
         if(plan.close)this.applyOffsets(this.departure,source.visibleExplosion=plan.close(t));
         if(plan.open){this.explosion=plan.open(t);this.applyOffsets();}
       }
@@ -560,14 +608,8 @@ export class StudyViewport{
       cam.far=Math.max(cam.near+1,offset+radius,d*1.3);
       cam.updateProjectionMatrix();
     }
-    if(this.departure){
-      const a=this.departure,b=this.meshes,f=this.mix,sourceCamera=this.outgoing.camera||this.camera;
-      a.visible=f<=0;b.visible=f>0;
-      if(f>0&&f<1){
-        if(this.renderer instanceof SoftwareRenderer)this.renderer.blend(this.scene,this.camera,a,b,f,sourceCamera);
-        else (this.blender??=new ViewBlend()).draw(this.renderer,this.scene,this.camera,a,b,f,sourceCamera);
-      }else this.renderer.render(this.scene,f<=0?sourceCamera:this.camera);
-    }else this.renderer.render(this.scene,this.camera);
+    // One projection and one draw, including when WebGL is unavailable.
+    this.renderer.render(this.scene,this.camera);
     this.locate();
   }
   locate(){
@@ -589,5 +631,5 @@ export class StudyViewport{
     this.marker.classList.toggle('left',c.x>.38);this.marker.classList.toggle('below',c.y>.72);
     this.marker.hidden=false;
   }
-  destroy(){clearTimeout(this.settle);this.closed=true;this.stopFlight();cancelAnimationFrame(this.request);this.resizeObserver.disconnect();this.controls.dispose();this.disposeGround();this.blender?.dispose();release(this.meshes);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.marker?.remove();}
+  destroy(){clearTimeout(this.settle);this.closed=true;this.stopFlight();cancelAnimationFrame(this.request);this.resizeObserver.disconnect();this.controls.dispose();this.disposeGround();release(this.meshes);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.marker?.remove();}
 }

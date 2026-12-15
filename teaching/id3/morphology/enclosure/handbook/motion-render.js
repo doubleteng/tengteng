@@ -65,6 +65,19 @@ export function movingFaces(renderer,o,m,glass){
   }
 }
 
+// A profile samples a subpixel location, while the face depth comes
+// from the pixel centre. On an uninterrupted plane the neighbouring
+// depths give its exact screen-space slope. Test the profile at its own
+// location so a biased edge behind a thin pane cannot show through.
+// At silhouettes and creases retain the normal edge tolerance.
+export function behindPlane(depth,i,w,x,y,z){
+  const d=depth[i];
+  if(!Number.isFinite(d))return false;
+  const left=depth[i-1],right=depth[i+1],up=depth[i-w],down=depth[i+w];
+  if(!(Math.abs(left+right-2*d)<1e-7&&Math.abs(up+down-2*d)<1e-7))return false;
+  return z>d+(right-left)*.5*x+(down-up)*.5*y+2e-7;
+}
+
 export function movingProfiles(renderer,o,m){
   const {w,h,depth,pixels,edgeMask}=renderer;
   const a=o.geometry.attributes.position.array,blocks=o.userData.blocks,faint=o.userData.context;
@@ -93,7 +106,9 @@ export function movingProfiles(renderer,o,m){
       for(let j=from;j<=until;j++){
         const px=u+j*dx,py=v+j*dy;if(px<0||px>=w||py<0||py>=h)continue;
         const index=(py|0)*w+(px|0);
-        if(edgeMask[index]||d+j*dz>depth[index]+renderer.lineBias*2)continue;
+        const z0=d+j*dz;
+        if(edgeMask[index]||z0< -1||z0>1||z0>depth[index]+renderer.lineBias*2)continue;
+        if(behindPlane(depth,index,w,px-(px|0)-.5,py-(py|0)-.5,z0))continue;
         edgeMask[index]=faint?1:2;
         const p=pixels[index];
         if(!p)pixels[index]=color;

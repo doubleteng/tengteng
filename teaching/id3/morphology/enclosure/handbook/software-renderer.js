@@ -1,4 +1,4 @@
-import {movingFaces,movingProfiles} from './motion-render.js';
+import {movingFaces,movingProfiles,behindPlane} from './motion-render.js';
 import {paintSite} from './ground.js';
 import {Matrix4,Vector3} from '../../../lib/three.module.min.js';
 
@@ -20,7 +20,7 @@ export class SoftwareRenderer {
     this.image=this.ctx.createImageData(w,h);this.pixels=new Uint32Array(this.image.data.buffer);
     this.edgeMask=new Uint8Array(w*h);this.depth=new Float64Array(w*h);this.ghostDepth=new Float64Array(w*h);this.ghost=new Uint32Array(w*h);
   }
-  dispose(){this.prior=null;this.edgeMask=null;this.depth=null;this.pixels=null;this.image=null;this.ghost=null;this.ghostDepth=null;}
+  dispose(){this.edgeMask=null;this.depth=null;this.pixels=null;this.image=null;this.ghost=null;this.ghostDepth=null;}
   forceContextLoss(){}
   shade(rgb,nx,ny,nz){
     const facing=nx*this.viewDir.x+ny*this.viewDir.y+nz*this.viewDir.z>0?-1:1;
@@ -28,23 +28,7 @@ export class SoftwareRenderer {
     const r=Math.min(255,((rgb>>16)&255)*l),g=Math.min(255,((rgb>>8)&255)*l),b=Math.min(255,(rgb&255)*l);
     return (0xff000000|((b|0)<<16)|((g|0)<<8)|(r|0))>>>0;
   }
-  blend(scene,camera,a,b,f,sourceCamera=camera){
-    if(!this.prior||this.prior.length!==this.pixels.length)this.prior=new Uint32Array(this.pixels.length);
-    a.visible=true;b.visible=false;this.render(scene,sourceCamera,false);this.prior.set(this.pixels);
-    a.visible=false;b.visible=true;this.render(scene,camera,false);
-    const before=this.prior,after=this.pixels;
-    // Straight-alpha 2D canvas. Normalize by coverage to avoid dark seams.
-    for(let i=0;i<after.length;i++){
-      const p=before[i],q=after[i];if(p===q)continue;
-      const x=(p>>>24)*(1-f),y=(q>>>24)*f,alpha=x+y;
-      const t=y/alpha,s=1-t;
-      after[i]=(Math.round(alpha)<<24)|((p&255)*s+(q&255)*t)|
-        ((((p>>8)&255)*s+((q>>8)&255)*t)<<8)|
-        ((((p>>16)&255)*s+((q>>16)&255)*t)<<16);
-    }
-    this.ctx.putImageData(this.image,0,0);
-  }
-  render(scene,camera,present=true){
+  render(scene,camera){
     if(!this.image)return;
     const w=this.w,h=this.h;this.depth.fill(Infinity);this.pixels.fill(0);
     scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);camera.getWorldDirection(this.viewDir);
@@ -55,19 +39,29 @@ export class SoftwareRenderer {
         (m[3]-m[1])*h/2,(m[7]-m[5])*h/2,(m[11]-m[9])*h/2,(m[15]-m[13])*h/2,
         m[2],m[6],m[10],m[14],m[3],m[7],m[11],m[15]];
     };
-    const solid=[],ghost=[],lines=[];let ground=null;
+    const solid=[],glass=[],ghost=[],lines=[];let ground=null;
     scene.traverseVisible(obj=>{
       if(!obj.visible||!obj.geometry)return;
       if(obj.userData.site){ground=obj;return;}
       if(obj.isLineSegments)lines.push(obj);
-      if(obj.isMesh&&!(this.moving&&obj.userData.context))(obj.material.transparent?ghost:solid).push(obj);
+      if(obj.isMesh&&!(this.moving&&obj.userData.context)){
+        if(!obj.material.transparent)solid.push(obj);
+        else if(obj.userData.context)ghost.push(obj);
+        else glass.push(obj);
+      }
 
     });
     for(const obj of solid)this.drawMesh(obj,matrix(obj),false);
     if(ground&&camera.position.y>ground.userData.site.grade)
       paintSite(this,ground,this.projection.clone().invert());
-    if(ghost.length){
+    if(ghost.length||glass.length){
       this.ghostDepth.fill(Infinity);this.ghost.fill(0);
+      for(const obj of glass)this.drawMesh(obj,matrix(obj),true);
+      // Preserve translucent colour but depth-test the later line pass
+      // against the front of the glazing. X-ray context is not an occluder.
+      if(glass.length)for(let i=0;i<this.depth.length;i++){
+        if(this.ghostDepth[i]<this.depth[i])this.depth[i]=this.ghostDepth[i];
+      }
       for(const obj of ghost)this.drawMesh(obj,matrix(obj),true);
       for(let i=0;i<this.ghost.length;i++){
         if(!this.ghost[i])continue;
@@ -83,7 +77,7 @@ export class SoftwareRenderer {
     this.edgeMask.fill(0);
     this.lineBias=camera.isOrthographicCamera?Math.max(1e-7,(camera.top-camera.bottom)/camera.zoom/(camera.far-camera.near)*1.3/h):.000012;
     for(const obj of lines)this.drawEdges(obj,matrix(obj));
-    if(present)this.ctx.putImageData(this.image,0,0);
+    this.ctx.putImageData(this.image,0,0);
   }
   drawMesh(obj,m,ghost){
     if((this.moving||obj.userData.context)&&obj.userData.blocks)return movingFaces(this,obj,m,ghost);
@@ -168,6 +162,7 @@ export class SoftwareRenderer {
         const index=py*w+px,depth=d+t*dd;
         if(depth< -1||depth>1||depth>this.depth[index]+bias*2||
           (faint&&!this.moving&&depth>this.ghostDepth[index]+bias))continue;
+        if(behindPlane(this.depth,index,w,u+t*du-px-.5,v+t*dv-py-.5,depth))continue;
         // Keep long joint lines legible when the high-resolution canvas
         // is downsampled. The second sample follows the minor axis.
         const dx=widen&&vertical?(u+t*du-px<.5?-1:1):0;

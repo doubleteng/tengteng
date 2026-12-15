@@ -8,6 +8,8 @@ featured_order: 99
 permalink: /teaching/undergraduate-product-design-thesis/
 cover: /assets/media/undergraduate-product-design-thesis/portfolio-slide-30-i01.webp
 cover_alt: Power Walker concept by Mingyuan Li
+thumbnail_image: /assets/media/undergraduate-product-design-thesis/woven-chair.webp
+thumbnail_alt: Wooden armchair with a woven seat and backrest
 summary: Independent product and furniture projects translate user observations into mechanical studies and physical
   prototypes.
 role: Thesis and studio supervisor

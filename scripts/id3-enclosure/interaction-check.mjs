@@ -44,6 +44,54 @@ function finish(vp){
   assert(vp.camera.position.distanceTo(end)<1e-6);
   assert(!vp.meshes.children.some(o=>o.userData.accent));
 }
+// Traverse all twelve directed edges of the four-button navigation.
+// Test camera movement as well as the visibility mix: the two building
+// views used to share virtually the same position and direction.
+function mainViews(vp){
+  vp.setStage(0);finish(vp);
+  for(const stage of [1,3,5,0,3,1,5,3,0,5,1,0]){
+    const start=vp.capturePose(),from=vp.stage;
+    vp.setStage(stage);
+    assert(vp.departure&&vp.flight&&vp.camera.position.distanceTo(start.position)<1e-7);
+    const end=vp.destination.position.clone(),distance=start.position.distanceTo(end);
+    assert(distance>1e-4,'no camera travel '+from+' to '+stage);
+    if(from<3&&stage<3){
+      const dir=start.position.clone().sub(start.target);
+      assert(dir.angleTo(end.clone().sub(vp.destination.target))>.13,'missing turn toward the wall');
+    }
+    let moving=0,mixed=0;
+    for(let i=0;i<72&&vp.flight;i++){
+      runFrame(25);
+      if(vp.camera.position.distanceTo(start.position)>distance*.05&&vp.camera.position.distanceTo(end)>distance*.05)moving++;
+      if(vp.mix>.05&&vp.mix<.95)mixed++;
+      assert.equal(vp.stage,stage);
+    }
+    assert(moving>=14&&mixed>=10,'a main view changed abruptly');
+    assert(!vp.departure&&!vp.flight&&vp.camera.position.distanceTo(end)<1e-7);
+    runFrame(16);
+  }
+  // Interrupt before and after the material change. Reversing should
+  // start from the current frame, without going to the former destination.
+  for(const [stage,frames] of [[1,3],[3,15],[5,4],[0,7]]){
+    const p=vp.camera.position.clone();vp.setStage(stage);
+    assert(p.distanceTo(vp.camera.position)<1e-7);
+    for(let i=0;i<frames;i++)runFrame(50);
+  }
+  for(let i=0;i<36&&vp.flight;i++)runFrame(50);
+  assert.equal(vp.stage,0);assert(!vp.departure&&!vp.flight);
+  // A system preference for less motion keeps the camera still, with
+  // a short dissolve using two independently framed endpoint views.
+  vp.reduced=()=>true;
+  const from=vp.camera.position.clone();vp.setStage(1);
+  const to=vp.destination.position.clone();
+  assert(vp.outgoing.camera.position.distanceTo(from)<1e-7);
+  for(let i=0;i<5;i++){
+    runFrame(35);
+    assert(vp.mix>0&&vp.mix<1&&vp.camera.position.distanceTo(to)<1e-7);
+  }
+  for(let i=0;i<5;i++)runFrame(35);
+  assert(!vp.departure&&!vp.flight);delete vp.reduced;
+}
 function context(vp){
   assert.equal(vp.rows.filter(r=>r.p.id>=0).length,vp.building.parts.length);
   assert.equal(vp.rows.length,vp.byId.size,'duplicated panel');
@@ -194,9 +242,11 @@ async function check(key){
     }
     vp.setStage(1);finish(vp);assert.equal(vp.stage,1);
   }
+  mainViews(vp);
   vp.camera=new T.OrthographicCamera(-1,1,1,-1,.005,5000);
   vp.ready=false;vp.setStage(1);runFrame(16);wheel(vp);
   vp.setStage(3);finish(vp);wheel(vp);
+  mainViews(vp);
   assert(!pending.size);
   console.log(key,'ok');
 }

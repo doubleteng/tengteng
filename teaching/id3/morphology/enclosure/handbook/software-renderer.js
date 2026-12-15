@@ -28,9 +28,9 @@ export class SoftwareRenderer {
     const r=Math.min(255,((rgb>>16)&255)*l),g=Math.min(255,((rgb>>8)&255)*l),b=Math.min(255,(rgb&255)*l);
     return (0xff000000|((b|0)<<16)|((g|0)<<8)|(r|0))>>>0;
   }
-  blend(scene,camera,a,b,f){
+  blend(scene,camera,a,b,f,sourceCamera=camera){
     if(!this.prior||this.prior.length!==this.pixels.length)this.prior=new Uint32Array(this.pixels.length);
-    a.visible=true;b.visible=false;this.render(scene,camera,false);this.prior.set(this.pixels);
+    a.visible=true;b.visible=false;this.render(scene,sourceCamera,false);this.prior.set(this.pixels);
     a.visible=false;b.visible=true;this.render(scene,camera,false);
     const before=this.prior,after=this.pixels;
     // Straight-alpha 2D canvas. Normalize by coverage to avoid dark seams.

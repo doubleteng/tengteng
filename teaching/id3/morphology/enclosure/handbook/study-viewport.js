@@ -1,6 +1,6 @@
 import {ranges} from './motion-render.js';
 import {siteGround,groundAlpha} from './ground.js';
-import {cameraPath,ease,ViewBlend} from './camera-move.js';
+import {cameraPath,ease,transitionPlan,ViewBlend} from './camera-move.js';
 import {loadGroups} from './load-paths.js';
 import * as T from '../../../lib/three.module.min.js';
 import {OrbitControls} from '../../../lib/controls/OrbitControls.js';
@@ -132,14 +132,15 @@ export class StudyViewport{
     if(refit)this.fit();
   }
   setStage(stage,pose){
-    this.stopFlight();
+    const retarget=!!this.departure;
+    this.stopFlight(retarget);
     const previous=this.stage,changedPanel=stage>=3&&this.displayedUnit!==this.selection.unit;
-    this.displayedUnit=this.selection.unit;
     clearTimeout(this.settle);
     const focus=this.selection.unit.pieces.find(p=>p.layer==='panel'||p.layer==='finish')||this.selection.unit.pieces[0];
-    if(this.ready&&!this.emphasis&&previous!==stage&&Math.min(previous,stage)>=1&&focus)
+    if(this.ready&&!retarget&&!this.emphasis&&previous!==stage&&(previous===1||previous===3)&&stage>=3&&focus)
       this.mark(this.byId.get(focus.id),this.selection.unit);
-    if(this.ready&&(previous!==stage||changedPanel||this.pickPoint)&&!this.reduced())this.beginBlend();
+    if(this.ready&&(previous!==stage||changedPanel||this.pickPoint||retarget))this.beginBlend();
+    this.displayedUnit=this.selection.unit;
     this.zone=stage<3?this.building.zone:this.selection.zone||this.building.zone;
     this.loadStep=-1;this.stage=stage;this.wall=stage===4&&!!pose?.wall;this.noDecks=false;
     this.layerOff.clear();this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
@@ -351,9 +352,13 @@ export class StudyViewport{
     const z=this.zone;
     const lookFromSide=from&&this.stage===5&&!this.wide&&!direction&&!pose&&this.viewType!=='plan'&&this.viewType!=='elevation';
     const rearFixing=this.stage===4&&this.rows.some(r=>!r.context&&/undercut stud/i.test(r.p.name));
-    const depthAngle=rearFixing?3.6:1.55;
-    const angle=this.loadStep>=0?.37:this.stage===4?depthAngle:this.stage===5&&!this.wide?2.1:.68;
-    const height=this.loadStep>=0?.28:this.stage<3?.55:this.stage===4?.46:.32;
+    // Look down through the frame, then lower and turn toward its skin.
+    // At the joint face the wall. Turn along it to expose the brackets.
+    const depthAngle=rearFixing?3.6:1.25;
+    const angle=this.loadStep>=0?.37:this.stage===0?1.04:this.stage===3?.52:
+      this.stage===4?depthAngle:this.stage===5&&!this.wide?2.2:.68;
+    const height=this.loadStep>=0?.28:this.stage===0?.94:this.stage===1?.48:
+      this.stage===4?.46:this.stage===5&&!this.wide?.51:.32;
     if(!direction&&this.viewType==='plan')direction=vec([0,1,.00001]);
     if(!direction&&this.viewType==='elevation')direction=vec(this.selection.basis?.[2]||[z.outward[0],0,z.outward[1]]);
     if(this.selection.surface&&this.stage>=3&&!direction){
@@ -395,14 +400,14 @@ export class StudyViewport{
     const temp=new T.OrthographicCamera();temp.position.copy(target).addScaledVector(dir,d*2);temp.lookAt(target);temp.updateMatrixWorld();
     const b=new T.Box3();for(const x of [frame.min.x,frame.max.x])for(const y of [frame.min.y,frame.max.y])for(const zz of [frame.min.z,frame.max.z])b.expandByPoint(new T.Vector3(x,y,zz).applyMatrix4(temp.matrixWorldInverse));
     const s=b.getSize(new T.Vector3()),aspect=this.host.clientWidth/Math.max(this.host.clientHeight,1);
-    this.baseSpan=Math.max(.035,s.y,s.x/Math.max(.2,aspect))*(this.stage===5&&!this.wide?1.22:1.15);
+    this.baseSpan=Math.max(.035,s.y,s.x/Math.max(.2,aspect))*(this.stage===0&&this.loadStep<0?1.23:this.stage===5&&!this.wide?1.19:1.15);
     this.fitting=true;this.camera.zoom=1;this.controls.target.copy(target);
     const dist=this.camera.isPerspectiveCamera?this.baseSpan/(2*Math.tan(T.MathUtils.degToRad(this.camera.fov*.5)))+s.z*.38:d*1.65;
     this.camera.position.copy(target).addScaledVector(dir,dist);this.camera.near=Math.max(.001,dist*.004);this.camera.far=Math.max(1,dist+d*5);
     this.camera.lookAt(target);this.project();this.controls.update();this.fitting=false;
     if(pose?.projection===this.camera)this.restorePose(pose);
     this.focusScale=this.scale();this.ready=true;
-    if(from&&!this.reduced())this.fly(from,this.capturePose());
+    if(from&&(this.departure||!this.reduced()))this.fly(from,this.capturePose());
     else {this.finishSwap();this.draw();}
   }
   project(){
@@ -417,9 +422,19 @@ export class StudyViewport{
     this.fit();
   }
   reduced(){return matchMedia('(prefers-reduced-motion: reduce)').matches;}
+  panelCenter(){
+    if(this.stage<3||!this.rows)return null;
+    const box=new T.Box3();
+    for(const r of this.rows)if(r.owner===this.displayedUnit){
+      box.expandByPoint(vec(r.base.lo));box.expandByPoint(vec(r.base.hi));
+    }
+    return box.isEmpty()?null:box.getCenter(new T.Vector3());
+  }
   beginBlend(){
     this.departure=this.meshes;
-    this.outgoing={stage:this.stage,explosion:this.explosion};
+    this.host.setAttribute?.('aria-busy','true');
+    this.outgoing={stage:this.stage,explosion:this.explosion,visibleExplosion:this.explosion,
+      focus:this.panelCenter(),camera:this.reduced()?this.camera.clone():null};
     this.mix=0;
     this.meshes=new T.Group();this.meshes.visible=false;this.scene.add(this.meshes);
   }
@@ -427,12 +442,23 @@ export class StudyViewport{
     this.mix=1;
     if(this.ground)this.ground.material.opacity=groundAlpha(this.stage);
     if(!this.departure)return;
+    this.host.setAttribute?.('aria-busy','false');
     this.scene.remove(this.departure);release(this.departure);
     this.departure=null;this.outgoing=null;this.meshes.visible=true;
   }
-  stopFlight(){
+  stopFlight(retarget=false){
     cancelAnimationFrame(this.spreading);this.spreading=0;
-    if(this.destination){this.explosion=this.destination.explosion;this.applyOffsets();}
+    if(retarget&&this.departure){
+      // Turn again from the current camera and visible assembly, even if
+      // another button was pressed before the first rendered frame.
+      if(this.mix<.5){
+        [this.meshes,this.departure]=[this.departure,this.meshes];
+        this.explosion=this.outgoing.visibleExplosion;
+        this.stage=this.outgoing.stage;
+        this.displayedUnit=null;
+        this.prepared=null;
+      }
+    }else if(this.destination){this.explosion=this.destination.explosion;this.applyOffsets();}
     cancelAnimationFrame(this.flight);this.flight=0;this.destination=null;
     cancelAnimationFrame(this.dolly);this.dolly=0;this.zoomLeft=0;
     this.finishSwap();
@@ -440,29 +466,26 @@ export class StudyViewport{
   }
   fly(a,b){
     this.destination=b;
-    const path=cameraPath(a,b,this.pickPoint);
-    const change=!!this.departure;
-    const leaving=change&&this.outgoing.explosion>0;
-    const fromOverview=change&&this.outgoing.stage<=1&&this.stage>1;
-    const toOverview=change&&this.stage<=1&&this.outgoing.stage>1;
-    const entering=change&&b.explosion>0;
-    // Restore the starting projection synchronously, including for a second
-    // click between scheduling the move and receiving its first frame.
-    this.restorePose(a);
+    const source=this.outgoing;
+    const anchor=this.pickPoint||(source&&(this.panelCenter()||source.focus));
+    const path=cameraPath(a,b,anchor);
+    const plan=transitionPlan(source,this.stage,b.explosion,path);
+    // With reduced motion keep two fixed endpoint cameras and dissolve.
+    // Otherwise travel continuously through the installed 3D scene.
+    if(!plan.still)this.restorePose(a);
+    if(plan.open){this.explosion=0;this.applyOffsets();}
     let last=performance.now(),elapsed=0;
     const step=now=>{
       if(this.closed)return;
-      elapsed+=Math.max(0,Math.min(this.renderer instanceof SoftwareRenderer?110:60,now-last));last=now;
-      const t=Math.min(1,elapsed/path.duration);
-      this.baseSpan=path.at(t,this.camera,this.controls.target);
-      if(change){
-        const f=this.mix=ease(t,leaving?.32:toOverview?.44:.12,entering?.66:fromOverview?.56:.88);
-        this.ground.material.opacity=T.MathUtils.lerp(groundAlpha(this.outgoing.stage),groundAlpha(this.stage),f);
-        if(leaving){
-          const amount=this.outgoing.explosion*(1-ease(t,0,.34));
-          this.applyOffsets(this.departure,amount);
-        }
-        if(entering){this.explosion=b.explosion*ease(t,.62,1);this.applyOffsets();}
+      // A shader compilation or heavy assembly cannot eat the whole shot.
+      elapsed+=Math.max(0,Math.min(this.renderer instanceof SoftwareRenderer?78:50,now-last));last=now;
+      const t=Math.min(1,elapsed/plan.duration);
+      if(!plan.still)this.baseSpan=path.at(t,this.camera,this.controls.target);
+      if(source){
+        const f=this.mix=plan.fade(t);
+        this.ground.material.opacity=T.MathUtils.lerp(groundAlpha(source.stage),groundAlpha(this.stage),f);
+        if(plan.close)this.applyOffsets(this.departure,source.visibleExplosion=plan.close(t));
+        if(plan.open){this.explosion=plan.open(t);this.applyOffsets();}
       }
       this.project();this.controls.update();
       if(t<1)this.flight=requestAnimationFrame(step);
@@ -538,12 +561,12 @@ export class StudyViewport{
       cam.updateProjectionMatrix();
     }
     if(this.departure){
-      const a=this.departure,b=this.meshes,f=this.mix;
+      const a=this.departure,b=this.meshes,f=this.mix,sourceCamera=this.outgoing.camera||this.camera;
       a.visible=f<=0;b.visible=f>0;
       if(f>0&&f<1){
-        if(this.renderer instanceof SoftwareRenderer)this.renderer.blend(this.scene,this.camera,a,b,f);
-        else (this.blender??=new ViewBlend()).draw(this.renderer,this.scene,this.camera,a,b,f);
-      }else this.renderer.render(this.scene,this.camera);
+        if(this.renderer instanceof SoftwareRenderer)this.renderer.blend(this.scene,this.camera,a,b,f,sourceCamera);
+        else (this.blender??=new ViewBlend()).draw(this.renderer,this.scene,this.camera,a,b,f,sourceCamera);
+      }else this.renderer.render(this.scene,f<=0?sourceCamera:this.camera);
     }else this.renderer.render(this.scene,this.camera);
     this.locate();
   }

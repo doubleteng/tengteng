@@ -101,7 +101,7 @@ class CasePage{
     this.get('.hb-reference select').onchange=()=>this.reference();this.get('.hb-image-open').onclick=()=>this.enlarge();
   }
   async start(stage,variant,familyIndex,unit,slot=0,area){
-    this.stage=null;this.slot=0;this.enclosurePose=null;this.panelPose=null;this.lastDetail=3;
+    this.stage=null;this.slot=0;this.structurePose=null;this.enclosurePose=null;this.panelPose=null;this.lastDetail=3;
     const id=this.item.slug,ticket=this.ticket=(this.ticket||0)+1;this.loading=true;this.pendingStage=stage;this.joint=null;this.jointPose=null;
     try{
       const [cf,zf,sf]=await Promise.all([import('./cases/'+id+'.js'),import('./zones/'+id+'.js'),import('./studies/'+id+'.js')]);
@@ -159,20 +159,28 @@ class CasePage{
   }
   go(stage){
     const step=stepFor(stage);
-    this.stages.forEach((b,i)=>b.setAttribute('aria-pressed',String(steps[i]===step)));
+    const bar=this.get('.hb-stages'),index=steps.indexOf(step);
+    if(this.stage!=null)bar.classList.add('can-slide');
+    bar.style.setProperty('--current-step',index);
+    bar.style.setProperty('--step-column',index%2);
+    bar.style.setProperty('--step-row',Math.floor(index/2));
+    this.stages.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
     if(this.loading||!this.viewport.selection){this.pendingStage=stage;return;}
     const vp=this.viewport,previous=this.stage;
     let pose=null;
     if(vp.ready){
       if(previous===3&&stage!==3)this.jointPose=vp.currentPose();
       if(previous===4&&stage===5)this.panelPose={unit:vp.selection.unit,pose:vp.currentPose()};
-      if(previous===1&&stage>=3)this.enclosurePose=vp.currentPose();
-      if(previous>=3&&stage===1)pose=this.enclosurePose;
+      // Reverse navigation returns to the visitor's actual shot, even
+      // after they turned the building or zoomed to a different bay.
+      if(previous===0&&stage!==0)this.structurePose=vp.loadStep<0?vp.currentPose():null;
+      if(previous===1&&stage!==1)this.enclosurePose=vp.currentPose();
+      if(previous!==stage&&stage===0)pose=this.structurePose;
+      if(previous!==stage&&stage===1)pose=this.enclosurePose;
     }
     if(stage<3){
       this.panelPose=null;this.lastDetail=3;this.joint=null;this.jointPose=null;this.slot=0;
     }
-    if(stage<1)this.enclosurePose=null;
     if(detailView(stage))this.lastDetail=stage;
     if(stage>=3){
       // The joint defines the numbering. Changing the active panel may

@@ -59,7 +59,25 @@ export function cameraPath(a,b,pick){
   }};
 }
 
-// Both passes use the SAME camera and actual installed solids. Blending
+// One clock for the camera, assembly and change of material visibility.
+// The order reverses on the way back, so an open stack is closed before
+// its frame comes into view. Direct jumps never visit a temporary stage.
+export function transitionPlan(source,stage,goal,path){
+  if(!source)return {duration:path.duration};
+  if(source.camera)return {duration:260,still:true,fade:t=>ease(t)};
+  const fromBuilding=source.stage<=1,toBuilding=stage<=1;
+  const overview=fromBuilding&&toBuilding;
+  const crossing=fromBuilding!==toBuilding;
+  const leaving=source.explosion>0,opening=goal>0;
+  const duration=overview?1060:crossing?Math.min(1490,path.duration+230):
+    leaving||opening?1140:1010;
+  const start=leaving?.31:crossing?.23:.08,end=opening?.69:crossing?.77:.92;
+  return {duration,fade:t=>ease(t,start,end),
+    close:leaving?t=>source.explosion*(1-ease(t,0,.34)):null,
+    open:opening?t=>goal*ease(t,.66,1):null};
+}
+
+// Both passes use the moving camera and actual installed solids. Blending
 // resolved pixels prevents double edges and depth flicker on shared faces.
 export class ViewBlend{
   constructor(){
@@ -83,7 +101,7 @@ export class ViewBlend{
     this.quad.frustumCulled=false;
     this.camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
   }
-  draw(renderer,scene,camera,old,next,f){
+  draw(renderer,scene,camera,old,next,f,sourceCamera=camera){
     const size=renderer.getDrawingBufferSize(new T.Vector2());
     const ratio=Math.min(1,1900/Math.max(size.x,size.y));
     const previous=renderer.getRenderTarget();
@@ -91,7 +109,7 @@ export class ViewBlend{
       const dst=this.targets[i];
       dst.setSize(Math.max(1,Math.round(size.x*ratio)),Math.max(1,Math.round(size.y*ratio)));
       old.visible=i===0;next.visible=i===1;
-      renderer.setRenderTarget(dst);renderer.render(scene,camera);
+      renderer.setRenderTarget(dst);renderer.render(scene,i===0?sourceCamera:camera);
     }
     this.quad.material.uniforms.amount.value=f;
     renderer.setRenderTarget(previous);renderer.render(this.quad,this.camera);

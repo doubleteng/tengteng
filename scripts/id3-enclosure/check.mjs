@@ -32,6 +32,28 @@ function checkMount(s){
     assert(parts.every(r=>r.p.unit===group),group+' wrong support');
   }
 }
+function checkRetrofit(s){
+  const rows=sectionRows(s,5),panel=rows.filter(r=>r.owner);
+  const key=panel[0].p.unit.split(' • ')[0];
+  const fittings=s.model.parts.filter(p=>p.unit==='Mount/'+key);
+  const ids=new Set(rows.map(r=>r.p.id));
+  assert(rows.every(r=>r.p.frame?r.receiver:
+    r.p.unit.split(' • ')[0]===key||r.p.unit==='Mount/'+key),key+' unrelated member');
+  assert(fittings.every(p=>ids.has(p.id)),key+' missing mounting group');
+  assert(bearingPath(s.model,panel,rows.filter(r=>!r.owner)),key+' broken local support');
+  if(!fittings.length)return;
+  const seats=fittings.filter(p=>p.name==='Sill bearing shelf');
+  assert(seats.length>=2&&seats.length===fittings.filter(p=>p.name==='Head restraint clip').length);
+  for(const p of fittings){
+    const q=s.model.parts[p.next];
+    assert(ids.has(q.id),key+' missing receiver '+q.name);
+    if(q.frame){
+      const a=rows.find(r=>r.p===p),b=rows.find(r=>r.p===q);
+      assert(bearingPath(s.model,[a],[b]),key+' cropped away contact '+p.name);
+      assert(b.localBox.hi[1]-b.localBox.lo[1]<3.1,key+' intact storeys in local view');
+    }
+  }
+}
 const args=process.argv.slice(2);
 for(let item of JSON.parse(fs.readFileSync('hb/catalog.json')).sort((a,b)=>a.slug.localeCompare(b.slug))){
 let id=item.slug;if(args.length&&!args.includes(id))continue;
@@ -70,6 +92,7 @@ for(const f of s.families){
 
  for(const u of f.modules){
   s.activate(f,u.id);total++
+  if(main.retrofit)checkRetrofit(s);
   if(main.mountGroup&&f===s.families[0])checkMount(s);
   if(main.atelier && u.id.endsWith('course 1 / sheet 4')){
     const names=sectionRows(s,4).filter(r=>!r.context).map(r=>r.p.name);
@@ -157,6 +180,7 @@ if(process.env.ALL_PANELS==='1'){
   const piece=face.rows(4,false),mounted=face.rows(5,false);
   assert.equal(new Set(mounted.map(r=>r.p.id)).size,mounted.length);
   checkPanel(model,face.unit,piece,mounted,key);
+  if(main.retrofit)checkRetrofit(face);
   if(main.mountGroup&&piece.some(r=>r.p.name==='Split aluminum perimeter frame'))checkMount(face);
   const neighbor=face.pair[1];
   if(neighbor){

@@ -47,7 +47,18 @@ export function attachmentRows(selection,panel){
     if(r.p.id>=0)follow(model.parts[r.p.id]);
     if(r.p.next>=0&&!body.has(r.p.next))follow(model.parts[r.p.next]);
   }
-  if(surface){
+  if(model.project.retrofit){
+    // Register the timber chassis and all the steel for this lift only.
+    // A through route from one sheet alone misses parallel bearings.
+    const ids=new Set(panel.map(r=>r.p.unit.split(' • ')[0]));
+    for(const p of model.parts){
+      if(p.frame)continue;
+      const key=p.unit.split(' • ')[0];
+      if(key.startsWith('Mount/')&&ids.has(key.slice(6))||
+        ids.has(key)&&/^(Timber cassette |Storefront (rail|jamb))/.test(p.name)||
+        p.name==='Visor batten cleat'&&panel.some(r=>r.p.unit===p.unit&&r.p.name==='Yellow aluminium sun visor'))follow(p);
+    }
+  }else if(surface){
     // Prefer a route through the local hardware. Only bring back the
     // continuation of a cut member when the contact lies outside the cut.
     if(!unit.bearing){

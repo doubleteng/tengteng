@@ -89,6 +89,30 @@ def pack(f):
   'Slab edge anchor':('Upper floor 0','Upper floor 1','Upper floor 2','Edge girder'),
   'Western red cedar batten':('CNC backing rib',),
   'CNC backing rib':('Soffit hanger',)}
+ crac={
+  'Roll-formed Aluzinc sheet':('Horizontal counter-batten',),
+  'Yellow aluminium sun visor':('Visor batten cleat',),
+  'Visor batten cleat':('Horizontal counter-batten',),
+  'Horizontal counter-batten':('Vertical timber batten',),
+  'Vertical timber batten':('Batten screw through sheathing',),
+  'Batten screw through sheathing':('Timber cassette stud',),
+  'Aluminium window head or sill':('Aluminium jamb',),
+  'Aluminium jamb':('Timber cassette stud',),
+  'Multiplex return at recessed window':('Aluminium jamb',),
+  'Dark exterior spandrel below glazing':('Timber cassette sill',),
+  'Timber cassette stud':('Timber cassette sill',),
+  'Timber cassette sill':('Sill bearing shelf',),
+  'Sill bearing shelf':('Cassette fixing lug',),
+  'Cassette fixing lug':('Balcony edge steel arm',),
+  'Balcony edge steel arm':('Gable wall plate','Steel post plate'),
+  'Diagonal steel tie':('Steel post plate',),
+  'Steel post plate':('Column',),'Gable wall plate':('Bearing wall',),
+  'Timber cassette head':('Head restraint clip',),
+  'Head restraint clip':('Head restraint arm',),
+  'Head restraint arm':('Head restraint plate',),
+  'Head restraint plate':('Bearing wall','Concrete slab'),
+  'Storefront glass':('Storefront rail',),'Storefront jamb':('Storefront rail',)}
+ def cassette(p):return (p[11] or '').removeprefix('Mount/').split(' • ')[0]
  while queue:
   cost,i=heapq.heappop(queue)
   if cost!=D[i]:continue
@@ -96,6 +120,12 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='crac':
+    to=records[i]
+    if i not in structural and cassette(q)!=cassette(to):continue
+    if q[1] in crac and to[1] not in crac[q[1]]:continue
+    if to[1] in ('Mineral wool between studs','Polyethylene vapour-control layer','Multiplex return at recessed window'):continue
+    c=cost+1
    if key=='calgary-library_building':
     preferred=calgary.get(q[1])
     target=records[i]

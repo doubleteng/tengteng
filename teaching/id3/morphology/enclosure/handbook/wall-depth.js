@@ -48,13 +48,18 @@ function make(s,joint){
   const foot={lo:[bounds.lo[0]-e[0],bounds.lo[1]-e[1],bounds.lo[2]-reach],
     hi:[bounds.hi[0]+e[0],bounds.hi[1]+e[1],bounds.hi[2]+.014]};
   const broad=toWorld(foot,origin,basis);
-  const local=r=>({...r,p:role(r.p),localBox:r.clipped?r.localBox:box(r.p),delta:[0,0,0]});
+  const local=r=>({...r,p:model.project.retrofit?r.p:role(r.p),localBox:r.clipped?r.localBox:box(r.p),delta:[0,0,0]});
   for(const r of owners)members.set(r.p.id,local(r));
   const receivers=new Set(mounting.filter(r=>r.receiver).map(r=>r.p.id));
   const inPath=new Set(mounting.filter(r=>!r.context&&!r.frameContext&&!r.owner).map(r=>r.p.id));
   const walls=[];
   for(const p of model.parts){
     if(members.has(p.id)||!overlaps(p.bb,broad))continue;
+    if(model.project.retrofit){
+      if(p.frame||p.unit.startsWith('Mount/'))continue;
+      const key=p.unit.split(' • ')[0];
+      if(!owners.some(r=>r.p.unit.split(' • ')[0]===key))continue;
+    }
     // A raked roof can cross the height of a wall panel farther inside
     // the building. Its build-up belongs to the roof, even when its
     // bounding box overlaps this wall. Keep roof selections intact.
@@ -129,7 +134,7 @@ function make(s,joint){
   }
   const rows=[];
   for(const r of members.values()){
-    const divided=plies(r,model,origin,basis);
+    const divided=model.project.retrofit?[r]:plies(r,model,origin,basis);
     if(divided.length>1)for(const part of divided)delete part.whole;
     rows.push(...divided);
   }
@@ -155,11 +160,33 @@ function completeBearing(model,active,links){
   }
   return result;
 }
+// CRAC uses explicit fabrication addresses. Only crop the receiving
+// concrete. A support or a window return is never chosen by proximity.
+function retrofitAttachment(s){
+  const {model}=s, basis=basisOf(s), origin=(s.zone||model.zone).origin;
+  const path=s.surface?s.rows(5,false):studyParts(s,5,false);
+  const box=p=>s.surface?projected(model,p,origin,basis):p.localBounds;
+  const active=path.filter(r=>!r.frameContext&&!r.context).map(r=>({...r,localBox:box(r.p)}));
+  const bounds=mergeBoxes(active.map(r=>r.localBox));
+  const margin=[.14,.16,.34];
+  const foot={lo:bounds.lo.map((x,i)=>x-margin[i]),hi:bounds.hi.map((x,i)=>x+margin[i])};
+  for(const r of path)if(r.receiver){
+    const b=box(r.p);
+    const crop=section(model,r.p,origin,basis,b,foot);
+    active.push({...r,localBox:b,...crop});
+  }
+  constrain(active,s,basis,origin,true);
+  return active;
+}
 export function sectionRows(s,stage){
   if(s.focus&&s.surface&&stage!==3)return sectionRows(s.focus,stage).map(r=>r.owner?{...r,owner:s.unit}:r);
   const joint=stage===3;
   let cache=cached.get(s.unit);
   if(!cache||cache.unit!==s.unit){cache={unit:s.unit};cached.set(s.unit,cache);}
+  if(s.model.project.retrofit&&stage===5){
+    cache.local??=retrofitAttachment(s);
+    return cache.local.map(r=>({...r,delta:[...r.delta]}));
+  }
   const view=cache[joint?'pair':'one']??=make(s,joint);
   const {rows,extra,receivers,basis,origin,travel}=view;
   let active=rows.map(r=>({...r}));

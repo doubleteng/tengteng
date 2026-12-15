@@ -22,6 +22,7 @@ batch split.py unified/solids/*.json
 python "$tools_dir/alexander.py"
 python "$tools_dir/springsteen.py"
 python "$tools_dir/calgary.py"
+python "$tools_dir/crac.py"
 for variant in a1 d4; do python "$tools_dir/ateliers.py" "$variant"; done
 batch verify_all.py unified/components/*.json
 batch bearing.py unified/components/*.json

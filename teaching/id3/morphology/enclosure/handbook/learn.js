@@ -229,9 +229,9 @@ export const lessons={
       "The concrete floors and rows of columns stayed in place when the outer walls changed. Find the continuous openings where stairs and elevators pass through the floors.",
       "Workers lifted large sections of wall into place with windows already fitted. A single lift could close several openings in the old building.",
       "Notice how many narrow metal sheets fit across three windows. The seams you see outside are closer together than the joints between the large wall sections.",
-      "One corrugated sheet overlaps the next by 30 mm. Rain runs over the outer edge, while a second joint farther back connects the two wood frames.",
+      "One corrugated sheet overlaps the next by 30 mm. Rain runs over the outer edge, while the transport joint lies between the two timber frames.",
       "Wood strips leave an air gap behind the folded steel. Behind that gap, a board protects the soft mineral wool that fills the spaces between the wood uprights.",
-      "Follow the sheet to the crossed wood strips, then to the deeper wood frame. A steel fitting connects the frame to the concrete edge of the existing building."
+      "Steel seats support the timber sill at the old balcony. Inclined ties connect the arms to concrete posts. The upper clips and gable connections are schematic."
     ],
     "sources": [
       [

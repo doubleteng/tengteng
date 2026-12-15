@@ -1,9 +1,9 @@
+import {attachmentRows} from './panel-attachment.js';
 import {installedContext} from './assembly-contact.js';
 import {unfold} from './normal-explosion.js';
 import {GeometryBuilder} from './geometry.js';
 import {split,indexed,limits} from './solid-section.js';
 import {world,local,worldBox} from './integrated-model.js';
-import {middle} from './study-selection.js';
 import {annotation} from './material-labels.js';
 
 function clipPart(model,p,bounds){
@@ -28,48 +28,15 @@ function cutToFootprint(model,p,boxes){
   if(!pieces.length)return false;if(pieces.length===1)return pieces[0];
   return {pos:pieces.flatMap(r=>r.pos),bb:limits(pieces.flatMap(r=>[r.bb.lo,r.bb.hi]))};
 }
-const dimension=(b,i)=>b.hi[i]-b.lo[i];
 const installed=p=>({p,base:p.bb,localBox:p.localBounds,delta:[0,0,0]});
-function attachment(selection){
-  const {model,unit}=selection,owners=new Set(unit.pieces),all=new Set(model.frame);
-  // Follow the actual touching components. Even a continuous rail or a
-  // receiving beam shared by multiple panels occurs only once.
-  function follow(p){
-    while(p&&!all.has(p)){all.add(p);p=model.parts[p.next];}
-  }
-  const {lo,hi}=unit.bounds;
-  const queue=[...owners],visited=new Set(queue);
-  const reach=[.32,.65].map((v,i)=>Math.min(v,Math.max(.12,(hi[i]-lo[i])*.22)));
-  // Include the brackets at the selected bay even when the rail also
-  // happens to meet a perpendicular wall at the other end of the building.
-  const local=p=>reach.every((d,i)=>p.localBounds.lo[i]<=hi[i]+d&&p.localBounds.hi[i]>=lo[i]-d);
-  if(selection.family.through){
-    for(const p of model.zoneParts){
-      if(!visited.has(p)&&!p.frame&&selection.family.through(p,[unit])&&
-        (local(p)||p.unit==='Entrance frame')){
-        visited.add(p);queue.push(p);
-      }
-    }
-  }
-  for(const p of queue){
-    follow(p);
-    for(const i of p.near){
-      const q=model.parts[i];
-      if(visited.has(q)||q.frame||selection.owner.has(i)&&!owners.has(q))continue;
-      if(!['secondary','support','fixing','joint','backing'].includes(q.layer)||!local(q))continue;
-      visited.add(q);queue.push(q);
-    }
-    const next=model.parts[p.next];
-    if(next&&!next.frame&&!visited.has(next)&&local(next)){visited.add(next);queue.push(next);}
-  }
-  return Array.from(all,p=>({...installed(p),frameContext:p.frame,owner:owners.has(p)?unit:null}));
-}
 export function studyParts(selection,stage,wide){
   const model=selection.model;
   if(stage===0)return model.frame.map(installed);
   if(stage===1)return model.parts.map(installed);
-  const rows=stage===5?attachment(selection):[];
-  if(stage===3||stage===4){
+  if(stage===5)return attachmentRows(selection,selection.panelRows());
+  const rows=[];
+  if(stage===4)rows.push(...selection.panelRows().map(r=>({...r})));
+  if(stage===3){
     const s=selection.scope(stage);
     for(const p of s.parts){
       if(p.frame)continue;
@@ -80,25 +47,12 @@ export function studyParts(selection,stage,wide){
       rows.push({p,owner,localBox,base:clipped?worldBox(model.zone,localBox):p.bb,clipped,
         info:annotation(p,selection.family),delta:[0,0,0]});
     }
-  }
-  if(stage===3){
     const joined=installedContext(model,rows);
     rows.splice(0,rows.length,...joined);
   }
-  const main=selection.unit.bounds,z=model.zone;
-  // Explosion vectors are display transforms. The indexed source solid always retains its installation coordinates.
-  const toWorld=([u,v,d])=>[z.along[0]*u+z.outward[0]*d,v,z.along[1]*u+z.outward[1]*d];
-  const h=Math.max(.12,Math.min(dimension(main,0),dimension(main,1))),space=Math.min(.85,Math.max(.12,h*.25));
-  if(stage===3||stage===4){
-    unfold(rows,selection);
-  }else if(stage===5){
-    const step={primary:0,secondary:.22,support:.52,backing:.75,fixing:.92,joint:1.15,panel:1.35,finish:1.4};
-    for(const r of rows)r.delta=toWorld([0,0,(r.frameContext?0:r.owner&&['panel','finish','backing'].includes(r.p.layer)?1.4:step[r.p.layer])*space*1.8]);
-  }
+  unfold(rows,selection);
   return rows;
 }
-
-
 // Extend the individual unit back through the installed wall. Clip only
 // shared components, keeping each fabricated panel in its original form.
 export function wallParts(selection){

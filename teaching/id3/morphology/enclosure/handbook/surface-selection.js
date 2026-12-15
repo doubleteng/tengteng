@@ -1,8 +1,9 @@
+import {attachmentRows} from './panel-attachment.js';
 import {middle,mergeBoxes} from './study-selection.js';
 
 import {panelIndex} from './panel-index.js';
 import {repeatedPanel,cassetteFields} from './repeated-panel.js';
-import {unfold} from './normal-explosion.js';
+import {unfold,fastener} from './normal-explosion.js';
 import {split,limits,indexed} from './solid-section.js';
 import {GeometryBuilder} from './geometry.js';
 
@@ -92,29 +93,46 @@ function neighbor(m,others){
   }
   return found;
 }
-// Clip only shared framing that continues beyond this pair of panels.
-// The source members stay continuous in Enclosure and Attachment.
-function section(model,p,origin,basis,box,foot){
-  const outside=[0,1].some(i=>box.lo[i]<foot.lo[i]-.1||box.hi[i]>foot.hi[i]+.1);
-  if(!outside)return {localBox:box,base:p.bb};
-  const data=model.geometry.batches.get(p.key).pos;
-  let polygons=[];
+function localFaces(model,p,origin,basis){
+  const data=model.geometry.batches.get(p.key).pos,polygons=[];
   for(let i=p.start;i<p.end;i+=9)polygons.push([0,3,6].map(k=>{
     const q=sub(data.slice(i+k,i+k+3),origin);
     return basis.map(a=>dot(a,q));
   }));
-  for(const i of [0,1,2]){
-    if(box.lo[i]<foot.lo[i])polygons=split(polygons,i,foot.lo[i])[1];
-    if(!polygons.length)return null;
-    if(box.hi[i]>foot.hi[i])polygons=split(polygons,i,foot.hi[i])[0];
-    if(!polygons.length)return null;
-  }
+  return polygons;
+}
+function cutSolid(p,origin,basis,polygons){
   const [vs,fs]=indexed(polygons);if(!fs.length)return null;
   const verts=vs.map(q=>origin.map((x,j)=>x+q[0]*basis[0][j]+q[1]*basis[1][j]+q[2]*basis[2][j]));
   const g=new GeometryBuilder();g.mesh(p.name,verts,fs,p.color);
   const result=[...g.batches.values()][0];if(!result?.pos.length)return null;
   return {localBox:limits(vs),base:limits(verts),clipped:{pos:result.pos}};
 }
+// A cut through a shared mullion has two sides. The inner portion stays
+// with the panel at both scales. Keep the complementary solids separately
+// so the support can reach the floor without a second copy through the panel.
+function section(model,p,origin,basis,box,foot){
+  const outside=[0,1,2].some(i=>box.lo[i]<foot.lo[i]-.1||box.hi[i]>foot.hi[i]+.1);
+  if(!outside)return {localBox:box,base:p.bb};
+  let polygons=localFaces(model,p,origin,basis);
+  const tails=[];
+  for(const i of [0,1,2]){
+    if(box.lo[i]<foot.lo[i]){
+      const [lower,upper]=split(polygons,i,foot.lo[i]);
+      tails.push(...lower);polygons=upper;
+    }
+    if(!polygons.length)return null;
+    if(box.hi[i]>foot.hi[i]){
+      const [lower,upper]=split(polygons,i,foot.hi[i]);
+      tails.push(...upper);polygons=lower;
+    }
+    if(!polygons.length)return null;
+  }
+  const inside=cutSolid(p,origin,basis,polygons);
+  if(inside&&tails.length)inside.remainder=()=>cutSolid(p,origin,basis,tails);
+  return inside;
+}
+
 export class SurfaceSelection{
   constructor(model,selected,direction){
     this.surface=true;this.model=model;
@@ -158,6 +176,9 @@ export class SurfaceSelection{
     const other=neighbor(this.unit,this.cluster);
     this.pair=other?[this.unit,other.q]:[this.unit];this.axis=other?.i??0;
   }
+  isOtherFace(p){
+    return panelIndex(this.model).owners.get(p.id)?.some(g=>g.faces.includes(p)&&g.seed!==this.unit.seed);
+  }
   hasBacking(){
     return this.unit.pieces.some(p=>{
       const q=this.model.parts[p.next];
@@ -165,9 +186,42 @@ export class SurfaceSelection{
         !panelIndex(this.model).owners.get(q.id)?.some(g=>g.faces.includes(q));
     });
   }
+  panelRows(m=this.unit){
+    if(!m.rows)m.rows=this.buildRows([m],false);
+    return m.rows;
+  }
+  continuations(panel){
+    const {model,unit,basis,zone}=this;
+    if(unit.tails)return unit.tails;
+    const tails=unit.tails=[];
+    const retain=(source,solid,backing=false)=>{
+      if(!solid)return;
+      const id=-(model.parts.length*(model.parts.length+1)+source.id+1);
+      const p={...source,bb:solid.base,localBounds:solid.localBox,id,uid:source.uid+'/behind'};
+      if(backing)Object.assign(p,{layer:'backing',name:'Wall backing',color:'#bfc4c3'});
+      tails.push({...solid,p,continuation:true,owner:null,frameContext:false,delta:[0,0,0]});
+    };
+    for(const r of panel)if(r.remainder)retain(r.p,r.remainder());
+    // These two schedules combine the facing and the wall in one solid.
+    // Keep only its original depth behind the folded sheet. The front
+    // part has already been replaced by the project detail in Layers.
+    if(panel.some(r=>r.repeat)&&['Metal panel','Copper rainscreen'].includes(unit.seed.name)){
+      const rear=Math.min(...panel.filter(r=>r.repeat&&!fastener(r.p)).map(r=>r.localBox.lo[2]));
+      const original=localFaces(model,unit.seed,zone.origin,basis);
+      const [back]=split(original,2,rear);
+      if(back.length)retain(unit.seed,cutSolid(unit.seed,zone.origin,basis,back),true);
+    }
+    return tails;
+  }
   rows(stage,wall){
-    const {model,unit,pair,basis}=this;
-    const units=stage===3?pair:[unit],items=new Map(),zero=[0,0,0];
+    if(stage===5)return attachmentRows(this,this.panelRows());
+    const rows=stage===3?this.buildRows(this.pair,false):wall?
+      this.buildRows([this.unit],true):this.panelRows().map(r=>({...r}));
+    unfold(rows,this);return rows;
+  }
+  buildRows(units,wall){
+    const {model,unit,basis}=this;
+    const items=new Map(),zero=[0,0,0];
     const add=(p,owner,props={})=>{
       if(items.has(p.id))return;
       items.set(p.id,{p,base:p.bb,owner,delta:zero,frameContext:p.frame,
@@ -176,17 +230,6 @@ export class SurfaceSelection{
     for(const m of units){
       if(m.detail===undefined)m.detail=cassetteFields(this,m)||repeatedPanel(this,m)||null;
       for(const r of m.detail||[])items.set(r.p.id,{...r});
-    }
-    if(stage===5){
-      for(const p of model.frame)add(p,null);
-      const shift=basis[2].map(v=>v*Math.min(.52,.18*Math.max(.3,Math.min(size(unit.bounds,0),size(unit.bounds,1)))));
-      for(const row of items.values())if(row.owner)row.delta=shift;
-      for(const p of unit.pieces)add(p,unit,{delta:shift});
-      for(const p of unit.pieces){
-        let q=model.parts[p.next];
-        while(q&&!items.has(q.id)){add(q,null);q=model.parts[q.next];}
-      }
-      return [...items.values()];
     }
     for(const m of units)for(const p of m.body)add(p,m);
     const body=mergeBoxes(units.map(m=>m.bounds));
@@ -209,7 +252,6 @@ export class SurfaceSelection{
         q=model.parts[q.next];
       }
     }
-    const rows=[...items.values()];
-    unfold(rows,this);return rows;
+    return [...items.values()];
   }
 }

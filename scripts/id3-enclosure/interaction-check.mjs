@@ -59,7 +59,7 @@ function wheel(vp){
     assert(consumed);
     for(let i=0;i<40&&pending.size;i++)runFrame(24);
     assert.equal(vp.stage,stage,'scroll changed step');
-    assert.equal(vp.selection.unit,selection);assert.equal(vp.wall,wall);assert.equal(vp.wide,wide);
+    assert(vp.selection.unit===selection);assert.equal(vp.wall,wall);assert.equal(vp.wide,wide);
     assert(!vp.flight&&!vp.dolly);
     if(sign>0)assert(vp.scale()>start,'scroll out did not zoom');
     else assert(Math.abs(1-vp.scale()/start)<1e-5,'reversing the wheel moved the camera');
@@ -89,6 +89,17 @@ function checkMotion(vp){
         assert(count>=lines.userData.guides.length*4,'missing rivet guides');
     }
   }
+}
+function samePanel(vp,unit,panel){
+  assert(vp.selection.unit===unit,'active unit changed');
+  const mounted=vp.rows.filter(r=>r.owner);
+  assert.equal(mounted.length,panel.length);
+  for(const r of panel){
+    const match=vp.byId.get(r.p.id);
+    assert(match?.owner===unit&&match.p===r.p&&match.clipped===r.clipped&&match.base===r.base,'lost panel geometry');
+    assert.deepEqual(match.delta,mounted[0].delta,'panel came apart at the connection');
+  }
+  assert(vp.rows.some(r=>r.receiver&&r.p.frame),'missing part of the frame');
 }
 async function check(key){
   const [slug,variant]=key.split('_');
@@ -135,9 +146,9 @@ async function check(key){
     assert(vp.departure.children.some(o=>o.isLineSegments&&o.userData.accent));
     const expected=isSurface?other.body:main.pieces;
     assert(expected.every(p=>vp.selection.unit.pieces.includes(p)),key+' lost members');
-    const target=seed;
+    const target=seed,neighbor=vp.selection.pair[1];
     finish(vp);context(vp);wheel(vp);
-    assert.equal(vp.byId.get(target.id).owner,vp.selection.unit);
+    assert(vp.byId.get(target.id).owner===vp.selection.unit,key+" missing selected member "+target.name);
     assert(expected.every(p=>vp.byId.get(p.id).owner===vp.selection.unit));
     checkMotion(vp);
     for(const o of vp.meshes.children){
@@ -161,15 +172,26 @@ async function check(key){
       vp.setExplosion(.49);runFrame(40);
       assert.equal(vp.explosion,.49,'slider did not interrupt motion');
     }
-    const panel=vp.currentPose();
+    const panel=vp.currentPose(),unit=vp.selection.unit,parts=vp.rows.filter(r=>r.owner);
     vp.setStage(5);finish(vp);wheel(vp);
+    samePanel(vp,unit,parts);
+    vp.animateExplosion(1);runFrame(50);assert(vp.explosion>0&&vp.explosion<1);
+    for(let i=0;vp.spreading&&i<40;i++)runFrame(28);
+    assert.equal(vp.explosion,1);
     vp.attachmentScale(true);
     for(let i=0;i<64&&pending.size;i++)runFrame(25);
     wheel(vp);
     assert(vp.building.frame.every(p=>vp.byId.has(p.id)));
+    samePanel(vp,unit,parts);
     assert.equal(seed.color,color);
     vp.setStage(4,panel);finish(vp);
     assert(vp.camera.position.distanceTo(panel.position)<1e-6);
+    if(neighbor){
+      vp.activate(neighbor.family,neighbor.id);vp.setStage(4);finish(vp);
+      const pairParts=vp.rows.filter(r=>r.owner);
+      vp.setStage(5);finish(vp);samePanel(vp,neighbor,pairParts);
+      vp.activate(unit.family,unit.id);vp.setStage(5);finish(vp);samePanel(vp,unit,parts);
+    }
     vp.setStage(1);finish(vp);assert.equal(vp.stage,1);
   }
   vp.camera=new T.OrthographicCamera(-1,1,1,-1,.005,5000);

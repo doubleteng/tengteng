@@ -1,3 +1,4 @@
+import {annotation} from './material-labels.js';
 import {panelMembers} from './panel-assembly.js';
 import {limits} from './solid-section.js';
 
@@ -137,16 +138,32 @@ export class StudySelection{
     }
     return unit?{family:unit.family,unit}:null;
   }
+  panelRows(unit=this.unit){
+    if(!unit.rows){
+      const members=new Set(panelMembers(unit));
+      if(unit.family.panelNeighbors)for(const p of this.model.zoneParts){
+        if(unit.family.panelNeighbors(p,unit))members.add(p);
+      }
+      unit.rows=[...members].filter(p=>!p.frame).map(p=>({
+        p,owner:unit,base:p.bb,localBox:p.localBounds,info:annotation(p,unit.family),delta:[0,0,0]
+      }));
+    }
+    return unit.rows;
+  }
   scope(stage,wide=false){
     const key=stage+'-'+wide;if(this.cache?.has(key))return this.cache.get(key);
     const units=stage===3?this.pair:[this.unit];
     const faceBox=mergeBoxes(units.map(m=>m.bounds)),parts=new Map(),unitOwner=new Map();
-    for(const m of units)for(const p of stage===4?panelMembers(m):m.pieces){
+    for(const m of units)for(const {p} of this.panelRows(m)){
+      if(parts.has(p.id))continue;
       parts.set(p.id,p);unitOwner.set(p.id,m);
     }
-    if(stage===4&&this.family.panelNeighbors)for(const p of this.model.zoneParts){
-      if(this.family.panelNeighbors(p,this.unit)){parts.set(p.id,p);unitOwner.set(p.id,this.unit);}
+    // A joint also exposes the shared seals and fittings. A click on
+    // one of those still identifies the panel it was registered with.
+    if(stage===3)for(const m of units)for(const p of m.pieces){
+      if(!parts.has(p.id)){parts.set(p.id,p);unitOwner.set(p.id,m);}
     }
+    if(stage===5)for(const p of this.unit.pieces)parts.set(p.id,p);
     const bounds={lo:[...faceBox.lo],hi:[...faceBox.hi]};
     const pad=[0,1].map(i=>Math.min(.38,Math.max(.055,span(this.unit.bounds,i)*.09)));
     const depth=Math.min(2.5,Math.max(.65,span(this.unit.bounds,0)*.68,span(this.unit.bounds,2)+.45));

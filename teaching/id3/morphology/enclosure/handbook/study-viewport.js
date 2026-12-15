@@ -133,12 +133,13 @@ export class StudyViewport{
   }
   setStage(stage,pose){
     this.stopFlight();
-    const previous=this.stage;
+    const previous=this.stage,changedPanel=stage>=3&&this.displayedUnit!==this.selection.unit;
+    this.displayedUnit=this.selection.unit;
     clearTimeout(this.settle);
     const focus=this.selection.unit.pieces.find(p=>p.layer==='panel'||p.layer==='finish')||this.selection.unit.pieces[0];
     if(this.ready&&!this.emphasis&&previous!==stage&&Math.min(previous,stage)>=1&&focus)
       this.mark(this.byId.get(focus.id),this.selection.unit);
-    if(this.ready&&(previous!==stage||this.pickPoint)&&!this.reduced())this.beginBlend();
+    if(this.ready&&(previous!==stage||changedPanel||this.pickPoint)&&!this.reduced())this.beginBlend();
     this.zone=stage<3?this.building.zone:this.selection.zone||this.building.zone;
     this.loadStep=-1;this.stage=stage;this.wall=stage===4&&!!pose?.wall;this.noDecks=false;
     this.layerOff.clear();this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
@@ -164,6 +165,11 @@ export class StudyViewport{
     if(this.prepared!==id){
       const stage=this.stage,s=this.selection;
       this.original=s.surface&&stage>=3?s.rows(stage,this.wall):this.wall?wallParts(s):studyParts(s,stage,this.wide);
+      if(stage===5&&!this.wide){
+        // The receiving part stays solid. Retain all other floors and
+        // members in the same position as a faint structural reference.
+        for(const r of this.original)if(r.frameContext&&!r.receiver)r.context=true;
+      }
       if(stage===3||stage===4){
         const focus=new Set(this.original.map(r=>r.p.id));
         // X-ray only the remainder. An exploded piece must not leave a
@@ -191,7 +197,7 @@ export class StudyViewport{
     release(this.meshes);const batches=new Map(),lines=new Map();
     for(const row of this.rows){
       const p=row.p;
-      let opacity=row.context?.13:transmission(p),tint=p.color;
+      let opacity=row.context?(row.frameContext?.25:.13):transmission(p),tint=p.color;
       if(this.loadStep>=0){
         const step=this.loadGroups.get(p.id),current=step===this.loadStep;
         opacity=step===undefined?.052:step<this.loadStep?.085:1;
@@ -255,7 +261,7 @@ export class StudyViewport{
     }
   }
   animateExplosion(goal){
-    if(this.flight||this.reduced()||this.stage===5){
+    if(this.flight||this.reduced()){
       this.setExplosion(goal);this.events.explosion?.(goal);return;
     }
     cancelAnimationFrame(this.spreading);
@@ -343,9 +349,10 @@ export class StudyViewport{
     if(!this.rows?.length){this.finishSwap();return;}
     const from=this.ready?this.capturePose():null;
     const z=this.zone;
+    const lookFromSide=from&&this.stage===5&&!this.wide&&!direction&&!pose&&this.viewType!=='plan'&&this.viewType!=='elevation';
     const rearFixing=this.stage===4&&this.rows.some(r=>!r.context&&/undercut stud/i.test(r.p.name));
     const depthAngle=rearFixing?3.6:1.55;
-    const angle=this.loadStep>=0?.37:this.stage===4?depthAngle:this.stage===5&&!this.wide?1.12:.68;
+    const angle=this.loadStep>=0?.37:this.stage===4?depthAngle:this.stage===5&&!this.wide?2.1:.68;
     const height=this.loadStep>=0?.28:this.stage<3?.55:this.stage===4?.46:.32;
     if(!direction&&this.viewType==='plan')direction=vec([0,1,.00001]);
     if(!direction&&this.viewType==='elevation')direction=vec(this.selection.basis?.[2]||[z.outward[0],0,z.outward[1]]);
@@ -354,6 +361,10 @@ export class StudyViewport{
       direction=vec(n).addScaledVector(vec(u),angle).addScaledVector(vec(v),height);
     }
     const dir=(direction||vec([z.outward[0]+z.along[0]*angle,height,z.outward[1]+z.along[1]*angle])).normalize();
+    if(lookFromSide){
+      const along=vec(this.selection.basis?.[0]||[z.along[0],0,z.along[1]]).normalize();
+      if(from.position.clone().sub(from.target).dot(along)<0)dir.reflect(along);
+    }
     if(from&&this.pickPoint&&!pose&&this.viewType!=='plan'&&this.viewType!=='elevation'){
       // A click is a dolly move. Keep the side the visitor is looking
       // from instead of orbiting to the preset view on the opposite side.
@@ -370,24 +381,14 @@ export class StudyViewport{
     }
     const frame=this.frame();
     if(this.stage===5&&!this.wide&&!this.isolated){
-      // Aim at a contact on this unit, where it meets its actual support.
-      const center=frame.getCenter(new T.Vector3()),own=new Set(this.rows.filter(r=>r.owner).map(r=>r.p.id));
-      let contact=null,best=Infinity;
+      // Keep the whole panel in shot at both ends of its travel. Include
+      // the local bearing on the frame without fitting an entire storey.
+      const reach=T.MathUtils.clamp(frame.getSize(new T.Vector3()).length()*.24,.32,1.15);
+      const region=frame.clone().expandByScalar(reach);
       for(const r of this.rows){
-        if(!r.owner)continue;
-        for(const id of [r.p.next,...r.p.near]){
-          const other=this.byId.get(id);
-          if(!other||own.has(id))continue;
-          const a=vec(r.base.lo).max(vec(other.base.lo)),b=vec(r.base.hi).min(vec(other.base.hi));
-          const point=a.add(b).multiplyScalar(.5);
-          const score=point.distanceTo(center);
-          if(score<best){best=score;contact=point;}
-        }
-      }
-      if(contact){
-        const half=frame.getSize(new T.Vector3()).multiplyScalar(.31);
-        half.max(vec([.06,.06,.06]));center.lerp(contact,.72);
-        frame.set(center.clone().sub(half),center.clone().add(half));
+        if(r.owner||r.context||r.continuation||r.frameContext&&!r.receiver)continue;
+        const contact=new T.Box3(vec(r.base.lo),vec(r.base.hi)).intersect(region);
+        if(!contact.isEmpty())frame.union(contact);
       }
     }
     const target=frame.getCenter(new T.Vector3()),size=frame.getSize(new T.Vector3()),d=Math.max(.05,size.length());

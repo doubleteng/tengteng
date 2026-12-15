@@ -1,3 +1,6 @@
+import {bearingPath} from '../../teaching/id3/morphology/enclosure/handbook/assembly-contact.js'
+import {panelIndex} from '../../teaching/id3/morphology/enclosure/handbook/panel-index.js'
+import {SurfaceSelection} from '../../teaching/id3/morphology/enclosure/handbook/surface-selection.js'
 import {paths,loadGroups} from '../../teaching/id3/morphology/enclosure/handbook/load-paths.js'
 import {InstalledModel} from '../../teaching/id3/morphology/enclosure/handbook/installed-model.js'
 import {StudySelection} from '../../teaching/id3/morphology/enclosure/handbook/study-selection.js'
@@ -5,6 +8,18 @@ import {studyParts,wallParts} from '../../teaching/id3/morphology/enclosure/hand
 import {readFittings} from '../../teaching/id3/morphology/enclosure/handbook/fitted-interfaces.js'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
+function checkPanel(model,unit,piece,a,key){
+  const mounted=new Map(a.filter(r=>r.owner).map(r=>[r.p.id,r]));
+  assert.equal(piece.length,mounted.size,key+' changed panel size');
+  const rigid=mounted.get(piece[0].p.id).delta;
+  for(const r of piece){
+    const match=mounted.get(r.p.id);
+    assert(match?.owner===unit&&match.p===r.p&&match.base===r.base&&match.clipped===r.clipped,key+' changed panel member '+r.p.uid);
+    assert.deepEqual(match.delta,rigid,key+' moved one layer separately');
+  }
+  const supports=a.filter(r=>!r.owner&&!r.context&&(!r.p.frame||r.receiver));
+  assert(bearingPath(model,piece,supports),key+' missing physical contact with the frame at '+unit.id);
+}
 const args=process.argv.slice(2);
 for(let item of JSON.parse(fs.readFileSync('hb/catalog.json')).sort((a,b)=>a.slug.localeCompare(b.slug))){
 let id=item.slug;if(args.length&&!args.includes(id))continue;
@@ -35,6 +50,7 @@ for(const f of s.families){
     assert(rows.every(r=>!r.owner||(!r.clipped&&model.parts[r.p.id]===r.p)))
   }
   assert(piece.every(r=>set.has(r.p.id)));
+  if(s.panels.includes(u))checkPanel(model,u,piece,a,key);
   assert.equal(set.size,a.length);
   assert(model.frame.every(p=>set.has(p.id)));
   assert(a.every(r=>!r.clipped&&r.delta.every(Number.isFinite)));
@@ -46,6 +62,18 @@ for(const f of s.families){
   assert(joint.every(r=>r.p.scope==='zone'));
   max=Math.max(max,a.length-model.frame.length);
  }
+}
+// Include every selectable location from the building-scale enclosure.
+// Run with ALL_PANELS=1 to include all repeated and corner conditions.
+if(process.env.ALL_PANELS==='1'){
+ const groups=panelIndex(model).panels;
+ for(const g of groups){
+  const face=new SurfaceSelection(model,g,[.54,.44,.72]);
+  const piece=face.rows(4,false),mounted=face.rows(5,false);
+  assert.equal(new Set(mounted.map(r=>r.p.id)).size,mounted.length);
+  checkPanel(model,face.unit,piece,mounted,key);
+ }
+ console.log('panels',key,s.panels.length,groups.length);
 }
 console.log(key,model.parts.length,model.frame.length,counts.length,total,max);
 }

@@ -24,7 +24,8 @@ function route(params,suffix=''){
   const step=steps.find(s=>s.id===value)||steps[0];
   const focus=Number(params.get('focus'+suffix));
   if(step.view===3&&(focus===1||focus===2))return {view:4,slot:focus-1};
-  return {view:step.view,slot:0};
+  if(step.view===5)return {view:5,slot:focus===2?1:0};
+  return {view:step.view,slot:step.view===3&&params.get('active'+suffix)==='2'?1:0};
 }
 const $=(root,s)=>root.querySelector(s);
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
@@ -71,7 +72,7 @@ class CasePage{
     });
     this.get('.hb-joint-focus').onclick=()=>this.go(3);
     this.panelButtons=[...root.querySelectorAll('.hb-unit-focus')];
-    this.panelButtons.forEach((b,i)=>{b.onclick=()=>this.openPanel(this.joint?.[i]);});
+    this.panelButtons.forEach((b,i)=>{b.onclick=()=>this.openPanel(this.joint?.[i],this.stage===5?5:4);});
     this.get('select[aria-label=Camera]').onchange=e=>this.viewport.projection(e.target.value);
     const [minus,plus,fit]=this.root.querySelectorAll('.hb-zoom button');minus.onclick=()=>this.viewport.zoom(1/1.32);plus.onclick=()=>this.viewport.zoom(1.32);fit.onclick=()=>this.viewport.fit();
     this.get('.near').onclick=()=>this.viewport.attachmentScale(false);this.get('.far').onclick=()=>this.viewport.attachmentScale(true);
@@ -92,7 +93,7 @@ class CasePage{
       const vp=this.viewport;vp.wall=!vp.wall;vp.selected=null;vp.prepare();vp.fit();this.explode(1);this.save?.();
     };
     this.get('.lesson-next').onclick=()=>{
-      if(this.stage===3)this.openPanel(this.joint?.[0]);
+      if(this.stage===3)this.openPanel(this.joint?.[this.slot]);
       else this.go(this.stage===5?0:this.stage===1?3:this.stage+1);
       if(this.get('.study-bar').getBoundingClientRect().top<0)this.get('.study-bar').scrollIntoView({block:'start'});
     };
@@ -100,7 +101,7 @@ class CasePage{
     this.get('.hb-reference select').onchange=()=>this.reference();this.get('.hb-image-open').onclick=()=>this.enlarge();
   }
   async start(stage,variant,familyIndex,unit,slot=0,area){
-    this.enclosurePose=null;this.panelPose=null;this.lastDetail=3;
+    this.stage=null;this.slot=0;this.enclosurePose=null;this.panelPose=null;this.lastDetail=3;
     const id=this.item.slug,ticket=this.ticket=(this.ticket||0)+1;this.loading=true;this.pendingStage=stage;this.joint=null;this.jointPose=null;
     try{
       const [cf,zf,sf]=await Promise.all([import('./cases/'+id+'.js'),import('./zones/'+id+'.js'),import('./studies/'+id+'.js')]);
@@ -131,8 +132,11 @@ class CasePage{
       for(const [url,title] of links){const li=el('li');li.append(link(title,url));ul.append(li);}
       this.evidence=imageList(id,[...(this.data.additionalEvidence||[]),...(this.data.evidence||this.item.evidence)]);pickOption(this.get('.hb-reference select'),this.evidence.map((e,i)=>[e.title,i]));
       this.loading=false;
-      if(this.pendingStage===4){this.joint=s.pair.slice();this.openPanel(this.joint[slot]||this.joint[0]);}
-      else this.go(this.pendingStage);
+      if(this.pendingStage>=3){
+        this.joint=s.pair.slice();this.slot=this.joint[slot]?slot:0;
+        if(this.pendingStage===5)this.lastDetail=4;
+      }
+      this.go(this.pendingStage);
     }catch(e){if(ticket!==this.ticket)return;this.loading=false;this.get('.hb-status').hidden=false;this.get('.hb-status').textContent='The model could not load. Refresh the page to try again.';console.error(id,e);}
   }
   trace(step,rail=false){
@@ -147,11 +151,11 @@ class CasePage{
     this.viewport.track(path,step);
     this.save?.();
   }
-  openPanel(unit){
+  openPanel(unit,stage=4){
     if(!unit||!this.joint?.includes(unit))return;
-    if(this.stage===3)this.jointPose=this.viewport.currentPose();
-    this.viewport.activate(unit.family,unit.id);
-    this.go(4);
+    this.slot=this.joint.indexOf(unit);
+    if(stage===5)this.lastDetail=4;
+    this.go(stage);
   }
   go(stage){
     const step=stepFor(stage);
@@ -160,23 +164,28 @@ class CasePage{
     const vp=this.viewport,previous=this.stage;
     let pose=null;
     if(vp.ready){
-      if(stage===5&&detailView(previous))this.panelPose={unit:vp.selection.unit,view:previous,pose:vp.currentPose()};
-      if(previous===5&&this.panelPose?.unit===vp.selection.unit&&stage===this.panelPose.view)pose=this.panelPose.pose;
+      if(previous===3&&stage!==3)this.jointPose=vp.currentPose();
+      if(previous===4&&stage===5)this.panelPose={unit:vp.selection.unit,pose:vp.currentPose()};
       if(previous===1&&stage>=3)this.enclosurePose=vp.currentPose();
       if(previous>=3&&stage===1)pose=this.enclosurePose;
     }
-    if(stage<3){this.panelPose=null;this.lastDetail=3;}
+    if(stage<3){
+      this.panelPose=null;this.lastDetail=3;this.joint=null;this.jointPose=null;this.slot=0;
+    }
     if(stage<1)this.enclosurePose=null;
     if(detailView(stage))this.lastDetail=stage;
-    if(stage===4&&!this.joint?.includes(vp.selection.unit))this.joint=vp.selection.pair.slice();
-    if(stage===3){
-      if(previous===4&&this.joint){
-        const root=this.joint[0];vp.activate(root.family,root.id);pose=this.jointPose;
-      }
-      this.joint=vp.selection.pair.slice();
-    }else if(stage!==4&&stage!==5){this.joint=null;this.jointPose=null;}
+    if(stage>=3){
+      // The joint defines the numbering. Changing the active panel may
+      // compute another nearest neighbour, but never renumber this pair.
+      if(!this.joint?.includes(vp.selection.unit)){this.joint=vp.selection.pair.slice();this.slot=0;}
+      const target=this.joint[stage===3?0:this.slot];
+      if(vp.selection.unit!==target)vp.activate(target.family,target.id);
+      if(previous===5&&stage===4&&this.panelPose?.unit===target)pose=this.panelPose.pose;
+      if(stage===3&&(previous===4||previous===5))pose=this.jointPose;
+    }
     this.stage=stage;
-    this.get('.hb-panel-focus').hidden=!detailView(stage);
+    this.get('.hb-panel-focus').hidden=stage<3;
+    this.get('.hb-joint-focus').hidden=stage===5;
     this.get('.study-explode').hidden=stage<3;this.get('.study-distance').hidden=stage!==5;
     for(const input of this.root.querySelectorAll('.hb-layerchecks input:not(.ground-visibility)'))input.checked=true;
 
@@ -187,14 +196,14 @@ class CasePage{
   change(){
     const vp=this.viewport,s=vp?.selection;if(!s||vp.stage==null)return;
     const i=vp.stage;
-    if(detailView(i)&&this.joint){
+    if(i>=3&&this.joint){
       this.get('.hb-joint-focus').setAttribute('aria-pressed',String(i===3));
       this.panelButtons.forEach((button,k)=>{
         const unit=this.joint[k];button.hidden=!unit;
         if(!unit)return;
         button.title=this.lesson.names[unit.family.label]||unit.family.label;
         button.setAttribute('aria-label','Panel '+(k+1)+' · '+button.title);
-        button.setAttribute('aria-pressed',String(i===4&&s.unit===unit));
+        button.setAttribute('aria-pressed',String(i>=4&&s.unit===unit));
       });
     }
     const toggles=[['.frame-only',i===0,vp.noDecks,'Hide floors and roof','Show floors and roof'],
@@ -208,7 +217,8 @@ class CasePage{
     gesture.textContent=(i===1?'Click a panel to see its joints':i===3?'Click a panel to look inside':'Drag to turn')+
       ' · Scroll to zoom · Shift-drag to move';
     ctx.querySelector('strong').textContent='Step '+(steps.indexOf(stepFor(i))+1)+' of '+steps.length;
-    ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'Click any panel to see how it meets its neighbor':vp.wall?'Wall section':i===3?single?'The edge of the selected panel':'The joint between two panels':i===4?label:vp.wide?'Panel on the building frame':label;
+    ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'Click any panel to see how it meets its neighbor':i===3?single?'The edge of the selected panel':'The joint between two panels':
+      'Panel '+(this.slot+1)+' · '+label+(vp.wall?' · Wall section':i===5&&vp.wide?' · Whole building':'');
     this.get('.study-reading h2').textContent=single?'What shape is the edge?':questions[i];
     this.get('.stage-note').textContent=single?'Look along the edge of this panel. Where does its outer face turn back toward the wall?':
       s.surface&&i>=3?[
@@ -220,9 +230,9 @@ class CasePage{
       'Select a part to see what it does. Hide the floors and roof to see the frame.',
       'A panel is one unit of the wall. Click its face or frame to see the whole panel up close.',
       null,
-      'Panel 1 is the selected panel. Choose Panel 2 to look inside its neighbor. Choose Enclosure to return to the building.',
+      'Choose Panel 1 or Panel 2 to look inside. Attachment shows what holds the chosen panel in place.',
       s.surface?'Choose Joint to see the panel in the wall. Choose Attachment to find its supports.':'Choose Wall section to see the layers behind this panel.',
-      'Follow the panel back to its supports. Choose Whole building to find this panel on the frame.'
+      'Choose Pull apart to move the whole panel away from the building. Follow its supports back to the frame. Choose Whole building to see where the panel sits.'
     ][i];
     if(detailView(i)&&vp.rows.some(r=>r.guide)){
       this.get('.try-it').textContent=(i===3?'Choose Panel 1 or Panel 2 to look inside. ':'')+
@@ -246,7 +256,7 @@ class CasePage{
       if(this.rail)this.get('.stage-note').textContent='The concrete cover crosses the tracks. Look underneath for narrow ribs. They carry the weight of the cover to the walls on either side of the train.';
       this.get('.try-it').textContent=n===0?'Weight pushes down on the orange part. This push is a load. Follow one route it takes by choosing the next number.':n+1<path.length?'The orange part carries weight from the previous step. The blue-green parts support it. Choose the next number to follow the weight down.':'The orange supports carry weight from above. At the base of a building, the foundations spread that weight into the ground.';
     }
-    this.get('.lesson-next').textContent=(single?'Look inside this panel':nextSteps[i])+' →';
+    this.get('.lesson-next').textContent=(single?'Look inside this panel':i===3?'Look inside Panel '+(this.slot+1):nextSteps[i])+' →';
     const canExplode=i>=3&&vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001));
     if(i===4&&!canExplode)this.get('.try-it').textContent='Turn the model to see the edge. Follow the supports in the next step.';
     this.get('.exploded').disabled=this.get('.study-explode input').disabled=i>=3&&!canExplode;
@@ -278,10 +288,12 @@ export async function startCase(root,slug){
   const u0=new URL(location.href);let other=null;
   function writeView(params,study,suffix=''){
     const view=study.stage;
-    const origin=detailView(view)?study.joint?.[0]:study.viewport.selection?.unit;
+    const origin=study.joint?.[0]||study.viewport.selection?.unit;
     params.set('view'+suffix,stepFor(view).id);
-    if(view===4)params.set('focus'+suffix,study.joint.indexOf(study.viewport.selection.unit)+1);
+    if(view===4||view===5)params.set('focus'+suffix,study.slot+1);
     else params.delete('focus'+suffix);
+    if(view===3&&study.slot===1)params.set('active'+suffix,'2');
+    else params.delete('active'+suffix);
     params.delete('map'+suffix);
     if(study.viewport.wall)params.set('wall'+suffix,'1');else params.delete('wall'+suffix);
     if(view===0&&study.viewport.loadStep>=0)params.set('load'+suffix,(study.rail?'rail-':'')+(study.viewport.loadStep+1));
@@ -297,7 +309,7 @@ export async function startCase(root,slug){
     const u=new URL(location.href);writeView(u.searchParams,page);
     if(other&&other.stage!=null){
       u.searchParams.set('compare',other.item.slug);writeView(u.searchParams,other,'2');
-    }else{for(const key of ['compare','area2','view2','unit2','panel2','zone2','family2','focus2','map2','wall2','load2'])u.searchParams.delete(key);}
+    }else{for(const key of ['compare','area2','view2','unit2','panel2','zone2','family2','focus2','active2','map2','wall2','load2'])u.searchParams.delete(key);}
     history.replaceState(null,'',u);
   };
   function restoreTools(page,suffix=''){

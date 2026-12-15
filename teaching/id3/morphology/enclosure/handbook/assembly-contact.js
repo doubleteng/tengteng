@@ -83,3 +83,23 @@ export function installedContext(model,rows){
  items.forEach(({row},i)=>{if(retain.has(root(i))){row.hasFrame=borne.has(root(i));included.add(row);}});
  return rows.filter(row=>included.has(row));
 }
+
+// Find an unbroken series of touching solids from the rendered panel to
+// the structure. A repeated skin or a cut rail can have different contact
+// faces from the bounding solid used for the building-scale pick.
+export function bearingPath(model,panel,candidates){
+  const wrap=row=>({row,lo:row.base.lo,hi:row.base.hi});
+  const queue=panel.map(wrap),remaining=new Set(candidates.map(wrap));
+  for(const a of queue)for(const b of remaining){
+    if(!near(a,b)||!meets(a,b,model))continue;
+    remaining.delete(b);
+    b.from=a;
+    if(b.row.p.frame){
+      const path=[];
+      for(let r=b;r.from;r=r.from)path.push(r.row);
+      return path;
+    }
+    queue.push(b);
+  }
+  return null;
+}

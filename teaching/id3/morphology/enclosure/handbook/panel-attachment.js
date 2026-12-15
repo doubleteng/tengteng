@@ -1,0 +1,139 @@
+import {bearingPath} from './assembly-contact.js';
+
+// Start with the *rendered* panel from Layers. Its cuts, local coordinate
+// system, fitted repeat geometry and member IDs must survive the change of
+// view. Only add the path from that unit into the installed building.
+export function attachmentRows(selection,panel){
+  const {unit,model,surface}=selection;
+  const rows=new Map();
+  const normal=selection.basis?.[2]||[model.zone.outward[0],0,model.zone.outward[1]];
+  const {lo,hi}=unit.bounds;
+  const width=Math.min(hi[0]-lo[0],hi[1]-lo[1]);
+  const travel=Math.max(.17,Math.min(1.15,width*.46));
+  const shift=t=>normal.map(x=>x*t*travel);
+  const rigid=shift(1),zero=[0,0,0];
+  for(const r of panel){
+    // Assembly offsets and fastener guides from Layers apply only there.
+    const {guide,plane,...installed}=r;
+    rows.set(r.p.id,{...installed,owner:unit,delta:rigid,frameContext:false});
+  }
+  const body=new Set(rows.keys());
+  const receivers=new Set();
+  const register=p=>{
+    if(rows.has(p.id))return;
+    const layer=p.layer;
+    const other=!p.frame&&!/Presilvered vertical spruce board/.test(p.name)&&(surface?selection.isOtherFace(p):selection.owner.get(p.id)?.some(m=>m!==unit)&&
+      (layer==='panel'||layer==='finish'));
+    // A joint may bear on the neighbouring unit. Keep that contact in
+    // context without making the neighbour a second selected panel.
+    const offset=other||p.frame?0:layer==='fixing'?.72:layer==='support'?.43:layer==='secondary'?.19:.55;
+    rows.set(p.id,{p,base:p.bb,localBox:p.localBounds,owner:null,frameContext:p.frame,
+      context:!!other,delta:offset?shift(offset):zero});
+  };
+  // Follow the installed contact links through all intermediate members.
+  // Crossing an already registered part can never stop a route early.
+  const reached=new Set();
+  function follow(p){
+    while(p&&!reached.has(p.id)){
+      reached.add(p.id);
+      if(p.frame){receivers.add(p.id);break;}
+      register(p);
+      p=model.parts[p.next];
+    }
+  }
+  for(const r of panel){
+    // A fitted repeat has view-local IDs for its inner plies. Its original
+    // footprint is the contact record in the whole-building mesh.
+    if(r.p.id>=0)follow(model.parts[r.p.id]);
+    if(r.p.next>=0&&!body.has(r.p.next))follow(model.parts[r.p.next]);
+  }
+  if(surface){
+    // Prefer a route through the local hardware. Only bring back the
+    // continuation of a cut member when the contact lies outside the cut.
+    if(!unit.bearing){
+      const installed=p=>({p,base:p.bb});
+      const members=[...rows.values()].filter(r=>!r.owner);
+      const ends=[...receivers].map(id=>installed(model.parts[id]));
+      const path=extras=>bearingPath(model,panel,[...members,...extras,...ends]);
+      let found=path([]);
+      if(!found){
+        const tails=selection.continuations(panel);
+        found=path(tails);
+        if(!found){
+          // The fitted facing may meet another post or a different side
+          // of a steel angle. Search actual surfaces, never snap to a
+          // nearby point or bridge empty space with invented hardware.
+          const more=model.parts.filter(p=>!rows.has(p.id)&&
+            (p.frame||p.scope==='enclosure'&&!selection.isOtherFace(p)&&
+              /mullion|transom|rail|bracket|post|support|angle/i.test(p.name)));
+          found=bearingPath(model,panel,[...members,...tails,...more.map(installed)]);
+          if(found)unit.relocated=true;
+        }
+      }
+      unit.bearing=found||[];
+    }
+    if(unit.relocated){
+      // Remove the former connection of the simplified solid.
+      for(const [id,r] of rows)if(!r.owner)rows.delete(id);
+      receivers.clear();
+    }
+    for(const extra of unit.bearing){
+      if(extra.continuation)rows.set(extra.p.id,extra);
+      else if(extra.p.frame)receivers.add(extra.p.id);
+      else {
+        register(extra.p);
+        rows.get(extra.p.id).context=false;
+      }
+    }
+  }else{
+    const local=p=>[0,1].every(i=>{
+      const reach=Math.max(.06,Math.min(i===0?.18:.38,(hi[i]-lo[i])*.12));
+      return p.localBounds.lo[i]<=hi[i]+reach&&p.localBounds.hi[i]>=lo[i]-reach;
+    });
+    const fixtures=new Set([...unit.pieces,...panel.map(r=>r.p)]);
+    // Include only the fittings for this panel. When a rail continues to
+    // another bay, do not collect all the panels installed on that rail.
+    if(unit.family.through)for(const p of model.zoneParts){
+      if(!p.frame&&local(p)&&unit.family.through(p,[unit]))fixtures.add(p);
+    }
+    // A screen stands off the boarding. Its load also reaches the
+    // crossed battens hidden by that board, beyond the shortest contact
+    // chain from the bottom of the board to the base.
+    if(['Replaceable spruce screen member','Vertical cladding board'].includes(unit.family.label)){
+      for(const p of model.zoneParts){
+        if(/horizontal counter-batten|vertical ventilation batten/i.test(p.name)||
+          local(p)&&/vapour-open fibreboard|wind paper continuous/i.test(p.name))fixtures.add(p);
+      }
+    }
+    const examined=new Set(fixtures);
+    const queue=[...fixtures].map(p=>({p,hops:0}));
+    for(const {p,hops} of queue){
+      follow(p);
+      for(const id of p.near){
+        const q=model.parts[id];
+        if(q.frame){receivers.add(id);continue;}
+        if(examined.has(q)||!local(q)||selection.owner.has(id))continue;
+        if(!['secondary','support','fixing','joint','backing'].includes(q.layer))continue;
+        if(hops>=2&&q.layer!=='fixing')continue;
+        examined.add(q);queue.push({p:q,hops:hops+1});
+      }
+    }
+  }
+  for(const p of model.frame){
+    register(p);
+    if(receivers.has(p.id))rows.get(p.id).receiver=true;
+  }
+  if(!surface){
+    // Some panels bear on the edge of the adjoining unit. Keep that
+    // bearing visible when it is the only physical link to the frame.
+    if(!unit.sharedBearings){
+      const links=[...rows.values()].filter(r=>!r.owner&&(!r.frameContext||r.receiver));
+      unit.sharedBearings=[];
+      if(links.some(r=>r.context)&&!bearingPath(model,panel,links.filter(r=>!r.context))){
+        unit.sharedBearings=(bearingPath(model,panel,links)||[]).filter(r=>r.context).map(r=>r.p.id);
+      }
+    }
+    for(const id of unit.sharedBearings)rows.get(id).context=false;
+  }
+  return [...rows.values()];
+}

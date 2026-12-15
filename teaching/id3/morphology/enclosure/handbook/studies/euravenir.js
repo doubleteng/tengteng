@@ -17,7 +17,7 @@ function gridCarrier(p,units){
  });
 }
 export default {
- audit:{source,findings:'LAN’s office plans put two lift shafts beside a staircase in the concrete core. The upper-floor plan shortens the stair as the footprint steps back. The lengthwise section places the principal roof one level below the top of the screen; only the stair/lift head reaches the parapet.',limits:'The post-and-beam system and concrete core are documented. Column sizes and spacing on the oblique faces, basement extent, and the plan limit of a partly open intermediate floor remain unresolved.'},
+ audit:{source,findings:'LAN’s office plans put two lift shafts beside a staircase in the concrete core. The upper-floor plan shortens the stair as the footprint steps back. The lengthwise section places the principal roof one level below the top of the screen; only the stair/lift head reaches the parapet.',limits:'The first and fourth floor plans locate column groups and the core. Beam spans, depths, podium transfers, additional supports, the mezzanine limit and the basement extent are inferred. The drawings do not provide a framing schedule.'},
  families:[
   {through:gridCarrier,label:'Punched copper screen',material:'Folded, perforated copper',unit:/^copper-\d+-\d+$/,coarse:/fixed copper envelope|folded copper rib/i,role},
   {through:gridCarrier,label:'Solid copper band',material:'Oxidized copper sheet',unit:/^(?:lower|cap)-band-/,coarse:/copper spandrel|parapet band/i,role,

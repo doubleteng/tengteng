@@ -317,7 +317,7 @@ export const lessons={
       "Inner glazing unit": "Inner window"
     },
     "steps": [
-      "The walls around the stairs and elevators form a stiff central box. Columns around it support the floor edges. At street level they leave a covered path beside the shops.",
+      "Follow the inset girders along the columns and the cross beams to the concrete core. The column pattern changes above the shops. The deeper beams show one possible transfer between the two grids.",
       "At the top of the tower, a copper screen stands in front of the windows. Air can pass through its holes while the glass keeps wind and rain outside.",
       "Look for the solid strips above and below the perforated area. The change in the copper surface marks where a person inside can look out.",
       "Folded edges meet along an upright support. The opening between sheets runs the height of the panel, while the many smaller holes let light through its face.",

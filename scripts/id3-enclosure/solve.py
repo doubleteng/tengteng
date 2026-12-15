@@ -56,7 +56,7 @@ def restore(p):
 # Long shared faces on oblique grids accumulate measurable residual volume
 # if their intersection vertices are rounded before export.
 def precision(key):
- return 10 if key in {'erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
+ return 10 if key in {'euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
 
 def installed(f):
  key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']
@@ -78,7 +78,7 @@ def installed(f):
  if key=='tortosa':mask=block(x0,x1,y0,y1,a,b)
  # Recess the continuous deck, not just its outermost strip, wherever the
  # panel folds behind the original drawing outline.
- setbacks={'artists-ateliers_a1':-.25,'artists-ateliers_d4':-.25,'evergreen':-.238,'euravenir':-.29,
+ setbacks={'artists-ateliers_a1':-.25,'artists-ateliers_d4':-.25,'evergreen':-.238,'euravenir':-.255,
  'tortosa':-.49,'museo-jumex':-.18,'national-archives':-.17,'erie':-.3,'calgary-library_building':-.245,
  'yale-british-art':-.49,'spiez':-.1154,'van-buren':-.12,'barnes':-.22}
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)

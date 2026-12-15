@@ -100,7 +100,8 @@ main.container:has(#atlas){max-width:1680px}
  #atlas .foundations .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
  #atlas .applications .group-label:before{content:"↓"}
 }
-#atlas .leaving{position:absolute;pointer-events:none;z-index:1;margin:0}
+#atlas .enable-motion{display:block;padding:5px;font-size:13px}
+#atlas .leaving{transform-origin:top left;will-change:transform,opacity;position:absolute;pointer-events:none;z-index:1;margin:0}
 #atlas .leaving .project-image{outline:0}
 #atlas .leaving .eyebrow{display:flex;justify-content:space-between}
 #atlas .leaving h3{font:var(--text-card)/1.25 var(--serif);letter-spacing:-.015em}
@@ -167,6 +168,7 @@ main.container:has(#atlas){max-width:1680px}
             <button type="button" data-key="field-{{ forloop.index }}" aria-pressed="false"><span>{{ field | escape }}</span><small aria-hidden="true"></small></button>
           {% endfor %}
         </div>
+        <label class="enable-motion" hidden><input type="checkbox"> Animate grid changes</label>
         <p class="hint">Shift-click to combine categories.</p>
       </nav>
     </details>
@@ -275,20 +277,38 @@ main.container:has(#atlas){max-width:1680px}
     card.addEventListener('focusin', () => preview(card));
     card.addEventListener('focusout', () => preview(null));
   }
-  const ghosts = new Set();
+  // Store positions relative to the grid, independent of page scrolling.
+  const homes = new Map();
+  const ghosts = new Map();
+  let homeWidth = 0;
+  function readTile(el, bounds) {
+    const r = el.querySelector('.project-image').getBoundingClientRect();
+    return {left:r.left-bounds.left,top:r.top-bounds.top,width:r.width,
+      opacity:parseFloat(getComputedStyle(el).opacity)};
+  }
+  function rememberOverview() {
+    const bounds = panel.getBoundingClientRect();
+    homeWidth = bounds.width;
+    cards.forEach(card => homes.set(card,readTile(card,bounds)));
+  }
+  const allow = directory.querySelector('.enable-motion');
+  allow.hidden = !reduced.matches;
+  reduced.addEventListener('change', () => {
+    allow.hidden = !reduced.matches;
+    allow.querySelector('input').checked = false;
+  });
   let generation = 0;
   function render(animate) {
     const turn = ++generation;
     const before = new Map();
-    const move = animate && !reduced.matches && !!Element.prototype.animate;
+    const move = animate && (!reduced.matches || allow.querySelector("input").checked) && !!Element.prototype.animate;
     const oldPanel = panel.getBoundingClientRect();
     if (move) {
       for (const card of cards) {
-        if (card.hidden) continue;
-        const rect = card.querySelector('.project-image').getBoundingClientRect();
-        before.set(card,{left:rect.left-oldPanel.left,top:rect.top-oldPanel.top,
-          width:rect.width,opacity:Number(getComputedStyle(card).opacity)});
+        if (!card.hidden) before.set(card,readTile(card,oldPanel));
       }
+      // Capture outgoing cards too, so a fast reversal continues from the current frame.
+      ghosts.forEach((el,card) => before.set(card,readTile(el,oldPanel)));
       // Keep the document tall enough while the browser scrolls back from a lower row.
       panel.style.minHeight = oldPanel.height + 'px';
     } else panel.style.minHeight = '';
@@ -296,6 +316,12 @@ main.container:has(#atlas){max-width:1680px}
     ghosts.clear();
     motions.forEach((m,card) => { m.cancel(); card.classList.remove('in-flight'); });
     motions.clear();
+    if (move && (!panel.classList.contains('filtered') || homeWidth !== oldPanel.width || !homes.size)) {
+      panel.classList.remove('filtered');
+      title.hidden = empty.hidden = true;
+      cards.forEach(card => { card.hidden = false; });
+      rememberOverview();
+    }
     preview(null);
     const keys = [...selected];
     const labels = [];
@@ -314,6 +340,7 @@ main.container:has(#atlas){max-width:1680px}
     title.hidden = !keys.length;
     title.textContent = labels.join(' + ') + ' · ' + count;
     empty.hidden = count > 0;
+    if (!keys.length) rememberOverview();
     if (!animate) return;
     if (narrow.matches) {
       directory.open = false;
@@ -322,7 +349,7 @@ main.container:has(#atlas){max-width:1680px}
     const top = header.offsetHeight + (narrow.matches ? summary.offsetHeight + 16 : 10);
     const origin = panel.getBoundingClientRect();
     const delta = origin.top - top;
-    if (delta < -1 || narrow.matches || delta > window.innerHeight * .45) {
+    if (delta < -1 || narrow.matches || delta > window.innerHeight * .6) {
       window.scrollBy({top:delta,behavior:move ? 'smooth' : 'instant'});
     }
     if (!move) return;
@@ -332,36 +359,59 @@ main.container:has(#atlas){max-width:1680px}
       return [card,rect.left-origin.left,rect.top-origin.top,rect.width];
     });
     const running = [];
+    const travel = 'cubic-bezier(.28,.05,.19,1)';
+    const offset = (start,end) =>
+      'translate3d('+(start.left-end.left)+'px,'+(start.top-end.top)+'px,0) scale('+(start.width/end.width)+')';
+    // A tile outside the viewport starts near the visible edge along its path.
+    function waypoint(home,slot) {
+      const d = home.top-slot.top;
+      const reach = Math.max(240,window.innerHeight * .54);
+      return {...home,top:slot.top+Math.max(-reach,Math.min(reach,d))};
+    }
     for (const [card,from] of before) {
-      if (!card.hidden || from.opacity < .05) continue;
+      if (!card.hidden || from.opacity < .02 || !from.width) continue;
       const ghost = card.querySelector('.project-link').cloneNode(true);
       ghost.removeAttribute('href');
-      ghost.hidden = false;
       ghost.inert = true;
       ghost.setAttribute('aria-hidden','true');
-      ghost.removeAttribute('data-keys');
       ghost.className = 'leaving project-link';
       ghost.querySelectorAll('.thumbnail-preview').forEach(el => el.remove());
       ghost.querySelector('.project-image').classList.remove('is-previewing');
       Object.assign(ghost.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px'});
       panel.append(ghost);
-      ghosts.add(ghost);
-      const fade = ghost.animate([{opacity:from.opacity,transform:'scale(1)'},{opacity:0,transform:'scale(.9)'}],
-        {duration:240,easing:'ease-out',fill:'forwards'});
-      fade.onfinish = () => { ghost.remove(); ghosts.delete(ghost); };
+      ghosts.set(card,ghost);
+      const home = waypoint(homes.get(card),from);
+      const back = offset(home,from);
+      const fade = ghost.animate([
+        {transform:'none',opacity:from.opacity},
+        {opacity:from.opacity*.45,offset:.5},
+        {transform:back+' scale(.87)',opacity:0}
+      ],{duration:520,easing:'cubic-bezier(.35,0,.55,1)',fill:'forwards'});
+      fade.onfinish = () => {
+        ghost.remove();
+        if (ghosts.get(card) === ghost) ghosts.delete(card);
+      };
       running.push(fade.finished);
     }
     for (const [card,x,y,width] of after) {
-      const from = before.get(card);
-      const dx = from ? from.left-x : 0;
-      const dy = from ? from.top-y : 36;
-      const scale = from ? from.width/width : .92;
-      if (from && Math.abs(dx)+Math.abs(dy)<.5 && Math.abs(scale-1)<.002 && from.opacity===1) continue;
+      const to = {left:x,top:y,width};
+      const prior = before.get(card);
+      const from = prior || waypoint(homes.get(card),to);
+      const dx = from.left-x, dy = from.top-y;
+      const distance = Math.hypot(dx,dy);
+      if (prior && distance < .5 && Math.abs(from.width-width)<.5 && from.opacity===1) continue;
+      // Returning to All Projects reveals hidden tiles from the closest compact row.
+      const start = !prior && distance < 30
+        ? {...from,top:y+Math.min(160,width*.72),width:width*.8} : from;
       card.classList.add('in-flight');
-      const motion = card.animate([
-        {transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')',transformOrigin:'top left',opacity:from?.opacity ?? 0},
-        {transform:'translate3d(0,0,0) scale(1)',transformOrigin:'top left',opacity:1}
-      ],{duration:from ? 740 : 520,delay:from ? 0 : 100,fill:'backwards',easing:'cubic-bezier(.32,0,.16,1)'});
+      const frames = [
+        {transform:offset(start,to),opacity:prior ? prior.opacity : 0,transformOrigin:'top left'},
+        {opacity:1,offset:prior ? .33 : .42},
+        {transform:'translate3d(0,0,0) scale(1)',opacity:1,transformOrigin:'top left'}
+      ];
+      const motion = card.animate(frames,{
+        duration:920,delay:prior ? 0 : 80,fill:'backwards',easing:travel
+      });
       motions.set(card,motion);
       running.push(motion.finished);
       motion.onfinish = () => {
@@ -401,7 +451,6 @@ main.container:has(#atlas){max-width:1680px}
     }
   };
   window.addEventListener('hashchange', follow);
-  render();
   follow();
 })();
 </script>

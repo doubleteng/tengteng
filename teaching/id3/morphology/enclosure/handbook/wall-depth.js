@@ -55,6 +55,11 @@ function make(s,joint){
   const walls=[];
   for(const p of model.parts){
     if(members.has(p.id)||!overlaps(p.bb,broad))continue;
+    // A raked roof can cross the height of a wall panel farther inside
+    // the building. Its build-up belongs to the roof, even when its
+    // bounding box overlaps this wall. Keep roof selections intact.
+    if(model.zone.singleSource&&Math.abs(basis[2][1])<.5&&
+      /^(?:(?:Rigid|Garden) roof insulation|Roof membrane|Garden waterproofing|Filter and drainage mat|Planting bed|Roof light|Skylight curb)$/.test(p.name))continue;
     const b=box(p);
     if(!overlaps(b,foot))continue;
     if(/composite slab|rigid acoustic insulation between timber|gypsum fibre board|acoustic separation in the composite floor|floor topping/i.test(p.name))continue;

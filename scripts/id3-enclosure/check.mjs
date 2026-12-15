@@ -5,6 +5,7 @@ import {paths,loadGroups} from '../../teaching/id3/morphology/enclosure/handbook
 import {InstalledModel} from '../../teaching/id3/morphology/enclosure/handbook/installed-model.js'
 import {StudySelection} from '../../teaching/id3/morphology/enclosure/handbook/study-selection.js'
 import {studyParts,wallParts} from '../../teaching/id3/morphology/enclosure/handbook/display-parts.js'
+import {sectionRows} from '../../teaching/id3/morphology/enclosure/handbook/wall-depth.js'
 import {readFittings} from '../../teaching/id3/morphology/enclosure/handbook/fitted-interfaces.js'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -43,6 +44,13 @@ for(const f of s.families){
 
  for(const u of f.modules){
   s.activate(f,u.id);total++
+  if(key==='olver'&&u.id==='sheet-W2-bay8-2'){
+    for(const stage of [3,4,5]){
+      const visible=sectionRows(s,stage).filter(r=>!r.context&&!r.frameContext);
+      assert(visible.some(r=>r.p.name==='Mineral wool'),'missing exterior insulation');
+      assert(!visible.some(r=>/roof insulation/i.test(r.p.name)),'roof slice in west wall section');
+    }
+  }
   const joint=studyParts(s,3),piece=studyParts(s,4),cut=wallParts(s),a=studyParts(s,5),set=new Set(a.map(r=>r.p.id))
   for(const rows of [joint,piece,cut]){
     assert(rows.length&&new Set(rows.map(r=>r.p.id)).size===rows.length);

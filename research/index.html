@@ -5,34 +5,33 @@ description: Computational Materiality makes material composition, spatial distr
 <style>
 #atlas{--teal:#006979;--tint:#d0e4e7;line-height:1.35}
 #atlas .framework-overview{grid-template-columns:minmax(290px, .85fr) minmax(0, 1.25fr);gap:20px;padding:8px 0}
-#atlas h1,#atlas .axis b{font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:600}
-#atlas h1{margin:0 0 6px;color:var(--teal)}
-#atlas .framework-copy h2{margin:0 0 8px}
-#atlas .framework-intro{max-width:68ch;margin:0}
+#atlas .axis b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:400}
+#atlas .catalog-heading h2{margin:0 0 8px}
+#atlas .catalog-statement{max-width:68ch;margin:0}
 #atlas .framework-animation{height:clamp(300px,42vh,460px)}
 #atlas .axes{display:grid;grid-template-columns:minmax(0,1fr) auto;position:sticky;top:var(--site-top,0px);z-index:9;background:var(--paper);border-block:1px solid var(--navy);padding:6px 0;gap:2px 10px}
 #atlas .axis,#atlas .terms,#atlas .feedback{display:flex;align-items:center}
 #atlas .axis b{width:160px;flex:none}
 #atlas .terms{gap:3px}
-#atlas .axes button{border:0;padding:6px 9px;background:transparent;font:inherit;font-size:13px;border-radius:3px}
+#atlas .axes button{border:0;padding:6px 9px;background:transparent;font:inherit;font-size:var(--text-caption);border-radius:3px}
 #atlas .branch{margin-left:4px}
 #atlas .branch:before{content:"";width:12px;height:12px;border-top:1px solid var(--teal);border-right:1px solid var(--teal);transform:rotate(45deg);margin:0 8px 0 0}
-#atlas .branch button{font-size:12px;color:var(--teal)}
-#atlas .feedback{grid-area:1/2/3/3;font-size:12px;gap:6px}
+#atlas .branch button{font-size:var(--text-label);color:var(--teal)}
+#atlas .feedback{grid-area:1/2/3/3;font-size:var(--text-label);gap:6px}
 #atlas .axes .reset{text-decoration:underline;text-underline-offset:3px;font-size:12px}
 #atlas .axes button:is(.linked,:focus-visible){background:var(--tint);color:var(--teal);box-shadow:inset 0 -2px var(--teal)}
 @media(hover:hover){#atlas .axes button:hover{background:var(--wash)}}
 #atlas .axes button[aria-pressed=true]{background:var(--teal);color:white}
 #atlas .axes button[aria-pressed=true].linked{box-shadow:inset 0 -3px #83e0e5}
-#atlas .hint{font-size:12px;color:var(--slate);margin:7px 0 0}
+#atlas .hint{font-size:var(--text-label);color:var(--slate);margin:7px 0 0}
 #atlas section{margin:18px 0 30px;scroll-margin-top:115px}
-#atlas section h2{font-size:20px;margin:0 0 11px;letter-spacing:-.025em}
+#atlas section h2{margin:0 0 11px}
 #atlas .wall{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 14px}
 #atlas .project-image{aspect-ratio:3/2;margin:0 0 7px;background:var(--wash);transition:opacity .18s,filter .18s}
 #atlas .project-image img{display:block;width:100%;height:100%;object-fit:cover}
-#atlas .eyebrow{margin:0 0 3px;font-size:11px;letter-spacing:0;text-transform:none;line-height:1.25;flex-wrap:wrap;gap:2px}
+#atlas .eyebrow{margin:0 0 5px;flex-wrap:wrap;gap:2px}
 #atlas .eyebrow span{margin:0}
-#atlas h3{font-size:14px;font-weight:550;margin:0;line-height:1.25}
+#atlas h3{margin:0}
 #atlas .project-card{scroll-margin-top:calc(var(--site-top,80px) + 115px)}
 #atlas .muted:not(:hover,:focus-within) .project-image{filter:grayscale(1);opacity:.35}
 #atlas .project-card:is(.match,:hover,:focus-within) .project-image{outline:2px solid var(--teal);outline-offset:1px}
@@ -66,8 +65,6 @@ description: Computational Materiality makes material composition, spatial distr
 }
 @media(max-width:620px){
  #atlas .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 11px}
- #atlas h3{font-size:13px}
- #atlas .eyebrow{font-size:10px}
 }
 @media(max-height:540px){#atlas .axes{position:relative;top:auto}}
 
@@ -77,10 +74,10 @@ description: Computational Materiality makes material composition, spatial distr
 </style>
 <div id="atlas">
   <header class="framework-overview" id="computational-materiality">
-    <div class="framework-copy">
+    <div class="catalog-heading">
       <h1>Research</h1>
       <h2>Computational Materiality</h2>
-      <p class="framework-intro">I study materiality alongside morphology and topology. By changing what materials are made of, where they go, and how they meet, I explore new forms, improve building performance, and simplify fabrication and assembly.</p>
+      <p class="catalog-statement">I study materiality alongside morphology and topology. By changing what materials are made of, where they go, and how they meet, I explore new forms, improve building performance, and simplify fabrication and assembly.</p>
       <details class="framework-questions">
         <summary>Research questions</summary>
         <dl>

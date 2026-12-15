@@ -103,10 +103,8 @@ main.container:has(#atlas){max-width:1680px}
 #atlas .enable-motion{display:block;padding:5px;font-size:13px}
 #atlas .leaving{transform-origin:top left;will-change:transform,opacity;position:absolute;pointer-events:none;z-index:1;margin:0}
 #atlas .leaving .project-image{outline:0}
-#atlas .leaving .eyebrow{display:flex;justify-content:space-between}
-#atlas .leaving h3{font:var(--text-card)/1.25 var(--serif);letter-spacing:-.015em}
 #atlas #research-projects{position:relative}
-#atlas .in-flight{position:relative;z-index:2;will-change:transform,opacity;pointer-events:none}
+#atlas .in-flight{transform-origin:top left;position:relative;z-index:2;will-change:transform,opacity;pointer-events:none}
 #atlas .in-flight .project-image{transition:none}
 </style>
 <div id="atlas">
@@ -244,7 +242,6 @@ main.container:has(#atlas){max-width:1680px}
   const narrow = matchMedia('(max-width:960px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const selected = new Set();
-  const motions = new Map();
   const terms = new Map(cards.map(card => {
     const keys = new Set(card.dataset.keys.split(' ').filter(Boolean));
     if (['composition','distribution','transitions'].some(k => keys.has(k))) keys.add('materiality');
@@ -277,70 +274,60 @@ main.container:has(#atlas){max-width:1680px}
     card.addEventListener('focusin', () => preview(card));
     card.addEventListener('focusout', () => preview(null));
   }
-  // Store positions relative to the grid, independent of page scrolling.
+  // Only animate the original cards. Each frame uses the actual image geometry.
+  let raf = 0;
   const homes = new Map();
-  const ghosts = new Map();
-  let homeWidth = 0;
-  function readTile(el, bounds) {
-    const r = el.querySelector('.project-image').getBoundingClientRect();
-    return {left:r.left-bounds.left,top:r.top-bounds.top,width:r.width,
-      opacity:parseFloat(getComputedStyle(el).opacity)};
-  }
-  function rememberOverview() {
-    const bounds = panel.getBoundingClientRect();
-    homeWidth = bounds.width;
-    cards.forEach(card => homes.set(card,readTile(card,bounds)));
-  }
+  let overviewWidth = 0;
   const allow = directory.querySelector('.enable-motion');
   allow.hidden = !reduced.matches;
   reduced.addEventListener('change', () => {
     allow.hidden = !reduced.matches;
     allow.querySelector('input').checked = false;
   });
-  let generation = 0;
+
+  function box(card, parent) {
+    const rect = card.querySelector('.project-image').getBoundingClientRect();
+    return {x:rect.left-parent.left, y:rect.top-parent.top, w:rect.width,
+      alpha:parseFloat(getComputedStyle(card).opacity)};
+  }
+  function clear(card) {
+    card.classList.remove('leaving','in-flight');
+    card.inert = false;
+    for (const prop of ['transform','opacity','left','top','width']) card.style.removeProperty(prop);
+  }
   function render(animate) {
-    const turn = ++generation;
-    const before = new Map();
-    const move = animate && (!reduced.matches || allow.querySelector("input").checked) && !!Element.prototype.animate;
-    const oldPanel = panel.getBoundingClientRect();
+    cancelAnimationFrame(raf);
+    const move = animate && (!reduced.matches || allow.querySelector('input').checked);
+    const bounds = panel.getBoundingClientRect();
+    const start = new Map();
     if (move) {
-      for (const card of cards) {
-        if (!card.hidden) before.set(card,readTile(card,oldPanel));
-      }
-      // Capture outgoing cards too, so a fast reversal continues from the current frame.
-      ghosts.forEach((el,card) => before.set(card,readTile(el,oldPanel)));
-      // Keep the document tall enough while the browser scrolls back from a lower row.
-      panel.style.minHeight = oldPanel.height + 'px';
+      for (const card of cards) if (!card.hidden) start.set(card,box(card,bounds));
+      panel.style.minHeight = bounds.height+'px';
     } else panel.style.minHeight = '';
-    ghosts.forEach(el => el.remove());
-    ghosts.clear();
-    motions.forEach((m,card) => { m.cancel(); card.classList.remove('in-flight'); });
-    motions.clear();
-    if (move && (!panel.classList.contains('filtered') || homeWidth !== oldPanel.width || !homes.size)) {
-      panel.classList.remove('filtered');
-      title.hidden = empty.hidden = true;
-      cards.forEach(card => { card.hidden = false; });
-      rememberOverview();
-    }
-    preview(null);
+    cards.forEach(clear);
     const keys = [...selected];
     const labels = [];
+    preview(null);
     for (const b of controls) {
       const key = b.dataset.key;
       const active = key === 'all' ? !keys.length : selected.has(key);
       b.setAttribute('aria-pressed', String(active));
       if (active && keys.length) labels.push(b.querySelector('span').textContent);
     }
-    let count = 0;
-    for (const [card, tags] of terms) {
-      card.hidden = !keys.every(k => tags.has(k));
-      if (!card.hidden) count++;
+    if (!panel.classList.contains('filtered') || overviewWidth !== bounds.width || !keys.length) {
+      panel.classList.remove('filtered');
+      title.hidden = empty.hidden = true;
+      cards.forEach(c => { c.hidden = false; });
+      const base = panel.getBoundingClientRect();
+      cards.forEach(c => homes.set(c,box(c,base)));
+      overviewWidth = base.width;
     }
-    panel.classList.toggle('filtered', !!keys.length);
+    const visible = cards.filter(c => keys.every(k => terms.get(c).has(k)));
+    for (const card of cards) card.hidden = !visible.includes(card);
+    panel.classList.toggle('filtered',!!keys.length);
     title.hidden = !keys.length;
-    title.textContent = labels.join(' + ') + ' · ' + count;
-    empty.hidden = count > 0;
-    if (!keys.length) rememberOverview();
+    title.textContent = labels.join(' + ') + ' · ' + visible.length;
+    empty.hidden = !!visible.length;
     if (!animate) return;
     if (narrow.matches) {
       directory.open = false;
@@ -349,80 +336,74 @@ main.container:has(#atlas){max-width:1680px}
     const top = header.offsetHeight + (narrow.matches ? summary.offsetHeight + 16 : 10);
     const origin = panel.getBoundingClientRect();
     const delta = origin.top - top;
-    if (delta < -1 || narrow.matches || delta > window.innerHeight * .6) {
-      window.scrollBy({top:delta,behavior:move ? 'smooth' : 'instant'});
+    const scroll = delta < -2 || narrow.matches || delta > innerHeight*.62;
+    if (!move) {
+      if (scroll) window.scrollBy({top:delta,behavior:'instant'});
+      return;
     }
-    if (!move) return;
-    // Work in grid coordinates so page scrolling never changes a tile's path.
-    const after = cards.filter(c => !c.hidden).map(card => {
-      const rect = card.querySelector('.project-image').getBoundingClientRect();
-      return [card,rect.left-origin.left,rect.top-origin.top,rect.width];
-    });
-    const running = [];
-    const travel = 'cubic-bezier(.28,.05,.19,1)';
-    const offset = (start,end) =>
-      'translate3d('+(start.left-end.left)+'px,'+(start.top-end.top)+'px,0) scale('+(start.width/end.width)+')';
-    // A tile outside the viewport starts near the visible edge along its path.
-    function waypoint(home,slot) {
-      const d = home.top-slot.top;
-      const reach = Math.max(240,window.innerHeight * .54);
-      return {...home,top:slot.top+Math.max(-reach,Math.min(reach,d))};
-    }
-    for (const [card,from] of before) {
-      if (!card.hidden || from.opacity < .02 || !from.width) continue;
-      const ghost = card.querySelector('.project-link').cloneNode(true);
-      ghost.removeAttribute('href');
-      ghost.inert = true;
-      ghost.setAttribute('aria-hidden','true');
-      ghost.className = 'leaving project-link';
-      ghost.querySelectorAll('.thumbnail-preview').forEach(el => el.remove());
-      ghost.querySelector('.project-image').classList.remove('is-previewing');
-      Object.assign(ghost.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px'});
-      panel.append(ghost);
-      ghosts.set(card,ghost);
-      const home = waypoint(homes.get(card),from);
-      const back = offset(home,from);
-      const fade = ghost.animate([
-        {transform:'none',opacity:from.opacity},
-        {opacity:from.opacity*.45,offset:.5},
-        {transform:back+' scale(.87)',opacity:0}
-      ],{duration:520,easing:'cubic-bezier(.35,0,.55,1)',fill:'forwards'});
-      fade.onfinish = () => {
-        ghost.remove();
-        if (ghosts.get(card) === ghost) ghosts.delete(card);
-      };
-      running.push(fade.finished);
-    }
-    for (const [card,x,y,width] of after) {
-      const to = {left:x,top:y,width};
-      const prior = before.get(card);
-      const from = prior || waypoint(homes.get(card),to);
-      const dx = from.left-x, dy = from.top-y;
-      const distance = Math.hypot(dx,dy);
-      if (prior && distance < .5 && Math.abs(from.width-width)<.5 && from.opacity===1) continue;
-      // Returning to All Projects reveals hidden tiles from the closest compact row.
-      const start = !prior && distance < 30
-        ? {...from,top:y+Math.min(160,width*.72),width:width*.8} : from;
+    const end = new Map(visible.map(c=>[c,box(c,origin)]));
+    const tracks = [];
+    for (const card of cards) {
+      const from = start.get(card);
+      const to = end.get(card);
+      if (!from && !to) continue;
+      if (!to) {
+        // Leave the original, already decoded thumbnail painted until it has left.
+        card.classList.add('leaving');
+        card.inert = true;
+        Object.assign(card.style,{left:from.x+'px',top:from.y+'px',width:from.w+'px'});
+        card.hidden = false;
+        tracks.push({card,from,to:{...from,y:from.y+from.w*.29,w:from.w*.72,alpha:0},base:from,exit:true});
+        continue;
+      }
+      const image = card.querySelector('img');
+      if (image && !image.complete) image.loading = 'eager';
+      const home = homes.get(card);
+      let initial = from;
+      if (!initial) {
+        const reach = Math.min(innerHeight*.43,420);
+        initial = {x:home.x,y:to.y+Math.max(-reach,Math.min(reach,home.y-to.y)),w:home.w,alpha:0};
+        if (Math.hypot(initial.x-to.x,initial.y-to.y)<48) {
+          initial.y = to.y+Math.min(185,to.w);
+          initial.w = to.w*.75;
+        }
+      }
+      if (Math.abs(initial.x-to.x)+Math.abs(initial.y-to.y)+Math.abs(initial.w-to.w)<.2 && initial.alpha===1) continue;
       card.classList.add('in-flight');
-      const frames = [
-        {transform:offset(start,to),opacity:prior ? prior.opacity : 0,transformOrigin:'top left'},
-        {opacity:1,offset:prior ? .33 : .42},
-        {transform:'translate3d(0,0,0) scale(1)',opacity:1,transformOrigin:'top left'}
-      ];
-      const motion = card.animate(frames,{
-        duration:920,delay:prior ? 0 : 80,fill:'backwards',easing:travel
-      });
-      motions.set(card,motion);
-      running.push(motion.finished);
-      motion.onfinish = () => {
-        if (motions.get(card) !== motion) return;
-        card.classList.remove('in-flight');
-        motions.delete(card);
-      };
+      tracks.push({card,from:initial,to,base:to,exit:false});
     }
-    Promise.allSettled(running).then(() => {
-      if (generation === turn) panel.style.minHeight = '';
-    });
+    const clamp = v => Math.min(1,Math.max(0,v));
+    const smooth = v => v*v*(3-2*v);
+    function paint(elapsed) {
+      for (const track of tracks) {
+        const {card,from,to,base,exit} = track;
+        if (track.done) continue;
+        const p = clamp((elapsed-(exit ? 0 : 55))/(exit ? 370 : 990));
+        const t = smooth(p);
+        const x = from.x+(to.x-from.x)*t-base.x;
+        const y = from.y+(to.y-from.y)*t-base.y;
+        const scale = (from.w+(to.w-from.w)*t)/base.w;
+        card.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+scale+')';
+        card.style.opacity = String(from.alpha+(to.alpha-from.alpha)*smooth(clamp(p*(exit?1:4))));
+        if (p===1) {
+          card.hidden = exit;
+          clear(card);
+          track.done = true;
+        }
+      }
+    }
+    // Start the clock after the first paint. Cap each advance on a slow frame.
+    let last, elapsed = 0;
+    paint(0);
+    if (scroll) window.scrollBy({top:delta,behavior:'smooth'});
+    function step(now) {
+      if (last !== undefined) elapsed += Math.min(40,now-last);
+      last = now;
+      paint(elapsed);
+      if (elapsed<1045) raf = requestAnimationFrame(step);
+      else panel.style.minHeight = '';
+    }
+    raf = requestAnimationFrame(step);
   }
   controls.forEach(button => {
     const key = button.dataset.key;

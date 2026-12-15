@@ -19,6 +19,11 @@ function buildFromPlans({v,g,C,S,M,T,L,V,D,A,R,I,F,P,E,U,Q,G,B,J,H,div,pairs,fac
   P('Composite roof',theater,h+.15,.15,C);
   P('Timber roof',plate,h+.16,.16,L);
   const axes=[494,548,617,669,728,818],u=a=>a===818?l-.30:x(a);
+  // Steel perimeter bracing between the floor and roof edge girders.
+  for(const t of [.51,w-.51])for(const [a,b] of [[548,617],[728,818]]){
+   B('Steel perimeter brace',[u(a),t],[u(b),t],0,y-.76,S,.16,.16);
+   B('Steel perimeter brace',[u(b),t],[u(a),t],y,h-.52,S,.16,.16);
+  }
   for(let a of axes){
    for(let t of [.51,w-.51])U([u(a),t],0,h-.52,S,.26);
    for(let b of a===818?[198,249,302]:a<617?[198,264]:[198,264,302])U([u(a),z(b)],0,h-.4,a===818?S:T,.34);

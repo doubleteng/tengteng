@@ -54,7 +54,7 @@ export class GeometryBuilder {
       }
     }
     if(this.closedSolids){
-      const replacement=stitchTriangles(batch.pos,start);
+      const replacement=stitchTriangles(batch.pos,start,this.stitchTolerance);
       if(replacement){
         batch.pos.length=start;batch.ids.length=start/9;
         for(const n of replacement)batch.pos.push(n);

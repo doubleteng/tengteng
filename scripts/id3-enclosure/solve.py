@@ -2,9 +2,9 @@ import os,sys,json,re,collections as cc,math,gzip,base64,itertools
 from pathlib import Path
 import numpy as np
 from manifold3d import Manifold as M,Mesh64,OpType as Op
-def make(a):
+def make(a,digits=9):
  a=np.array(a).reshape(-1,3)
- vs,ind=np.unique(a.round(9),axis=0,return_inverse=True)
+ vs,ind=np.unique(a.round(digits),axis=0,return_inverse=True)
  ind=ind.reshape(-1,3)
  try:solid=M(Mesh64(vs,ind.astype(np.uint64)))
  except Exception:solid=M()
@@ -56,7 +56,7 @@ def restore(p):
 # Long shared faces on oblique grids accumulate measurable residual volume
 # if their intersection vertices are rounded before export.
 def precision(key):
- return 10 if key in {'arizona-hsib','calgary-library_building','museo-jumex','spiez','tortosa','van-buren'} else 8
+ return 10 if key in {'arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
 
 def installed(f):
  key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']
@@ -84,6 +84,9 @@ def installed(f):
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key.startswith('artists-ateliers') and n=='Concrete pier behind the rainscreen':return -1
+  if key.startswith('artists-ateliers') and n=='Studio column':return 6.5
+  if scope=='enclosure' and n in {'Timber cassette stud','Clip through insulation','Stone support bracket','Cold-formed steel stud','Vertical aluminium carrier'}:return 11
   if key=='taubman':
    if scope=='zone' and n in ['Column flange','Column web']:return -1
    if scope=='structure' and n.startswith('Steel column '):return 0
@@ -134,7 +137,7 @@ def installed(f):
   if s.is_empty():s=restore(p);tags['restored']+=1
   if s.is_empty():raise ValueError(p[:3])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if rank!=10 and not disjoint(s,mask):
+   if key!='museo-jumex' and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
    s=s-porch

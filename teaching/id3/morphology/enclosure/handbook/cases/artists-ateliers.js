@@ -68,9 +68,13 @@ function buildFromPlans({v,g,C,S,D,M,R,I,F,P,H,B,E,U,Q,wall,G,pairs,stair,V},var
     pairs([0,...seams,...windows.flatMap(o=>o.slice(0,2)),length].sort((a,b)=>a-b),(l,u,j)=>{
      if(u-l<.01)return;
      const low=windows.some(([x,X])=>(l+u)/2>x&&(l+u)/2<X)?top:y;
-     Q(pt(l),pt(u),low,Y,M,.18,'Wall backing');
-     U(pt(l),low,Y,D,.21,.21,'Panel rail');
-     Q(pt(l),pt(u),low,Y,j%4?p.metal:p.alternate,.005,p.finish,.10);
+     // These plan edges run clockwise. Positive depth faces the room.
+     Q(pt(l),pt(u),low,Y,'#d3b067',.08,'Outer rock-wool insulation course',.054);
+     Q(pt(l),pt(u),low,Y,'#dfc37b',.08,'Inner rock-wool insulation course',.134);
+     const end=Math.min(u,l+.12);
+     Q(pt(l),pt(end),low,Y,D,.003,'Panel rail',-.004);
+     Q(pt(l),pt(Math.min(l+.003,u)),low,Y,D,.055,'Rail web',-.001);
+     Q(pt(l),pt(u),low,Y,j%4?p.metal:p.alternate,.004,p.finish,-.008);
     });
     for(const [l,u] of windows)G(pt(l),pt(u),y,top,(u-l)/1.8,V,D,'Studio window',[y+2.4]);
    });

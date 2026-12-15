@@ -53,17 +53,17 @@ class CasePage{
     <div class="hb-tools"><label>Camera<select aria-label="Camera"><option value="perspective">Perspective</option><option value="axon">Parallel view</option><option value="plan">Top view</option><option value="elevation">Front view</option></select></label>
     <div class="hb-zoom" role="group" aria-label="Zoom"><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button><button type="button">Fit view</button></div>
     <button class="frame-only" type="button" hidden>Hide floors and roof</button>
-    <button class="wall-switch" type="button" hidden>Wall section</button>
     <div class="study-explode" hidden><button type="button" class="assembled">Together</button><button type="button" class="exploded">Pull apart</button><input aria-label="Space between parts" type="range" min="0" max="100" value="0"></div>
     <div class="study-distance" hidden><button type="button" class="near">Connection</button><button type="button" class="far">Whole building</button></div></div>
     <p class="hb-gesture">Drag to turn · Shift-drag to move · Scroll to zoom</p>
     <details class="hb-layerlist"><summary>Show or hide parts</summary><div class="hb-layerchecks"></div></details></div>
     <aside class="study-rail"><div class="study-reading"><h2></h2><p class="stage-note"></p><p class="try-it"></p></div>
     <button class="lesson-next" type="button"></button>
+    <section class="hb-depth" hidden aria-label="Parts of the wall"><h3>Outside to inside</h3><div class="hb-depth-list"></div></section>
     <section class="selected-part" hidden><h3></h3><p class="material"></p><p class="use"></p></section>
 
     <figure class="hb-reference"><label>Drawing or photograph<select aria-label="Drawing or photograph"></select></label><button type="button" class="hb-image-open" aria-label="Enlarge drawing or photograph"><img alt=""></button><figcaption></figcaption></figure>
-    </aside></div><details class="hb-sources"><summary>Drawings, photos and further reading</summary><p>These models explain how buildings work. Some dimensions and hidden connections are simplified for teaching.</p><ul></ul></details>`;
+    </aside></div><details class="hb-sources"><summary>Drawings, photos and further reading</summary><p>Where drawings leave a gap, these teaching models show one possible way to build the wall or support it. Check the project drawings for exact dimensions.</p><ul></ul></details>`;
     this.get('h1').textContent=item.title;this.get('.hb-byline').textContent=[item.architect,item.location].filter(Boolean).join(' · ');
     this.stages=steps.map(step=>{const b=button(step.label,()=>this.go(step.view===3&&this.stage===5?this.lastDetail:step.view));b.className='hb-stage';this.get('.hb-stages').append(b);return b;});
     this.viewport=new StudyViewport(this.get('.hb-screen'),{
@@ -88,9 +88,6 @@ class CasePage{
     this.get('.load-start').onclick=()=>this.trace(this.viewport.loadStep<0?0:-1);
     this.get('.frame-only').onclick=()=>{
       const vp=this.viewport,reset=vp.loadStep>=0;vp.loadStep=-1;vp.noDecks=!vp.noDecks;vp.selected=null;vp.prepare();if(reset)vp.fit();this.save?.();
-    };
-    this.get('.wall-switch').onclick=()=>{
-      const vp=this.viewport;vp.wall=!vp.wall;vp.selected=null;vp.prepare();vp.fit();this.explode(1);this.save?.();
     };
     this.get('.lesson-next').onclick=()=>{
       if(this.stage===3)this.openPanel(this.joint?.[this.slot]);
@@ -214,8 +211,7 @@ class CasePage{
         button.setAttribute('aria-pressed',String(i>=4&&s.unit===unit));
       });
     }
-    const toggles=[['.frame-only',i===0,vp.noDecks,'Hide floors and roof','Show floors and roof'],
-      ['.wall-switch',i===4&&(!s.surface||vp.wall||s.hasBacking()),vp.wall,s.surface?'Show supports':'Wall section','Panel only']];
+    const toggles=[['.frame-only',i===0,vp.noDecks,'Hide floors and roof','Show floors and roof']];
     for(const [sel,show,on,label,other] of toggles){
       const b=this.get(sel);b.hidden=!show;b.textContent=on?other:label;b.setAttribute('aria-pressed',String(on));
     }
@@ -226,20 +222,20 @@ class CasePage{
       ' · Scroll to zoom · Shift-drag to move';
     ctx.querySelector('strong').textContent='Step '+(steps.indexOf(stepFor(i))+1)+' of '+steps.length;
     ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'Click any panel to see how it meets its neighbor':i===3?single?'The edge of the selected panel':'The joint between two panels':
-      'Panel '+(this.slot+1)+' · '+label+(vp.wall?' · Wall section':i===5&&vp.wide?' · Whole building':'');
+      'Panel '+(this.slot+1)+' · '+label+(i===5&&vp.wide?' · Whole building':'');
     this.get('.study-reading h2').textContent=single?'What shape is the edge?':questions[i];
     this.get('.stage-note').textContent=single?'Look along the edge of this panel. Where does its outer face turn back toward the wall?':
       s.surface&&i>=3?[
         'A joint is where two panels meet. Look at their edges. Do they overlap, or is there a gap?',
-        'Turn the panel to look at its edge. The faint lines show where it fits in the wall.',
+        'Look along the edge from the outer surface toward the room. Drag to turn the panel. The faint outline shows where it fits in the building.',
         'Find the part that touches the back or edge of the panel. Follow it to the frame that carries the weight.'
-      ][i-3]:lessonText(this.lesson,s,i,vp.wall);
-    this.get('.try-it').textContent=single?'Click the panel to look inside. Choose Enclosure to see the building again.':vp.wall?'Slide the parts together to see how they fit.':[
+      ][i-3]:lessonText(this.lesson,s,i);
+    this.get('.try-it').textContent=single?'Click the panel to look inside. Choose Enclosure to see the building again.':[
       'Select a part to see what it does. Hide the floors and roof to see the frame.',
       'A panel is one unit of the wall. Click its face or frame to see the whole panel up close.',
       null,
       'Choose Panel 1 or Panel 2 to look inside. Attachment shows what holds the chosen panel in place.',
-      s.surface?'Choose Joint to see the panel in the wall. Choose Attachment to find its supports.':'Choose Wall section to see the layers behind this panel.',
+      'Follow the layers from outside to inside. Move the slider to close the gaps, then choose Attachment to see what holds the panel up.',
       'Choose Pull apart to move the whole panel away from the building. Follow its supports back to the frame. Choose Whole building to see where the panel sits.'
     ][i];
     if(detailView(i)&&vp.rows.some(r=>r.guide)){
@@ -268,12 +264,42 @@ class CasePage{
     const canExplode=i>=3&&vp.rows.some(r=>r.delta.some(v=>Math.abs(v)>.00001));
     if(i===4&&!canExplode)this.get('.try-it').textContent='Turn the model to see the edge. Follow the supports in the next step.';
     this.get('.exploded').disabled=this.get('.study-explode input').disabled=i>=3&&!canExplode;
+    this.showDepth(vp);
     const p=vp.byId.get(vp.selected);this.inspect(p);this.get('.near').setAttribute('aria-pressed',String(!vp.wide));this.get('.far').setAttribute('aria-pressed',String(vp.wide));
     const status=this.get('.hb-status');status.hidden=vp.rows.some(r=>!r.context);if(!status.hidden)status.textContent='Open “Show or hide parts” and turn on a layer.';
   }
   explode(n){this.viewport.setExplosion(n);this.updateSlider(n);}
   updateSlider(n){this.get('.study-explode input').value=n*100;this.get('.assembled').setAttribute('aria-pressed',String(n===0));this.get('.exploded').setAttribute('aria-pressed',String(n===1));}
+  showDepth(vp){
+    const section=this.get('.hb-depth'),list=this.get('.hb-depth-list');
+    const rows=vp.stage<3?[]:vp.rows.filter(r=>!r.context&&(!r.frameContext||r.receiver));
+    const entries=new Map(),name=p=>p.name.replace(/ · (?!mullion|transom|glass).*/,'')
+      .replace(/^(Ramon Gray stone) [0-9]+/,'$1').replace(/^(?:Indicative|Illustrative|Estimated|Representative) /,'')
+      .replace(/^./,c=>c.toUpperCase());
+    for(const r of rows){
+      if(vp.stage===3&&r.owner&&r.owner!==vp.selection.unit)continue;
+      const key=name(r.p);
+      const b=r.localBox;
+      if(!b)continue;
+      const score=(r.owner?1e4:0)+Math.max(0,b.hi[0]-b.lo[0])*Math.max(0,b.hi[1]-b.lo[1]);
+      if(!entries.has(key)||entries.get(key).score<score)entries.set(key,{key,score,r});
+    }
+    section.hidden=!entries.size;list.replaceChildren();this.partButtons=new Map();
+    const rank=r=>r.p.frame?-Infinity:vp.stage===5?(r.localBox.lo[2]+r.localBox.hi[2])/2:r.plane;
+    const ordered=[...entries.values()].sort((a,b)=>rank(b.r)-rank(a.r));
+    for(const {key,r} of ordered){
+      const b=button('',()=>{
+        vp.selected=r.p.id;vp.mark(r);this.inspect(r);
+      });
+      const tint=el('span','depth-swatch');tint.style.backgroundColor=r.p.color;
+      b.append(tint,el('span','',key));b.setAttribute('aria-pressed','false');
+      this.partButtons.set(key,b);list.append(b);
+    }
+    this.partName=name;
+  }
   inspect(row){
+    const active=row&&this.partName?.(row.p);
+    for(const [key,b] of this.partButtons||[])b.setAttribute('aria-pressed',String(active===key));
     const div=this.get('.selected-part');div.hidden=!row;if(!row)return;
     const info=explain(row.p);
     this.get('.selected-part h3').textContent=info.title;
@@ -303,7 +329,7 @@ export async function startCase(root,slug){
     if(view===3&&study.slot===1)params.set('active'+suffix,'2');
     else params.delete('active'+suffix);
     params.delete('map'+suffix);
-    if(study.viewport.wall)params.set('wall'+suffix,'1');else params.delete('wall'+suffix);
+    params.delete('wall'+suffix);
     if(view===0&&study.viewport.loadStep>=0)params.set('load'+suffix,(study.rail?'rail-':'')+(study.viewport.loadStep+1));
     else params.delete('load'+suffix);
     if(study.variant)params.set('unit'+suffix,study.variant);else params.delete('unit'+suffix);
@@ -323,7 +349,7 @@ export async function startCase(root,slug){
   function restoreTools(page,suffix=''){
     const part=query.get('load'+suffix)?.match(/^(rail-)?([1-9][0-9]?)$/);
     if(part&&page.stage===0)page.trace(Number(part[2])-1,!!part[1]);
-    if(page.stage===4&&query.get('wall'+suffix)==='1')page.get('.wall-switch').click();
+
   }
   const page=new CasePage(root,item,save);
   const mainRoute=route(query);

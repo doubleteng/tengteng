@@ -1065,22 +1065,42 @@ export const lessons={
 export const questions=['What holds the building up?', 'What keeps the weather out?', null, 'How do neighboring panels meet?', 'What is inside this panel?', 'What holds it in place?'];
 export const nextSteps=['Add the walls and roof','See a panel joint',null,'Look inside Panel 1','Follow the supports','Return to the building'];
 export const layers={primary:'Main frame and floors',secondary:'Smaller beams and framing',support:'Rails and brackets',backing:'Layers behind the surface',panel:'Wall panels and windows',joint:'Seams and seals',fixing:'Screws and anchors',finish:'Outside surface'};
-export function lessonText(lesson,selection,i,wall){
+export function lessonText(lesson,selection,i){
  const name=lesson.names[selection.family.label];
  if(i<3||selection.family===selection.families[0])return lesson.steps[i];
  const glass=/glass|window|entrance/i.test(name)&&!/shade|strip|surround|screen|high window|corner/i.test(name);
  const shade=/shade|fin|blade|shutter|screen|blind|strip|shad/i.test(name);
  if(i===3)return glass?'Trace the edge where the glass meets its frame. This joint needs room for movement and a seal to keep water out.':shade?'Look through the gaps between the pieces. Their spacing changes how much light gets through, and their edges give each piece a place to attach.':'Follow the line where the two edges meet. A small space gives each piece room to move as it warms up or cools down.';
  if(i===4){
-  if(wall)return 'This cut shows the selected piece and the parts directly behind it. Look along the side to see the order in which they fit.';
-  if(/board|clay|strip|fin|sloping|shutter|shade|cap/i.test(name))return 'Turn the piece to see its end. Its depth and edge shape are easiest to see from the side. Then open the wall section to find what sits behind it.';
+  if(/board|clay|strip|fin|sloping|shutter|shade|cap/i.test(name))return 'Turn the piece to see its end. Its depth and edge shape are easiest to see from the side. Follow the supports to find what sits behind it.';
   if(glass)return 'Look along the edge of the glass. In a window with several panes, a sealed gap between the panes slows the transfer of heat.';
-  return 'Rotate this piece to see its thickness and the shape of the edges. Open the wall section to see how it fits into the layers around it.';
+  return 'Rotate this piece to see its thickness and the shape of the edges. Follow the layers behind it toward the room.';
  }
  return glass?'The frame supports the glass at its edges. Follow the frame back to the wall or floor that carries the window.':shade?'Wind pushes on the outer piece. Follow the small fittings behind it to the larger frame that keeps it in position.':'Start at the outer face. Follow the pieces holding it back to the larger wall, beam or floor that carries its weight.';
 }
 
 const parts=[
+ [/air and water barrier|moisture.control layer/,'Air and water barrier','This continuous sheet stops air leaks and catches water that gets past the outer surface. Water needs a path back outside.'],
+ [/vapou?r.control|vapou?r barrier|vapou?r and air/,'Vapor control layer','Water vapor can travel through a wall. This thin layer slows it down so less moisture reaches colder parts of the wall.'],
+ [/wind paper/,'Wind barrier','Wind can blow through insulation and carry heat away. This sheet covers the insulation and still lets water vapor escape.'],
+ [/vapour.open fibreboard/,'Wood fiber board','This board covers the studs and protects the insulation. Water vapor can pass through it as the wall dries.'],
+ [/airtight taped osb/,'Airtight board','Wood strands are pressed into a panel. Tape closes the joints so air cannot leak between panels.'],
+ [/exterior sheathing|exterior gypsum|gypsum sheathing|cement sheathing/,'Sheathing','A flat board covers the framing. It closes the spaces between the studs and gives the next layer a firm surface.'],
+ [/interior lining|interior gypsum|interior three.ply|interior plasterboard|interior board/,'Room finish','This is the face you see from inside. It covers the framing and protects the softer layers behind it.'],
+ [/air and vapour/,'Air and vapor control','Sealed joints limit air leaks. The sheet also slows the movement of water vapor toward colder layers.'],
+ [/ventilation batten|counter.?batten|horizontal board support/,'Batten','This narrow strip supports the boards and leaves a gap where water can drain and air can move.'],
+ [/cmu backing/,'Concrete block wall','The blocks form a wall behind the stone. Look for the protective sheet on the outside of the blocks.'],
+ [/insulating core|insulated backing|insulated stud space|insulated panel core/,'Insulation','Tiny pockets of air slow the flow of heat between the room and the outdoors.'],
+ [/weathering steel face|exterior coated steel face|exterior metal facing|exterior aluminium skin/,'Outer sheet','This thin metal skin sheds most of the rain. The pieces behind it hold the sheet flat and carry wind pressure.'],
+ [/cassette stud|wall stud|steel c.stud/,'Wall stud','A stud is one of the narrow upright supports inside the wall. Boards span between studs, and insulation can fit in the gaps.'],
+ [/translucent interlayer/,'Light-diffusing film','This film bonds two sheets of glass together and scatters the light that passes through them.'],
+ [/solar cover glass/,'Protective glass','Sunlight passes through this clear cover to reach the cells below.'],
+ [/encapsulated solar cells/,'Solar cells','These cells turn sunlight into electricity. A clear coating seals them against moisture.'],
+ [/solar mounting rails|vertical carrier rails/,'Support rails','The panel rests on these narrow strips. They carry its weight back to the supporting structure.'],
+ [/protective back layer/,'Back layer','This layer helps seal the underside of the solar module against moisture.'],
+ [/mullion|jamb chamber/,'Vertical frame','The upright along the edge of a window supports the glass against wind. Follow it to the horizontal frame above and below.'],
+ [/mezzanine hanger/,'Hanger','A hanger works in tension. It carries the edge of the floor up to a beam above.'],
+ [/diagonal brace|perimeter brace/,'Diagonal brace','A diagonal ties two corners together. It keeps the rectangular frame from leaning sideways.'],
  [/flash(ing)?\b|drip edge|gutter|sill pan/,'Rain protection','This collects rain and directs it back outside before it can soak into the wall.'],
  [/hinge|pivot/,'Hinge','This joint holds two pieces together while letting one turn.'],
  [/backer rod/,'Soft strip in a joint','This strip sits behind the seal and sets how deep the seal can go.'],

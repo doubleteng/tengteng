@@ -12,7 +12,8 @@ import {profiles} from './profile-lines.js';
 import {fastenerGuides} from './fastener-guides.js';
 import {panelAt} from './panel-index.js';
 import {SurfaceSelection} from './surface-selection.js';
-import {studyParts,wallParts} from './display-parts.js';
+import {studyParts} from './display-parts.js';
+import {sectionRows} from './wall-depth.js';
 
 const vec=p=>new T.Vector3(...p);
 function release(group){
@@ -142,7 +143,7 @@ export class StudyViewport{
     if(this.ready&&(previous!==stage||changedPanel||this.pickPoint||retarget))this.startTravel();
     this.displayedUnit=this.selection.unit;
     this.zone=stage<3?this.building.zone:this.selection.zone||this.building.zone;
-    this.loadStep=-1;this.stage=stage;this.wall=stage===4&&!!pose?.wall;this.noDecks=false;
+    this.loadStep=-1;this.stage=stage;this.wall=false;this.noDecks=false;
     this.layerOff.clear();this.selected=null;this.isolated=false;this.wide=false;this.explosion=stage===4?1:0;
     if(pose?.projection===this.camera)this.explosion=pose.explosion;
     this.prepare();
@@ -165,7 +166,7 @@ export class StudyViewport{
     const id=[this.stage,this.selection.family.index,this.selection.unit.id,this.wide,this.wall].join('|');
     if(this.prepared!==id){
       const stage=this.stage,s=this.selection;
-      this.original=s.surface&&stage>=3?s.rows(stage,this.wall):this.wall?wallParts(s):studyParts(s,stage,this.wide);
+      this.original=stage>=3?sectionRows(s,stage):studyParts(s,stage,this.wide);
       if(stage===5&&!this.wide){
         // The receiving part stays solid. Retain all other floors and
         // members in the same position as a faint structural reference.
@@ -357,7 +358,7 @@ export class StudyViewport{
   }
   frame(allExploded=true){
     const frame=new T.Box3(),neighbor=new T.Box3();
-    for(const r of this.rows){if(this.loadStep>=0&&!this.loadGroups.has(r.p.id))continue;if(r.context||this.stage===5&&!this.wide&&!this.isolated&&!r.owner)continue;const bounds=r.base;for(const factor of (allExploded&&this.stage>=3?[0,1]:[this.explosion])){
+    for(const r of this.rows){if(this.loadStep>=0&&!this.loadGroups.has(r.p.id))continue;if(r.context||this.stage===5&&!this.wide&&!this.isolated&&!r.owner)continue;const bounds=r.focusBox||r.base;for(const factor of (allExploded&&this.stage>=3?[0,1]:[this.explosion])){
       const delta=vec(r.delta).multiplyScalar(factor);
       const box=this.stage===3&&r.owner!==this.selection.unit?neighbor:frame;
       box.expandByPoint(vec(bounds.lo).add(delta));box.expandByPoint(vec(bounds.hi).add(delta));
@@ -466,7 +467,7 @@ export class StudyViewport{
     if(this.stage<3||!this.rows)return null;
     const box=new T.Box3();
     for(const r of this.rows)if(r.owner===this.displayedUnit){
-      box.expandByPoint(vec(r.base.lo));box.expandByPoint(vec(r.base.hi));
+      const focus=r.focusBox||r.base;box.expandByPoint(vec(focus.lo));box.expandByPoint(vec(focus.hi));
     }
     return box.isEmpty()?null:box.getCenter(new T.Vector3());
   }

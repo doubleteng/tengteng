@@ -1,100 +1,122 @@
-// The building mesh uses one light-weight face for many repeated flat
-// assemblies. Expand that face at its own installed position using the
-// matching detail from THIS project only. Never transfer a panel between
-// buildings, across a corner, or onto an irregular cut panel.
-import {limits} from './solid-section.js';
-import {panelMembers} from './panel-assembly.js';
-const types=new Map([
-  ['Natural Brite aluminium','Riveted composite rainscreen sheet'],
-  ['Black-finished aluminium','Riveted composite rainscreen sheet'],
-  ['Travertine','Standard gallery facing plate'],
-  ['Copper rainscreen','Folded studio rainscreen cassette'],
-  ['Enamel infill','Opaque enamelled cassette'],
-  ['Glass infill','Insulating-glass infill'],
-  ['Insulated metal','Horizontal insulated metal panel'],
-  ['Stainless steel','Folded stainless-steel opaque sheet'],
-  ['Metal panel','End-wall metal facing'],
-  ['Expanded metal','Expanded-metal screen with folded blades'],
-  ['Polished concrete panel','Polished architectural precast panel'],
-  ['Limestone','Prefabricated limestone super-panel']
-]);
-const size=(b,i)=>b.hi[i]-b.lo[i];
-const fit=(a,b,i)=>size(a,i)/Math.max(.001,size(b,i));
-export function repeatedPanel(s,m){
-  const label=types.get(m.seed.name);
-  if(!label||m.body.length!==1)return;
-  const family=s.model.studyFamilies?.find(f=>f.label===label);
-  if(!family)return;
-  const target=m.bounds;
-  if(size(target,2)>.38||size(target,0)<.22||size(target,1)<.19)return;
-  const error=b=>[0,1].reduce((n,i)=>n+Math.abs(Math.log(fit(target,b,i))),0);
-  const template=family.modules.reduce((a,b)=>error(a.bounds)<=error(b.bounds)?a:b);
-  const ref=template.bounds;
-  const scale=[fit(target,ref,0),fit(target,ref,1)];
-  if(scale.some(v=>v<.3||v>3.2))return;
-  const {basis,zone,model}=s;
-  // The projected front face must fill the rectangular opening. A
-  // triangular offcut or a tapered corner cannot use this repeat detail.
-  const pos=model.geometry.batches.get(m.seed.key).pos;
-  let area=0;
-  for(let i=m.seed.start;i<m.seed.end;i+=9){
-    const a=[0,1,2].map(k=>pos[i+k+3]-pos[i+k]),b=[0,1,2].map(k=>pos[i+k+6]-pos[i+k]);
-    const [x,y,z]=basis[2];
-    area+=Math.abs(x*(a[1]*b[2]-a[2]*b[1])+y*(a[2]*b[0]-a[0]*b[2])+z*(a[0]*b[1]-a[1]*b[0]))*.25;
-  }
-  if(area<size(target,0)*size(target,1)*.98)return;
-  const local=pt=>pt.map((v,i)=>i===2?v-ref.hi[i]+target.hi[i]:target.lo[i]+(v-ref.lo[i])*scale[i]);
-  const world=pt=>zone.origin.map((v,i)=>v+pt[0]*basis[0][i]+pt[1]*basis[1][i]+pt[2]*basis[2][i]);
-  const parts=panelMembers(template).filter(p=>p.localSolid);
-  if(parts.length<2)return;
-  // Keep the installed face ID and the actual receiving member. Negative
-  // IDs belong only to this view and never enter the building pick index.
-  const skin=parts.filter(p=>p.layer==='finish'||p.layer==='panel');
-  const outer=skin.sort((a,b)=>b.localBounds.hi[2]-a.localBounds.hi[2])[0];
-  if(!outer)return;
-  const id=p=>p===outer?m.seed.id:-(1+p.id+m.seed.id*model.parts.length);
-  const ids=new Map(parts.map(p=>[p.id,id(p)]));
-  return parts.map(source=>{
-    const vertices=source.localSolid.verts.map(local),worldPoints=vertices.map(world);
-    const localBox=limits(vertices),base=limits(worldPoints);
-    const clipped={pos:new Float32Array(source.localSolid.faces.flatMap(f=>f.flatMap(i=>worldPoints[i])))};
-    const p={...source,id:id(source),uid:m.id+'/'+source.uid,unit:m.id+'/'+source.unit,bb:base,
-      color:source===outer?m.seed.color:source.color,localBounds:localBox,
-      near:source.near.filter(i=>ids.has(i)).map(i=>ids.get(i)),next:ids.get(source.next)??m.seed.next};
-    return {p,base,localBox,clipped,owner:m,repeat:true,frameContext:false,delta:[0,0,0]};
-  });
-}
+// Cut in place. The pieces occupy disjoint depth intervals of the picked
+// solid. A drilled hole, recess or bevel therefore survives at its own size
+// and position. Never stretch a drawing-bay fixing to another panel.
+import {split,subtractBox} from './solid-section.js';
+import {closed,cutSolid,localFaces} from './surface-selection.js';
 
-// Carry the Calgary wall's three-ply detail onto each polygon in a cassette.
-// Keep the installed polygon and compress it only through the thickness,
-// using exactly the layer positions in zones/calgary-library.js.
-const opaque=[['Iridescent aluminum outer skin',0,.0015,'finish'],['Opaque insulated panel core',.0015,.048,'panel','#c9ad77'],['Opaque unit inner liner',.0495,.0008,'backing','#b2bfc0']];
-const glazed=[['Outer glass lite',0,.006,'panel'],['Starphire center lite',.020,.006,'panel','#b5ccd2'],['Solarban 60 room-side lite',.040,.006,'backing','#8fadb6']];
-export function cassetteFields(s,m){
-  if(m.family.label!=='Curtain wall panel')return null;
-  const n=s.basis[2],model=s.model;
-  const rows=[];
-  for(const source of m.body){
-    const data=model.geometry.batches.get(source.key).pos,box=s.boxes.get(source);
-    const depth=size(box,2);
-    if(depth<.045||depth>.081)return null;
-    const layers=source.name==='Opaque insert'?opaque:glazed;
-    for(const [k,[name,offset,thickness,layer,color]] of layers.entries()){
-      const front=box.hi[2]-offset,localBox={lo:[...box.lo],hi:[...box.hi]};
-      localBox.hi[2]=front;localBox.lo[2]=front-thickness;
-      const pos=new Float32Array(source.end-source.start);
-      const pts=[];
-      for(let j=source.start;j<source.end;j+=3){
-        const xyz=[data[j],data[j+1],data[j+2]];
-        const d=n.reduce((a,v,i)=>a+v*(xyz[i]-s.zone.origin[i]),0);
-        const shift=front+(d-box.hi[2])*thickness/depth-d;
-        const pt=xyz.map((v,i)=>v+shift*n[i]);pts.push(pt);pos.set(pt,j-source.start);
-      }
-      const base=limits(pts);
-      const p={...source,id:k?-(k*model.parts.length+source.id):source.id,unit:m.id,
-        uid:source.uid+'/'+k,name,layer,color:color||source.color,bb:base,localBounds:localBox};
-      rows.push({p,base,localBox,datum:k===0?box.hi[2]:undefined,clipped:{pos},owner:m,repeat:true,frameContext:false,delta:[0,0,0]});
+const warm='#dabc78',sheet='#d6d1c2',seal='#548489',liner='#dfdbcd';
+const core=(d,name='Insulating core')=>[name,d,'backing',warm];
+const barrier=(d,name='Air and water barrier')=>[name,d,'backing',seal];
+const inside=(d,name='Interior lining')=>[name,d,'backing',liner];
+const metal=(d,name)=>[name,d,'finish'];
+const space=d=>[null,d];
+// Millimetres from the exterior. A null width is the available interval
+// between the fixed skins. Air spaces are intentionally left empty.
+function schedule(p,h,model){
+  const n=p.name;
+  if(p.scope==='zone'&&!/^(Occupied wall behind open flashings|Opaque wall construction envelope|Factory-fitted glass unit|Recessed glazing|Glazing line at recessed vestibule)$/.test(n))return;
+  if(h<3.8||h>420)return;
+  switch(n){
+    case 'Translucent glass · glass':
+      if(!/Barnes/i.test(model.project.title)||h<10)return;
+      return [['Outer glass lite',(h-1.52)/2,'panel'],['Translucent interlayer',1.52,'joint','#d2e0d8'],
+        ['Room-side glass lite',null,'panel','#a2babd']];
+    case 'Solar panel':
+      if(!/Evergreen/i.test(model.project.title)||h<25)return;
+      return [['Solar cover glass',3.2,'panel'],['Encapsulated solar cells',1.3,'panel','#3b516c'],
+        ['Protective back layer',.5,'backing','#bdc6c9'],['Solar mounting rails',null,'support','#687c82','across']];
+    case 'Terracotta':
+      if(!/National Archives/i.test(model.project.title)||h<90)return;
+      return [['Terracotta facing',30,'panel'],['Vertical carrier rails',40,'support','#748184','up'],
+        inside(null,'Backing behind the terracotta')];
+    case 'Natural Brite aluminium':case 'Black-finished aluminium':
+      return [metal(.5,'Exterior aluminium skin'),['Bonded composite core',null,'panel','#918c80'],inside(.5,'Rear aluminium skin')];
+    case 'Opaque insert':
+      return [metal(1.5,'Iridescent aluminum outer skin'),core(48,'Opaque insulated panel core'),inside(.8,'Opaque unit inner liner')];
+    case 'Vision glass':case 'Fritted glass':
+      return [[n==='Vision glass'?'Vision Solarban 72 outer lite':'Fritted Solarban 72 outer lite',6,'panel'],space(14),
+        ['Starphire center lite',6,'panel','#b5ccd2'],space(14),['Solarban 60 room-side lite',6,'backing','#8fadb6']];
+    case 'Insulated metal':
+      return [metal(.76,'Exterior coated steel face'),core(null,'Factory-bonded insulating core'),inside(.46,'Interior galvanized steel liner')];
+    case 'Stainless steel':
+      return [metal(3,'Pewter finish outside face'),core(null,'Rigid insulation behind stainless sheet'),
+        ['Marine plywood',19,'backing','#b49366'],inside(1,'Galvanized facing laminated to plywood')];
+    case 'Enamel infill':
+      return [metal(1.5,'Enamelled pan'),['Bituminous primer',.6,'backing','#566068'],
+        ['Rigid acoustic backing panel',12,'backing','#ae9c87'],core(null),barrier(.2,'Polyethylene vapour barrier'),
+        ['Oak-veneered particleboard',19,'backing','#b99971']];
+
+    case 'Weathering steel':case 'Rear steel return':case 'Archive end':
+      return [metal(2,'Weathering steel face'),space(null),core(100,'Fibrous insulation board'),barrier(2,'Dark continuous backing')];
+    case 'Metal panel':case 'Gym wall':
+      return [metal(2,'Exterior metal facing'),space(21),core(79,'Continuous board insulation'),barrier(.6),
+        inside(16,'Exterior sheathing'),core(null,'Insulated stud space'),inside(13)];
+    case 'Insulated wall':
+      return [barrier(.6),core(null,'Wall insulation'),inside(13,'Interior board')];
+    case 'Occupied wall behind open flashings':case 'Opaque backing':case 'Opaque wall construction envelope':
+      return [barrier(.6),inside(13,'Exterior sheathing'),core(null,'Insulated backing'),inside(13)];
+    case 'Dichroic glass blade':
+      return [['First glass lite',12,'panel'],['Optical film',null,'finish','#779b92'],['Second glass lite',12,'panel','#9fb8c2']];
+  }
+  if(/^(Sill panel|Head panel)$/.test(n)){
+    if(/Mjøs/.test(model.project.title))return [metal(19,'Vertical pine cladding'),space(41),inside(13,'Exterior gypsum board'),
+      core(null,'Insulation between timber studs'),barrier(.2,'Air and vapour control layer'),inside(13,'Interior gypsum')];
+    if(/Evergreen|Springsteen|Taubman|90\/100/.test(model.project.title))
+      return [metal(1,'Exterior face'),core(null,'Insulated backing'),barrier(.6),inside(13)];
+  }
+  if(/ · glass$|^(Glass infill|Recessed glazing|Factory-fitted glass unit|Glazing line at recessed vestibule)$/.test(n)
+      &&h>=21&&h<85&&!/Guard glass|Screen glass|Translucent glass|Roof light|Light box/.test(n)){
+    return [['Outer glass lite',6,'panel'],space(null),['Room-side glass lite',6,'panel','#9db7bf']];
+  }
+}
+export function plies(row,model,origin,basis){
+  const {p,localBox:b}=row;
+  if(p.frame||p.id<0||row.continuation||row.context)return [row];
+  const h=1000*(b.hi[2]-b.lo[2]),parts=schedule(p,h,model);
+  if(!parts)return [row];
+  const remainder=h-parts.reduce((sum,q)=>sum+(q[1]||0),0);
+  if(remainder<-.01||remainder<.05&&parts.some(q=>q[1]==null))return [row];
+  let faces;
+  if(row.clipped){
+    const v=row.clipped.pos;faces=[];
+    for(let i=0;i<v.length;i+=9)faces.push([0,3,6].map(k=>basis.map(a=>
+      a[0]*(v[i+k]-origin[0])+a[1]*(v[i+k+1]-origin[1])+a[2]*(v[i+k+2]-origin[2]))));
+  }else faces=localFaces(model,p,origin,basis);
+  let z=b.hi[2];const rows=[];
+  const glass=parts.some(q=>q[0]?.includes('glass lite')||q[0]?.includes('outer lite'));
+  // Only a complete rectangular pane has four known edges. Never draw a
+  // new spacer at a section cut through the middle of an installed pane.
+  const rectangular=glass&&!row.clipped&&[0,1].every(i=>b.hi[i]-b.lo[i]>.08)&&
+    faces.every(f=>f.every(v=>v.every((x,i)=>Math.min(Math.abs(x-b.lo[i]),Math.abs(x-b.hi[i]))<.00001)));
+  const strips=(front,axis)=>{
+    const a=b.lo[axis],h=b.hi[axis]-a;
+    if(h<.15)return [];
+    const w=Math.min(.045,h*.1);
+    return [.14,.86].map(t=>{
+      const [,right]=split(front,axis,a+t*h-w/2);
+      return split(right,axis,a+t*h+w/2)[0];
+    });
+  };
+  for(const [i,part] of parts.entries()){
+    let [name,width,layer,color,layout]=part;
+    z-=(width??remainder)*.001;
+    const [back,front]=split(faces,2,z);faces=back;
+    if(!front.length)continue;
+    let pieces=[front];
+    if(!name){
+      if(!rectangular)continue;
+      name='Glass edge spacer';layer='joint';color='#63777c';
+      const inset={lo:b.lo.map((v,k)=>k<2?v+.009:v),hi:b.hi.map((v,k)=>k<2?v-.009:v)};
+      pieces=subtractBox(front,b,inset);
+    }else if(layout)pieces=strips(front,layout==='up'?0:1);
+    for(const [j,polygon] of pieces.entries()){
+      const solid=cutSolid(p,origin,basis,polygon);if(!solid)continue;
+      const index=i+j*parts.length;
+      const id=rows.length?-(p.id+1+index*model.parts.length):p.id;
+      const item={...p,name,layer,id,uid:p.uid+'/ply/'+index,color:rows.length?color||p.color:p.color,
+        bb:solid.base,localBounds:solid.localBox,unit:p.unit||p.uid};
+      rows.push({...row,...solid,p:item,source:p,repeat:true,datum:solid.localBox.hi[2]});
     }
   }
-  return rows;
+  return rows.length&&rows.every(r=>closed(r.clipped.pos))?rows:[row];
 }

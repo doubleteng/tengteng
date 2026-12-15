@@ -87,3 +87,13 @@
 @media(prefers-reduced-motion:reduce){
   .study-bar .hb-stages.can-slide::before{transition:none}
 }
+
+.study-rail .hb-depth{border-top:1px solid #b8c7c4;padding-top:.75rem;min-width:0}
+.study-rail .hb-depth h3{margin:0 0 .45rem;font-weight:550}
+.hb-depth-list{max-height:12.4rem;overflow-y:auto;scrollbar-width:thin;counter-reset:layer}
+.study-rail .hb-depth-list button{background:transparent;display:grid;grid-template-columns:1.25rem .8rem minmax(0,1fr);gap:.45rem;align-items:center;width:100%;padding:.44rem .3rem;border:0;border-top:1px solid #d2dcd9;text-align:left;color:#203e3a;font:inherit;font-size:.84rem;line-height:1.24;cursor:pointer}
+.study-rail .hb-depth-list button::before{counter-increment:layer;content:counter(layer,decimal-leading-zero);font-size:.72rem;color:#506e69;font-variant-numeric:tabular-nums}
+.study-rail .hb-depth-list button:hover,.study-rail .hb-depth-list button[aria-pressed=true]{background:#e0eee9}
+.study-rail .hb-depth-list button[aria-pressed=true]{box-shadow:inset 3px 0 #057c76}
+.study-rail .hb-depth-list button:focus-visible{outline:2px solid #057c76;outline-offset:-2px}
+.depth-swatch{width:.78rem;height:.78rem;border:1px solid #183c3b55;box-sizing:border-box}

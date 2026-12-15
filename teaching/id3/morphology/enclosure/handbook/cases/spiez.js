@@ -92,7 +92,16 @@ function buildFromPlans({v,g,C,S,T,M,L,V,D,A,R,I,d,F,P,B,H,E,U,Q,G,pairs,div,sta
       G(p(l),p(t),base,Y-.26,Math.ceil(len*(t-l)/1.55),V,D,'Window',[] ,.19);
       rail(l,t,Y-.26,top,'Window head board','#9b8168',.02,.02);
      }else{
+      // Lignum wall section, dimensions in metres. Preserve each opening.
       rail(l,t,base,Y-.26,'Wall insulation','#d3b47d');
+      rail(l,t,base,Y-.26,'Airtight taped OSB','#bc9164',.015,.3954);
+      rail(l,t,base,Y-.26,'Interior three-ply lining','#edd6ac',.019,.4104);
+      rail(l,t,base,top,'Vapour-open fibreboard','#bc926f',.015,.1004);
+      rail(l,t,base,top,'Wind paper continuous at cladding joints','#4c8184',.0004,.1000);
+      for(let u=l*len+.03;u<t*len;u+=.625)
+       rail((u-.03)/len,Math.min(t,(u+.03)/len),base,top,'Vertical ventilation batten',T,.03,.070);
+      for(let h=base+.06;h<top-.03;h+=.6)
+       rail(l,t,h-.03,h+.03,'Horizontal counter-batten behind boards',T,.03,.040);
       rail(l,t,base,top,'Spruce boarding','#9b8168',.02,.02);
      }
     }
@@ -102,7 +111,7 @@ function buildFromPlans({v,g,C,S,T,M,L,V,D,A,R,I,d,F,P,B,H,E,U,Q,G,pairs,div,sta
      rail(0,1,h-.035,h+.035,'Slat rail',D,.02,0);
      for(let u=.18;u<len-.04;u+=.625)
       if(!open.some(([l,t])=>u/len>l&&u/len<t)&&!clear.some(([l,t])=>u/len>l&&u/len<t))
-       rail((u-.02)/len,(u+.02)/len,h-.026,h+.026,'Batten',T,.0754,.04);
+       rail((u-.02)/len,(u+.02)/len,h-.026,h+.026,'Batten',T,.06,.04);
     }
     for(let u of rec?.slats||div(0,1,Math.ceil(len/.29))){
      if(clear.some(([l,t])=>l<u&&u<t)||!k&&i===3&&open.some(([l,t])=>l<u&&u<t))continue;
@@ -111,7 +120,16 @@ function buildFromPlans({v,g,C,S,T,M,L,V,D,A,R,I,d,F,P,B,H,E,U,Q,G,pairs,div,sta
    }
   });
  });
- if(v){P('Roof insulation and gravel',deck,roof+.22,.22,M);P('Floor finish',deck,level,.145,M,[core]);}
+ if(v){
+  P('Roof insulation',deck,roof+.137,.137,'#ddbd76');
+  P('Roof waterproofing',deck,roof+.140,.003,'#48616a');
+  P('Drainage mat',deck,roof+.160,.020,'#729ba3');
+  P('Gravel',deck,roof+.220,.060,M);
+  P('Gypsum fibre board',deck,level-.130,.015,'#e0d9c9',[core]);
+  P('Lower acoustic mat',deck,level-.110,.020,'#bcaa88',[core]);
+  P('Upper acoustic mat',deck,level-.090,.020,'#ccba98',[core]);
+  P('Floor topping',deck,level,.090,M,[core]);
+ }
 }
 
 const record={

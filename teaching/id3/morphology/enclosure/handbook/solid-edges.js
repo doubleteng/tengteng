@@ -24,10 +24,10 @@ function coherent(points,faces){
   const out=[];for(let i=0;i<faces.length;i++){const [a,b,c]=faces[i];out.push(...points[a],...points[state[i]?c:b],...points[state[i]?b:c]);}
   return out;
 }
-export function stitchTriangles(data,start){
+export function stitchTriangles(data,start,tolerance=1e-6){
   const points=[],pointIds=new Map(),faces=[],edges=new Map();
   function id(p){
-    const k=p.map(n=>Math.round(n*1e6)).join(',');
+    const k=p.map(n=>Math.round(n/tolerance+(tolerance<1e-6?.17391:0))).join(',');
     if(!pointIds.has(k)){pointIds.set(k,points.length);points.push(p);}
     return pointIds.get(k);
   }
@@ -40,13 +40,13 @@ export function stitchTriangles(data,start){
   const ends=new Set([...edges.values()].flat()),cuts=new Map();
   for(const [key,[a,b]] of edges){
     const A=points[a],B=points[b],d=B.map((v,i)=>v-A[i]),dd=d.reduce((n,v)=>n+v*v,0);
-    if(dd<1e-12)continue;
+    if(dd<tolerance*tolerance)continue;
     const mid=[];
     for(const c of ends){
       if(c===a||c===b)continue;
       const q=points[c],t=d.reduce((sum,v,i)=>sum+v*(q[i]-A[i]),0)/dd;
       if(t<=1e-8||t>=1-1e-8)continue;
-      if(q.reduce((sum,v,i)=>sum+(v-A[i]-t*d[i])**2,0)<1e-12)mid.push([t,c]);
+      if(q.reduce((sum,v,i)=>sum+(v-A[i]-t*d[i])**2,0)<tolerance*tolerance)mid.push([t,c]);
     }
     if(mid.length)cuts.set(key,{a,mid:mid.sort((u,v)=>u[0]-v[0]).map(x=>x[1])});
   }

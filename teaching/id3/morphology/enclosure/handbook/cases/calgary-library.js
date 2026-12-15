@@ -273,7 +273,16 @@ function buildFromPlans({g,v,C,S,M:metal,T,L,V,W,D,A,I,d,F,P,B,H,J,E,U,Q,G,div,p
    const pos=([u,n])=>A(I(a,b,along(u)),Y-(n+3)*R);
    const line=fn=>u=>grid(fn(a)+(fn(b)-fn(a))*along(u));
    const upper=line(datum),bottom=line(sill);
-   for(let u of (bay?[right]:[left,right]))if(u===start||u===last||Number.isInteger(u/2))g.beam('Curtain wall mullion',pos([u,bottom(u)]),pos([u,upper(u)]),.074,.16,metal);
+   // At a change of direction each half jamb belongs to its own
+   // tangent plane. The two edge lines of the infill share those datums.
+   const jamb=u=>u===start||u===last||Number.isInteger(u/2);
+   const halfWidth=.037*(right-left)/d(a,b);
+   const openLeft=left+(jamb(left)?halfWidth:0),openRight=right-(jamb(right)?halfWidth:0);
+   for(const [u,v] of [[left,openLeft],[openRight,right]]){
+    if(v<=u)continue;
+    const L=I(a,b,along(u)),R=I(a,b,along(v));
+    Q(L,R,Math.min(sill(L),sill(R)),Math.max(datum(L),datum(R)),metal,.16,'Curtain wall mullion',sign>0?-.06:-.1);
+   }
    B('Sill rail',a,b,sill(a),sill(b),metal,.115,.14);
    if(path!==end&&Math.min(a[0],b[0])<18){
     const back=p=>{const h=Math.max(0,1-p[0]/19);return A(I(p,I(...gate,.5),.18+.82*h),7.5)};
@@ -295,7 +304,8 @@ function buildFromPlans({g,v,C,S,M:metal,T,L,V,W,D,A,I,d,F,P,B,H,J,E,U,Q,G,div,p
      const cell=ref?{...ref,k}:{k,n,fields:[['light',0]],rays:[]};
      for(let part of cellParts(cell))pairs(levelsN,(y,Y1)=>{
       if(n+1<=y||n-1>=Y1)return;
-      let poly=rect(part.polygon,left,right,y,Y1);
+      if(openRight<=openLeft)return;
+      let poly=rect(part.polygon,openLeft,openRight,y+((y===-8)?0:.055/R),Y1-((Y1===12)?0:.055/R));
       poly=inset(inset(poly,upper,1),bottom,-1);
       if(poly.length<3)return;
       let area=0;F(poly,(a,b)=>area+=a[0]*b[1]-b[0]*a[1]);

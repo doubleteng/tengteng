@@ -40,9 +40,15 @@ function buildFromPlans({v,g,C,S,V,D,R,A,I,d,F,div,pairs,P,B,H:beam,J,E,U,Q,wall
   for(let j=0;j<4;j++){
    const r=rings[j+1],y=ys[j],Y=ys[j+1];
    const stop=j===3?stepX:1010;
-   for(const [x,X,z] of [[201,Math.min(stop,683),236],[202,stop,425]]){
-    beam('Internal concrete beam',plan([x,z]),plan([X,z]),Y-.49,C,.36,.34);
+   // Run through each bearing point, including the two offsets near the stairs.
+   const span=(a,b)=>beam('Internal concrete beam',plan(a),plan(b),Y-.49,C,.36,.34);
+   const axes=lines.filter(([a])=>a[0]<=stop);
+   for(let side=0;side<2;side++){
+    const row=axes.map(ab=>ab[side]);
+    for(let i=1;i<row.length;i++)span(row[i-1],row[i]);
+    if(stop-row.at(-1)[0]>1)span(row.at(-1),[stop,row.at(-1)[1]]);
    }
+   for(const [a,b] of axes)span(a,b);
    F(r,(a,b,i,len)=>{
     if(!a[1]&&!b[1])return;
     Q(a,b,Y-.66,Y-.32,C,.34,'Perimeter lintel',-.52);
@@ -56,7 +62,7 @@ function buildFromPlans({v,g,C,S,V,D,R,A,I,d,F,div,pairs,P,B,H:beam,J,E,U,Q,wall
     }
    });
    for(const cut of (j===3?[]:wells))E('Opening beam',cut,Y-.46,C,.25,.28);
-   for(const x of [201,258,365,470,572,674,733,803,904].filter(x=>x<=stop))beam('Spandrel return',plan([x,425]),plan([x,445]),Y-.53,C,.35,.42);
+   for(const [,b] of axes)beam('Spandrel return',plan(b),plan([b[0],445]),Y-.53,C,.35,.42);
    Q(pt(j===3?6*pitch:-firstSouth,-.67),pt(end-firstSouth,-.67),Y-.64,Y-.32,C,.34,'South transfer lintel');
   }
   for(const q of [[201,236],[258,236],[365,235],[470,243],[572,246],[674,245],[733,302],[803,357],[904,350]]){

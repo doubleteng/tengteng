@@ -17,7 +17,7 @@ function clipPart(model,p,bounds){
     if(!polys.length)break;
   }
   if(!polys.length)return null;
-  const [vs,fs]=indexed(polys),g=new GeometryBuilder();g.mesh(p.name,vs.map(q=>world(model.zone,q)),fs,p.color);
+  const [vs,fs]=indexed(polys),g=new GeometryBuilder();g.closedSolids=true;g.stitchTolerance=1e-8;g.mesh(p.name,vs.map(q=>world(model.zone,q)),fs,p.color);
   const r=[...g.batches.values()][0];return r?.pos.length?{pos:r.pos,bb:limits(vs)}:null;
 }
 function cutToFootprint(model,p,boxes){

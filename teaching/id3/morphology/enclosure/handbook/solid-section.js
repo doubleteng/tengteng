@@ -1,7 +1,7 @@
 import {ShapeUtils,Vector2} from '../../../lib/three.module.min.js';
 // Split a polyhedron by a plane, close the exposed sections, and preserve disconnected loops.
-const EPS=1e-8;
-const key=p=>p.map(v=>Math.round(v*1e7)).join(',');
+const EPS=1e-10;
+const key=p=>p.map(v=>Math.round(v*1e8+.17391)).join(',');
 export function limits(points){
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(const p of points)for(let i=0;i<3;i++){if(p[i]<lo[i])lo[i]=p[i];if(p[i]>hi[i])hi[i]=p[i];}
@@ -81,7 +81,12 @@ export function split(polys,axis,value){
       const p=poly[i],j=(i+1)%poly.length,q=poly[j];
       if(d[i]<=EPS)a.push(p);if(d[i]>=-EPS)b.push(p);
       if((d[i]<-EPS&&d[j]>EPS)||(d[i]>EPS&&d[j]<-EPS)){
-        const t=d[i]/(d[i]-d[j]),hit=p.map((v,k)=>v+t*(q[k]-v));
+        // Adjacent triangles traverse the same edge in opposite directions.
+        // Evaluate both from the lower end and pin the cut coordinate.
+        // Otherwise two adjacent caps can round to different keys.
+        const [lo,hi]=d[i]<0?[p,q]:[q,p];
+        const t=(value-lo[axis])/(hi[axis]-lo[axis]);
+        const hit=lo.map((v,k)=>k===axis?value:v+t*(hi[k]-v));
         a.push(hit);b.push(hit);
       }
     }

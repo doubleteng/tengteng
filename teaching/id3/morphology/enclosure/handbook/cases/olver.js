@@ -64,6 +64,13 @@ function buildFromPlans({g,v,C,S,M,T,L,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,w
    for(let a of [y,Y,t])H('Glulam beam',p([205,z]),p([a===t?Math.min(end,402):end,z]),a-.508125,T,.356,.413);
    pairs(end>635?[205,635,end]:[205,end],(x,X)=>B('Sloped beam',p([x,z]),p([X,z]),studioRoof([x,z])-.506975,studioRoof([X,z])-.506975,T,.356,.525));
   }
+  // Braced timber bays. The round tension rods in the commons are separate.
+  for(const [a,b] of [[[205,149],[205,217]],[[205,352],[205,419]],[[574,149],[641,149]]]){
+   for(const [bottom,top] of [[0,y],[y,Y]]){
+    B('Glulam diagonal brace',p(a),p(b),bottom,top-.714625,T,.356,.356);
+    B('Glulam diagonal brace',p(b),p(a),bottom,top-.714625,T,.356,.356);
+   }
+  }
   for(let j of levels.slice(1)){
    const yc=j-(j===t?.450975:.508125);
    for(let x of [205,311,374,440,507,574,641])if(j<t||x<402)H('North floor beam',p([x,149]),p([x,x>374?284:419]),yc,T,.356,.413);
@@ -102,8 +109,28 @@ function buildFromPlans({g,v,C,S,M,T,L,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,w
      const up=q=>Math.min(r,studio?studioRoof(I(a,b,q)):r),hi=Math.min(up(u),up(w));
      if(hi-l<.01)return;
      const open=rows.some(([m,n])=>m<(u+w)/2&&n>(u+w)/2);
-     if(open&&hi-l>.82)face(loc(u),loc(w),l,hi,1,.45,.29,copper);
-     else Q(loc(u),loc(w),l,hi,copper,.15,'Copper rainscreen');
+     const opaque=(y0,y1,name)=>{
+      const L=loc(u),R=loc(w),a=loc(Math.min(w,u+.042/len));
+      Q(L,R,y0,y1,copper,.002032,name,.072968);
+      Q(L,R,y0,y1,'#ddbe7f',.1016,'Mineral wool',-.0836);
+      Q(L,R,y0,y1,'#708f82',.0006,'Air and water barrier',-.0842);
+      Q(L,R,y0,y1,'#bcb3a5',.0159,'Glass-mat gypsum sheathing',-.1001);
+      const n=Math.ceil((w-u)*len/.61);
+      for(let j=0;j<n;j++){
+       const x=u+j*(w-u)/n;
+       Q(loc(x),loc(Math.min(x+.042/len,w)),y0,y1,S,.152,'Cold-formed steel stud',-.2521);
+      }
+      Q(L,a,y0,y1,copper,.029718,'Cassette edge return',.04325);
+      for(let f of [.18,.82]){
+       const z=y0+f*(y1-y0),e=Math.min(.018,(y1-y0)*.1);
+       Q(L,R,z-e,z+e,S,.02525,'Horizontal furring channel',.018);
+       Q(L,a,z-e,z+e,'#638653',.1016,'Clip through insulation',-.0836);
+      }
+     };
+     if(open&&hi-l>.82){
+      opaque(l,l+.45,'Sill panel');opaque(hi-.29,hi,'Head panel');
+      G(loc(u),loc(w),l+.45,hi-.29,1,V,S,'Window');
+     }else opaque(l,hi,'Copper rainscreen');
      if(Math.abs(up(u)-up(w))>.01){
       const q=up(u)>up(w)?u:w;
       g.plate('Sloping head',[A(loc(u),hi),A(loc(w),hi),A(loc(q),up(q))],k?[.12,0,0]:[0,0,.12],copper);

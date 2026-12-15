@@ -12,7 +12,7 @@ for i in range(len(r)):
 lo,hi=np.array(bb).transpose((1,0,2))
 def solid(i):
  if i not in sol:
-  s=make(points(i)[sh[r[i][7]][1]]);sol[i]=s
+  s=make(points(i)[sh[r[i][7]][1]],digits=11);sol[i]=s
   if s.status().name!='NoError' or s.is_empty():bad.append(i)
  return sol[i]
 active=[]

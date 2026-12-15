@@ -44,8 +44,11 @@ function buildFromPlans({g,v,C,S,T,M,V,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,wall,
   mill.forEach(y=>P('Plank deck',warehouse,y,.11,'#d3a271'));
   for(const f of [.32,.68]){
    const p=I(warehouse[0],warehouse[3],f),q=I(warehouse[1],warehouse[2],f);
-   for(const u of [.2,.4,.6,.8])U(I(p,q,u),0,13.89,T,.33);
-   for(let y of mill.slice(1))H('Mill girder',p,q,y-.27,T,.31,.32);
+   for(const u of [.2,.4,.6,.8]){
+    U(I(p,q,u),-1.9,-.43,T,.33,.33,'Cellar timber column');
+    U(I(p,q,u),0,13.89,T,.33);
+   }
+   for(let y of mill)H('Mill girder',p,q,y-.27,T,.31,.32);
   }
   for(const [x,z] of centers){
    let base=ground([x,z]),head=base;

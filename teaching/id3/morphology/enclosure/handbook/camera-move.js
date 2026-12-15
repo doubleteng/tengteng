@@ -87,9 +87,9 @@ export function panelFraming(rows,unit,geometry,center,dir,aspect,fov){
   let half=0,distance=0;
   for(const r of rows){
     if(r.owner!==unit)continue;
-    const a=r.clipped?.pos||geometry.batches.get(r.p.key).pos;
-    const end=r.clipped?a.length:r.p.end;
-    for(let i=r.clipped?0:r.p.start;i<end;i+=3){
+    const target=r.framing||r.clipped,a=target?.pos||geometry.batches.get(r.p.key).pos;
+    const end=target?a.length:r.p.end;
+    for(let i=target?0:r.p.start;i<end;i+=3){
       q.fromArray(a,i).sub(center);
       const reach=Math.max(Math.abs(q.dot(right))/aspect,Math.abs(q.dot(up)))/.69;
       half=Math.max(half,reach);

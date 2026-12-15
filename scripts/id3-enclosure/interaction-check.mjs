@@ -193,6 +193,28 @@ function checkMotion(vp){
     assert(v.addScaledVector(n,-d).length()<1e-7,'lateral movement');
     last=d;
   }
+  // Compare the installed faces independently of the animation ranks.
+  // The left and right sides can have different cuts at their ends.
+  for(let i=0;i<order.length;i++){
+    const a=order[i],x=a.localBox;
+    const jamb=r=>/mullion|jamb chamber|split.jamb|window post/i.test(r.p.name)&&
+      !/plate|clip|seat|screw|fixing|gasket|anchor|seal|bolt|blade|support at/i.test(r.p.name);
+    for(let j=0;j<i;j++){
+      const b=order[j],y=b.localBox;
+      const tolerance=jamb(a)&&jamb(b)?.001:.0001;
+      const da=Math.hypot(...a.delta),db=Math.hypot(...b.delta);
+      if(Math.abs(x.lo[2]-y.lo[2])<tolerance&&Math.abs(x.hi[2]-y.hi[2])<tolerance)
+        assert(Math.abs(da-db)<1e-7,'same depth, unequal motion '+a.p.name+' / '+b.p.name);
+      if(x.hi[2]<=y.lo[2]+1e-7)assert(da<=db+1e-7,'back overtakes front');
+      if(y.hi[2]<=x.lo[2]+1e-7)assert(db<=da+1e-7,'front trails back');
+    }
+  }
+  const required={
+    'Riveted composite rainscreen sheet':[/Outer rock-wool/,/Inner rock-wool/],
+    'Folded studio rainscreen cassette':[/Air and water barrier/,/Mineral wool/,/gypsum sheathing/i]
+  };
+  if(!s.surface)for(const re of required[s.family.label]||[])
+    assert(order.some(r=>re.test(r.p.name)),'missing wall layer '+re);
   const lines=vp.meshes.children.find(o=>o.userData.guides);
   if(s.family.label==='Riveted composite rainscreen sheet')assert(lines?.userData.guides.length>=6);
   if(lines){

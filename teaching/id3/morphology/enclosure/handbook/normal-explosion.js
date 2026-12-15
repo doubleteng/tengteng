@@ -37,7 +37,10 @@ export function unfold(rows,s){
     const flush=/^(?:Vision Solarban 72|Fritted Solarban 72|Iridescent aluminum outer skin)/.test(r.p.name);
     const part={rows:[r],depth:r.datum??(flush?b.hi[2]:mid(b,2))};
     const sheet=r.p.unit?folded.findIndex(pattern=>pattern.test(r.p.name)):-1;
-    const key=sheet>=0?r.p.unit+'/'+sheet:r.p.uid;
+    // A source id may label several disconnected remnants after a
+    // window or corner cut. Only a named fold or a common fixing axis
+    // makes those solids one moving object.
+    const key=sheet>=0?r.p.unit+'/'+sheet:r.p.id;
     const fast=fastener(r.p);
     const mate=rigid.get(key)||(fast&&tools.find(g=>Math.abs(g.u-mid(b,0))<.0007&&
       Math.abs(g.v-mid(b,1))<.0007&&g.hi>=b.lo[2]-.0004&&g.lo<=b.hi[2]+.0004));
@@ -63,9 +66,12 @@ export function unfold(rows,s){
     if(!planes.length||part.depth-planes.at(-1)>.00005)planes.push(part.depth);
     part.rank=planes.length-1;
   }
-  const travel=clamp(scale*.76,.16,2.45);
+  // A single tall board can be only a few centimetres wide. Leave
+  // enough room between layers to read the wall at the scale of its height.
+  const height=Math.max(...[0,1].map(i=>s.unit.bounds.hi[i]-s.unit.bounds.lo[i]));
+  const travel=clamp(Math.max(scale*.76,Math.min(height*.38,1.6),Math.min(planes.length*.055,.8)),.2,2.45);
   for(const part of parts){
-    const distance=planes.length>1?travel*(.042+.958*part.rank/(planes.length-1)):0;
+    const distance=planes.length>1?travel*(.042+.958*part.rank/(planes.length-1)):travel*.36;
     const delta=n.map(x=>x*distance/length);
     for(const r of part.rows){r.delta=delta;r.plane=part.depth;}
   }

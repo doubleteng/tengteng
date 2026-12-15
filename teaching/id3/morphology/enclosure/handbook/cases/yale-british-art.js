@@ -41,10 +41,10 @@ function buildFromPlans({g,v,P,E,F,H,U,B,Q,G,R,I,A,pairs,div,C,M,W,D,V,S,roof,wa
    for(let k=1;k<=3;k++)for(let m=0;m<2;m++){
     const code=chart?.[3-k][i][m]||'.',p=pt(i+.025+m*.475),q=pt(i+.5+m*.475),y=levels[k],Y=levels[k+1]-.22,h=Y-y;
     const l=code==='b'?.69:0,t=code==='a'?.31:1;
-    if(code==='.')pairs(div(y,Y,3),(b,t)=>Q(p,q,b,t,'#77797a',.092,'Stainless steel'));
+    if(code==='.')pairs(div(y,Y,3),(b,t)=>Q(p,q,b,t,'#77797a',.10,'Stainless steel'));
     else{
-     if(l)Q(p,I(p,q,l),y,Y,D,.09,'Stainless steel');
-     if(t<1)Q(I(p,q,t),q,y,Y,D,.09,'Stainless steel');
+     if(l)Q(p,I(p,q,l),y,Y,D,.10,'Stainless steel');
+     if(t<1)Q(I(p,q,t),q,y,Y,D,.10,'Stainless steel');
      face(I(p,q,l),I(p,q,t),y,Y,1,h*({H:.69,M:.32,L:.26}[code]||.27),l||t<1?.16*h:0,'#75797b',D,V);
     }
    }

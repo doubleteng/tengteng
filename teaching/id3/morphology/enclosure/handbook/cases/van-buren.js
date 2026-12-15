@@ -75,8 +75,13 @@ function buildFromPlans({g,v,C,S,M,V,D,P,H,J,B,A,R,F,Q,U,G,I,div,pairs,E,face}){
       const p=at(m),q=at(n);
       if(open.some(([l,h])=>m>=l&&n<=h))G(p,q,lo,hi,1,V,D,'Slit window');
       else{
-       Q(p,q,lo,hi,C,.18,'Precast backup');
-       Q(p,q,lo,hi,['#47484a','#585b5d','#3d4143'][j%3],.042,'Dark cladding',.09);
+       Q(p,q,lo,hi,C,.17,'Precast backup',-.17);
+       Q(p,q,lo,hi,['#47484a','#585b5d','#3d4143'][j%3],.003175,'Dark cladding',.126825);
+       for(const [l,r] of [[0,.05],[.95,1]]){
+        const a=I(p,q,l),b=I(p,q,r);
+        Q(a,b,lo,hi,M,.055,'Aluminium perimeter extrusion',.071825);
+        for(const y of [lo+.21,hi-.21])Q(a,b,y-.05,y+.05,S,.071825,'Concealed receiver leg',0);
+       }
       }
      });
     }

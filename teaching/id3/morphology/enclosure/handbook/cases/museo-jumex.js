@@ -71,12 +71,38 @@ function buildFromPlans({g,v,C,S,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,wall,
    let gap=holes(i,j),p=u=>I(a,b,u/l),L=gap?gap[0]*l:l,R=gap?gap[1]*l:l,lo=j?y:y+1.44,hi=j?Y-.32:Y-.48;
    const strip=(m,n,bottom,top)=>{
     if(n-m<.005||top-bottom<.005)return;
-    if(!v)Q(p(m),p(n),bottom,top,C,j===2&&i===2?.24:.28,'Gallery wall',j===2&&i===2?-.42:-.28);
-    else if(j===2&&i===2)return;
-    else for(let k=0;bottom+k<top;k++){
+    if(!v){Q(p(m),p(n),bottom,top,C,.24,'Gallery wall',-.42);return;}
+    if(j===2&&i===2)return;
+    Q(p(m),p(n),bottom,top,'#c2a17b',.015,'Plywood substrate to gallery lining',-.435);
+    Q(p(m),p(n),bottom,top,'#ddd9cd',.0125,'Interior plasterboard lining',-.4475);
+    const count=Math.max(1,Math.ceil((n-m)/1.15));
+    for(let b=0;b<count;b++){
+     const center=m+(b+.5)*(n-m)/count,w=Math.min(.028,(n-m)/count*.3);
+     const a=p(center-w),c=p(center+w);
+     Q(a,c,bottom,top,S,.059,'Vertical aluminium carrier',-.10);
+     const lifts=Math.ceil((top-bottom)/1.15);
+     for(let u=0;u<lifts;u++){
+      const v=bottom+(u+.5)*(top-bottom)/lifts,d=Math.min(.042,(top-bottom)/lifts*.42);
+      Q(a,c,v-d,v+d,S,.08,'Wall holder blade',-.18);
+     }
+    }
+    for(let k=0;bottom+k<top;k++){
+     const b=bottom+k,h=Math.min(1,top-b);
+     for(let u of [.22,.78]){
+      const v=b+h*u,d=Math.min(.026,h*.2);
+      Q(p(m),p(n),v-d,v+d,S,.019,'Hanger rail',-.041);
+     }
      for(let u=-(k%2);u<n;u+=2){
       const x=Math.max(m,u),X=Math.min(u+2,n);
-      if(X-x>.02)Q(p(x),p(X),bottom+k,Math.min(top,bottom+k+1),stone[(k+Math.ceil(u/2)+i)%4],.04,'Travertine',0);
+      if(X-x<=.02||h<.021)continue;
+      Q(p(x+.004),p(X-.004),b+.008,b+h-.008,stone[(k+Math.ceil(u/2)+i)%4],.04,'Travertine',0);
+      for(let f of [.22,.78]){
+       const v=b+h*f,d=Math.min(.018,h*.15),w=Math.min(.026,(X-x)*.21);
+       for(let t of [.26,.74]){
+        const c=x+(X-x)*t;
+        Q(p(c-w),p(c+w),v-d,v+d,M,.022,'Hooked rear clasp',-.022);
+       }
+      }
      }
     }
    };
@@ -85,7 +111,7 @@ function buildFromPlans({g,v,C,S,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,wall,
     strip(R,l,y,Y);strip(L,R,y,lo);strip(L,R,hi,Y);
     if(v&&j)G(p(L),p(R),lo,hi,3,V,S,'Gallery window');
     if(!v&&j===0)Q(p(L),p(R),Y-1.38,Y-.32,C,.43,'Terrace lintel',-.43);
-    if(v)for(let x of [L,R])Q(p(x-.02),p(x+.02),lo,hi,stone[i],.34,'Stone reveal',-.30);
+    if(v)for(let x of [L,R])Q(p(x-.02),p(x+.02),lo,hi,stone[i],.46,'Stone reveal',-.42);
    }
   });
  });

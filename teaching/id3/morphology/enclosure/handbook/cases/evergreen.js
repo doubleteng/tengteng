@@ -30,6 +30,12 @@ function buildFromPlans({g,v,C,S,T,L,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,w
   for(const z of rows){
    for(const u of [l,r]){U([u,z],-h,3*h,S,.26);U([u,z],3*h,t-.3,T,.32);}
    for(const u of [.24,6])U([u,z],-h,h-.2,S,.24);
+   // The mezzanine hangs from the steel above the dining area.
+   H('Upper dining girder',[l,z],[r,z],2*h-.41,S,.23,.42);
+   if(z>4.6&&z<20.4){
+    for(const u of [13.75,16.8])U([u,z],h-.2,2*h-.62,S,.048,.048,'Mezzanine hanger');
+    for(const [a,b] of [[l,13.75],[16.8,r]])H('Hung mezzanine beam',[a,z],[b,z],h-.39,S,.18,.38);
+   }
    J('Garden beam',[0,z],[l,z],h-.39);
    truss([l,z],[r,z],t-1.76,t-.30,6,T,.24,'Dining truss');
   }

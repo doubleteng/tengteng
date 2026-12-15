@@ -36,7 +36,7 @@ function buildFromPlans({g,v,C,S,T,L,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,w
    for(const z of outer?[0,7.65,15.3]:axisZ){
     const c3=(x===7.5||x===28.4)&&(z===4.4||z===10.9),corner=outer&&z!==7.65;
     if(c3)U([x,z],0,33,T,.725,.81,'Lower glulam column');
-    U([x,z],c3?33:0,68.8,T,(x===14.6||x===21.3)&&!z?.215:.625,corner?1.485:.63,'Glulam column');
+    U([x,z],c3?33:0,68.8,T,(x===14.6||x===21.3)&&!z?.215:.625,corner?1.485:c3?.63:.625,'Glulam column');
    }
   }
   const brace=(a,b,ys)=>pairs(ys,(y,Y,j)=>B('Glulam wind brace',j%2?b:a,j%2?a:b,y,Y,'#985637',.625,a[0]===b[0]?.99:.495));
@@ -90,11 +90,27 @@ function buildFromPlans({g,v,C,S,T,L,M,V,W,D,R,A,I,d,F,div,pairs,P,B,H,J,E,U,Q,w
    bands.forEach(([base,head,top,sill,kind],j)=>{
     const y=j?levels[j+1]:0,Y=levels[j+2],h=Y-y;
     let u=l;
+    const wallField=(a,b,label)=>{
+     const len=d(a,b);if(len<.003)return;
+     const sign=a[0]===b[0]?-1:1;
+     const layer=(x,X,y0,y1,c,t,n,z)=>Q(I(a,b,x/len),I(a,b,X/len),y0,y1,c,t,n,sign>0?z:-z-t);
+     layer(0,len,y,Y,pine,.019,label,.096);
+     layer(0,len,y,Y,'#c5bfb3',.0125,'Exterior gypsum board',.0425);
+     layer(0,len,y,Y,'#c7b273',.1575,'Insulation between timber studs',-.115);
+     layer(0,len,y,Y,'#66877e',.0002,'Air and vapour control layer',-.1152);
+     layer(0,len,y,Y,'#dad5c6',.0125,'Interior gypsum',-.1277);
+     for(let u=0;u<len;u+=.6){
+      const X=Math.min(len,u+.045);
+      layer(u,X,y,Y,T,.019,'Vertical counterbatten',.055);
+      layer(u,X,y,Y,T,.1575,'Timber wall stud',-.115);
+     }
+     for(let v=y+.08;v<Y-.03;v+=.6)layer(0,len,v-.03,v+.03,T,.022,'Horizontal board support',.074);
+    };
     for(const [m,n] of (pattern[kind].length?pattern[kind]:pattern.office)){
-     Q(p(u),p(m),y,Y,pine,.32,'Pine wall element');
+     wallField(p(u),p(m),'Pine wall element');
      face(p(m),p(n),y,Y,kind==='base'?3:Math.max(1,Math.round(d(p(m),p(n))/3)),h*(base-sill)/(base-head),h*(top-head)/(base-head),pine,D,V,'Inset window',.32);u=n;
     }
-    Q(p(u),b,y,Y,pine,.32,'Wall end');
+    wallField(p(u),b,'Wall end');
    });
   }
   line(roof,68.8,72.6,1.6,.2,.35,pine);

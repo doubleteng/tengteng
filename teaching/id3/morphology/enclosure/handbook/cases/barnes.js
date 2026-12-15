@@ -72,7 +72,23 @@ function buildFromPlans({v,g,C,S,M,D,V,A,R,I,F,P,H,E,U,Q,G,B,J,div,pairs,ribs,wa
     pairs([...stations,...holes.flatMap(q=>q.slice(0,2))].sort((a,b)=>a-b),(x,X,i)=>{
      const active=holes.filter(o=>x>=o[0]&&X<=o[1]);
      pairs([j*h,...active.flatMap(o=>o.slice(2)).filter(t=>t>j*h&&t<(j+1)*h),(j+1)*h].sort((a,b)=>a-b),(l,t)=>{
-      if(!active.some(o=>(l+t)/2>o[2]&&(l+t)/2<o[3]))Q(p(x),p(X),l,t,stone[(j+i)%5],.0762,'Limestone');
+      if(active.some(o=>(l+t)/2>o[2]&&(l+t)/2<o[3])||X<=x||t<=l)return;
+      // Carry the opaque section around the openings. The cavity stays open.
+      const L=p(x),R=p(X);
+      Q(L,R,l,t,stone[(j+i)%5],.0762,'Limestone',0);
+      Q(L,R,l,t,'#d7b56c',.08,'Continuous rigid insulation',-.223);
+      Q(L,R,l,t,'#527773',.002,'Continuous moisture-control layer',-.225);
+      Q(L,R,l,t,'#b8b6a9',.19,'CMU backing',-.415);
+      const width=Math.hypot(L[0]-R[0],L[1]-R[1]);
+      if(width>.04)for(let u of width<.75?[.5]:[.24,.76]){
+       const w=Math.min(.028/width,.24),a=I(L,R,u-w),b=I(L,R,u+w);
+       Q(a,b,l,t,S,.05,'Steel hanging strut behind stone assembly',-.095);
+       for(let z of [.23,.77]){
+        const v=l+z*(t-l),d=Math.min(.016,(t-l)*.2);
+        Q(a,b,v-d,v+d,M,.045,'Hanging connector to back of limestone',-.045);
+       }
+       Q(a,b,Math.max(l,t-.21),Math.max(l+.008,t-.07),S,.13,'Stone support bracket',-.225);
+      }
      });
     });
    }

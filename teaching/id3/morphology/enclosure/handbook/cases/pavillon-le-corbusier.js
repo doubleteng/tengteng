@@ -64,7 +64,7 @@ function buildFromPlans({g,v,C,S,M,V,D,R,A,I,d,F,div,pairs,P,B,H,E,U,Q,wall,G,ri
    if(!k)H('Module head',a,b,pitch-.06,S,.12,.12);
   }else for(let [x,X,y,Y,c] of schedule(type)){
    const l=Math.max(lo,x),r=Math.min(hi,X),u=Math.max(k,y),t=Math.min(k+1,Y);
-   if(r-l>.001&&t-u>.001)Q(p(l),p(r),u*pitch,t*pitch,colours[c],.061,c==='T'?'Glass infill':'Enamel infill');
+   if(r-l>.001&&t-u>.001)Q(p(l),p(r),u*pitch,t*pitch,colours[c],c==='T'?.024:.0733,c==='T'?'Glass infill':'Enamel infill');
   }
  }));
  for(let j=0;j<2;j++){

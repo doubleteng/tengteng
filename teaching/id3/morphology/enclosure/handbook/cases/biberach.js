@@ -57,7 +57,16 @@ function buildFromPlans({v,g,P,B,U,F,H,E,I,Q,G,wall,line,A,pairs,div,S,C,M,W,D,V
   for(let [r,count] of [[school,4],[north,3]])F(plan(r),(a,b,i,len)=>{
    for(let j=0;j<count;j++)pairs(div(0,1,Math.round(len/2.45)),(l,h)=>{
     const q=I(a,b,l+.37*(h-l)),y=j*pitch;
-    Q(I(a,b,l),q,y,y+pitch,'#9ca952',.16,'Expanded metal');
+    const p=u=>I(a,b,l+u/len),width=(h-l)*.37*len,edge=y+pitch;
+    if(width>.08){
+     Q(p(.022),p(width-.022),y,edge,'#9ca952',.007,'Expanded metal',.250);
+     Q(p(.018),p(width-.018),y,edge,'#aaa89d',.16,'Opaque wall construction envelope',-.16);
+     for(const u of [.018,width-.022])Q(p(u),p(u+.004),y,edge,'#dd8a38',.324,'Projecting vertical blade',.02);
+     for(const v of [y,edge-.055]){
+      Q(p(.022),p(width-.022),v,v+.055,'#78836d',.053,'Continuous support rail',.197);
+      Q(p(.022),p(.048),v,v+.055,'#7e8989',.197,'Bracket web reaching rail',0);
+     }
+    }
     G(q,I(a,b,h),y,y+pitch,1,V,'#718039','Classroom window',[y+.81]);
    });
   });

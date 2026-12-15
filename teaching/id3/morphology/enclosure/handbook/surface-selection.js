@@ -2,8 +2,7 @@ import {attachmentRows} from './panel-attachment.js';
 import {middle,mergeBoxes} from './study-selection.js';
 
 import {panelIndex} from './panel-index.js';
-import {repeatedPanel,cassetteFields} from './repeated-panel.js';
-import {unfold,fastener} from './normal-explosion.js';
+import {unfold} from './normal-explosion.js';
 import {split,limits,indexed} from './solid-section.js';
 import {GeometryBuilder} from './geometry.js';
 
@@ -63,7 +62,7 @@ function axes(model,p,eye,selected){
   const u=Math.abs(n[1])>.985?unit([1,-n[0]/n[1],0]):unit([n[2],0,-n[0]]);
   return [u,unit([n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]]),n];
 }
-function projected(model,p,o,basis){
+export function projected(model,p,o,basis){
   const lo=[Infinity,Infinity,Infinity],hi=lo.map(()=>-Infinity),a=model.geometry.batches.get(p.key).pos;
   for(let j=p.start;j<p.end;j+=3){
     const x=a[j]-o[0],y=a[j+1]-o[1],z=a[j+2]-o[2];
@@ -93,7 +92,7 @@ function neighbor(m,others){
   }
   return found;
 }
-function localFaces(model,p,origin,basis){
+export function localFaces(model,p,origin,basis){
   const data=model.geometry.batches.get(p.key).pos,polygons=[];
   for(let i=p.start;i<p.end;i+=9)polygons.push([0,3,6].map(k=>{
     const q=sub(data.slice(i+k,i+k+3),origin);
@@ -101,18 +100,51 @@ function localFaces(model,p,origin,basis){
   }));
   return polygons;
 }
-function cutSolid(p,origin,basis,polygons){
+export function cutSolid(p,origin,basis,polygons){
   const [vs,fs]=indexed(polygons);if(!fs.length)return null;
   const verts=vs.map(q=>origin.map((x,j)=>x+q[0]*basis[0][j]+q[1]*basis[1][j]+q[2]*basis[2][j]));
-  const g=new GeometryBuilder();g.mesh(p.name,verts,fs,p.color);
+  const g=new GeometryBuilder();g.closedSolids=true;g.stitchTolerance=1e-8;g.mesh(p.name,verts,fs,p.color);
   const result=[...g.batches.values()][0];if(!result?.pos.length)return null;
   return {localBox:limits(vs),base:limits(verts),clipped:{pos:result.pos}};
 }
 // A cut through a shared mullion has two sides. The inner portion stays
 // with the panel at both scales. Keep the complementary solids separately
 // so the support can reach the floor without a second copy through the panel.
-function section(model,p,origin,basis,box,foot){
-  const outside=[0,1,2].some(i=>box.lo[i]<foot.lo[i]-.1||box.hi[i]>foot.hi[i]+.1);
+export function section(model,p,origin,basis,box,foot){
+  const base=cutWindow(model,p,origin,basis,box,foot);
+  if(!base?.clipped||closed(base.clipped.pos))return base;
+  // A section can coincide with a bolt hole or share a vertex with a
+  // folded flange. Offset only the viewing window, never the panel or
+  // its depth interfaces. Leave full geometry intact at grazing cuts.
+  for(const margin of [.000017,.000173,.00067,.00231,.0047]){
+    const window={lo:foot.lo.map(x=>x-margin),hi:foot.hi.map(x=>x+margin)};
+    const retry=cutWindow(model,p,origin,basis,box,window);
+    if(retry&&(!retry.clipped||closed(retry.clipped.pos)))return retry;
+  }
+  // Preserve the entire real member if no watertight crop exists.
+  // The nominal section is then used for camera framing only.
+  return {localBox:box,base:p.bb,framing:base.clipped,focusBox:base.base};
+}
+export function closed(pos){
+  const counts=new Map(),vertices=new Map();
+  const id=i=>{
+    const k=[0,1,2].map(j=>Math.round(pos[i+j]*1e11)).join(',');
+    if(!vertices.has(k))vertices.set(k,vertices.size);
+    return vertices.get(k);
+  };
+  const edge=(a,b)=>{
+    const k=a<b?a*pos.length+b:b*pos.length+a;
+    counts.set(k,(counts.get(k)||0)+(a<b?1:-1));
+  };
+  for(let i=0;i<pos.length;i+=9){
+    const a=id(i),b=id(i+3),c=id(i+6);
+    if(a===b||b===c||c===a)return false;
+    edge(a,b);edge(b,c);edge(c,a);
+  }
+  return ![...counts.values()].some(n=>n);
+}
+function cutWindow(model,p,origin,basis,box,foot){
+  const outside=[0,1,2].some(i=>box.lo[i]<foot.lo[i]-.000001||box.hi[i]>foot.hi[i]+.000001);
   if(!outside)return {localBox:box,base:p.bb};
   let polygons=localFaces(model,p,origin,basis);
   const tails=[];
@@ -215,15 +247,6 @@ export class SurfaceSelection{
       tails.push({...solid,p,continuation:true,owner:null,frameContext:false,delta:[0,0,0]});
     };
     for(const r of panel)if(r.remainder)retain(r.p,r.remainder());
-    // These two schedules combine the facing and the wall in one solid.
-    // Keep only its original depth behind the folded sheet. The front
-    // part has already been replaced by the project detail in Layers.
-    if(panel.some(r=>r.repeat)&&['Metal panel','Copper rainscreen'].includes(unit.seed.name)){
-      const rear=Math.min(...panel.filter(r=>r.repeat&&!fastener(r.p)).map(r=>r.localBox.lo[2]));
-      const original=localFaces(model,unit.seed,zone.origin,basis);
-      const [back]=split(original,2,rear);
-      if(back.length)retain(unit.seed,cutSolid(unit.seed,zone.origin,basis,back),true);
-    }
     return tails;
   }
   rows(stage,wall){
@@ -246,26 +269,6 @@ export class SurfaceSelection{
       items.set(p.id,{p,base:p.bb,owner,delta:zero,frameContext:p.frame,
         localBox:this.boxes.get(p)||p.localBounds,...props});
     };
-    for(const m of units){
-      if(m.detail===undefined){
-        if(m===this.origin)m.detail=cassetteFields(this,m)||repeatedPanel(this,m)||null;
-        else {
-          // The joint needs one common depth axis, but the neighbour's
-          // triangles must be identical to a direct pick on that panel.
-          m.detail=this.panelRows(m).filter(r=>r.repeat).map(r=>{
-            const pos=r.clipped.pos,origin=this.zone.origin;
-            const points=[];
-            for(let j=0;j<pos.length;j+=3){
-              const d=[pos[j]-origin[0],pos[j+1]-origin[1],pos[j+2]-origin[2]];
-              points.push(basis.map(axis=>dot(d,axis)));
-            }
-            const localBox=limits(points);
-            return {...r,localBox,datum:r.datum==null?undefined:localBox.hi[2]};
-          });
-        }
-      }
-      for(const r of m.detail||[])items.set(r.p.id,{...r});
-    }
     for(const m of units)for(const p of m.body)add(p,m);
     const body=mergeBoxes(units.map(m=>m.bounds));
     const pad=[.086,.086,.6];

@@ -100,7 +100,8 @@ main.container:has(#atlas){max-width:1680px}
  #atlas .foundations .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
  #atlas .applications .group-label:before{content:"↓"}
 }
-#atlas .enable-motion{display:block;padding:5px;font-size:13px}
+#atlas .enable-motion{display:flex;gap:6px;align-items:center;padding:6px;font-size:12px;cursor:pointer}
+#atlas .enable-motion input{margin:0;accent-color:var(--teal)}
 #atlas .leaving{transform-origin:top left;will-change:transform,opacity;position:absolute;pointer-events:none;z-index:1;margin:0}
 #atlas .leaving .project-image{outline:0}
 #atlas #research-projects{position:relative}
@@ -137,6 +138,7 @@ main.container:has(#atlas){max-width:1680px}
       <summary>Research Framework</summary>
       <nav aria-label="Research framework">
         <button type="button" data-key="all" aria-pressed="false"><span>All Projects</span><small aria-hidden="true"></small></button>
+        <label class="enable-motion"><input type="checkbox" checked autocomplete="off"> Animate grid changes</label>
         <div class="block">
           <span class="label">Design Dimensions</span>
           <button type="button" data-key="morphology" aria-pressed="false"><span>Morphology</span><small aria-hidden="true"></small></button>
@@ -166,7 +168,6 @@ main.container:has(#atlas){max-width:1680px}
             <button type="button" data-key="field-{{ forloop.index }}" aria-pressed="false"><span>{{ field | escape }}</span><small aria-hidden="true"></small></button>
           {% endfor %}
         </div>
-        <label class="enable-motion" hidden><input type="checkbox"> Animate grid changes</label>
         <p class="hint">Shift-click to combine categories.</p>
       </nav>
     </details>
@@ -240,7 +241,6 @@ main.container:has(#atlas){max-width:1680px}
   const cards = [...panel.querySelectorAll('[data-keys]')];
   const header = document.querySelector('.site-header');
   const narrow = matchMedia('(max-width:960px)');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const selected = new Set();
   const terms = new Map(cards.map(card => {
     const keys = new Set(card.dataset.keys.split(' ').filter(Boolean));
@@ -278,13 +278,8 @@ main.container:has(#atlas){max-width:1680px}
   let raf = 0;
   const homes = new Map();
   let overviewWidth = 0;
-  const allow = directory.querySelector('.enable-motion');
-  allow.hidden = !reduced.matches;
-  reduced.addEventListener('change', () => {
-    allow.hidden = !reduced.matches;
-    allow.querySelector('input').checked = false;
-  });
-
+  const animateGrid = directory.querySelector('.enable-motion input');
+  animateGrid.checked = true;
   function box(card, parent) {
     const rect = card.querySelector('.project-image').getBoundingClientRect();
     return {x:rect.left-parent.left, y:rect.top-parent.top, w:rect.width,
@@ -297,7 +292,7 @@ main.container:has(#atlas){max-width:1680px}
   }
   function render(animate) {
     cancelAnimationFrame(raf);
-    const move = animate && (!reduced.matches || allow.querySelector('input').checked);
+    const move = animate && animateGrid.checked;
     const bounds = panel.getBoundingClientRect();
     const start = new Map();
     if (move) {

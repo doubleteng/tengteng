@@ -48,7 +48,21 @@ export function attachmentRows(selection,panel){
     if(r.p.next>=0&&!body.has(r.p.next))follow(model.parts[r.p.next]);
   }
   if(model.project.evergreen&&surface)for(const r of panel)if(r.p.name==='Wood sun fin')for(const id of r.p.near||[])follow(model.parts[id]);
-  if(model.project.evergreen&&!surface){
+  if(model.project.hsib&&panel.some(r=>r.p.unit?.startsWith('Bay '))){
+    // Branch only at actual contacts. Bring both ends of the picked clay
+    // length, both rail shoes, and both anchor studs into the same view.
+    const branch=new Map([
+      ['Hollow P2 section · fixed field',/^Ceramic (bearing|head)/],
+      ['Hollow P2 cross-section along the transition',/^Ceramic (bearing|head)/],
+      ['Ceramic carrier rail',/^Carrier end shoe/],
+      ['Stack transom between prefabricated units',/^Hollow split-jamb/],
+      ['Slab embed plate',/^Cast-in anchor/]
+    ]);
+    for(const id of reached){
+      const p=model.parts[id],match=branch.get(p.name);
+      if(match)for(const i of p.near)if(match.test(model.parts[i].name))follow(model.parts[i]);
+    }
+  }else if(model.project.evergreen&&!surface){
     // Only fixtures physically touching this sheet (or explicitly assigned
     // to this particular opening). Follow both tracks of each reached stud.
     for(const p of model.zoneParts)if(p.unit==='Mount/'+unit.id)follow(p);

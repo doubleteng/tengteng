@@ -4,8 +4,11 @@ function role(p){
  if(/P2 .*fixed field/.test(n))return ['Fired terracotta','Its constant hollow section screens the glass and runs between the module’s horizontal joints.'];
  if(/exterior lite/.test(n))return ['Coated glass','Solarban 90 Starphire admits diffuse light behind the ceramic screen.'];
  if(/Interior insulating-glass/.test(n))return ['Glass','Closes the room side of the insulating cavity.'];
- if(/Jamb|Stack transom/.test(n))return ['Aluminum frame','The unit frame supports the glass and meets the adjoining factory unit.'];
- if(/Interface|Receiving horizontal/.test(n))return ['Custom metal receiver','Marks where the ceramic transfers to the unit frame. The installed connection shape remains unresolved.'];
+ if(/jamb extrusion|Stack transom/.test(n))return ['Aluminum frame','The unit frame supports the glass and meets the adjoining factory unit.'];
+ if(/Ceramic bearing/.test(n))return ['Metal seat · illustrative','Supports the lower end of one fired length'];
+ if(/Ceramic head/.test(n))return ['Metal restraint · illustrative','Restrains the upper end separately from the lower seat'];
+ if(/Ceramic carrier|Carrier end/.test(n))return ['Carrier · illustrative','Links the clay fittings to the two split jambs outside the insulating glass'];
+ if(/jamb bracket|embed plate|Cast-in anchor/.test(n))return ['Slab attachment · illustrative','Connects each jamb to concrete at the floor line'];
 }
 const moduleId=id=>id.split(/ · (?:length|ceramic fittings) /)[0];
 function curtainCarrier(p,units){
@@ -17,8 +20,8 @@ function curtainCarrier(p,units){
 export default {
  audit:{
   source:'https://aciexcellence.secure-platform.com/a/gallery/rounds/79/details/5103',
-  findings:'The contractor reports three west stair structures. The model separates the plan’s mechanical rooms from the west stair/service enclosures and carries the 90 ft steel loft to the east concrete porch. Five two-storey V supports carry the porch. Elevator shafts, stairs and the Level 7 balcony are traced separately.',
-  limits:'The seventh-floor plan establishes the surveyed outline. Different openings on other storeys, individual girder sections and the custom slab anchors are unresolved.'
+  findings:'The 90 ft plate girders support a long-span composite deck at 25 ft centers. The porch combines concrete slabs, the elevator core and five two-storey V supports. The three west stair cores and east lift core form the lateral system.',
+  limits:'The level 7 plan and photographs guide the support lines and terrace recesses. Column offsets, plate sections, transfer beam, flute shape, frame seats, pier groups and concealed fixings are illustrative. The P2 section represents the other unpublished dies. Outside the six study units the eight hollow cells and ribs use simplified contours.'
  },
  families:[
   {role,label:'Five-foot curtain-wall module',material:'Unitized aluminum, IGU and terracotta',unit:/^Bay \d+ \/ tier /,group:moduleId,coarse:/^East (?:curtain|porch unit)/},

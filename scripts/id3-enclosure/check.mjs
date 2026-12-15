@@ -117,6 +117,16 @@ for(const f of s.families){
  for(const u of f.modules){
   s.activate(f,u.id);total++
   if(main.stackedPrecast)checkPrecast(s);
+  if(main.hsib){
+    const rows=sectionRows(s,5),panel=rows.filter(r=>r.owner);
+    assert(bearingPath(s.model,panel,rows.filter(r=>!r.owner)),u.id+" missing support");
+    const count=n=>rows.filter(r=>r.p.name===n).length;
+    assert.equal(count("Unit jamb bracket"),2,u.id);
+    assert.equal(count("Cast-in anchor"),4,u.id);
+    const tiles=panel.filter(r=>r.p.name.startsWith("Hollow P2")).length;
+    assert.equal(count("Ceramic bearing clip"),tiles,u.id);
+    assert.equal(count("Ceramic head restraint"),tiles,u.id);
+  }
   if(main.evergreen){
     const rows=sectionRows(s,5),selected=rows.filter(r=>r.owner);
     assert(bearingPath(s.model,selected,rows.filter(r=>!r.owner)),u.id+" incomplete attachment");

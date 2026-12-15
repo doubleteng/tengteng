@@ -113,6 +113,18 @@ def pack(f):
   'Head restraint plate':('Bearing wall','Concrete slab'),
   'Storefront glass':('Storefront rail',),'Storefront jamb':('Storefront rail',)}
  def cassette(p):return (p[11] or '').removeprefix('Mount/').split(' • ')[0]
+ hsib={
+  'Hollow P2 section · fixed field':('Ceramic bearing clip',),
+  'Hollow P2 cross-section along the transition':('Ceramic bearing clip',),
+  'Ceramic bearing clip':('Ceramic carrier rail',),'Ceramic head restraint':('Ceramic carrier rail',),
+  'Ceramic carrier rail':('Carrier end shoe',),'Carrier end shoe':('Hollow split-jamb extrusion',),
+  'Hollow split-jamb extrusion':('Unit jamb bracket',),'Unit jamb bracket':('Slab embed plate',),
+  'Slab embed plate':('Cast-in anchor',),'Cast-in anchor':('Porch slab',),
+  'Solarban 90 Starphire exterior lite':('Stack transom between prefabricated units',),
+  'Interior insulating-glass lite':('Stack transom between prefabricated units',),
+  'Stack transom between prefabricated units':('Hollow split-jamb extrusion',),
+ }
+ def hsibBay(t):return (t[11] or '').removeprefix('Mount/').split(' · length ')[0].split(' · ceramic fittings ')[0]
  evergreen={
   'Wood sun fin':('Fin outrigger',),'Fin outrigger':('Fin floor cleat',),
   'Fin floor cleat':('Five-ply CLT deck',),
@@ -139,6 +151,10 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='arizona-hsib' and hsibBay(q):
+    if i not in structural and hsibBay(q)!=hsibBay(records[i]):continue
+    if q[1] in hsib and records[i][1] not in hsib[q[1]]:continue
+    c=cost+1
    if key=='evergreen':
     dest=evergreen.get(q[1])
     if dest and records[i][1] not in dest:continue
@@ -208,6 +224,8 @@ def pack(f):
   cat=0 if q[2]=='structure' else 1 if q[2]=='enclosure' else 3 if j in structural else 2
   hist[cat]+=1
   near=([ids[k] for k in links[j] if k in ids and records[k][2]!='enclosure'] if cat in [2,3] else [])
+  if key=='arizona-hsib' and hsibBay(q):
+   near=[ids[k] for k in links[j] if k in ids and hsibBay(records[k])==hsibBay(q)]
   if key=='evergreen' and q[1]=='Wood sun fin':near=[ids[k] for k in links[j] if k in ids and records[k][1]=='Fin outrigger']
   if key=="erie" and q[1].endswith("bearing pad"):near=[ids[k] for k in links[j] if k in ids]
   packed.append([cat,q[0],q[1],q[3],q[10],q[11],q[12],s,ref.tolist(),ids.get(parent[j],-1),near])

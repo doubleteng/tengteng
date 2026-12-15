@@ -410,12 +410,12 @@ export const lessons={
       "East insulating-glass unit": "Window glass"
     },
     "steps": [
-      "Look for the pairs of sloping concrete legs that form a V. They support the east side. Deep steel beams cross 90 ft to the other side, leaving the rooms open between supports.",
+      "The deep deck spans 25 ft directly between steel girders. Each girder spans 90 ft across the Forum. Five concrete V supports carry the outer edge of the east porch.",
       "On the east wall, thin clay pieces shade a layer of glass. The glass keeps weather outside even where you can see straight through the screen.",
       "Turn the model and watch the gaps between the clay pieces. A broad face blocks more sun. A narrow edge leaves more of the view open.",
       "Two kinds of joints meet here. Short lengths of fired clay stack vertically, while the metal frames behind them meet side by side.",
       "A single frame holds glass behind several hollow clay pieces. At a twist, the clay turns along its length, changing how much light reaches the window.",
-      "Metal fittings carry the clay back to the window frame. The frame attaches to the edge of the concrete floor, which takes the weight of the whole panel."
+      "Follow each fired piece from its lower seat and upper restraint to the rails and both jambs. The two jamb brackets attach to concrete. Hidden hardware is illustrative."
     ],
     "sources": [
       [

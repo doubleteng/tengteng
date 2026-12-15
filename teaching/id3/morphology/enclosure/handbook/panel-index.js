@@ -32,13 +32,16 @@ function collect(model){
     g.tags.add(a.name);
     return g;
   }
-  const hsib=names.has('Twisting louver'),crac=names.has('Metal faced cassette');
-  let glass=null,station=0,story=0,start=-1,grc=null,fin=null,bay=0,track=null;
+  const crac=names.has('Metal faced cassette');
+  let station=0,story=0,start=-1,grc=null,fin=null,bay=0,track=null;
   for(const [i,a] of members.entries()){
     const n=a.name,j=number(a),prev=members[i-1],next=members[i+1];
     // A panel with a fabrication id already has an explicit parts list.
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
+    if(model.project.hsib&&product.unit?.startsWith('Bay ')){
+      add(product.unit.split(/ · (?:length|ceramic fittings) /)[0],'Five-foot curtain-wall module',a,product.layer==='panel'||product.layer==='finish');continue;
+    }
     if(model.project.evergreen&&n==='Wood sun fin'){add(a.uid,'Douglas fir fin',a);continue;}
     if(product.unit?.startsWith('od/')){
       add(product.unit,product.assembly,a,product.layer==='panel'||product.layer==='finish');continue;
@@ -59,10 +62,6 @@ function collect(model){
     if(infill.test(n)){
       const band=[12,16.6,21.2].filter(y=>a.c[1]>y).length;
       add('curtain/'+station+'/'+band,'Curtain wall panel',a);continue;
-    }
-    if(hsib&&n==='Curtain wall · glass')glass=a.uid;
-    if(hsib&&glass&&/^(Curtain wall · glass|Terracotta|Twisting louver)$/.test(n)){
-      add(glass,'Glass and ceramic screen panel',a,n==='Curtain wall · glass');continue;
     }
     // Factory wall elements include their pre-fitted windows.
     if(n==='Pine wall element'||n==='Metal faced cassette'){

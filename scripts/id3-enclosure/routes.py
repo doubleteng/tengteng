@@ -17,6 +17,8 @@ for key in ['artists-ateliers_a1','artists-ateliers_d4']:
  for j,y in enumerate([12.6,8.4,4.2,0]):
   paths[key+'_rail']+=[level('Column','Studio column',y),['Ground floor' if j==3 else 'Floor below','Studio slab',[3-j]]]
   paths[key]+=[level('Core walls','Concrete core',y),['Ground floor' if j==3 else 'Floor below','Studio slab',[3-j]]]
+paths['arizona-hsib']=[level('Topping','Final concrete topping',4.572-.0762),level('Deep deck','Versa Deep-Dek composite floor',4.572-.2794),level('90 ft girders','90 foot plate girder',4.572-1.2194),level('Seats','Girder bearing seat',4.572-1.2744),level('Concrete bands','Concrete support band',4.572-1.28),level('Columns','Loft support column',0),select('Base','Base slab')]
+paths['arizona-hsib_rail']=[level('Porch slab','Porch slab',3*4.572-.32),level('Porch columns','Porch column',2*4.572),level('Transfer slab','Porch slab',2*4.572-.32),select('Transfer beam','V transfer beam'),select('V columns','V column'),select('Base','Base slab')]
 paths['evergreen']=[select('Topping','Concrete topping'),select('Acoustic mat','Rubber acoustic underlayment'),level('Five-ply CLT','Five-ply CLT deck',4.0372),select('Joists','Gym ceiling joist'),select('Transfer girders','Steel transfer girder over gym'),select('Perimeter columns','Gym perimeter column'),select('Lower floor','Below grade floor')]
 paths['evergreen_rail']=[level('Mezzanine','Dining wing floor',4.0672),select('Edge beams','Hung mezzanine beam'),select('Hangers','Mezzanine hanger'),select('Upper girders','Upper dining girder'),select('Dining columns','Dining steel column'),select('Lower floor','Below grade floor')]
 paths['national-archives']=paths['national-archives'][:2]

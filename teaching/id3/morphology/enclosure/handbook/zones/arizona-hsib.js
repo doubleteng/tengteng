@@ -1,4 +1,4 @@
-import {hollowJamb} from '../structural-plates.js';
+import {planPrism,hollowJamb} from '../structural-plates.js';
 import {p2,codes} from '../cases/arizona-hsib.js';
 const ft=.3048, pitch=5*ft, story=15*ft, depth=90*ft+12.1, wide=3*pitch;
 const design='https://coarchitects.com/news/p/the-making-of-an-undulating-terracotta-facade/';
@@ -33,11 +33,25 @@ for(const face of capFaces)for(let k=0;k<3;k++){
  const a=face[k],b=face[(k+1)%3],opposite=b+'/'+a;
  if(capBoundary.has(opposite))capBoundary.delete(opposite);else capBoundary.add(a+'/'+b);
 }
-function specimen(g,name,x,y,d,h,aa,bb){
- const steps=aa===bb?1:5,count=profile.length,vertices=[],faces=[];
+// Reduced tessellation for the distant repeats. Retain the twin raised ribs,
+// open cells, same pivot, end planes and mounting datums at both resolutions.
+const coarseRings=[
+ [[0,0],[.269,0],[.269,.017],[.295275,.017],[.295275,.04],[.21,.04],[.178,.072],[.148,.04],[.088,.04],[.053,.12],[.03,.128],[.018,.117],[0,.04]],
+ ...rings.slice(3).map(r=>{
+  const xs=r.map(p=>p[0]),a=Math.min(...xs),b=Math.max(...xs);
+  return [[a,.013],[a,.025],[b,.025],[b,.013]];
+ }),
+ [[.02,.044],[.036,.092],[.062,.044]],
+ [[.164,.043],[.178,.056],[.192,.043]]
+];
+const reduced=coarseRings.flat(), countReduced=reduced.length;
+const coarseCaps=planPrism(coarseRings.map(r=>[...r,r[0]]),[0,1])[1].filter(q=>q.length===3&&q.every(i=>i<countReduced));
+function sweep(g,name,x,y,d,h,aa,bb,profile,capFaces,rings,capBoundary){
+
+ const steps=aa===bb?1:profile===reduced?2:5,count=profile.length,vertices=[],faces=[];
  for(let j=0;j<=steps;j++){
   const f=j/steps,a=(aa+(bb-aa)*f)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
-  for(const [u,w] of profile)vertices.push([x+u*c-w*s,y+h*f,d+u*s+w*c]);
+  for(const [u,w] of profile)vertices.push([x+u*c+(.129-w)*s,y+h*f,d+u*s+w*c]);
  }
  for(const f of capFaces){
   faces.push(f,f.map(i=>steps*count+i).reverse());
@@ -56,12 +70,17 @@ function specimen(g,name,x,y,d,h,aa,bb){
  }
  g.mesh(name,vertices,faces,ceramic);
 }
-export default {label:'East porch · six terracotta and glass curtain-wall units',origin:[16*pitch,3*story,depth],along:[1,0],outward:[0,1],extent:[0,wide,0,2*story],skin:[-.37,.41],focus:[1.5*pitch,story],detail:[1.6,1.65],source:design,
+const coarseEdges=new Set();
+for(const f of coarseCaps)for(let j=0;j<3;j++){
+ const a=f[j],b=f[(j+1)%3];
+ if(!coarseEdges.delete(b+'/'+a))coarseEdges.add(a+'/'+b);
+}
+export default {singleSource:true,label:'East porch · six terracotta and glass curtain-wall units',origin:[16*pitch,3*story,depth],along:[1,0],outward:[0,1],extent:[0,wide,0,2*story],skin:[-.37,.41],focus:[1.5*pitch,story],detail:[1.6,1.65],source:design,
  note:'Bays 17–19 over two tiers follow the architect’s two-digit openness matrix. Each 5 ft unit contains three nominal 60 in vertical lengths. The P2 cross-section preserves its internal cells; other proprietary die sections, attachment shapes and the slab anchor schedule remain unresolved.',
  captions:{
   "3": "The 5 ft curtain-wall jamb is an assembly edge. Within each bay, two horizontal joints divide the twisting louver into three nominal 60 in pieces.",
   "4": "The fired clay cuts glare before light reaches the Solarban glazing. A section through the P2 fin exposes the hollow cells that continue along the twist.",
-  "5": "The custom louver supports belong to the prefabricated curtain-wall unit. The slab edge locates its receiver; the project sources leave the forms of the ceramic fixing and slab anchor unresolved."
+  "5": "The custom louver supports belong to the prefabricated curtain-wall unit. Each clay length has an illustrated lower seat and upper restraint. Both jambs connect to the concrete porch slab. Concealed hardware is inferred."
 },
  build(z){
   const s=(basis,size,source)=>({basis,size,source});
@@ -70,9 +89,12 @@ export default {label:'East porch · six terracotta and glass curtain-wall units
   const b=(layer,id,n,sp,x,y,d,w,h,t,c)=>z.part(layer,id,n,sp,g=>g.box(n,[x,y,d],[w,h,t],c));
   const glassSpec=s('estimated','Vitro Solarban 90 Starphire. Two nominal 6 mm glass lites, 16 mm interspace; project makeup not dimensioned here.',vit);
   const extrusion=s('estimated','Closed, hollow receiving section. Indicative 55 × 150 mm outer envelope and 2.5 mm wall; custom Kovach die unpublished.',design);
-  for(let r=0;r<2;r++)for(let col=0;col<3;col++){
+  for(let r=-1;r<6;r++)for(let col=-16;col<29;col++){
+   if((col<-6&&(r===3||r===4))||(col>=19&&(r===0||r===1)))continue;
+   const detailed=r>=0&&r<2&&col>=0&&col<3;
+   const specimen=(...args)=>detailed?sweep(...args,profile,capFaces,rings,capBoundary):sweep(...args,reduced,coarseCaps,coarseRings,coarseEdges);
    const row=5-r,code=codes[row][16+col],n=Math.min(+code[0],+code[1])+1,id='Bay '+(17+col)+' / tier '+(3+r)+' · '+code,left=col*pitch;
-   for(const [i,d] of [[0,-.10],[1,-.122]])b(i?'backing':'panel',id,i?'Interior insulating-glass lite':'Solarban 90 Starphire exterior lite',glassSpec,left+pitch/2,(r+.5)*story,d,pitch-.05,story-.064,.006,i?'#b2c7cc':glass);
+   for(const [i,d] of [[0,-.10],[1,-.122]])b(i?'backing':'panel',id,i?'Interior insulating-glass lite':'Solarban 90 Starphire exterior lite',glassSpec,left+pitch/2,(r+.5)*story,d,pitch-.0485,story-.064,.006,i?'#b2c7cc':glass);
    const spacer=s('estimated','Sealed cavity of the modeled IGU. Spacer material and sightline are unpublished.',vit);
    for(const x of [left+.03,left+pitch-.03])b('joint',id,'IGU edge spacer',spacer,x,(r+.5)*story,-.111,.010,story-.064,.016,rail);
    for(const yy of [r*story+.037,(r+1)*story-.037])b('joint',id,'IGU edge spacer',spacer,left+pitch/2,yy,-.111,pitch-.07,.010,.016,rail);
@@ -81,37 +103,39 @@ export default {label:'East porch · six terracotta and glass curtain-wall units
      hollowJamb(g,'Hollow split-jamb extrusion',x,-.182,r*story,(r+1)*story,.0225,.150,.0025,rail);
     });
    }
-   for(const yy of [r*story+.016,(r+1)*story-.016])b('joint',id,'Stack transom between prefabricated units',extrusion,left+pitch/2,yy,-.182,pitch-.0485,.032,.150,rail);
+   for(const yy of [r*story+.016,(r+1)*story-.016])b('joint',id,'Stack transom between prefabricated units',extrusion,left+pitch/2,yy,-.178,pitch-.0485,.032,.158,rail);
    for(let k=0;k<3;k++){
-    const t=r*story+k*pitch+.005,h=pitch-.010,idTile=id+' · length '+(k+1);
-    for(let j=0;j<n;j++)z.part('finish',idTile+' · fixed '+(j+1),'Hollow ceramic fixed field '+(j+1),solid,g=>specimen(g,'Hollow P2 section · fixed field',left+j*ft,t,0,h,0,0));
-    const asc=+code[1]>+code[0],a=asc?0:90,b=90-a;
-    z.part('panel',idTile+' · transition','Transition louver · one part of the 90° twist',sp,g=>specimen(g,'Hollow P2 cross-section along the transition',left+n*ft,t,.051,h,a+(b-a)*k/3,a+(b-a)*(k+1)/3));
-    // The case study discloses a custom attachment to each prefabricated unit.
-    // Use a bounded interface, without assigning an undocumented clip or bolt type.
-    // The rear of a twisted profile moves away from the frame. Use its
-    // rotated end point as the bearing datum at each separate ceramic length.
-    const angle=(a+(b-a)*k/3)*Math.PI/180;
-    const [px,pz]=rings[0].reduce((p,q)=>p[0]+p[1]<q[0]+q[1]?p:q);
-    const tip=left+n*ft+px*Math.cos(angle)-pz*Math.sin(angle);
-    const front=.051+px*Math.sin(angle)+pz*Math.cos(angle);
-    for(let slot=0;slot<=n;slot++){
-     const xx=slot===n?tip:left+slot*ft+px;
-     const q=s('estimated','Solid bearing interface only; exact Kovach bracket, fastener and clearances unavailable.',product);
-     z.part('support',id+' · ceramic fittings '+(k+1),'Custom ceramic bearing interface · approximate extent',q,g=>{
-      const reach=.0875+(slot===n?front:pz)+.005;
-      g.box('Interface from ceramic rear to unit frame',[xx,t+.022,-.0875+reach/2],[.024,.038,reach],'#8a7a68');
-      if(!slot){
-       g.box('Receiving horizontal member in curtain-wall unit',[left+pitch/2,t+.022,-.092],[pitch,.03,.009],rail);
-       for(const u of [left+.013,left+pitch-.013])g.box('Seat on the split jamb',[u,t+.022,-.10175],[.020,.03,.0105],rail);
-      }
-     });
+    const t=r*story+k*pitch+.007,h=pitch-.014,idTile=id+' · length '+(k+1);
+    for(let j=0;j<n;j++)z.part('finish',idTile+' · fixed '+(j+1),'Hollow ceramic fixed field '+(j+1),solid,g=>specimen(g,'Hollow P2 section · fixed field',left+j*ft,t,.04,h,0,0));
+    const asc=+code[1]>+code[0],a=asc?0:90,last=90-a;
+    z.part('panel',idTile+' · transition','Transition louver · one part of the 90° twist',sp,g=>specimen(g,'Hollow P2 cross-section along the transition',left+n*ft,t,.04,h,a+(last-a)*k/3,a+(last-a)*(k+1)/3));
+    // A lower bearing and a separate upper restraint meet the end faces.
+    // Neither fitting cuts a hole in the glass. Kovach shop geometry unavailable.
+    const q=s('estimated','Illustrative edge fittings and transom. Exact factory hardware unpublished.',product);
+    for(const top of [false,true]){
+     const angle=(a+(last-a)*(k+Number(top))/3)*Math.PI/180;
+     const yy=top?t+h+.003:t-.003;
+     const hardware=id+' · ceramic fittings '+(k+1);
+     b('support',hardware,'Ceramic carrier rail',q,left+pitch/2,yy,-.065,pitch-.026,.006,.06,rail);
+     for(const u of [left+.013,left+pitch-.013])
+      b('support',hardware,'Carrier end shoe',q,u,yy,-.101,.018,.006,.012,rail);
+     for(let slot=0;slot<=n;slot++){
+      const alpha=slot===n?angle:0,c=Math.cos(alpha),sn=Math.sin(alpha);
+      const xx=left+slot*ft+.079*c+.110*sn;
+      const end=.04+.104*sn+.038*c;
+      b('support',hardware,top?'Ceramic head restraint':'Ceramic bearing clip',q,xx,yy,(end-.035)/2,.083,.006,end+.035,'#957762');
+     }
     }
    }
-  }
-  for(let j=0;j<3;j++){
-   const y=j*story;
-   b('primary','Porch slab '+j,'Cast concrete east porch slab at unit stack',s('estimated','Porch structure from section; 320 mm is proportional, rear extent cropped to 760 mm.',frame),wide/2,y-.16,-.63,wide,.32,.76,'#b9b3a2');
+   const mount='Mount/'+id;
+   const anchor=s('estimated','Two illustrative jamb brackets land on cast-in plates at the concrete slab. Anchor layout unpublished.',frame);
+   for(const sign of [-1,1]){
+    const x=left+(sign<0?.013:pitch-.013),y=(r+1)*story-.15;
+    b('support',mount,'Unit jamb bracket',anchor,x-sign*.028,y,-.3025,.074,.115,.091,rail);
+    b('fixing',mount,'Slab embed plate',anchor,x-sign*.045,y,-.354,.11,.17,.012,rail);
+    for(const dy of [-.052,.052])z.part('fixing',mount,'Cast-in anchor',anchor,g=>
+     g.tube('Cast-in anchor',[x-sign*.048,y+dy,-.36],[x-sign*.048,y+dy,-.51],.009,rail));
+   }
   }
  }
 };

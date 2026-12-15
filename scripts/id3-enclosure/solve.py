@@ -77,6 +77,11 @@ def installed(f):
    other.append(p)
   parts=other
  x0,x1,y0,y1=z['extent'];d0,d1=z['skin']
+ if key=='arizona-hsib':
+  for p in parts:
+   if p[2]!='zone':continue
+   if not re.match(r'^(Mount/)?Bay (17|18|19) / tier [34] ',p[11]):
+    p[2]='enclosure';p[7]=p[8]=0
  # Depth intervals of the outer wall and its air space at the measured bay.
  band={'m9-c':(-2.88,1.15),'south-mountain':(-5.08,.72),'taubman':(-1.15,.72),'springsteen':(-.72,.62),
  'calgary-library_building':(-.28,.18),'osu-chiller':(-.52,1.1),'barnes':(-.8,.4),'spiez':(-.5,.27),'tortosa':(-.61,.22),'crac':(-.81,.45)}
@@ -100,6 +105,11 @@ def installed(f):
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='arizona-hsib':
+   if n in ('Cast-in anchor','Girder bearing seat'):return 0
+   if n in ('90 foot plate girder','Girder bearing seat','V transfer beam','V column','Concrete support band','Base slab'):return 1
+   if n in ('Final concrete topping','Versa Deep-Dek composite floor','Porch slab'):return 2
+   if n in ('Loft support column','Porch column'):return 3
   if key=='evergreen' and scope=='structure':
    if n=='Bowstring upper chord':return .6
    if n=='Curved tie':return .7
@@ -174,7 +184,7 @@ def installed(f):
   if s.is_empty():s=restore(p);tags['restored']+=1
   if s.is_empty():raise ValueError(p[:3])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('museo-jumex','olver','evergreen') and rank!=10 and not disjoint(s,mask):
+   if key not in ('museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
    s=s-porch

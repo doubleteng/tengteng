@@ -224,12 +224,13 @@ class CasePage{
     ctx.querySelector('span').textContent=i===0?'The supporting frame':i===1?'Click any panel to see how it meets its neighbor':i===3?single?'The edge of the selected panel':'The joint between two panels':
       'Panel '+(this.slot+1)+' · '+label+(i===5&&vp.wide?' · Whole building':'');
     this.get('.study-reading h2').textContent=single?'What shape is the edge?':questions[i];
-    this.get('.stage-note').textContent=single?'Look along the edge of this panel. Where does its outer face turn back toward the wall?':
+    const reading=i>=3&&s.surface&&this.study.reading?.(s,i);
+    this.get('.stage-note').textContent=reading||(single?'Look along the edge of this panel. Where does its outer face turn back toward the wall?':
       s.surface&&i>=3?[
         'A joint is where two panels meet. Look at their edges. Do they overlap, or is there a gap?',
         'Look along the edge from the outer surface toward the room. Drag to turn the panel. The faint outline shows where it fits in the building.',
         'Find the part that touches the back or edge of the panel. Follow it to the frame that carries the weight.'
-      ][i-3]:lessonText(this.lesson,s,i);
+      ][i-3]:lessonText(this.lesson,s,i));
     this.get('.try-it').textContent=single?'Click the panel to look inside. Choose Enclosure to see the building again.':[
       'Select a part to see what it does. Hide the floors and roof to see the frame.',
       'A panel is one unit of the wall. Click its face or frame to see the whole panel up close.',
@@ -250,7 +251,8 @@ class CasePage{
     other.hidden=!this.paths[1];
     const showingRail=tracking&&this.rail;
     const olver=this.item.slug==='olver';
-    other.textContent=olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
+    const alexander=this.item.slug==='90-100';
+    other.textContent=alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
     other.onclick=()=>this.trace(0,!showingRail);
     const group=this.get('.load-guide');group.hidden=!tracking;
     if(tracking){
@@ -258,7 +260,11 @@ class CasePage{
       for(let j=0;j<group.children.length;j++)group.children[j].setAttribute('aria-pressed',String(n===j));
       ctx.querySelector('span').textContent='Load path · '+(n+1)+' of '+path.length+' · '+part;
       this.get('.study-reading h2').textContent='Where does the weight go?';
-      if(olver)this.get('.stage-note').textContent=this.rail?
+      if(alexander)this.get('.stage-note').textContent=this.rail?
+        'Find the square wood posts inside the brick warehouse. The floor planks rest on beams. The beams carry the weight to the posts and outer brick walls.':
+        n===4?'The column leans away from the shop. Its push has a sideways component. The floor and the ties at the base help keep the two ends in place.':
+        'The apartments sit above an open passage. A deep concrete beam under the floor carries the weight across that gap to the columns.';
+      else if(olver)this.get('.stage-note').textContent=this.rail?
         'The upper floor projects beyond the glass entrance. A steel beam reaches back over the columns. The timber floor rests on wood seats fixed to its sides.':n===3?
         'Under the garden, find a steel joint where eight pieces meet. Four wood struts push on it and four steel rods pull on it. They help the beams span the open hall.':
         'One end of each wood beam rests on a column. Follow the other end into the long steel truss. It carries the weight to the two ends of the hall, keeping the middle open.';

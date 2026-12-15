@@ -18,7 +18,7 @@ def audit(key,a,links,frame=False):
   for j in loop:
    for x in links[j]:
     if x in live:loop.append(x);live.remove(x)
-  if min(a[j][5]['lo'][1] for j in loop)>bottom+.001 and not(key=='90-100' and any(a[j][1]=='Shop floor' for j in loop)):b.append(loop)
+  if min(a[j][5]['lo'][1] for j in loop)>bottom+.001:b.append(loop)
  if b:
   print(key,'S' if frame else 'E',len(b),sum(map(len,b)),sum(a[j][8] for g in b for j in g),str(cc.Counter(a[j][1] for g in b for j in g).most_common(6))[:175],flush=True)
   if os.getenv("DETAIL"):

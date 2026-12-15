@@ -40,6 +40,13 @@ def pack(f):
     'Cold-formed steel C-stud':('Steel track seat','Window header'),
     'Window header':'Cold-formed steel C-stud',
     'Steel track seat':'Track angle against deck','Track angle against deck':'Track anchor into concrete'}
+ alexander={'Folded metal strip':('Steel stiffening clip',),
+  'Roof screen flashing':('Steel stiffening clip',),
+  'Steel stiffening clip':('Steel through channel','Trellis clip rail','Screen rail','End screen rail'),
+  'Trellis clip rail':('Galvanized steel rafter',),'Screen rail':('Open steel screen upright',),
+  'End screen rail':('Gable screen steel','Raking gable rail','Gable foot angle'),
+  'Steel through channel':('Channel screw',),'Channel screw':('Steel wall stud','Concrete wall pier','Corridor wall','Ground bearing wall'),
+  'Steel wall stud':('Stud base track',),'Stud base track':('Transfer slab','Residential slab','Raised dwelling floor','Ground slab')}
  while queue:
   cost,i=heapq.heappop(queue)
   if cost!=D[i]:continue
@@ -47,6 +54,18 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='90-100':
+    # The shortest geometric contact can lead to a window or a membrane.
+    # Use the bearing chain on the selected module and its own mounting plane.
+    target=records[i];n=q[1];to=target[1]
+    requested=alexander.get(n)
+    if requested and to in requested:
+     c=cost+1
+    elif requested:c=cost+500
+    elif i in structural:c=cost+1
+    else:c=cost+(25 if target[3] in ('finish','panel','backing') else 4)
+    if 'glass' in to and 'glass' not in n:c+=10000
+    if q[11] and target[11] and q[11]!=target[11]:c+=150
    if key=='olver':
     requested=via.get(q[1])
     preferred=(records[i][1] in requested if isinstance(requested,tuple) else records[i][1]==requested)

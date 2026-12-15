@@ -12,6 +12,14 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d);};
 const size=(b,i)=>b.hi[i]-b.lo[i];
 function axes(model,p,eye,selected){
+  // Local sheet axes are independent of the folds, the camera and the
+  // long axis of the roof. The normal points out of this installed bay.
+  if(p.unit?.startsWith('ax/')){
+    const n=unit(p.unit.split('/').slice(1,4).map(Number));
+    const u=Math.abs(n[1])>.999?[1,0,0]:unit([-n[2],0,n[0]]);
+    const v=unit([u[1]*n[2]-u[2]*n[1],u[2]*n[0]-u[0]*n[2],u[0]*n[1]-u[1]*n[0]]);
+    return [u,v,n];
+  }
   const a=model.geometry.batches.get(p.key).pos;
   let n=[0,0,1],largest=0;
   // A pick can land on the thin return. Use the main face for the axes.
@@ -89,7 +97,8 @@ function neighbor(m,others){
       if(overlap<.24*Math.min(size(a,j),size(b,j))||Math.abs(d[i])<step*.48)continue;
       const gap=Math.abs(d[i])-step;
       if(gap<-.25*step||gap>Math.max(.38,Math.min(1.2,step*.7)))continue;
-      const score=Math.abs(gap)+Math.abs(d[j])*.3+Math.abs(d[2])*1.5+(m.family===q.family?0:.25);
+      const across=m.seed.unit?.startsWith('ax/')&&i===1&&/folded steel|sunshade|screen/i.test(m.family.label);
+      const score=(across?.6:0)+Math.abs(gap)+Math.abs(d[j])*.3+Math.abs(d[2])*1.5+(m.family===q.family?0:.25);
       if(score<best){best=score;found={q,i};}
     }
   }
@@ -283,7 +292,10 @@ export class SurfaceSelection{
       const view=section(model,p,this.zone.origin,basis,b,foot);
       if(view)add(p,owner,view);
     };
-    for(const m of units)for(const p of m.trim)include(p,m);
+    for(const m of units)for(const p of m.trim){
+      if(p.unit?.startsWith('ax/'))continue; // sectionRows adds the actual wall behind the face
+      include(p,m);
+    }
     if(wall)for(const p of unit.pieces){
       let q=model.parts[p.next];
       while(q&&!items.has(q.id)&&!q.frame){

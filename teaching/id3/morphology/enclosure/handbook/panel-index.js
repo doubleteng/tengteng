@@ -32,17 +32,6 @@ function collect(model){
     g.tags.add(a.name);
     return g;
   }
-  // The sill and head panels immediately surrounding a framed opening
-  // share its end posts. A 90/100 screen bay also includes its rear window.
-  const rearWindow=new Map();
-  if(names.has('Folded metal strip'))for(const [i,a] of members.entries()){
-    if(a.name!=='Vertical carrier'||number(a)%2)continue;
-    const stop='folded/'+Math.floor(number(a)/2);
-    for(let k=i-1;k>=0&&/^(?:Window · |Sill panel|Head panel)/.test(members[k].name);k--){
-      if(gap(members[k].bb,a.bb)<2.5)rearWindow.set(members[k],stop);
-      if(members[k].name==='Sill panel')break;
-    }
-  }
   const hsib=names.has('Twisting louver'),crac=names.has('Metal faced cassette');
   let glass=null,station=0,story=0,start=-1,grc=null,fin=null,bay=0,track=null;
   for(const [i,a] of members.entries()){
@@ -53,7 +42,16 @@ function collect(model){
     if(product.unit?.startsWith('od/')){
       add(product.unit,product.assembly,a,product.layer==='panel'||product.layer==='finish');continue;
     }
-    if(rearWindow.has(a)){add(rearWindow.get(a),'Folded metal screen panel',a,false);continue;}
+    if(product.unit?.startsWith('ax/')){
+      // Trim and through-wall components share the fabrication address.
+      // Keep their support path distinct from the detachable screen.
+      const g=add(product.unit,product.assembly,a,['panel','finish'].includes(product.layer));
+      if(['support','backing','fixing'].includes(product.layer)&&/steel wall panel|folded steel|steel sunshade|screen at|warehouse cornice/i.test(product.assembly)){
+        g.body.splice(-a.parts.length);
+        g.trim.push(...a.parts);
+      }
+      continue;
+    }
     // The Calgary ornament crosses panel boundaries. A cassette stops at
     // the next mullion and the next storey rail, never at a polygon seam.
     if(n==='Sill rail'){station++;pending.push(a);continue;}
@@ -64,15 +62,6 @@ function collect(model){
     if(hsib&&n==='Curtain wall · glass')glass=a.uid;
     if(hsib&&glass&&/^(Curtain wall · glass|Terracotta|Twisting louver)$/.test(n)){
       add(glass,'Glass and ceramic screen panel',a,n==='Curtain wall · glass');continue;
-    }
-    // 90/100 has two carriers per bay. A window interrupts some courses.
-    if(n==='Vertical carrier'||n==='Folded metal strip'){
-      if(n==='Vertical carrier')bay=Math.floor(j/2);
-      add('folded/'+bay,'Folded metal screen panel',a,n==='Folded metal strip');continue;
-    }
-    if(n==='Horizontal screen strip'){add('slope/'+Math.floor(j/35),'Sloping screen',a);continue;}
-    if(n==='Opaque backing'&&next?.name==='Vertical carrier'){
-      add('folded/'+Math.floor(number(next)/2),'Folded metal screen panel',a,false);continue;
     }
     // Factory wall elements include their pre-fitted windows.
     if(n==='Pine wall element'||n==='Metal faced cassette'){
@@ -146,6 +135,7 @@ function collect(model){
     g.seed=g.faces.reduce((a,b)=>area(a)>=area(b)?a:b);
     g.bb=boxOf(g.faces);g.c=middle(g.bb);panels.push(g);
     for(const p of g.body)bind(p,g);
+    for(const p of g.trim)bind(p,g);
     for(const name of g.tags){
       if(!byName.has(name))byName.set(name,[]);
       byName.get(name).push(g);

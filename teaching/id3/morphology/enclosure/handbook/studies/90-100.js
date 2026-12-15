@@ -1,40 +1,51 @@
-const survey='https://www.winnipeg.ca/ppd/Documents/Heritage/HeritageResourcesReports/Alexander-90-long.pdf';
-function role(p){
- const n=p.name;
- if(/brake-formed|folded 8 in/i.test(n))return ['Brake-formed sheet steel','An 8 in projecting flashing shades and screens the wall; the end lap varies by course.'];
- if(/corner return/i.test(n))return ['Folded sheet steel','The terminal flashing turns the corner to interleave with the next elevation.'];
- if(/clip at/i.test(n))return ['Metal stiffening clip','Stiffens the back edge of the brake and transfers load to the vertical carrier.'];
- if(/vertical carrier/i.test(n))return ['Carrier metal, section unconfirmed','Receives the individual strip clips over the height of a storey.'];
- if(/receiver|steel seat|fixing position/i.test(n))return ['Steel connection, geometry indicative','Ties the strip carrier back to the occupied floor edge.'];
- if(/occupied wall/i.test(n))return ['Concealed wall, build-up unresolved','Encloses the occupied space behind the open metal screen.'];
-}
-// Each carrier has its own bearing seat at the lower floor of its storey.
-function supportsOf(modules){
- return modules.map(m=>{
-  const [,storey,bay]=/^screen-(\d+)-(\d+)/.exec(m.id);
-  return {carrier:'screen-'+storey+'-'+bay,level:Number(storey)-2};
- });
-}
-function receiver(p,modules){
- return p.scope==='zone'&&p.layer==='primary'&&supportsOf(modules).some(s=>p.unit==='floor-'+s.level);
-}
-function shared(p,modules){
- if(p.scope!=='zone')return false;
- const paths=supportsOf(modules);
- if(p.layer==='primary')return receiver(p,modules);
- if(p.layer==='secondary')return paths.some(s=>p.unit==='rim-'+s.level);
- if(p.layer==='backing')return paths.some(s=>p.unit==='backwall-'+s.level);
- if(p.layer==='support'||p.layer==='fixing')return paths.some(s=>p.unit===s.carrier);
- return true;
+const source='https://digital.architecturalrecord.com/articles/full-metal-jacket';
+const jobs=[
+ [/Folded metal strip/, 'Folded steel', 'The bend makes a thin sheet stiff. The long outer lip casts a shadow.'],
+ [/stiffening clip/, 'Steel', 'The clip holds the back of a strip against a channel.'],
+ [/through channel/, 'Steel', 'The narrow web reaches through the insulation to the wall.'],
+ [/Channel screw/, 'Steel', 'This screw joins the back of the channel to a vertical wall stud.']
+];
+function reading(selection,i){
+ const m=selection.unit,parts=m.owned,has=pattern=>parts.some(p=>pattern.test(p.name));
+ const name=m.family.label;
+ if(name==='Warehouse roof')return [
+   'At the roof edge, the brick wall extends above the walking surface. This low wall is called a parapet. Look for the opening beside the steel bridge.',
+   'The upper board protects a thin waterproof layer. Insulation underneath slows heat loss from the top floor.',
+   'Follow the roof down to the timber planks. The floor beams carry their weight to the posts and masonry walls.'
+ ][i-3];
+ if(name==='Warehouse cornice')return [
+   'A cornice is a ledge that projects from the wall. Look where the two metal sections meet.',
+   'The top of the ledge carries water out over the wall. The folded front edge helps it drip clear of the brick.',
+   'The metal facing wraps around a support at the top of the first floor. The brick wall carries that support.'
+ ][i-3];
+ if(i===3&&selection.pair.length>1){
+   if(has(/Folded metal strip|Roof screen flashing/))return selection.axis===0?
+     'Trace one strip to the side of the panel. Its end fits between two strips on the next panel. This overlap lets builders cover different wall widths using the same length of steel.':
+     'Follow the rows up to the next panel. The open slots between rows let air and daylight pass through.';
+   if(has(/glass/))return 'Find the edge of the glass. Each pane stops at a frame that holds its edge. Look for the next frame beside it.';
+ }
+ if(i===4){
+   if(has(/Trellis clip rail|Roof screen flashing/))return 'Look through the gaps above the terrace. The tilted steel strips provide shade. The separate roof and terrace surfaces below drain the rain.';
+   if(has(/End screen rail|Screen rail/))return 'Air passes between these folded strips. Look behind the strips for the upright rails that keep them in place.';
+   if(has(/Folded metal strip/))return has(/Exterior glass/)?'The steel stops at a window. Find the two panes of glass and the metal frame. The insulated wall continues around the opening.':
+     'Follow a raindrop through a gap between the steel strips. A thin sheet behind them keeps water out. The insulation behind the sheet slows heat loss.';
+   if(has(/Terrace metal face/))return 'This part of the wall is solid. Look behind the metal to find the sheet that stops rain and the thicker insulation that slows heat loss.';
+   if(has(/Warehouse window/))return 'Trace the edges of the glass to the metal frame. The horizontal bar divides the tall opening into smaller panes.';
+   if(has(/glass/))return 'Look for two panes of glass. A narrow strip holds their edges apart. The sealed space between the panes slows heat loss.';
+   if(/roof|deck/i.test(name))return 'The thin waterproof layer stops rain. The thicker insulation slows heat loss through the concrete below.';
+ }
+ if(i===5){
+   if(has(/Trellis clip rail|Roof screen flashing/))return 'A clip holds each strip to a rail. The rail rests on a sloping steel member that spans from the terrace to the roof.';
+   if(has(/End screen rail|Screen rail/))return 'Follow the back of a strip to its clips. The clips transfer the load to rails on the steel frame.';
+   if(has(/Folded metal strip/))return 'Find the small clips on the back of a steel strip. They connect it to a vertical channel. The channel reaches through the insulation to the wall frame.';
+   if(has(/Warehouse window/))return 'The window frame fits inside an opening in the brick wall. Follow the masonry down to the stone base.';
+   if(has(/glass|Terrace metal face/))return 'The upright bars hold the panel at its edges. Follow one to the horizontal frame at the concrete floor.';
+   if(/roof|deck/i.test(name))return 'The layers rest on a concrete slab. Follow the slab back to the walls that carry it.';
+ }
 }
 export default {
- audit:{source:survey,findings:'The seven-storey residential wings step back twice above the concrete-column podium. The level-three plan locates two lift wells. The City of Winnipeg records the warehouse’s solid brick walls on rubblestone foundations, square timber posts and beams, and heavy plank floors.',limits:'The level-one drawing fixes column feet. Eight outlying heads register under the floor edge with indicative rake angles. The residential floor system, structural designation of the unit partitions, and warehouse post spacing lack an issued engineering plan. Warehouse members follow the documented system with indicative sections and bay positions.'},
- families:[
-  {label:'Seventeen-strip screen bay',material:'Folded steel strips, clips and carrier',unit:/^screen-\d+-\d+-strip-/,group:id=>id.split('-strip-')[0],coarse:/folded flashing courses/i,role,receiver,shared,
-   members:p=>p.layer!=='secondary'&&p.layer!=='primary',
-   captions:{3:'Alternating courses continue past the bay grid so the two assemblies interleave at their finger joint.',4:'Seventeen projecting brake-formed pieces and their stiffening clips form the metal face of this bay. The two separate support lines receive the clips.',5:'The clips bear on the vertical carriers, which connect the screen at the floor edge. The concealed receiver is indicative.'}},
-  {label:'Straight folded flashing',material:'Brake-formed sheet steel',unit:/^screen-\d+-[234]-strip-\d+$/,role,receiver,shared},
-  {label:'Corner-return flashing',material:'Brake-formed sheet steel with return',unit:/^screen-\d+-[15]-strip-\d+$/,role,receiver,shared,
-   captions:{3:'Alternating courses project different distances around the adjoining face.',4:'The edge return belongs to the same folded strip. Its length fits the documented 7 ft 4 in stock to the surveyed-width face.',5:'The clip acts at the back of the bend and bears on the vertical carrier.'}}
- ]
+ reading,
+ audit:{source,findings:'Folded steel, 88 inch stock with adjustable laps. Project drawing A–H shows 8 inch projection and the steel roof trellis.',limits:'See the model schedule for the measured, scaled and illustrative dimensions.'},
+ families:[{label:'Folded steel wall panel',material:'Folded sheet steel',across:true,unit:/^end-/,members:p=>['panel','joint'].includes(p.layer),
+ role(p){return jobs.find(([test])=>test.test(p.name))?.slice(1);}}]
 };

@@ -60,6 +60,8 @@ function make(s,joint){
     // bounding box overlaps this wall. Keep roof selections intact.
     if(model.zone.singleSource&&Math.abs(basis[2][1])<.5&&
       /^(?:(?:Rigid|Garden) roof insulation|Roof membrane|Garden waterproofing|Filter and drainage mat|Planting bed|Roof light|Skylight curb)$/.test(p.name))continue;
+    if((p.unit?.startsWith('ax/')||p.unit?.startsWith('end-'))&&model.project.compiled&&
+       !inPath.has(p.id)&&!owners.some(r=>r.p.unit===p.unit))continue;
     const b=box(p);
     if(!overlaps(b,foot))continue;
     if(/composite slab|rigid acoustic insulation between timber|gypsum fibre board|acoustic separation in the composite floor|floor topping/i.test(p.name))continue;

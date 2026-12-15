@@ -1,18 +1,14 @@
 export const lessons={
   "90-100": {
     "title": "Folded metal around a brick warehouse",
-    "names": {
-      "Seventeen-strip screen bay": "Wall screen",
-      "Straight folded flashing": "Straight metal strip",
-      "Corner-return flashing": "Fold around a corner"
-    },
+    "names": {},
     "steps": [
-      "Look under the apartments. The concrete floors carry weight to the walls and columns below. At street level, some columns lean to leave space for the shops. Across the lane, brick walls support the old warehouse.",
-      "The metal strips outside the apartments let air pass between them. Windows and solid walls farther in keep the rooms dry.",
-      "The screen continues past windows and solid walls. Near the roof it tilts back, leaving space for terraces behind it.",
-      "The narrow line between two strips is a joint. One folded edge reaches behind the next, so you can see a gap from one angle and a nearly continuous surface from another.",
-      "Bend the edge of a thin sheet and it becomes harder to flex. Here each fold also gives the installer a place to grip the strip from behind.",
-      "Follow a strip inward to its clip. The clip grips the folded edge, and a horizontal rail collects the forces from several strips and passes them to the building."
+      "Start under the apartments. The thick concrete beams carry weight across the open passages to the columns. In the brick warehouse, look for timber beams and posts.",
+      "Look for three uses of the same folded steel. It screens the ground floor, shades windows and tilts over terraces. The wall behind the strips keeps rain out.",
+      "Look for the steel frame behind the sloping strips.",
+      "Look at the ends of the strips. One set sits a little higher than its neighbour, so their ends can slide between each other.",
+      "Pull the layers apart. Follow a raindrop through a gap in the metal to the weather barrier. Insulation behind it slows the flow of heat.",
+      "Find the small clips behind the strips. Each clip rests on a vertical channel that reaches through the insulation to the wall frame."
     ],
     "sources": [
       [

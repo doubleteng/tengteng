@@ -4,7 +4,6 @@ folder=Path('unified/components')
 source=Path(__file__).with_name('paths.json')
 paths=json.loads(source.read_text())
 def select(label,name):return [label,name,None]
-paths['90-100']=[['Apartment floor','Apartment slab',[0]],select('Sloping column','Inclined concrete column'),select('Shop floor','Shop floor')]
 paths['spiez'][-1]=select('Wood post','Glulam post')
 paths['spiez'].append(select('Concrete base','Concrete base'))
 paths['museo-jumex']=[paths['museo-jumex'][0],select('Deep beam','Column line girder'),select('Round column','Concrete column'),select('Plaza floor','Public plaza')]

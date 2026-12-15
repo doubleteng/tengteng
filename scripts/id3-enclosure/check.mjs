@@ -34,7 +34,8 @@ const all=studyParts(s,1)
 assert.equal(all.length,model.parts.length);
 assert(all.every((r,i)=>r.p===model.parts[i]&&!r.clipped));
 const counts=s.families.map(f=>[f.label,f.modules.length]);
-if(process.env.OUT)assert.deepEqual(counts,JSON.parse(fs.readFileSync(process.env.OUT+'/'+key+'.json')).families);
+if(main.compiled&&key==='90-100')assert.deepEqual(counts,[['Folded steel wall panel',20]]);
+else if(process.env.OUT)assert.deepEqual(counts,JSON.parse(fs.readFileSync(process.env.OUT+'/'+key+'.json')).families);
 let max=0,total=0;
 for(let path of [paths[key],paths[key+'_rail']].filter(Boolean)){
  const groups=loadGroups(model.parts,path)

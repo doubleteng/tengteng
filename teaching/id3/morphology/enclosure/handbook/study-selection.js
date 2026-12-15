@@ -20,7 +20,8 @@ function neighboring(a,b){
   const cross=1-axis, common=overlap[cross]/Math.min(span(x,cross),span(y,cross));
   const along=Math.abs(B[axis]-A[axis])/Math.max(.001,(span(x,axis)+span(y,axis))/2);
   const offset=gap(x,y,axis)/Math.min(span(x,axis),span(y,axis));
-  const score=offset*2+Math.max(0,.8-common)*4+Math.abs(along-1)*.35+
+  const across=a.family.across&&axis===1?.45:0;
+  const score=across+offset*2+Math.max(0,.8-common)*4+Math.abs(along-1)*.35+
      gap(x,y,2)/Math.max(.1,span(x,axis))+.15*Math.abs(B[cross]-A[cross])/Math.min(span(x,cross),span(y,cross));
   return {axis,score,connected:common>.12&&along>.18&&offset<1.65};
 }

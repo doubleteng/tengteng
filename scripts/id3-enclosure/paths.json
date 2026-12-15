@@ -202,33 +202,43 @@
  ],
  "90-100": [
   [
-   "Wood deck",
-   "Plank deck",
+   "Apartment floor",
+   "Residential slab",
    [
-    4
+    0
    ]
   ],
   [
-   "Timber beam",
-   "Mill girder",
-   [
-    3,
-    7
-   ]
+   "Wall above the shops",
+   "Concrete wall pier",
+   {
+    "base": 4.064
+   }
   ],
   [
-   "Post",
-   "Column",
-   [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7
-   ]
+   "Transfer floor",
+   "Transfer slab",
+   null
+  ],
+  [
+   "Deep beam",
+   "Concrete transfer beam",
+   null
+  ],
+  [
+   "Leaning column",
+   "Raking concrete column",
+   null
+  ],
+  [
+   "Column base",
+   "Foundation pedestal",
+   null
+  ],
+  [
+   "Footing",
+   "Column footing",
+   null
   ]
  ],
  "artists-ateliers_a1": [
@@ -2075,6 +2085,59 @@
   [
    "Basement slab",
    "Basement floor",
+   null
+  ]
+ ],
+ "90-100_rail": [
+  [
+   "Plank floor",
+   "Timber plank floor",
+   [
+    1
+   ]
+  ],
+  [
+   "Timber girder",
+   "Heavy timber girder",
+   [
+    3,
+    4,
+    5
+   ]
+  ],
+  [
+   "Wood post",
+   "Timber post",
+   {
+    "base": 0.88
+   }
+  ],
+  [
+   "Floor below",
+   "Timber plank floor",
+   [
+    0
+   ]
+  ],
+  [
+   "Girder below",
+   "Heavy timber girder",
+   [
+    0,
+    1,
+    2
+   ]
+  ],
+  [
+   "Basement post",
+   "Timber post",
+   {
+    "base": -0.91
+   }
+  ],
+  [
+   "Base",
+   "Warehouse basement slab",
    null
   ]
  ]

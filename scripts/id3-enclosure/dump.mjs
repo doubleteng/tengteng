@@ -11,6 +11,8 @@ let id=item.slug;if(args.length&&!args.includes(id))continue;
 try{
 let [cf,zf,sf]=await Promise.all(['cases','zones','studies'].map(name=>import('../../teaching/id3/morphology/enclosure/handbook/'+name+'/'+id+'.js')))
 let main=cf.default
+// Offline native solid generators enter the shared pipeline at components.
+if(main.compiled)continue;
 for(let v of main.variants?.filter(v=>v.id!=='developed')||[{}]){
 const zone={...zf.default,...zf.default.variants?.[v.id]},study={...sf.default,...sf.default.variants?.[v.id]},key=id+(v.id?'_'+v.id:'');
 const packed=await import('../../teaching/id3/morphology/enclosure/handbook/joinery/'+key+'.js');

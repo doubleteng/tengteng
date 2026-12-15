@@ -47,7 +47,26 @@ export function attachmentRows(selection,panel){
     if(r.p.id>=0)follow(model.parts[r.p.id]);
     if(r.p.next>=0&&!body.has(r.p.next))follow(model.parts[r.p.next]);
   }
-  if(model.project.stackedPrecast){
+  if(model.project.evergreen&&surface)for(const r of panel)if(r.p.name==='Wood sun fin')for(const id of r.p.near||[])follow(model.parts[id]);
+  if(model.project.evergreen&&!surface){
+    // Only fixtures physically touching this sheet (or explicitly assigned
+    // to this particular opening). Follow both tracks of each reached stud.
+    for(const p of model.zoneParts)if(p.unit==='Mount/'+unit.id)follow(p);
+    const adjacent=(p,pattern)=>{
+      for(const i of p.near){
+        const q=model.parts[i];
+        if(pattern.test(q.name))follow(q);
+      }
+    };
+    for(const r of panel)adjacent(r.p,/^Representative fixing/);
+    for(const r of [...rows.values()])if(r.p.name==='Slotted glass-fibre Z girt'){
+      for(const i of r.p.near){
+        const q=model.parts[i];
+        if(/^Screw through back/.test(q.name)&&q.localBounds.lo[0]>=lo[0]-.27&&q.localBounds.hi[0]<=hi[0]+.27)follow(q);
+      }
+    }
+    for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.stackedPrecast){
     const keys=new Set(panel.map(r=>r.p.unit.split(' / lite ')[0]));
     for(const p of model.parts){
       if(p.frame||!keys.has(p.unit.replace(/^Mount\//,'')))continue;

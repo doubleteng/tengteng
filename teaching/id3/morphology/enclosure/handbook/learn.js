@@ -368,7 +368,7 @@ export const lessons={
       "Compare a solid stretch of wall with the first window. At the opening, a wooden hood projects past the flat metal surface to cast a shadow.",
       "A folded edge hides the fixing behind the next metal sheet. At the window the sheets stop and the edge turns back toward the glass.",
       "The metal face sheds rain. Insulation slows heat loss. A thin continuous layer behind it keeps air and water from finding a path indoors.",
-      "A rail with a Z-shaped cross section holds the metal away from the wall. Slots in the rail reduce the amount of metal that conducts heat through the insulation."
+      "Slotted glass-fibre reinforced polymer girts carry the metal facing back to steel studs. The model shows separate clips for the window and projecting arms for the timber shade. The concealed connections are illustrative."
     ],
     "sources": [
       [

@@ -56,10 +56,26 @@ def restore(p):
 # Long shared faces on oblique grids accumulate measurable residual volume
 # if their intersection vertices are rounded before export.
 def precision(key):
- return 10 if key in {'euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
+ return 10 if key in {'evergreen','euravenir','erie','crac','90-100','arizona-hsib','calgary-library_building','museo-jumex','olver','spiez','tortosa','van-buren'} else 8
 
 def installed(f):
  key,z,parts=start(f);o=z['origin'];u,v=z['along'],z['outward']
+ # Model each slotted rail as one folded profile before cutting screw holes.
+ # Treating every segment of the web as an independent support corrupts picks.
+ if key=='evergreen':
+  groups=cc.defaultdict(list);other=[]
+  for p in parts:
+   if p[12]=='Horizontal slotted glass-fibre Z girt':groups[p[11]].append(p)
+   else:other.append(p)
+  for group in groups.values():
+   p=group[0][:]
+   rail=M.batch_boolean([make(q[9]) for q in group],Op.Add)
+   assert not rail.is_empty() and len(rail.decompose())==1,p[11]
+   mesh=rail.to_mesh64()
+   p[9]=np.array(mesh.vert_properties)[:,:3][mesh.tri_verts].flatten().tolist()
+   p[1]='Slotted glass-fibre Z girt';p[0]='zone/'+p[11]+'/'+p[1]+'/0'
+   other.append(p)
+  parts=other
  x0,x1,y0,y1=z['extent'];d0,d1=z['skin']
  # Depth intervals of the outer wall and its air space at the measured bay.
  band={'m9-c':(-2.88,1.15),'south-mountain':(-5.08,.72),'taubman':(-1.15,.72),'springsteen':(-.72,.62),
@@ -78,12 +94,22 @@ def installed(f):
  if key=='tortosa':mask=block(x0,x1,y0,y1,a,b)
  # Recess the continuous deck, not just its outermost strip, wherever the
  # panel folds behind the original drawing outline.
- setbacks={'artists-ateliers_a1':-.25,'artists-ateliers_d4':-.25,'evergreen':-.238,'euravenir':-.255,
+ setbacks={'artists-ateliers_a1':-.25,'artists-ateliers_d4':-.25,'euravenir':-.255,
  'tortosa':-.49,'museo-jumex':-.18,'national-archives':-.17,'erie':-.3,'calgary-library_building':-.245,
  'yale-british-art':-.49,'spiez':-.1154,'van-buren':-.12,'barnes':-.22}
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='evergreen' and scope=='structure':
+   if n=='Bowstring upper chord':return .6
+   if n=='Curved tie':return .7
+   if n=='Truss web':return .8
+   if n=='Bowstring diagonal':return .9
+   if n in ('Gym perimeter column','Classroom column','Pergola post','Mezzanine hanger','Dining steel column','Garden column','Gallery hanger'):return 0
+   if n in ('Steel transfer girder over gym','Classroom girder','Upper dining girder','Hung mezzanine beam','Dining cross girder','Gallery beam'):return .5
+  if key=='evergreen' and n in ('Fin floor cleat','Fin outrigger'):return 5
+  if key=='evergreen' and n=='Hood jamb anchor':return 0
+  if key=='evergreen' and n=='Roof enclosure post':return 1
   if key=='olver':
    if n in ('Embedded steel shear connector','Steel heel shoe','South steel end cap','Central steel bullet hub','Stair stringer','Stair suspension rod','Stair hanger plate','Chord connection plate'):return 0
    if n=='Tension rod clevis':return .5
@@ -148,7 +174,7 @@ def installed(f):
   if s.is_empty():s=restore(p);tags['restored']+=1
   if s.is_empty():raise ValueError(p[:3])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('museo-jumex','olver') and rank!=10 and not disjoint(s,mask):
+   if key not in ('museo-jumex','olver','evergreen') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if key=='south-mountain' and p[2]=='structure' and n in ['Trimmer','Edge beam','Long beam','Cross beam','Steel deck'] and not disjoint(s,porch):
    s=s-porch

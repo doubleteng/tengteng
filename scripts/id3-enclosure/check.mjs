@@ -117,6 +117,14 @@ for(const f of s.families){
  for(const u of f.modules){
   s.activate(f,u.id);total++
   if(main.stackedPrecast)checkPrecast(s);
+  if(main.evergreen){
+    const rows=sectionRows(s,5),selected=rows.filter(r=>r.owner);
+    assert(bearingPath(s.model,selected,rows.filter(r=>!r.owner)),u.id+" incomplete attachment");
+    const count=n=>rows.filter(r=>r.p.name===n).length;
+    if(u.id.endsWith("sunshade")){assert.equal(count("Projecting hood arm"),3);assert.equal(count("Hood jamb anchor"),3);}
+    else if(u.id.startsWith("Window"))assert.equal(count("Window jamb clip"),4);
+    else assert(count("Slotted glass-fibre Z girt")>=2,u.id+" missing girt");
+  }
   if(main.retrofit)checkRetrofit(s);
   if(main.mountGroup&&f===s.families[0])checkMount(s);
   if(main.atelier && u.id.endsWith('course 1 / sheet 4')){

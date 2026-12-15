@@ -113,6 +113,25 @@ def pack(f):
   'Head restraint plate':('Bearing wall','Concrete slab'),
   'Storefront glass':('Storefront rail',),'Storefront jamb':('Storefront rail',)}
  def cassette(p):return (p[11] or '').removeprefix('Mount/').split(' • ')[0]
+ evergreen={
+  'Wood sun fin':('Fin outrigger',),'Fin outrigger':('Fin floor cleat',),
+  'Fin floor cleat':('Five-ply CLT deck',),
+  'Exterior facing':('Side return',),'Side return':('Illustrative concealed fixing flange',),
+  'End return':('Side return','Illustrative concealed fixing flange'),
+  'Illustrative concealed fixing flange':('Representative fixing behind the folded edge into girt flange',),
+  'Representative fixing behind the folded edge into girt flange':('Slotted glass-fibre Z girt',),
+  'Slotted glass-fibre Z girt':('Screw through back flange and sheathing into stud',),
+  'Screw through back flange and sheathing into stud':('Cold-formed steel C-stud',),
+  'Cold-formed steel C-stud':('Folded steel stud track',),
+  'Folded steel stud track':('Bearing leg under the stud track','Head track restraint'),
+  'Bearing leg under the stud track':('Edge angle at the upper flange',),
+  'Head track restraint':('Edge angle at the upper flange',),
+  'Edge angle at the upper flange':('Steel transfer girder over gym','Classroom girder'),
+  'Timber head slat':('Projecting hood arm',),'Timber jamb slat':('Projecting hood arm',),
+  'Projecting hood arm':('Hood jamb anchor',),'Hood jamb anchor':('Cold-formed steel C-stud',),
+  'Insulating glass lite':('Window jamb profile',),'Insulating-glass perimeter spacer':('Insulating glass lite',),
+  'Window head / sill profile':('Window jamb profile',),'Window jamb profile':('Window jamb clip',),
+  'Window jamb clip':('Cold-formed steel C-stud',)}
  while queue:
   cost,i=heapq.heappop(queue)
   if cost!=D[i]:continue
@@ -120,6 +139,10 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='evergreen':
+    dest=evergreen.get(q[1])
+    if dest and records[i][1] not in dest:continue
+    c=cost+(1 if dest else 8)
    if key=='erie':
     to=records[i]
     def owner(t):return (t[11] or '').removeprefix('Mount/').split(' / lite ')[0]
@@ -185,6 +208,7 @@ def pack(f):
   cat=0 if q[2]=='structure' else 1 if q[2]=='enclosure' else 3 if j in structural else 2
   hist[cat]+=1
   near=([ids[k] for k in links[j] if k in ids and records[k][2]!='enclosure'] if cat in [2,3] else [])
+  if key=='evergreen' and q[1]=='Wood sun fin':near=[ids[k] for k in links[j] if k in ids and records[k][1]=='Fin outrigger']
   if key=="erie" and q[1].endswith("bearing pad"):near=[ids[k] for k in links[j] if k in ids]
   packed.append([cat,q[0],q[1],q[3],q[10],q[11],q[12],s,ref.tolist(),ids.get(parent[j],-1),near])
  raw=json.dumps([shapes,packed]+([1/scale] if scale!=100000000 else []),separators=(',',':'),ensure_ascii=False).encode('utf8')

@@ -39,6 +39,7 @@ function collect(model){
     // A panel with a fabrication id already has an explicit parts list.
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
+    if(model.project.evergreen&&n==='Wood sun fin'){add(a.uid,'Douglas fir fin',a);continue;}
     if(product.unit?.startsWith('od/')){
       add(product.unit,product.assembly,a,product.layer==='panel'||product.layer==='finish');continue;
     }

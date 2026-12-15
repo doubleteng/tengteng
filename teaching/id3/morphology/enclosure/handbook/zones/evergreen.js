@@ -6,7 +6,7 @@ const catalog='https://cladiator.com/wp-content/uploads/2024/05/CLADIATOR-SLOTTE
 const guide='https://cladiator.com/wp-content/uploads/2025/08/Slotted-Z-Installation-Instructions-Guide.pdf';
 const frame='https://continuingeducation.bnpmedia.com/architect/courses/the-steel-institute-of-new-york/timber-steel-hybrid-buildings/2/';
 const photo=drive('1VHz4S72VrmbVFxzTE7ihvkUvOM94uf43');
-const h=4.2672,W=12.05,startWindow=10.4,metal='#acb7bb',steel='#607077';
+const h=4.2672,W=23.1648,startWindow=10.4,metal='#acb7bb',steel='#607077';
 const finish=spec('estimated','End-wall rectangular metal facing from photo. Panel width, 1.5 mm skin and 24 mm folded return are proportional; fabrication schedule unavailable.',photo);
 const zspec=spec('product','Slotted-Z FRP, 39 mm exterior flange. Typical stock length 3.048 m. The model uses a 10 mm movement gap per the specification. Field cut locations, slot shape, 102 mm depth and 3 mm walls are illustrative.',catalog);
 const skeleton=spec('estimated','Steel frame and 14 ft floor-to-floor height documented; column, girder profiles and end-wall offsets estimated from section and photograph.',frame);
@@ -22,7 +22,7 @@ function sheet(z,id,l,r,b,t){
   for(const y of [f,e-.0015])rectangle(g,'End return',a+.0015,c-.0015,y,y+.0015,.076,.0985,metal);
  });
 }
-function rail(z,x0,x1,y,key,sites){
+function rail(z,x0,x1,y,key,sites,panelEdges){
  const name='Horizontal slotted glass-fibre Z girt';
  z.part('support',key,name,zspec,g=>{
   const g0=-.026,g1=.076,th=.003;
@@ -39,83 +39,106 @@ function rail(z,x0,x1,y,key,sites){
  });
  z.part('fixing',key,'Girt-to-stud and cladding-to-girt fasteners',screws,g=>{
   for(const u of sites.filter(x=>x>=x0&&x<=x1))g.tube('Screw through back flange and sheathing into stud',[u,y-.018,-.063],[u,y-.018,-.021],.0032,steel);
-  const panelEdges=[...Array.from({length:8},(_,i)=>startWindow*i/7),W];
   for(const x of panelEdges)for(const u of [x-.028,x+.028])if(u>x0+.008&&u<x1-.008)
    g.tube('Representative fixing behind the folded edge into girt flange',[u,y+.019,.068],[u,y+.019,.081],.003,steel);
  });
 }
-function window(z,y){
- const a=startWindow,b=W,low=y+.62,top=low+2.18,unit='Window '+y.toFixed(1);
- const win=spec('estimated','Opening follows end photograph; glass, frame and hood dimensions are proportional.',photo);
+function window(z,y,a,b,index){
+ const low=y+.62,top=low+2.18,unit='Window '+y.toFixed(1)+(index?'.'+index:'');
+ const win=spec('estimated','Opening and hood follow the photograph. Frame, mounting plates and shade anchors are illustrative.',photo);
  for(const d of [-.06,-.036])box(z,'panel',unit,'Insulating glass lite',win,a+.04,b-.04,low+.04,top-.04,d,d+.006,'#648990');
  glazingSpacer(z,unit,win,a+.04,b-.04,low+.04,top-.04,-.054,-.036);
  for(const x of [a,b-.04])box(z,'joint',unit,'Window jamb profile',win,x,x+.04,low,top,-.078,.008,steel);
- for(const v of [low,top-.04])box(z,'joint',unit,'Window head / sill profile',win,a,b,v,v+.04,-.078,.008,steel);
- z.part('finish',unit+' / sunshade','Five projecting timber shade ribs',win,g=>{
-  // The hood is framed back to the window, so the five ribs share a return.
-  for(const x of [a-.004,b-.025])rectangle(g,'Shade return at window head',x,x+.025,top,top+.042,-.069,.735,steel);
-  rectangle(g,'Shade return at jamb',a-.004,a+.015,low,low+.04,-.069,.755,steel);
+ for(const v of [low,top-.04])box(z,'joint',unit,'Window head / sill profile',win,a+.04,b-.04,v,v+.04,-.078,.008,steel);
+ const shade=unit+' / sunshade';
+ for(const [edge,s] of [[a,-1],[b,1]]){
+  const u=edge+s*.019;
+  for(const v of [low+.18,top-.18]){
+   box(z,'fixing','Mount/'+unit,'Window jamb clip',win,u-.055,u+.055,v-.045,v+.045,-.12,-.078,steel);
+  }
+  for(const v of (s<0?[low+.14,top-.055]:[top-.055])){
+   box(z,'support','Mount/'+shade,'Hood jamb anchor',win,u-.018,u+.018,v-.035,v+.035,-.052,.14,steel);
+   box(z,'support','Mount/'+shade,'Projecting hood arm',win,u-.018,u+.018,v-.024,v+.024,.14,.82,steel);
+  }
+ }
+ z.part('finish',shade,'Five projecting timber shade ribs',win,g=>{
   for(let n=0;n<5;n++){
-   const d=.045+n*.75/5;
-   rectangle(g,'Timber head slat',a-.06,b+.06,top,top+.085,d,d+.09,'#af784b');
-   rectangle(g,'Timber jamb slat',a-.055,a+.03,low,top,d,d+.11,'#af784b');
+   const d=.16+n*.135;
+   rectangle(g,'Timber head slat',a-.05,b+.05,top-.031,top+.054,d,d+.09,'#af784b');
+   rectangle(g,'Timber jamb slat',a-.092,a-.037,low,top-.031,d,d+.09,'#af784b');
   }
  });
 }
-export default {label:'Classroom end wall · first two upper storeys and hooded window',origin:[32,h,42],along:[1,0],outward:[0,1],
- extent:[0,W,0,2*h],skin:[-.24,.81],focusUnit:'End / 1 / 7',focus:[startWindow-.24,2.74],detail:[2.8,2.17],source:project,
+export default {singleSource:true,label:'Classroom end wall · three classroom storeys with timber hoods',origin:[32,h,42],along:[1,0],outward:[0,1],
+ extent:[0,W,0,3*h],skin:[-.245,.83],focusUnit:'End / 1 / 7',focus:[startWindow-.24,2.74],detail:[2.8,2.17],source:project,
  captions:{
   3:'Seven tall metal faces reach the jamb of the first hooded window. Horizontal Z girts cross both neighbouring panel edges and support each face at intermediate heights.',
   4:'Behind a formed metal facing, the illustrated drained space and FRP girts sit outside continuous board insulation and the air and water barrier. The exact facing build-up at this window is unpublished.',
-  5:'Cladiator confirms the school’s Slotted-Z installation. Its guide takes the girt fastener through the sheathing into the supporting stud. The modeled stud track reaches the steel and CLT floor edge. The project-specific hood anchors remain unresolved.'
+  5:'Cladiator confirms the school’s Slotted-Z installation. Its guide takes the girt fastener through the sheathing into the supporting stud. The modeled stud track reaches the steel and CLT floor edge. The window clips and timber hood arms connect separately to jamb studs. Their exact geometry is unpublished.'
  },
  note:'Seven facing panels span the broad opaque field to the first hooded window. The construction supplier identifies Slotted-Z subframing on 30,000 ft² of this school. The illustrated horizontal girt, continuous insulation and stud-wall detail follows its product guide. The project-specific girt pitch, end-wall fasteners, panel edge profile and hood anchors remain unverified.',
  build(z){
-  const sites=[.04];for(let i=1;i<26;i++)sites.push(startWindow*i/26);sites.push(startWindow,W-.04);
-  for(const u of [.25,10.05])box(z,'primary','Steel column '+u,'Steel classroom column',skeleton,u-.115,u+.115,0,2*h,-.515,-.285,steel);
-  for(const v of [0,h,2*h]){
-   z.part('primary','Floor '+v,'Steel girder at end wall',skeleton,g=>{
-    for(const yy of [v-.52,v-.08])rectangle(g,'Girder flange',0,W,yy,yy+.02,-.565,-.235,steel);
-    rectangle(g,'Girder web',0,W,v-.50,v-.08,-.409,-.391,steel);
-   });
-   const fl=spec('drawing','Five-ply CLT floor; ½ in acoustic layer and 2 in concrete topping. CLT section is proportional.',frame);
-   box(z,'primary','Floor '+v,'Five-ply CLT deck',fl,0,W,v-.23,v-.0635,-1.55,-.24,'#c9a571');
-   box(z,'backing','Floor '+v,'Rubber acoustic underlayment',fl,0,W,v-.0635,v-.0508,-1.55,-.24,'#505855');
-   box(z,'backing','Floor '+v,'Concrete topping',fl,0,W,v-.0508,v,-1.55,-.24,'#a6a9a5');
+  const openings=[[10.4,12.05],[16.75,18.4],[20.05,21.7]];
+  const ranges=[[0,10.4,7],[12.05,16.75,3],[18.4,20.05,1],[21.7,W,1]];
+  const sites=[],edges=new Set();
+  for(const [a,b,n] of ranges){
+   const count=Math.ceil((b-a)/.415);
+   for(let k=0;k<=count;k++)sites.push(a+.019+(b-a-.038)*k/count);
+   for(let k=0;k<=n;k++)edges.add(a+(b-a)*k/n);
   }
-  const girtRows=new Map();
-  for(let r=0;r<=2;r++){
-   const y=r*h;
-   z.part('support','Floor return '+r,'Stud track support at the end girder',sub,g=>{
-    rectangle(g,'Edge angle at the upper flange',0,W,y-.060,y+.018,-.244,-.238,steel);
-    rectangle(g,'Bearing leg under the stud track',0,W,y+.012,y+.018,-.238,-.055,steel);
+  for(let j=0;j<=3;j++){
+   const y=j*h;
+   z.part('support','Floor return '+j,'Stud track support at the end girder',sub,g=>{
+    rectangle(g,'Edge angle at the upper flange',0,W,y-.614,y+.018,-.238,-.228,steel);
+    rectangle(g,'Bearing leg under the stud track',0,W,y+.012,y+.018,-.228,-.042,steel);
+    rectangle(g,'Head track restraint',0,W,y-.019,y-.013,-.228,-.042,steel);
    });
   }
-  for(let row=0;row<2;row++){
+  for(let row=0;row<3;row++){
    const y=h*row;
-   for(let i=0;i<7;i++)sheet(z,'End / '+(row+1)+' / '+(i+1),startWindow*i/7,startWindow*(i+1)/7,y,y+h);
-   sheet(z,'Sill panel '+row,startWindow,W,y,y+.62);sheet(z,'Head panel '+row,startWindow,W,y+2.8,y+h);
-   window(z,y);
-   for(const u of sites){
-    const key='Stud '+u.toFixed(2)+'-'+row;
-    z.part('support',key,'Steel stud between decks',sub,g=>{
-     const left=u-.019,right=u+.019,back=-.195,face=-.045,t=.0015;
-     const section=[[left,back],[right,back],[right,back+t],[left+t,back+t],
-      [left+t,face-t],[right,face-t],[right,face],[left,face],[left,back]];
-     g.mesh('Cold-formed steel C-stud',...planPrism([section],[y+.0195,y+h-.0265]),steel);
+   let number=0;
+   const fields=[];
+   for(const [a,b,n] of ranges){
+    for(let i=0;i<n;i++)sheet(z,'End / '+(row+1)+' / '+(++number),a+(b-a)*i/n,a+(b-a)*(i+1)/n,y,y+h);
+    fields.push([a,b,y,y+h,'field']);
+   }
+   openings.forEach(([a,b],i)=>{
+    const id=row+3*i;
+    sheet(z,'Sill panel '+id,a,b,y,y+.62);
+    sheet(z,'Head panel '+id,a,b,y+2.8,y+h);
+    fields.push([a,b,y,y+.62,'sill'],[a,b,y+2.8,y+h,'head']);
+    window(z,y,a,b,i);
+   });
+   function stud(u,b,t,id){
+    z.part('support',id,'Steel stud between tracks',sub,g=>{
+     const left=u-.019,right=u+.019,back=-.195,face=-.045,k=.0015;
+     const section=[[left,back],[right,back],[right,back+k],[left+k,back+k],
+      [left+k,face-k],[right,face-k],[right,face],[left,face],[left,back]];
+     g.mesh('Cold-formed steel C-stud',...planPrism([section],[b,t]),steel);
     });
    }
-   for(const [b,t,l,r,key] of [[y,y+h,0,startWindow,'field'],[y,y+.62,startWindow,W,'sill'],[y+2.8,y+h,startWindow,W,'head']]){
-    const id='Back-up '+row+' '+key;
+   for(const u of sites)stud(u,y+.0195,y+h-.0205,'Stud '+u.toFixed(3)+'-'+row);
+   for(const [l,r,b,t,key] of fields){
+    const id='Back-up '+row+' '+key+' '+l;
+    let receivers=sites.filter(u=>u>l&&u<r);
+    if(key!=='field'){
+     const sill=key==='sill';
+     const v=sill?t-.038:b;
+     box(z,'support',id,'Window rough opening rail',sub,l,r,v,v+.038,-.195,-.045,steel);
+     receivers=[l+.04,l+.43,(l+r)/2,r-.43,r-.04];
+     for(const u of receivers)stud(u,sill?b+.0195:b+.038,sill?t-.038:t-.0205,id);
+    }
     box(z,'backing',id,'Exterior sheathing',sub,l,r,b,t,-.045,-.029,'#aaa5ac');
-    box(z,'backing',id,'Air and water barrier',spec('drawing','Project construction supplier confirms barrier; modeled at illustrative 1 mm.',project),l,r,b,t,-.029,-.028,'#5b7e9b');
-    const n=Math.max(1,Math.ceil((t-b)/.69));
+    box(z,'backing',id,'Air and water barrier',spec('estimated','Illustrative 1 mm control layer.',project),l,r,b,t,-.029,-.028,'#5b7e9b');
+    const n=Math.max(1,Math.ceil((t-b)/.69)),step=(t-b-.16)/n;
     for(let m=0;m<=n;m++){
-     const yy=b+.045+(t-b-.093)*m/n;
-     const level=yy.toFixed(6);
-     if(!girtRows.has(level))girtRows.set(level,[]);
-     girtRows.get(level).push([l,r]);
-     if(m<n)box(z,'backing',id,'Continuous board insulation',wool,l+.005,r-.005,yy+.003,yy+(t-b-.093)/n,-.023,.056,'#c5b485');
+     const yy=b+.085+step*m;
+     if(m<n)box(z,'backing',id,'Continuous board insulation',wool,l+.005,r-.005,yy+.003,yy+step,-.023,.056,'#c5b485');
+     const count=Math.ceil((r-l)/3.048);
+     for(let i=0;i<count;i++){
+      const a=l+(r-l)*i/count+.005,c=l+(r-l)*(i+1)/count-.005;
+      rail(z,a,c,yy,'Z-girt '+yy.toFixed(5)+' / '+a.toFixed(3),receivers,[...edges]);
+     }
     }
    }
    for(const [edge,sign] of [[y+.018,1],[y+h-.019,-1]]){
@@ -124,16 +147,6 @@ export default {label:'Classroom end wall · first two upper storeys and hooded 
      const section=[[0,back],[leg,back],[leg,back+sheet],[sheet,back+sheet],[sheet,front-sheet],[leg,front-sheet],[leg,front],[0,front]];
      g.plate('Folded steel stud track',section.map(([v,d])=>[0,edge+sign*v,d]),[W,0,0],steel);
     });
-   }
-  }
-  for(const [level,fields] of girtRows){
-   const runs=[];
-   for(const [start,end] of fields.sort((a,b)=>a[0]-b[0])){
-    const prev=runs.at(-1);if(prev&&start<=prev[1]+1e-6)prev[1]=Math.max(end,prev[1]);else runs.push([start,end]);
-   }
-   for(const [start,end] of runs)for(let x=start;x<end-.02;x+=3.058){
-    const stop=Math.min(end,x+3.048);
-    rail(z,x,stop,Number(level),'Z-girt '+level+' / '+x.toFixed(3),sites);
    }
   }
  }

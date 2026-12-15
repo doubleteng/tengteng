@@ -17,7 +17,8 @@ for key in ['artists-ateliers_a1','artists-ateliers_d4']:
  for j,y in enumerate([12.6,8.4,4.2,0]):
   paths[key+'_rail']+=[level('Column','Studio column',y),['Ground floor' if j==3 else 'Floor below','Studio slab',[3-j]]]
   paths[key]+=[level('Core walls','Concrete core',y),['Ground floor' if j==3 else 'Floor below','Studio slab',[3-j]]]
-paths['evergreen']=paths['evergreen'][:3]+[select('Ground floor','Ground floor around gym'),level('Basement column','Column',-4.27),paths['evergreen'][-1]]
+paths['evergreen']=[select('Topping','Concrete topping'),select('Acoustic mat','Rubber acoustic underlayment'),level('Five-ply CLT','Five-ply CLT deck',4.0372),select('Joists','Gym ceiling joist'),select('Transfer girders','Steel transfer girder over gym'),select('Perimeter columns','Gym perimeter column'),select('Lower floor','Below grade floor')]
+paths['evergreen_rail']=[level('Mezzanine','Dining wing floor',4.0672),select('Edge beams','Hung mezzanine beam'),select('Hangers','Mezzanine hanger'),select('Upper girders','Upper dining girder'),select('Dining columns','Dining steel column'),select('Lower floor','Below grade floor')]
 paths['national-archives']=paths['national-archives'][:2]
 for i,y in enumerate([9.8,5.15,0]):
  paths['national-archives']+=[level('Column','Column',y),['Ground floor' if i==2 else 'Lower floor','Repository floor',[2-i]]]

@@ -28,6 +28,7 @@ for variant in a1 d4; do python "$tools_dir/ateliers.py" "$variant"; done
 batch verify_all.py unified/components/*.json
 batch bearing.py unified/components/*.json
 python "$tools_dir/euravenir-check.py"
+python "$tools_dir/evergreen-check.py"
 python "$tools_dir/olver-check.py" unified/components/olver.json
 batch pack.py unified/components/*.json
 python "$tools_dir/alexander-check.py" --packed

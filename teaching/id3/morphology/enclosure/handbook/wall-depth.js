@@ -48,7 +48,7 @@ function make(s,joint){
   const foot={lo:[bounds.lo[0]-e[0],bounds.lo[1]-e[1],bounds.lo[2]-reach],
     hi:[bounds.hi[0]+e[0],bounds.hi[1]+e[1],bounds.hi[2]+.014]};
   const broad=toWorld(foot,origin,basis);
-  const local=r=>({...r,p:(model.project.retrofit||model.project.stackedPrecast)?r.p:role(r.p),localBox:r.clipped?r.localBox:box(r.p),delta:[0,0,0]});
+  const local=r=>({...r,p:(model.project.evergreen||model.project.retrofit||model.project.stackedPrecast)?r.p:role(r.p),localBox:r.clipped?r.localBox:box(r.p),delta:[0,0,0]});
   for(const r of owners)members.set(r.p.id,local(r));
   const receivers=new Set(mounting.filter(r=>r.receiver).map(r=>r.p.id));
   const inPath=new Set(mounting.filter(r=>!r.context&&!r.frameContext&&!r.owner).map(r=>r.p.id));
@@ -137,7 +137,7 @@ function make(s,joint){
   }
   const rows=[];
   for(const r of members.values()){
-    const divided=(model.project.retrofit||model.project.stackedPrecast)?[r]:plies(r,model,origin,basis);
+    const divided=(model.project.evergreen||model.project.retrofit||model.project.stackedPrecast)?[r]:plies(r,model,origin,basis);
     if(divided.length>1)for(const part of divided)delete part.whole;
     rows.push(...divided);
   }
@@ -181,11 +181,32 @@ function retrofitAttachment(s){
   constrain(active,s,basis,origin,true);
   return active;
 }
+// Keep the picked sheet or hood whole. Section continuous tracks and
+// supporting girders at the outermost reached fasteners in this bay.
+function evergreenAttachment(s){
+  const model=s.model,basis=basisOf(s),origin=model.zone.origin;
+  const parts=studyParts(s,5,false).filter(r=>!r.context&&(!r.frameContext||r.receiver));
+  const shared=p=>p.frame||/^(Folded steel stud track|Bearing leg|Head track|Edge angle|Slotted glass)/.test(p.name);
+  const bounds=mergeBoxes(parts.filter(r=>!shared(r.p)).map(r=>r.p.localBounds));
+  const margin=[.12,.85,.64];
+  const foot={lo:bounds.lo.map((v,j)=>v-margin[j]),hi:bounds.hi.map((v,j)=>v+margin[j])};
+  const rows=parts.map(r=>{
+    const b=r.p.localBounds;
+    const cut=shared(r.p)?section(model,r.p,origin,basis,b,foot):null;
+    return {...r,localBox:b,...cut,delta:[...r.delta]};
+  });
+  constrain(rows,s,basis,origin,true);
+  return rows;
+}
 export function sectionRows(s,stage){
   if(s.focus&&s.surface&&stage!==3)return sectionRows(s.focus,stage).map(r=>r.owner?{...r,owner:s.unit}:r);
   const joint=stage===3;
   let cache=cached.get(s.unit);
   if(!cache||cache.unit!==s.unit){cache={unit:s.unit};cached.set(s.unit,cache);}
+  if(s.model.project.evergreen&&!s.surface&&stage===5){
+    cache.local??=evergreenAttachment(s);
+    return cache.local.map(r=>({...r,delta:[...r.delta]}));
+  }
   if((s.model.project.retrofit||s.model.project.stackedPrecast)&&stage===5){
     cache.local??=retrofitAttachment(s);
     return cache.local.map(r=>({...r,delta:[...r.delta]}));

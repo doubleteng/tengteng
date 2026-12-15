@@ -254,7 +254,7 @@ class CasePage{
     const alexander=this.item.slug==='90-100';
     const ateliers=this.item.slug==='artists-ateliers';
     const music=this.item.slug==='springsteen';
-    other.textContent=this.item.slug==='calgary-library'?(showingRail?'Entrance truss':'Track cover'):music?(showingRail?'Gallery timber':'Theater steel'):ateliers?(showingRail?'Core walls':'Six columns'):alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
+    other.textContent=this.item.slug==='evergreen'?(showingRail?'Gym transfer':'Hung mezzanine'):this.item.slug==='calgary-library'?(showingRail?'Entrance truss':'Track cover'):music?(showingRail?'Gallery timber':'Theater steel'):ateliers?(showingRail?'Core walls':'Six columns'):alexander?(showingRail?'New building':'Brick warehouse'):olver?(showingRail?'Roof garden':'West overhang'):(showingRail?'Library floor':'Track cover');
     other.onclick=()=>this.trace(0,!showingRail);
     const group=this.get('.load-guide');group.hidden=!tracking;
     if(tracking){
@@ -265,6 +265,9 @@ class CasePage{
       if(this.item.slug==='calgary-library')this.get('.stage-note').textContent=this.rail?
         'Two concrete stems below each flange deliver the cover load to walls on opposite sides of the 12 m rail corridor.':
         'The 30 m truss meets the curved 55 m truss at a panel point. Follow this reaction to the supports below the entrance truss. The five truss lines are reconstructed.';
+      else if(this.item.slug==='evergreen')this.get('.stage-note').textContent=this.rail?
+        'Follow the inner edge of the mezzanine up the steel hangers to the girders above. The outer ends also bear on columns. Hanger spacing is illustrative.':
+        'The concrete topping and acoustic mat rest on five-ply CLT. Longitudinal joists deliver gravity loads to transverse girders spanning the gym. The perimeter columns continue through the gallery level.';
       else if(music)this.get('.stage-note').textContent=this.rail?
         'The composite roof bears on steel beams spanning 70 ft over the auditorium. Edge girders transfer the reactions to masonry walls.':
         'The three-ply CLT roof spans between closely spaced beams. Each pair of girders delivers its load to posts. The bearing pieces at the posts are schematic.';

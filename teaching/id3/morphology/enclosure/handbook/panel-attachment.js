@@ -123,6 +123,12 @@ export function attachmentRows(selection,panel){
       }
     }
   }
+  // A single successor encodes only one load path. Include all parallel
+  // supports of the reached frame, even when the user picked an infill.
+  if(model.project.mountGroup){
+    const groups=new Set([...rows.values()].map(r=>model.project.mountGroup(r.p)).filter(Boolean));
+    if(groups.size)for(const p of model.parts)if(groups.has(p.unit))follow(p);
+  }
   for(const p of model.frame){
     register(p);
     if(receivers.has(p.id))rows.get(p.id).receiver=true;

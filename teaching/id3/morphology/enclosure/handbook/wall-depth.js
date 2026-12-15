@@ -66,6 +66,8 @@ function make(s,joint){
       p.unit?.startsWith('ax/')&&p.unit.split('/').slice(1,4).every((v,i)=>Math.abs(+v-basis[2][i])<.001);
     if(!behind&&(p.unit?.startsWith('ax/')||p.unit?.startsWith('end-'))&&model.project.compiled&&
        !inPath.has(p.id)&&!owners.some(r=>r.p.unit===p.unit))continue;
+    // Do not cut the next course's seats into this cassette at a shared slab.
+    if(!joint&&model.project.isMount?.(p)&&!inPath.has(p.id))continue;
     const b=box(p);
     if(!overlaps(b,foot))continue;
     if(/composite slab|rigid acoustic insulation between timber|gypsum fibre board|acoustic separation in the composite floor|floor topping/i.test(p.name))continue;

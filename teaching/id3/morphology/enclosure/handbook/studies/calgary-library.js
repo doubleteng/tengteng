@@ -28,7 +28,7 @@ export default {
   if(/cassette|infill/i.test(name))return [
    'Follow a diagonal across a vertical joint. The hexagon continues into the next factory frame. A cut infill stops at the frame.',
    'A Starphire center lite separates two sealed cavities. The pale metal fields have an insulated core between aluminum skins. Cavity and metal thicknesses are estimated.',
-   'Follow the infill receiver into the split aluminum frame, hanger, seat and angle at the floor edge. The individual hanger profiles are schematic.'
+   'Two seats carry the frame weight. At a different height, two guides resist inward and outward movement while allowing vertical slip. The connections are schematic.'
   ][i-3];
  },
  families:[

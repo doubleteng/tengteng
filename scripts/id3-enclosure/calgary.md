@@ -11,3 +11,9 @@ Run the generator from a checkout with the handbook symlink and compiled contact
 - [StructureCraft](https://structurecraft.com/projects/calgary-central-library) describes the cedar arch. Its two exposed approaches use representative curved strips on shaped ribs and hangers. These are reduced-density teaching panels. The full batten fabrication schedule, interior wood lining and individual concealed connections are unresolved.
 
 The contact graph checks geometric continuity. It does not calculate forces, capacity or deflection.
+
+## Attachment study
+
+Each cassette owns two bearing seats at one floor and two open-ended guides at a different elevation. A T-shaped tongue can slide vertically while its front and back faces transfer out-of-plane reactions. The lowest course hangs from the floor above, with wind posts returning to the steel framing. The top course uses a rail between jambs at roof level. The model stops at the structural face and omits anchor embedment. These are illustrative mechanisms. Ferguson's project record does not specify these details. See [ABAA movement guidance](https://www.airbarrier.org/wp-content/uploads/2020/09/D-115-032-rev-0-ABAA-Guidelines-Curtainwall-FINAL-2020.08.02.pdf) for general curtain-wall movement considerations.
+
+Attachment includes the complete hardware group for the selected frame. Following one successor from the frame gives only one of the two gravity paths. The contact test checks both paths and both guides. The selection test also checks their visibility after the wall cut.

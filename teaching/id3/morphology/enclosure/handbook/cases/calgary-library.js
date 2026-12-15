@@ -67,10 +67,17 @@ const members={
  'Slab edge anchor':['Steel · indicative','Fastens the angle to the edge of the structural floor. Anchor dimensions are illustrative.'],
  'Split aluminum perimeter frame':['Aluminum','Each factory frame ends at a stack joint and meets the next frame at a split jamb.'],
  'Aluminum infill receiver':['Aluminum','This lattice supports both insulated metal fields and insulating glass units.'],
+ 'Sliding wind tongue':['Metal · schematic','The T-shaped tongue slides vertically inside the guide. Its broad faces transfer inward and outward wind reactions.'],
+ 'Lateral restraint guide':['Metal · schematic','The open ends allow vertical movement. The guide restrains motion perpendicular to the facade.'],
+ 'Guide anchor':['Steel · schematic','Connects the wind guide to the floor or roof edge. Embedment is omitted.'],
+ 'Suspended wind post':['Steel · schematic','The lowest course has no slab at its sill. The post returns lateral reactions to the edge girder above.'],
+ 'Roof restraint rail':['Metal · schematic','Spans the two jambs at roof level below the sloping parapet.'],
  'Suspension cheek':['Metal · illustrative','Connects the back of the cassette frame to the adjustable seat.'],
  'Adjustable hanger seat':['Metal · illustrative','Receives the cassette hanger at the slab-edge angle. Individual connection shapes vary.']
 };
 export default {...record,compiled:true,denseCurtain:true,variants:[{id:'building',title:'Building and cassette'}],
+ mountGroup:p=>p.name==='Split aluminum perimeter frame'?(p.unit.startsWith('Cassette ')?'Suspension ':'aux/')+p.unit:null,
+ isMount:p=>/^(Suspension Cassette |aux\/ax\/)/.test(p.unit),
  installedDepth:r=>r.localBox.hi[2],
  explainMember({name}){const a=members[name];if(a)return {title:name,detail:a[0],use:a[1]};}
 };

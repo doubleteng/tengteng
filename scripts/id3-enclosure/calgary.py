@@ -245,12 +245,37 @@ def module(a,b,side,index,k,y,h,level):
     anchor=floors[max(0,level-1)]
     offset=.17 if level else .39
     for j,x in enumerate([offset+(.58 if atStart else 0),w-offset-(.45 if atEnd else 0)]):
-        support=f'Suspension {k+2*j} / {3*(3-level)}' if zone else 'aux/'+address
+        support=('Suspension ' if zone else 'aux/')+g
         v=anchor+(.035 if level else -.035)
         local('Suspension cheek',rect(x-.042,v-.032,x+.042,v+.032),-.254,-.17,'#956e4b',support,'fixing')
-        local('Adjustable hanger seat',rect(x-.05,v-.08,x+.05,v+.04),-.318,-.254,steel,support)
+        # Horizontal shelf beneath the cheek, integral with the vertical seat.
+        bearing=rect(-.318,v-.08,-.254,v+.04)|rect(-.254,v-.056,-.18,v-.032)
+        seat=extr(bearing,x-.05,x+.05).transform([[0,1,0,0],[0,0,1,0],[1,0,0,0]])
+        skin('Adjustable hanger seat',seat.transform(matrix),steel,support,'support',title)
         local('Slab edge angle',rect(x-.074,anchor-.162,x+.074,anchor+.08),-.372,-.318,silver,support)
-        local('Slab edge anchor',rect(x-.012,anchor-.12,x+.012,anchor-.096),-.55,-.334,steel,support,'fixing')
+        for dx in [-.052,.052]:
+            local('Slab edge anchor',rect(x+dx-.01,anchor-.12,x+dx+.01,anchor-.096),-.55,-.306,steel,support,'fixing')
+    # Teaching detail. Each open-ended guide captures a vertical T in plan.
+    # The blade projects past both ends, with no horizontal bearing ledge.
+    if level==3:
+        local('Roof restraint rail',rect(boundary.bounds[0]+.014,Y-.155,boundary.bounds[2]-.014,Y-.055),-.194,-.17,steel,support)
+    for x in [.52+(.58 if atStart else 0),w-.52-(.45 if atEnd else 0)]:
+        v=floors[level]-.105 if level else y[0]+(y[1]-y[0])*x/w+.105
+        def vertical(name,section,bottom,top,color,layer='support'):
+            skin(name,extr(section,bottom,top).translate([x,0,0]).transform(matrix),color,support,layer,title)
+        webEnd=-.194 if level==3 else -.17
+        blade=rect(-.068,-.254,.068,-.23)|rect(-.026,-.23,.026,webEnd)
+        vertical('Sliding wind tongue',blade,v-.09,v+.09,'#ac7040','fixing')
+        back=-.375 if level else -.32
+        channel=rect(-.088,back,.088,-.207)-rect(-.071,-.254,.071,-.23)-rect(-.035,-.24,.035,-.19)
+        vertical('Lateral restraint guide',channel,v-.057,v+.057,web)
+        if level:
+            for dx in [-.058,.058]:
+                local('Guide anchor',rect(x+dx-.012,v-.012,x+dx+.012,v+.012),-.49,-.288,silver,support,'fixing')
+        else:
+            # The lowest course hangs below L2. Return its wind reactions
+            # to the perimeter steel, clear of the recessed lobby.
+            vertical('Suspended wind post',rect(-.06,-.46,.06,-.32)-rect(-.05,-.45,.05,-.33),v-.07,11.77,silver)
 def curtain():
     for side,path in enumerate(paths):
         start=next(i for i,r in enumerate(runs[0]) if abs(r-sides[0].length*.105)<.005) if side==0 else 0

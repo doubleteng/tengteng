@@ -81,6 +81,11 @@ def pack(f):
   'Suspension cheek':('Adjustable hanger seat',),
   'Adjustable hanger seat':('Slab edge angle',),
   'Slab edge angle':('Slab edge anchor',),
+  'Roof restraint rail':('Sliding wind tongue',),
+  'Sliding wind tongue':('Lateral restraint guide',),
+  'Lateral restraint guide':('Guide anchor','Suspended wind post'),
+  'Guide anchor':('Upper floor 1','Upper floor 2','Roof deck'),
+  'Suspended wind post':('Edge girder','Cross girder'),
   'Slab edge anchor':('Upper floor 0','Upper floor 1','Upper floor 2','Edge girder'),
   'Western red cedar batten':('CNC backing rib',),
   'CNC backing rib':('Soffit hanger',)}
@@ -95,7 +100,7 @@ def pack(f):
     preferred=calgary.get(q[1])
     target=records[i]
     c=cost+(1 if preferred and target[1] in preferred else 500 if preferred else w)
-    if preferred and q[1] not in ('Split aluminum perimeter frame','CNC backing rib','Slab edge anchor') and q[11]!=target[11]:c+=200
+    if preferred and q[1] not in ('Split aluminum perimeter frame','CNC backing rib','Slab edge anchor','Guide anchor','Suspended wind post') and q[11]!=target[11]:c+=200
    if key=='springsteen':
     dest=springsteen.get(q[1])
     if dest and records[i][1] not in (dest if isinstance(dest,tuple) else (dest,)):continue

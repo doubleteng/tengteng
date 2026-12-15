@@ -144,7 +144,7 @@ export const lessons={
       "Trace a hexagon across the wall. Its edges cross the rectangular frames that workers lift into place. One visible shape can span several panels.",
       "Two neighboring frames meet at a narrow vertical line. Separate them and follow the glass and metal pattern across that joint.",
       "One rectangular frame holds several shapes. Three layers of glass let light in while the sealed spaces between them slow the flow of heat.",
-      "The frame carries the weight of its glass and metal pieces. Brackets connect the frame to the floor edge, where the building can support it."
+      "Two seats carry the frame weight. At a different height, two guides resist inward and outward movement while allowing vertical slip. The connections are schematic."
     ],
     "sources": [
       [

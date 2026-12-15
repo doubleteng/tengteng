@@ -21,6 +21,17 @@ function checkPanel(model,unit,piece,a,key){
   const supports=a.filter(r=>!r.owner&&!r.context&&(!r.p.frame||r.receiver));
   assert(bearingPath(model,piece,supports),key+' missing physical contact with the frame at '+unit.id);
 }
+function checkMount(s){
+  const visible=sectionRows(s,5).filter(r=>!r.context&&!r.frameContext);
+  const frame=visible.find(r=>r.p.name==='Split aluminum perimeter frame');
+  assert(frame,s.unit.id);
+  const group=s.model.project.mountGroup(frame.p);
+  for(const name of ['Suspension cheek','Adjustable hanger seat','Slab edge angle','Sliding wind tongue','Lateral restraint guide','Slab edge anchor']){
+    const parts=visible.filter(r=>r.p.name===name);
+    assert.equal(parts.length,name==='Slab edge anchor'?4:2,group+' '+name);
+    assert(parts.every(r=>r.p.unit===group),group+' wrong support');
+  }
+}
 const args=process.argv.slice(2);
 for(let item of JSON.parse(fs.readFileSync('hb/catalog.json')).sort((a,b)=>a.slug.localeCompare(b.slug))){
 let id=item.slug;if(args.length&&!args.includes(id))continue;
@@ -59,6 +70,7 @@ for(const f of s.families){
 
  for(const u of f.modules){
   s.activate(f,u.id);total++
+  if(main.mountGroup&&f===s.families[0])checkMount(s);
   if(main.atelier && u.id.endsWith('course 1 / sheet 4')){
     const names=sectionRows(s,4).filter(r=>!r.context).map(r=>r.p.name);
     for(const part of ['Exterior aluminium skin','Rear aluminium skin','Bonded composite core',
@@ -145,6 +157,7 @@ if(process.env.ALL_PANELS==='1'){
   const piece=face.rows(4,false),mounted=face.rows(5,false);
   assert.equal(new Set(mounted.map(r=>r.p.id)).size,mounted.length);
   checkPanel(model,face.unit,piece,mounted,key);
+  if(main.mountGroup&&piece.some(r=>r.p.name==='Split aluminum perimeter frame'))checkMount(face);
   const neighbor=face.pair[1];
   if(neighbor){
    // A curved wall can turn between two adjacent units. A direct pick

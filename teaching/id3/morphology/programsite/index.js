@@ -4,7 +4,7 @@ import {gallery} from '../energy/gallery.js?v=build6';
 const names=['Site','Program','Canopy'];
 const keys=['site','program','canopy'];
 const steps=
- ['Site Integration','Circulation & Coverage','Structural System','Tectonics'];
+ ['Site Integration','Structural System','Tectonics'];
 const url=id=>'https://lh3.googleusercontent.com/d/'+id+'=w800';
 const esc=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const number=n=>String(n+1).padStart(2,'0');
@@ -49,7 +49,7 @@ export function mount(host,hash){
   root.querySelectorAll('[data-step]').forEach((b,i)=>b.onclick=()=>set(i));
   set(0);
   try{
-   const [module,data]=await Promise.all([g===2?import('./canopy.js?v=chic10'):import('./plan.js?v=unified6'),
+   const [module,data]=await Promise.all([g===2?import('./canopy.js?v=can11'):import('./plan.js?v=unified6'),
     g!==2?null:fetch(new URL('./plates/'+item.id+'.bin',import.meta.url),{signal:abort.signal}).then(r=>{
      if(!r.ok)throw Error('Drawing '+r.status);
      return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();

@@ -11,7 +11,7 @@
 .ps-card span{grid-column:2;font-size:14px;color:#526764}
 .ps-card:hover strong,.ps a:hover{text-decoration:underline;text-underline-offset:.18em}
 .ps #districtStudy{display:block;width:100%;height:620px;border:0;margin:24px 0}
-.ps-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-bottom:12px}
+.ps-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-bottom:12px}
 .ps button,.ps select{font-family:inherit;cursor:pointer}
 .ps-steps button,.ps-bar button,.ps-bar select{border:0;border-radius:0;color:var(--ink);background:#e8ece4;padding:12px;text-align:left;line-height:1.25}
 .ps-steps button{font-size:clamp(14px,1.12vw,18px);font-weight:500}
@@ -38,7 +38,7 @@
 .ps .hb-sources,.ps-next{display:flex;gap:1.3em;border-top:1px solid #cdd7ce;padding:1.3em 0;font-size:14px}
 .ps-next{justify-content:space-between;font-size:17px}
 .ps-next a:last-child{text-align:right}
-@media(max-width:950px){.ps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ps-layout{display:block}.ps aside{margin-top:20px}.ps-steps{grid-template-columns:1fr 1fr}.ps figure img{height:280px}}
+@media(max-width:950px){.ps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ps-layout{display:block}.ps aside{margin-top:20px}.ps-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.ps figure img{height:280px}}
 @media(max-width:580px){.ps-grid{grid-template-columns:1fr}.ps-bar select{margin-left:0}.ps-steps button{padding:9px 6px}.ps-steps small{margin-right:2px}.ps-stage{min-height:350px}.ps-next{font-size:14px}}
 .ps [data-level]{border:0;display:block;font-size:inherit;text-align:left;line-height:1.4;width:100%;padding:.32em;background:none}
 .ps [data-level]:hover,.ps [data-level][aria-pressed=true]{background:#ffdf96;color:#213f43}

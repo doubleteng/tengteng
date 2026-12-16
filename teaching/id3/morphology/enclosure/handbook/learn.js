@@ -901,12 +901,12 @@ export const lessons={
       "Roof-edge coping": "Roof edge cap"
     },
     "steps": [
-      "Find the windows that step back from the street. Above an opening, a concrete beam carries the floor to the supports on each side. Follow those supports down to the basement walls and columns.",
+      "Look under a floor to see two directions of ribs within the 320 mm slab. Follow a load along the wall or across the glazed street opening. Column positions and rib spacing are schematic.",
       "The outer wall combines solid panels, deep window openings and narrow fins. The depth of an opening changes how much direct sunlight can reach the glass.",
-      "Look for the sloping side of each window. It switches sides on the floor above, so the shadows alternate even where the floors line up.",
+      "The inclined jamb stays on the same side of each recessed window. The narrow grooved units shift sideways between floors.",
       "A narrow grooved panel meets a wider window surround. Together they fill one repeating width of wall, about 10 ft.",
       "Glass fibers help a thin layer of concrete hold its shape. The angled edge of the panel reaches back toward the recessed glass.",
-      "Metal angles carry the outer panel. Adjustable supports let workers line up neighboring faces before fixing them to the concrete behind."
+      "The model shows two lower seats supporting a casting and two upper ties restraining it. Stainless steel connects back to concrete. The fixing pattern is illustrative."
     ],
     "sources": [
       [

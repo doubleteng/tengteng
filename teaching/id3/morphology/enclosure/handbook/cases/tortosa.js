@@ -1,118 +1,126 @@
-import {southBay} from '../zones/tortosa.js';
 import {assembly} from '../assembly.js';
-const H=3.48, base=3.65, pitch=2.98, scale=pitch/49.16, firstSouth=(1033-1010)*scale;
-const boundary=[[139,96],[567,177],[745,210],[1033,332],[1033,451],[126,451],[148,323],[120,324]];
-const plan=(p)=>[(p[0]-126)*scale,(p[1]-451)*scale];
-const outer=boundary.map(plan);
-const upper=[[139,96],[256,119],[256,177],[567,177],[745,210],[1033,332],[1033,451],[126,451],[148,323],[120,324]].map(plan);
-const stepX=1010-6*49.16,stepZ=177+(stepX-567)*33/178;
-const pent=[[139,96],[256,119],[256,177],[567,177],[stepX,stepZ],[stepX,451],[126,451],[148,323],[120,324]].map(plan);
-const floorWells=[
- [[206,131],[226,131],[226,184],[206,184]],
- [[193,249],[218,249],[218,269],[193,269]],
- [[727,302],[752,302],[752,322],[727,322]],
- [[798,269],[852,293],[865,303],[860,312],[807,294],[807,328],[798,328]]
-];
-function buildFromPlans({v,g,C,S,V,D,R,A,I,d,F,div,pairs,P,B,H:beam,J,E,U,Q,wall,G,face}){
- const pt=(x,z=0)=>[outer[4][0]-firstSouth-x,z];
- const rings=[outer,outer,upper,upper,pent],ys=[0,base,base+H,base+2*H,base+3*H],wells=floorWells.map(r=>r.map(plan)),end=outer[4][0],m='#bc9077',c='#c49d83';
- const extra=[[[144,110],[203,119],[203,217],[131,217]],[[891,287],[910,245],[940,260],[929,287]]].map(r=>r.map(plan));
+import {H,base,pitch,scale,firstSouth,end,offset} from '../zones/tortosa.js';
+// Common datum in the published floor-plan sheet (1397 px, cropped at x=115).
+const pt=([x,z])=>[(x-23)*scale,(z-441)*scale];
+const outline=[[39,21],[755,158],[1099,302],[1099,441],[23,441],[51,294],[16,197]];
+const upper=[[39,21],[175,47],[175,119],[542,119],[755,158],...outline.slice(2)];
+const step=1099-(firstSouth+6*pitch)/scale;
+const pent=[...upper.slice(0,4),[step,119+(step-542)*39/213],[step,441],...outline.slice(4)];
+const corners=(x,z,w,d)=>[[x,z],[x+w,z],[x+w,z+d],[x,z+d]].map(pt);
+const wells=[corners(121,206,29,21),corners(730,262,35,22),corners(120,55,44,100),
+ [[810,222],[899,262],[892,273],[819,241],[819,303],[810,303]].map(pt)];
+const atria=[[[44,32],[111,45],[111,159],[30,159]],[[956,251],[989,264],[973,300],[934,300]]].map(r=>r.map(pt));
+function buildFromPlans({g,v,C,S,V,D,R,I,F,div,pairs,P,H:beam,U,Q,wall,G}){
+ const rings=[outline,outline,upper,upper,pent].map(r=>r.map(pt));
+ const ys=[0,base,base+H,base+2*H,base+3*H],m='#bc9077',c='#c49d83';
+ const south=(u,d=0)=>[end-firstSouth-u,d];
+ const door=pt([315,441])[0],exit=pt([720,441])[0];
  if(!v){
-  P('Basement floor',outer,-3.3,.32);wall(outer,-3.30,0,C,.27,'Basement wall');
-  rings.forEach((r,i)=>{
-   const cuts=i===4?[]:i===1?[...wells,...extra]:i?wells:wells.slice(0,3);
-   P('Concrete floor',r,ys[i],.32,C,cuts);
+  P('Basement floor',rings[0],-3.3,.32);
+  wall(rings[0],-3.3,-.32,C,.27,'Basement wall');
+  // Concrete edges stop behind the frames. The solid bands and column
+  // heads are reserved when forming E.01 soffit pockets in solve.py.
+  for(const [i,r] of rings.entries()){
+   const slab=r.map(([x,z])=>[x,z===0&&i?-.48:z]);
+   const cuts=[wells.slice(0,2),[...wells,...atria],wells,wells.slice(0,3),[]][i];
+   P('Concrete floor',slab,ys[i],.32,C,cuts);
+  }
+  // Vertical cores and returns, separate from office partitions.
+  for(const [i,r] of wells.entries())if(i<3)F(r,(a,b,k)=>{
+   if(k!==2)Q(a,b,-3.3,ys[i===1?3:4]-.32,C,.20,'Lift and stair wall');
   });
-  for(let [a,b] of [[[139,96],[120,242]],[[256,119],[256,177]],[[203,106],[203,216]],[[157,254],[157,338]],[[713,236],[713,340]],[[757,247],[757,338]],[[724,299],[753,299]]])Q(plan(a),plan(b),-3.3,ys[Math.max(a[0],b[0])>stepX?3:4],C,.21);
-  for(let [a,b] of [[[202,237],[202,323]],[[289,237],[289,449]],[[353,237],[353,449]],[[412,237],[412,412]],[[534,237],[534,408]],[[628,237],[628,406]],[[656,237],[656,407]],[[685,261],[685,405]],[[282,238],[653,238]],[[731,340],[928,340]]])Q(plan(a),plan(b),0,base-.32,C,.19,'Ground bearing wall');
-  // Carry the cores and the two rows of internal bearing points to the basement.
-  for(const [i,w] of wells.slice(0,3).entries())F(w,(a,b,k)=>{
-   if(k!==1)Q(a,b,-3.3,ys[i===2?3:4]-.32,C,.22,'Lift and stair wall');
+  for(const [a,b] of [[[111,45],[111,159]],[[175,48],[175,162]],[[670,186],[670,307]],[[810,221],[810,302]],[[810,302],[945,302]]])
+   Q(pt(a),pt(b),-3.3,ys[a[0]>step?3:4]-.32,C,.22,'Core return');
+  // Interior bearing axes inferred from aligned partitions and corridor edges.
+  const stations=[[75,186],[178,186],[305,186],[424,186],[547,186],
+   [79,388],[178,390],[305,406],[424,406],[547,406],[671,406],
+   [718,332],[795,332],[861,332],[930,332],[1016,332],[1048,332],
+   [230,140],[350,140],[467,140],[592,140],[704,170]];
+  for(const q of stations){
+   const top=q[0]<step?4:3;
+   for(let i=-1;i<top;i++)U(pt(q),i<0?-3.3:ys[i],ys[i+1]-.32,C,.32,.32,i<0?'Basement column':'Concrete column');
+  }
+  // Entrance beam spans the street glazing. The two returns continue below grade.
+  for(const x of [door-.15,exit+.15]){
+   for(const [y,t,n] of [[-3.3,-.32,'Basement jamb'],[0,base-1.04,'Street jamb']])
+    Q([x,-.48],[x,-2.59],y,t,C,.30,n);
+  }
+  beam('Entrance beam',[door-.30,-.75],[exit+.30,-.75],base-.68,C,.54,.72);
+  for(const [a,b] of [[.25,door-.30],[exit+.30,end-.25]])
+   Q([a,-.69],[b,-.69],0,base-.32,C,.28,'Ground bearing wall');
+  F(rings[0],(a,b,k)=>{
+   if(k!==2&&k!==3)Q(a,b,0,base-.32,C,.22,'Ground return',-.33);
   });
-  F(outer,(a,b,k)=>{if(k!==3)Q(a,b,0,base-.32,C,.21,'Perimeter support',-.28)});
-  const lines=[[[201,236],[202,407]],[[258,236],[258,421]],[[365,235],[365,424]],[[470,243],[470,425]],[[572,246],[572,424]],[[674,245],[674,425]],[[733,302],[733,425]],[[803,357],[803,425]],[[904,350],[904,425]]];
-  for(const [a,b] of lines){
-   for(const q of [a,b]){
-    const p=plan(q),last=q[0]<stepX?4:3;
-    U(p,-3.3,ys[last]-.32,C,.30,.30,'Concrete column');
+  for(let j=0;j<3;j++){
+   const y=ys[j+1],Y=ys[j+2];
+   // Perimeter supports remain on common axes across the north setback.
+   for(const [x,z] of [[48,30],[36,176],[75,302],[36,425],[538,135],[631,151],[717,167],[803,191],[921,241],[1030,286],[1085,309],[1085,427]]){
+    if(j===2&&x>=step)continue;
+    U(pt([x,z]),y,Y-.32,C,.31,.31,'Perimeter pier');
+   }
+   if(j===1)Q(south(5*pitch,-.4625),south(5*pitch+.99,-.4625),y,Y-.32,C,.255,'Concrete pier');
+   for(let k=j===2?6:0;k<17;k++){
+    const u=k*pitch+offset(j,k);
+    Q(south(u,-.4625),south(u+.99,-.4625),y,Y-.32,C,.255,'Concrete pier');
+    Q(south(u+.99,-.56),south(u+pitch,-.56),y,y+.20,C,.16,'Window upstand');
    }
   }
-  for(let j=0;j<4;j++){
-   const r=rings[j+1],y=ys[j],Y=ys[j+1];
-   const stop=j===3?stepX:1010;
-   // Run through each bearing point, including the two offsets near the stairs.
-   const span=(a,b)=>beam('Internal concrete beam',plan(a),plan(b),Y-.49,C,.36,.34);
-   const axes=lines.filter(([a])=>a[0]<=stop);
-   for(let side=0;side<2;side++){
-    const row=axes.map(ab=>ab[side]);
-    for(let i=1;i<row.length;i++)span(row[i-1],row[i]);
-    if(stop-row.at(-1)[0]>1)span(row.at(-1),[stop,row.at(-1)[1]]);
-   }
-   for(const [a,b] of axes)span(a,b);
-   F(r,(a,b,i,len)=>{
-    if(!a[1]&&!b[1])return;
-    Q(a,b,Y-.66,Y-.32,C,.34,'Perimeter lintel',-.52);
-    if(!j)return;
-    const count=Math.ceil(len/5.8);
-    for(let t of div(0,1,count).slice(0,-1)){
-     // The atrium cuts the floor at the north-east return. Keep the
-     // pier on the solid lip of the opening at both upper levels.
-     const u=Math.min(.97,t+.03+((i===4&&j<3&&t>.49&&t<.51)?1.03/len:0));
-     Q(I(a,b,u),I(a,b,Math.min(1,u+.38/len)),y,Y-.66,C,.25,'Perimeter pier',-.46);
-    }
-   });
-   for(const cut of (j===3?[]:wells))E('Opening beam',cut,Y-.46,C,.25,.28);
-   for(const [,b] of axes)beam('Spandrel return',plan(b),plan([b[0],445]),Y-.53,C,.35,.42);
-   Q(pt(j===3?6*pitch:-firstSouth,-.67),pt(end-firstSouth,-.67),Y-.64,Y-.32,C,.34,'South transfer lintel');
-  }
-  for(const q of [[201,236],[258,236],[365,235],[470,243],[572,246],[674,245],[733,302],[803,357],[904,350]]){
-   const l=plan(q);Q(l,plan([q[0],425]),-3.3,-.32,C,.20,'Basement bearing wall');
-  }
- }else{
-  F(outer,(a,b,j,len)=>{
-   if(j===3)G(a,b,0,base,len/1.55,V,S,'Entrance glass',[2.28]);
-   else Q(a,b,0,base,c,.075,'Concrete plinth',-.075);
-  });
-  P('Lower terrace',upper,ys[3]+.07,.07,D,[pent]);P('Roof',pent,ys[4]+.07,.07,D);
+  return;
  }
+ F(rings[0],(a,b,j,len)=>{
+  if(j===2){
+   const left=I(a,b,.29),right=I(a,b,.71);
+   const l=[left[0]-1.78,left[1]],r=[right[0]-1.78,right[1]];
+   Q(a,l,0,base-.32,c,.12,'Entrance return');
+   Q(r,b,0,base-.32,c,.12,'Entrance return');
+   G(l,r,0,2.42,3,V,S,'Entrance glass',[]);
+   Q(l,r,2.42,base-.32,c,.12,'Entrance head');
+   P('Recess soffit',[a,b,r,l],base-.32,.105,c);
+  }
+  else if(j!==3)Q(a,b,0,base,c,.075,'Concrete plinth',-.075);
+ });
+ for(const [a,b] of [[0,door],[exit,end]])Q([a,0],[b,0],0,base,c,.075,'Concrete plinth',-.075);
+ G([door,-.806],[exit,-.806],0,base-1.04,15,V,S,'Street glass',[]);
+ Q([exit,-.48],[door,-.48],base-1.04,base,c,.48,'Street fascia',0);
+ P('North terrace',rings[1],base+.06,.06,D,[rings[2],...atria]);
+ P('Lower terrace',rings[3],ys[3]+.07,.07,D,[rings[4]]);P('Roof',rings[4],ys[4]+.07,.07,D);
  for(let j=0;j<3;j++){
   const r=rings[j+2],y=ys[j+1],Y=y+H;
   F(r,(a,b,k,len)=>{
    if(a[1]===0&&b[1]===0)return;
-   if(!v)return;
-   const n=Math.ceil(len/1.01);
-   pairs(div(0,1,n),(l,h,u)=>{
+   const shortEnd=j<2&&Math.abs(a[0]-end)<.001&&Math.abs(b[0]-end)<.001;
+   const open=shortEnd||(b[0]>a[0]&&len>3.2);
+   pairs(div(0,1,Math.max(1,Math.round(len/(open?1.12:.99)))),(l,h,u)=>{
     const p=I(a,b,l),q=I(a,b,h);
-    if(k<6&&len>3.2){
-     G(p,q,y+.019,Y-.679,1,V,S,'Inner glazing',[],-.15,.038,.07);
-     Q(p,q,Y-.66,Y,c,.06,'Spandrel panel',.016);
-     for(const t of div(.06,.94,8)){
-      const x=I(p,q,t),xx=I(p,q,t+.036);
-      Q(x,xx,y,Y,m,.14,'GRC screen fin',.09);
+    if(open){
+
+     Q(p,q,Y-.32,Y-.21,c,.06,'Spandrel panel',0);
+     const screen=!shortEnd&&((k===0&&u===2)||(k===2&&u>3&&u<9)||(k===4&&u>=2&&u<5));
+     // Open 1.12 m screens use five blades. Opaque units have a continuous back.
+     if(screen)G(p,q,y+.135,Y-.34,1,V,S,'Inner glazing',[],-.15,.04,.07);
+     if(!screen)Q(p,q,y+.01,Y-.01,m,.05,'GRC screen back',.09);
+     for(const t of div(.055,.945,screen?4:7)){
+      const x=I(p,q,t-.024),xx=I(p,q,t+.024);
+      Q(x,xx,y+.01,Y-.01,m,.13,'GRC screen fin',screen?.09:.14);
      }
-     for(const h of [y+.07,Y-.47])Q(p,q,h,h+.06,D,.255,'Screen support rail',-.16);
-    }else Q(p,q,y,Y,m,.15,'Concrete panel',-.18);
+     // Monograph pp. 90–91: upper hanging angle and lower levelling tube.
+     // The seats run through one unit only. Leave a gap at each end.
+     const A=I(p,q,.025),B=I(p,q,.975),dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz);
+     const section=(h,points)=>g.plate('Screen support rail',points.map(([d,t])=>[A[0]+dz*d/L,h+t,A[1]-dx*d/L]),[dx,0,dz],S);
+     section(Y-.20,[[0,0],[.09,0],[.09,.014],[.014,.014],[.014,.115],[0,.115]]);
+     section(y,[[-.10,0],[.09,0],[.09,.095],[-.10,.095],[-.10,.085],[.08,.085],[.08,.01],[-.10,.01]]);
+     if(screen)Q(p,q,y,y+.115,S,.09,'Screen window sill',-.20);
+    }else Q(p,q,y,Y,m,.18,'Concrete panel',j===2&&k===4?0:-.18);
    });
   });
-  for(let k=j===2?6:0;k<17;k++){
-   const u=k*pitch,flip=j===1,s=u+(flip?1.99:0);
-   if(!v){
-    Q(pt(s,-.455),pt(s+.99,-.455),y,Y-.32,C,.24,'Concrete pier');
-    continue;
-   }
-   if(j>0&&k>=6&&k<9)continue;
-   // Use the identical fluted shell, recess, frame, glass and mounting pieces.
-   southBay({part(layer,id,name,spec,emit){
-    if(layer==='primary')return;
-    const sink=Object.create(g);
-    sink.mesh=(n,vs,faces,color)=>g.mesh(n,vs.map(([x,b,z])=>[end-firstSouth-(u+x),b+y,z]),faces,color);
-    emit(sink);
-   }},0,0,flip,'Module');
+  if(j===2){
+   Q(south(9*pitch,-.425),[.10,-.425],Y,Y+.34,C,.23,'Roof return upstand');
+   Q(south(9*pitch,-.22),[.10,-.22],Y+.34,Y+.40,m,.675,'Roof coping');
   }
-  if(v){Q(outer[5],pt(17*pitch),y,Y,c,.17,'West return');if(j<2)Q(outer[4],pt(0),y,Y,c,.17,'East return');}
+  Q(r.at(-3),south(17*pitch+offset(j,16)),y,Y,c,.17,'West return');
+  if(j<2)Q([end,0],south(0),y,Y,c,.17,'East return');
  }
 }
-
 const record={
  "title": "Tortosa Law Courts",
  "architect": "Camps Felip Arquitecturia",
@@ -152,4 +160,4 @@ const record={
   }
  ]
 };
-export default {...record,build(g,v){buildFromPlans(assembly(g,v),0)}};
+export default {...record,tortosa:true,build(g,v){buildFromPlans(assembly(g,v),0)}};

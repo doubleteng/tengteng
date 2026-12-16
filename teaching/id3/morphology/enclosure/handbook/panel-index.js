@@ -40,6 +40,12 @@ function collect(model){
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
     // Each of the four lantern faces has eight lites per glazing plane.
+    if(model.project.tortosa&&product.unit?.startsWith('ax/')){
+      if(n==='Fluted GRC front shell'||n==='Splayed GRC window reveal')add(product.unit,n==='Fluted GRC front shell'?'Fluted concrete panel':'Angled concrete surround',a);
+      if(/^(FE.01|Window transom or sill|Exterior laminated lite|Interior laminated lite|3 mm aluminium opening trim|Recessed concrete sill band|Window head behind GRC|Flat window)/.test(n))
+        add('opening/'+product.unit,'Recessed window',a,n.includes('lite'));
+      continue;
+    }
     if(model.project.barnes&&product.unit?.startsWith('ax/')){
       if(product.unit.includes('/super-panel-')&&/^(Ramon Gray|Stainless|Panel cross tube|Steel hanging|Hanging connector)/.test(n))
         add(product.unit,'Prefabricated limestone super-panel',a,n==='Ramon Gray stone');
@@ -148,7 +154,7 @@ function collect(model){
     if(n==='ETFE screen'||n==='Screen rail'||n==='Screen bracket'){
       add('foil/'+(n==='Screen bracket'?Math.floor(j/2):j),'Stretched foil panel',a,n==='ETFE screen');continue;
     }
-    if(n==='Spandrel panel'||n==='GRC screen fin'||n==='Screen support rail'){
+    if(n==='Spandrel panel'||n==='Screen window sill'||n==='GRC screen back'||n==='GRC screen fin'||n==='Screen support rail'){
       if(n==='Spandrel panel')grc=a.uid;
       if(grc)add(grc,'Concrete screen panel',a,n!=='Screen support rail');continue;
     }

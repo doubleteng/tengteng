@@ -77,6 +77,38 @@ def installed(f):
    other.append(p)
   parts=other
  x0,x1,y0,y1=z['extent'];d0,d1=z['skin']
+ if key=='tortosa':
+  for p in parts:
+   if p[2]=='zone' and p[11].startswith('ax/'):
+    p[2]='enclosure';p[7]=p[8]=0
+  # One casting for the sloped head, jamb and returns, even where
+  # the two cuts meet on an oblique plane.
+  castings=cc.defaultdict(list);other=[]
+  for p in parts:
+   if p[1] in ('Splayed GRC window reveal','Sloping GRC head','GRC window side return','GRC window sill return','Fluted GRC front shell','GRC jamb return','GRC end return'):
+    castings[p[11]].append(p)
+   else:other.append(p)
+  for units in castings.values():
+   p=units[0][:]
+   solid=M.batch_boolean([make(t[9]) for t in units],Op.Add)
+   mesh=solid.to_mesh64()
+   p[9]=np.array(mesh.vert_properties)[:,:3][mesh.tri_verts].flatten().tolist()
+   other.append(p)
+  parts=other
+  # E.01 is 320 mm overall. Leave full-depth edges beside cores and
+  # openings, plus solid heads above the provisional support stations.
+  supports=[p[5] for p in parts if p[1] in ('Concrete column','Perimeter pier','Lift and stair wall','Core return','Concrete pier')]
+  def waffle(s):
+   lo,y,z,hi,Y,Z=s.bounding_box()
+   if Y<1:return s
+   keep=[b for b in supports if abs(b['hi'][1]-y)<.01 or b['lo'][1]<y<b['hi'][1]]
+   cells=[]
+   for x in np.arange(1.25,hi-.98,.84):
+    for t in np.arange(-1.86,z+.98,-.84):
+     if any(b['lo'][0]-.94<x<b['hi'][0]+.94 and b['lo'][2]-.94<t<b['hi'][2]+.94 for b in keep):continue
+     if not all(s.ray_cast((x+i,y-.05,t+j),(x+i,y+.12,t+j)) for i in [-.74,.74] for j in [-.74,.74]):continue
+     cells.append(M.cube((.69,.25,.69)).translate((x-.345,y-.01,t-.345)))
+   return s-M.batch_boolean(cells,Op.Add) if cells else s
  if key=='pavillon-le-corbusier':
   for p in parts:
    if p[2]=='zone' and p[11].startswith('face/'):
@@ -121,6 +153,17 @@ def installed(f):
   tools={p[11]:make(p[9]) for p in parts if p[1]=='Aperture tool'}
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='tortosa':
+   if n=='Stainless concrete anchor':return 0
+   if scope=='structure':return 1 if n.endswith('floor') else 2
+   if n=='Concrete roof-edge upstand':return 2
+   if n=='Screen support rail':return 3
+   if n=='GRC screen back':return 4
+   if n=='North terrace' or n=='Lower terrace':return 9
+   if l=='fixing':return 3
+   if l=='support':return 4
+   if l=='backing':return 6
+   return 5
   if key=='barnes':
    if n=='Receiver bolt':return 0
    if n.endswith((' column',' pier')) or n in ('Base pad','Truss bearing arm','Top chord','Bottom chord'):return .1
@@ -272,11 +315,12 @@ def installed(f):
   s=make(p[9])
   if s.is_empty():s=restore(p);tags['restored']+=1
   if s.is_empty():raise ValueError(p[:3])
+  if key=='tortosa' and n=='Concrete floor':s=waffle(s)
   if key=='osu-chiller' and n.startswith('Concrete body') and p[11] in tools:s=s-tools[p[11]]
   if key=='national-archives' and (n=='Monolithic precast unit with cast relief' or p[3]=='joint'):
    s=cut(s,[door for door in openings if not disjoint(s,door)])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('barnes','taubman','south-mountain','osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
+   if key not in ('tortosa','barnes','taubman','south-mountain','osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if p[2]=='structure' and rank==6 and key in setbacks and not disjoint(s,edge):
    if key!='spiez' or n=='Timber box skin':s=s-edge

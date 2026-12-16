@@ -51,7 +51,9 @@ def truss(prefix):return [prefix+' '+name for name in ('chord','diagonal','verti
 paths['calgary-library_building']=[select('Library floor','Upper floor 0'),select('30 m truss',truss('Branch truss')),select('55 m truss',truss('Entrance truss')),select('Steel bearings','Transfer support'),select('Concrete piers','Concrete support')]
 paths['calgary-library_building_rail']=[select('53 flanges','Double tee flange'),select('106 stems','Precast stem'),select('Track walls','Rail enclosure wall')]
 for j in [1,3,5]:paths['tortosa'][j]=level(paths['tortosa'][j][0],'Concrete pier',{1:10.61,3:7.13,5:3.65}[j])
-paths['tortosa'][7]=select('Street wall','Ground bearing wall')
+paths['tortosa']=paths['tortosa'][:7]+[select('Street wall','Ground bearing wall'),['Street slab','Concrete floor',[0]],select('Basement wall','Basement wall'),select('Basement floor','Basement floor')]
+paths['tortosa'][0][0]='Waffle roof'
+paths['tortosa_rail']=[['Floor over glass','Concrete floor',[1]],select('Entrance beam','Entrance beam'),select('Street jambs','Street jamb'),['Street slab','Concrete floor',[0]],select('Basement jambs','Basement jamb'),select('Basement floor','Basement floor')]
 paths['springsteen']=[select('CLT roof','Three-ply CLT roof'),level('Secondary beams','Glulam secondary',9.144-.4),level('Twin girders','Paired glulam girder',9.144-.88),level('Bearing caps','Girder bearing cap',9.144-.98),level('Upper posts','Glulam post',4.48),select('Post bearing','Glulam transfer block'),level('Lower girders','Paired glulam girder',4.375-.88),level('Bearing caps','Girder bearing cap',4.375-.98),level('Lower posts','Glulam post',0),select('Ground','Ground slab')]
 paths['springsteen_rail']=[select('Composite deck','Composite roof deck'),select('70 ft span','70 ft steel beam'),select('Edge girders','Theater edge girder'),select('Masonry walls','Masonry shear wall'),select('Ground','Ground slab')]
 out={}

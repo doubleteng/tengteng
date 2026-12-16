@@ -155,6 +155,15 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='tortosa':
+    route={'Fluted GRC front shell':['Rear attachment tab'],'Splayed GRC window reveal':['Rear attachment tab'],
+     'Rear attachment tab':['Lower bearing seat','Upper restraint'],
+     'Lower bearing seat':['Lower bearing seat heel'],'Upper restraint':['Upper restraint heel'],
+     'Lower bearing seat heel':['Stainless concrete anchor'],'Upper restraint heel':['Stainless concrete anchor'],
+     'GRC screen fin':['GRC screen back','Screen support rail'],'GRC screen back':['Screen support rail']}
+    if q[1] in route and records[i][1] not in route[q[1]]:continue
+    if q[1] in ('Stainless concrete anchor','Screen support rail') and i not in structural:continue
+    c=cost+1
    if key=='barnes':
     route={'Ramon Gray stone':['Hanging connector to back of limestone'],
      'Hanging connector to back of limestone':['Steel hanging strut behind stone assembly'],
@@ -335,7 +344,7 @@ def pack(f):
    near=[ids[k] for k in links[j] if k in ids and hsibBay(records[k])==hsibBay(q)]
   if key=='evergreen' and q[1]=='Wood sun fin':near=[ids[k] for k in links[j] if k in ids and records[k][1]=='Fin outrigger']
   if key=="erie" and q[1].endswith("bearing pad"):near=[ids[k] for k in links[j] if k in ids]
-  if key in ('barnes','taubman'):
+  if key in ('tortosa','barnes','taubman'):
    near=[ids[k] for k in links[j] if k in ids]
   packed.append([cat,q[0],q[1],q[3],q[10],q[11],q[12],s,ref.tolist(),ids.get(parent[j],-1),near])
  raw=json.dumps([shapes,packed]+([1/scale] if scale!=100000000 else []),separators=(',',':'),ensure_ascii=False).encode('utf8')

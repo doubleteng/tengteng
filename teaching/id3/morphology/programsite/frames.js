@@ -3,7 +3,7 @@
 // elements keep their bay key throughout all four views.
 import * as T from '../../lib/three.module.min.js';
 import {mergeGeometries} from '../../lib/utils/BufferGeometryUtils.js';
-import {openings} from './openings.js';
+import {plaza} from './kait.js?v=kait7';
 const iron=0x415457,white=0xedece2,stone=0xc9bdab,wood=0xb68151,clay=0xb96e4a;
 const vec=([x,z,y])=>new T.Vector3(x,y,z);
 function kit(scene){
@@ -174,84 +174,6 @@ function orchids({rod,block,face,set}){
   }
  }
 }
-function plaza({set,face,rod,block}){
- // Map the surveyed roof sheet into its campus north drawing.
- const map=(x,z,h)=>[289+(z-14)*.9,447-(x-50)*.9,h];
- const corner=[[52.7,14.4],[156.2,10.6],[143.6,76.8],[49.8,69.3]];
- // A constrained triangular skin preserves every aperture and its four reveals.
- const loop=a=>a.map(([x,y])=>new T.Vector2(x,y));
- const holes=openings.map(([x,z,w,h])=>loop([[x,z],[x+w,z],[x+w,z+h],[x,z+h]]));
- const outer=loop(corner),pts=[outer,...holes].flat();
- const tris=T.ShapeUtils.triangulateShape(outer,holes);
- const at=(p,dh=0)=>{
-  // Invert the same bilinear patch used for the floor. All four sides
-  // must meet the level edge ring, including the skew north edge.
-  let u=.5,v=.5;
-  for(let i=0;i<9;i++){
-   u=(p.x-52.7+2.9*v)/(103.5-9.7*v);
-   v=(p.y-14.4+3.8*u)/(54.9+11.3*u);
-  }
-  return map(p.x,p.y,4.85-3.16*Math.max(0,Math.sin(Math.PI*u)*Math.sin(Math.PI*v))+dh);
- };
- set(0);
- // Subdivide each constrained triangle on the same grid, including the reveals.
- const N=6;
- function skin(a,b,c){
-  face(4,white,at(a),at(b),at(c));face(4,0xdcdcd5,at(c,-.014),at(b,-.014),at(a,-.014));
- }
- for(const t of tris){
-  const [a,b,c]=t.map(i=>pts[i]),u=b.clone().sub(a),v=c.clone().sub(a);
-  const p=(i,j)=>a.clone().addScaledVector(u,i/N).addScaledVector(v,j/N);
-  for(let i=0;i<N;i++)for(let j=0;j<N-i;j++){
-   skin(p(i,j),p(i+1,j),p(i,j+1));
-   if(i+j<N-1)skin(p(i+1,j),p(i+1,j+1),p(i,j+1));
-  }
- }
- for(const poly of [outer,...holes])poly.forEach((a,i)=>{
-  const p=n=>a.clone().lerp(poly[(i+1)%4],n/N);
-  for(let n=0;n<N;n++)face(4,iron,at(p(n)),at(p(n+1)),at(p(n+1),-.014),at(p(n),-.014));
- });
- const floor=(u,v)=>map(52.7-2.9*v+u*(103.5-9.7*v),14.4+54.9*v+u*(-3.8+11.3*v),-2.35*Math.sin(u*Math.PI)*Math.sin(v*Math.PI));
- for(let i=0;i<44;i++)for(let j=0;j<32;j++)
-  face(5,0xbfb9ab,floor(i/44,j/32),floor((i+1)/44,j/32),floor((i+1)/44,(j+1)/32),floor(i/44,(j+1)/32));
- for(let j=0;j<4;j++){
-  const A=outer[j],B=outer[(j+1)%4],inward=B.clone().sub(A).normalize().rotateAround(new T.Vector2(),Math.PI/2);
-  const q=(t,d)=>A.clone().lerp(B,t).addScaledVector(inward,d/.9);
-  const p=(t,h,d=0)=>{const v=q(t,d);return map(v.x,v.y,h);};
-  rod(0,p(0,-.8),p(1,-.8),5.1,stone,1.6);
-  const piles=[26,17,24,16][j],anchors=[17,11,16,10][j];
-  for(let i=0;i<piles;i++){
-   const t=(i+.5)/piles,d=i%2?1.44:-.85;
-   rod(0,p(t,-1.6,d),p(t,-8.45,d),1.36,stone,1.36,true);
-  }
-  for(let i=0;i<anchors;i++){
-   const t=(i+.5)/anchors;
-   rod(0,p(t,0,-1.9),p(t,-21,-1.9),.105,iron,.105,true);
-   rod(0,p(t,-16,-1.9),p(t,-21,-1.9),.27,zinc,.27,true);
-   block(0,...p(t,.05,-1.9),.48,.1,.48);
-  }
-  for(const h of [4.44,4.72])rod(2,p(0,h),p(1,h),.72,iron,.06);
-  for(const d of [-.32,.32])rod(2,p(0,4.58,d),p(1,4.58,d),.07,iron,.26);
-  rod(3,p(0,4.795),p(1,4.795),.23,clay,.09);
-  for(let k=0;k<12;k++){
-   const a=k/12,b=(k+1)/12;
-   const door=(j===0&&k===9)||(j===2&&k===4)||(j===3&&k===7);
-   for(let i=0;i<6;i++){
-    const t=a+(i+.5)/72;
-    rod(3,p(t,4.73),p(t,4.84),.32,zinc);
-    rod(3,p(t,4.8),at(q(t,3.4),-.052),.075);
-    if(!door)rod(1,p(t,0),p(t,4.41),.235,iron);
-   }
-   if(door)continue;
-   for(const d of [-.13,.13])rod(1,p(a,2.205,d),p(b,2.205,d),.025,white,4.41);
-   for(const t of [a,b])rod(1,p(t,0),p(t,4.41),.28);
-  }
- }
- set(-2);
- for(const [x,z,w,d] of [[250,367,28,24],[300,310,50,37],[309,250,65,40],[202,313,66,44],[164,401,43,83],[205,477,28,55],[239,507,34,61],[302,523,43,94]]){
-  block(6,x,z,5,w,10,d,0xd7d8cf);
- }
-}
 function famalicao({rod,face,block,set}){
  const P=(u,v,h)=>[203+u*192+v*75,182-u*118+v*122,h];
  const truss=(a,b,n)=>{
@@ -409,5 +331,5 @@ function chicxulub({set,rod,block,face}){
 }
 export function construct(group,id){
  const k=kit(group);
- [figueres,orchids,plaza,famalicao,chicxulub][id-25](k);k.finish();
+ [figueres,orchids,plaza,famalicao,chicxulub][id-25](k,group);k.finish();
 }

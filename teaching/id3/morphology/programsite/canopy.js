@@ -1,6 +1,7 @@
+import {boundary,doorstep,walk,routeHeight,world,height} from './kait.js?v=kait7';
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {construct} from './frames.js?v=unified6';
+import {construct} from './frames.js?v=kait7';
 const examples=[
  {sheet:3,width:570,center:[257,203],span:262,unit:'Transverse frame',count:7,focus:3,
   paths:[[[484,214],[390,214],[235,214],[126,214]],[[209,316],[209,232],[209,167],[209,96]]],
@@ -21,15 +22,16 @@ const examples=[
   layers:['Foot of trunk','Braced steel core','Hexagonal truss chords','Roof rails and inner gutter','Roof panels','Timber lining'],
   caveat:'Trunk positions follow the occupied plan. Panel distribution, connection plates, drainage bends and below-grade work are unverified.',
   links:[['MAS Context · construction drawing','https://hidra.design/wp-content/uploads/2018/01/hidradesign_MAS_Context_Issue15_VISIBILITY.pdf#page=31'],['Design team · module and materials','https://agendarquitectura.com/eng/orquideorama-2/']]},
- {sheet:1,width:570,center:[317,400],span:101,unit:'Continuous plate',count:1,focus:0,
-  paths:[[[268,371],[286.65,370.83],[306,379],[321,391],[342.99,394.42],[368,396]],[[308,463],[307.89,445.55],[310,426],[321,391]]],
-  notes:['The plaza occupies the campus space beside the sports grounds. A perimeter wall carries an uninterrupted outdoor room.',
-   'The roof has 59 open apertures. Sunlight and rain reach the dished floor directly. The plaza has three entrances.',
-   'The 12 mm suspended steel plate works in tension. Its edge transfers force into the compression perimeter and ribbed steel walls. The perimeter ground beam distributes the reactions to 83 cast-in-place piles and 54 vertical ground anchors.',
-   'Follow the plate edge through its movable connection and the perimeter assembly. The floor and roof both dip toward the interior.'],
-  layers:['Foundation beam, piles and anchors','Perimeter sandwich walls','Compression perimeter','Moving edge connection','12 mm suspended roof'],
-  caveat:'Opening outlines were traced individually. The dished profile, openings through the perimeter and moving joints are approximate. Pile and anchor counts follow the engineer’s account. The model distributes them schematically. Anchor depth and individual locations are unverified. This is a tension surface study, not a force analysis.',
-  links:[['Steel Design · engineer interview and foundation section','https://www.jisf.or.jp/business/tech/steeldesign/documents/steeldesign38.pdf#page=3'],['Structural engineering paper','https://www.tandfonline.com/doi/abs/10.1080/10168664.2024.2446444'],['University project record','https://en.kait.jp/facilities/kait-plaza.html']]},
+ {sheet:1,width:570,center:[316,400],span:116,unit:'Continuous plate',count:1,focus:0,
+  paths:[[[275,371],walk(...doorstep[0]),walk(72,9),walk(68,23),walk(68,36),walk(74,46),walk(...doorstep[2]),[358,366]],[[330,462],walk(...doorstep[3]),walk(10,40),walk(23,34),walk(38,32),walk(53,30),walk(68,23)]],
+  notes:['The permeable floor falls to GL −2.167 m off center. A suspended steel sheet follows the changing grade above it. From inside, the low ceiling hides the perimeter beyond the rise of the floor.',
+   'Three doors cut through the sloping perimeter. The 23 fixed windows frame the lawns. Daylight and rain enter directly through 59 unglazed roof openings.',
+   'The 12 mm steel sheet works in tension. Pins at its stiffened edges deliver thrust to 250 mm sandwich walls. The walls transfer shear and overturning moment to a perimeter foundation beam.',
+   'Follow the ribs to the pin line, then the wall base and its anchors. A 1.4 m deep beam connects 83 concrete piles and 54 ground anchors. Lift the 30 mm porous asphalt finish to expose the steel sheet.'],
+  layers:['RC beam, piles and ground anchors','Sandwich walls and base plates','Wall head','Edge ribs and Ø60 mm pins','12 mm suspended roof','30 mm porous asphalt'],
+  pv:'Interior view · Sun patches show direct light through the openings at one illustrative sun position.',
+  caveat:'Surface profiles interpolate the published contours and section. The roof edge build-up over the ribs is schematic. Window heights, connection spacing, ground grades and embedment depths are approximate. Pile centers follow the foundation drawing. Temperature-dependent movement is not simulated.',
+  links:[['Iwan Baan · interior and landscape','https://iwan.com/portfolio/kait-plaza-junya-ishigami/#42145'],['Architects · drawings and photographs','https://www.archdaily.com/954785/plaza-of-kanagawa-institute-of-technology-junya-ishigami-plus-associates'],['Steel Design · engineer interview and foundation section','https://www.jisf.or.jp/business/tech/steeldesign/documents/steeldesign38.pdf#page=3'],['Structural engineering paper','https://www.tandfonline.com/doi/abs/10.1080/10168664.2024.2446444'],['University project record','https://en.kait.jp/facilities/kait-plaza.html']]},
  {sheet:2,width:550,center:[274,175],span:385,unit:'Truss bay',count:5,focus:2,
   paths:[[[147,15],[147,93],[200,93],[207,157],[225,176],[360,93],[399,87]],[[166,30],[166,91],[213,175],[226,220],[410,108]]],
   notes:['The diagonal canopy completes the courtyard between the existing market wings and the street. A retained turret anchors the corner.',
@@ -64,7 +66,7 @@ function base(scene,svg,width,draw,id){
   if(id===27){
    context.globalCompositeOperation='destination-out';
    context.beginPath();
-   for(const [x,z] of [[289,445],[286,352],[345,363],[338,447]])context.lineTo(x*w/width,z*w/width);
+   for(const [x,z] of boundary)context.lineTo(x*w/width,z*w/width);
    context.closePath();context.fill();floor.material.alphaTest=.4;floor.material.needsUpdate=true;
   }
   texture.needsUpdate=true;draw();URL.revokeObjectURL(url);};img.src=url;
@@ -75,19 +77,7 @@ function routes(scene,d){
  d.paths.forEach((path,i)=>{
   const mat=new T.MeshBasicMaterial({color:i?0xc96739:0x0e7272,depthTest:false,transparent:true});
   for(let n=1;n<path.length;n++){
-   const p=([x,z])=>{
-    let y=d.span*.008;
-    if(d===examples[2]){
-     const X=50+(447-z)/.9,Z=14+(x-289)/.9;
-     let u=.5,v=.5;
-     for(let i=0;i<8;i++){
-      u=(X-52.7+2.9*v)/(103.5-9.7*v);
-      v=(Z-14.4+3.8*u)/(54.9+11.3*u);
-     }
-     if(u>0&&v>0&&u<1&&v<1)y-=2.35*Math.sin(u*Math.PI)*Math.sin(v*Math.PI);
-    }
-    return new T.Vector3(x,y,z);
-   };
+   const p=([x,z])=>new T.Vector3(x,d===examples[2]?routeHeight(x,z):d.span*.008,z);
    const a=p(path[n-1]),b=p(path[n]),dir=b.clone().sub(a),r=d.span*.003;
    for(const tip of [false,true]){
     const m=new T.Mesh(tip?new T.ConeGeometry(r*3.4,r*7,10):new T.CylinderGeometry(r,r,dir.length(),8),mat);
@@ -108,7 +98,21 @@ export function viewer(root,c,g,plates){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
  renderer.setPixelRatio(Math.min(1.75,devicePixelRatio));
  const sun=new T.DirectionalLight(0xfff5e0,1.99);sun.position.set(-40,90,66);
- scene.add(new T.HemisphereLight(0xffffff,0xd1dacd,1.68),sun);
+ const kait=c.id===27;
+ if(kait){
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFShadowMap;
+  sun.castShadow=true;sun.position.set(345,106,465);sun.intensity=3.4;
+  sun.target.position.set(316,0,400);scene.add(sun.target);
+  Object.assign(sun.shadow.camera,{left:-63,right:63,top:65,bottom:-65,near:20,far:220});
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.bias=-.000025;sun.shadow.normalBias=.009;
+  for(const m of building.children){
+   const l=m.userData.layer;
+   m.castShadow=l>=1&&l<=4&&m.userData.color!==0xb4d9df;m.receiveShadow=l===7||l===6;
+  }
+ }
+ scene.add(new T.HemisphereLight(0xffffff,kait?0xbac9df:0xd1dacd,kait?1.36:1.68),sun);
  const perspective=new T.PerspectiveCamera(34,1,1.1,2200),ortho=new T.OrthographicCamera(-1,1,1,-1,1.1,2200);
  let cam,control,mode=0,frame=0,dead=false,step=0,selected=d.focus,layer=-1,spread=0,alpha=.2,down,clicked='';
  const draw=()=>{if(!dead&&!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,cam);});};
@@ -136,7 +140,13 @@ export function viewer(root,c,g,plates){
   control.update();draw();
  }
  function view(n){
-  mode=n;control?.dispose();cam=n?ortho:perspective;cam.zoom=1;
+  const inside=kait&&n===3;
+  mode=n;control?.dispose();cam=n&&!inside?ortho:perspective;cam.zoom=1;
+  perspective.fov=inside?61:34;perspective.near=inside?.025:1.1;
+  if(kait){
+   scene.background=inside?new T.Color(0xf9fdff):null;
+   scene.fog=inside?new T.FogExp2(0xc3d3e7,.009):null;
+  }
   const center=new T.Vector3(d.center[0],.048*d.span,d.center[1]);span=d.span;
   if(step===3){
    const bbox=new T.Box3();
@@ -145,13 +155,19 @@ export function viewer(root,c,g,plates){
   }
   resize();
   const direction=(n===2?new T.Vector3(0,1,.00001):step===3?new T.Vector3(.84,.58,1):new T.Vector3(.54,.94,1)).normalize();
-  cam.position.copy(center).addScaledVector(direction,span*2.05/Math.min(1,perspective.aspect));
+  cam.position.copy(center).addScaledVector(direction,span*(kait?1.83:2.05)/Math.min(1,perspective.aspect));
+  if(inside){
+   const [x,z,h]=world(24,32,height(24,32)+1.45);
+   cam.position.set(x,h,z);center.set(x-.003,h-.0012,z-.018);
+  }
   control=new OrbitControls(cam,canvas);control.target.copy(center);control.enableRotate=n!==2;
-  control.maxPolarAngle=step>1?Math.PI*.78:Math.PI*.4999;
+  if(inside){control.enableZoom=false;control.enablePan=false;control.rotateSpeed=-.45;}
+  control.maxPolarAngle=inside?Math.PI:step>1?Math.PI*.78:Math.PI*.4999;
   control.addEventListener('change',draw);control.update();
   bar.querySelectorAll('[data-camera]').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));draw();
  }
  function update(){
+  if(kait){sun.castShadow=step<2;sun.intensity=step<2?3.4:1.65;}
   lines.visible=step===1;ground.floor.visible=step<3;
   const mat=ground.floor.material;
   mat.transparent=step===2;mat.opacity=step===2?.19:1;mat.depthWrite=step!==2;
@@ -159,14 +175,14 @@ export function viewer(root,c,g,plates){
   for(const m of building.children){
    const {bay,layer:l,color}=m.userData;
    const focused=selected===bay||bay===-1&&l===0;
-   const layerIndex=l===5?(c.id===26?1.5:1):l;
-   m.visible=step<2?!(l===0&&c.id===27):step===2?l!==6:focused&&l<6&&(l!==5||c.id===26||c.id===25);
+   const layerIndex=kait&&l===5?5:kait&&l===3?4:kait&&l===4?3:l===5?(c.id===26?1.5:1):l;
+   m.visible=step<2?!(kait&&(l===0||l===3)):step===2?l!==6:focused&&l<6&&(l!==5||c.id===26||c.id===25||kait);
 
    m.position.y=step===3?spread*[7,8,3,6,selected===4?9:5][c.id-25]*layerIndex:0;
    const mat=m.material;
    mat.color.set(color);
-   let opacity=l===6?.47:l===4&&c.id===28?.42:1;
-   if(step===1&&l>=2&&l<=5&&!(l===5&&c.id!==26&&c.id!==25))opacity=alpha;
+   let opacity=l===6?(kait?1:.47):l===4&&c.id===28?.42:1;
+   if(step===1&&l>=2&&l<=5&&!(l===5&&c.id!==26&&c.id!==25&&!kait))opacity=alpha;
    if(step===2||step===3){
     if(!focused)opacity=.10;
     else if(layer>=0) {
@@ -174,17 +190,21 @@ export function viewer(root,c,g,plates){
     }else if(step===2&&l<=4)mat.color.set([0x6e8176,0x31606b,0xb7633d,0xe29943,0xf3c868][l]);
     if(step===2&&l===5&&c.id!==26&&layer!==5)opacity=.1;
    }
+   if(kait&&l===5&&step===2&&layer!==5)opacity=.08;
+   if(kait&&l===7&&step===2)opacity=.12;
+   if(kait&&l===5&&step===1)opacity=alpha;
+   if(kait&&color===0xb4d9df)opacity=.19;
    mat.transparent=opacity<1;mat.opacity=opacity;mat.depthWrite=!mat.transparent;
-   m.renderOrder=l===4?3:1;
+   m.renderOrder=kait&&l===5?4:l===4?3:1;
   }
   read.textContent=clicked||((step===1?'Teal and orange show two possible approaches. ':'')+(step<2?(d.pv||'No installed PV array identified in the published drawings.'):layer===-1?'Select a component to highlight its position within the support sequence.':d.layers[layer]));
   list.querySelectorAll('[data-load]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.load===layer));
   draw();
  }
- const unit=i=>c.id===29?['West sales','Middle sales','East sales','Sales and services','Court'][i]:d.unit+' '+String(i+1).padStart(2,'0');
+ const unit=i=>kait?'KAIT Plaza':c.id===29?['West sales','Middle sales','East sales','Sales and services','Court'][i]:d.unit+' '+String(i+1).padStart(2,'0');
  function toolbar(){
-  bar.innerHTML=['Perspective','Axon','Plan'].map((s,i)=>'<button data-camera="'+i+'" aria-pressed="'+(i===mode)+'">'+s+'</button>').join('')+
-   (step>=2?'<select aria-label="Structural unit">'+Array.from({length:d.count},(_,i)=>'<option value="'+i+'">'+unit(i)+'</option>').join('')+'</select>':'')+
+  bar.innerHTML=['Perspective','Axon','Plan',...(kait&&step===0?['Interior']:[])].map((s,i)=>'<button data-camera="'+i+'" aria-pressed="'+(i===mode)+'">'+s+'</button>').join('')+
+   (step>=2&&!kait?'<select aria-label="Structural unit">'+Array.from({length:d.count},(_,i)=>'<option value="'+i+'">'+unit(i)+'</option>').join('')+'</select>':'')+
    (step===1||step===3?'<label>'+(step===1?'Roof opacity':'Pull apart')+'<input type="range" min="0" max="100" value="'+Math.round(100*(step===1?alpha:spread))+'"></label>':'');
   bar.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>view(i));
   const sel=bar.querySelector('select'),slider=bar.querySelector('input');
@@ -202,7 +222,7 @@ export function viewer(root,c,g,plates){
   }
   list.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{clicked='';layer=layer===+b.dataset.load?-1:+b.dataset.load;update();});
   q('.ps-limit').textContent=d.caveat+' Paths are diagrammatic. Layer order illustrates gravity transfer, without a structural calculation.';
-  update();if(!cam||prior===3||step===3)view(mode);
+  update();if(mode===3)view(0);else if(!cam||prior===3||step===3)view(mode);
  }
  const ray=new T.Raycaster();
  canvas.onpointerdown=e=>down=[e.clientX,e.clientY];
@@ -225,6 +245,6 @@ export function viewer(root,c,g,plates){
   update();
  };
  const observer=new ResizeObserver(resize);observer.observe(stage);set(0);
- return {set,destroy(){dead=true;cancelAnimationFrame(frame);observer.disconnect();control.dispose();ground.dispose();
+ return {set,destroy(){dead=true;cancelAnimationFrame(frame);observer.disconnect();control.dispose();ground.dispose();sun.shadow.dispose();
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose();});renderer.dispose();renderer.forceContextLoss();}};
 }

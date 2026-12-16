@@ -165,13 +165,45 @@ export function frame(c,group,top){
   for(let x=21;x<=166;x+=3.1)bar([x,top,32],[x,top,x<43||x>146?97:63],.52,timber);
   deck([18,31,169,31,169,96,145,96,145,62,44,62,44,96,18,96],top+.25,.6,0x985f42);
  }else if(kind==='ribs'){
-  for(let i=0;i<27;i++){
-   const z=15+i*6.65,x=z<111?60:Math.max(8,60-(z-111)*1.4),u=z<94?136:z<162?136-(z-94)*.24:120-(z-162)*1.98;
-   const path=[[x,0,z],[x,top-12,z],[x+3,top-5,z],[x+11,top,z],[u-8,top,z],[u,top-6,z],[u,0,z]];
-   for(let j=1;j<path.length;j++)bar(path[j-1],path[j],1.65,timber);
-   for(let h=2;h<11;h+=2)bar([x,h,z],[x,h,z+5],.6,timber,1);
+  // Helen & Hard, sheets 3, 4, 7, 9–11. Pair the bearing lines
+  // through the turn. The two eaves and ridge have different gradients.
+  const base=c.levels[0].h;
+  const stations=[[0,60,17,134,17,34,40,34],[5,60,55,123,55,35,41,34],
+   [11,60,101,123,101,36,44,35],[12,60,110,124,115,36,45,35],
+   [17,31,131,119,159,33,42,32],[21,8,148,78,181,29,39,30],
+   [26,8,193,31,207,25,34,25]];
+  let prior;
+  for(let i=0;i<=26;i++){
+   const end=stations.findIndex((a,n)=>n>0&&a[0]>=i);
+   const a=stations[end-1],b=stations[end],t=(i-a[0])/(b[0]-a[0]);
+   const [,x,z,u,v,left,peak,right]=a.map((n,j)=>n+t*(b[j]-n));
+   const p=(d,h)=>[x+d*(u-x),base+h,z+d*(v-z)];
+   const profile=[p(0,left),p(.58,peak),p(1,right)];
+   if(prior)for(let n=0;n<2;n++){
+    panel([prior[n],prior[n+1],profile[n+1],profile[n]],0xa9b3b2);
+    bar(prior[n],profile[n],.45,steel);
+   }
+   prior=profile;
+   const points=[p(0,0),p(0,left-4),p(.018,left-2.4),p(.055,left-1.1),p(.58,peak-1.3),
+    p(.95,right-1.4),p(.988,right-3),p(1,right-5),p(1,0)];
+   for(let k=1;k<points.length;k++){
+    bar(points[k-1],points[k],1.34,timber);
+    if(k>=4&&k<=5){
+     const offset=points.slice(k-1,k+1).map(([x,y,z])=>[x,y-1.02,z]);
+     bar(...offset,.38,0xffedbb);
+    }
+   }
+   if(i>0&&i<25){
+    const w=Math.hypot(u-x,v-z),depth=Math.min(13,w*.23)/w;
+    const seat=i>=13&&i<=19;
+    const low=seat?3.4:6.6;
+    for(let h=.6;h<=low;h+=1.2)bar(p(.01,h),p(depth,h),.32,timber,2.3);
+    bar(p(depth,0),p(depth,low),.4,timber,2.3);
+    const side=[p(0,low+5),p(.032,low+2),p(depth,low+.2),p(.01,low+.2)];
+    panel(side,0xcf9d6c);
+   }
   }
-  deck(c.levels[1].parts[0][0]);
+  deck([124,57,136,57,136,132,124,132],top);
  }else if(kind==='terrace'){
   for(let x=40;x<=160;x+=3)bar([x,top,41],[x,top,164],.58,cream);
   for(const x of [40,160])for(const z of [41,164])post(x,z,top,1.6,cream,68);

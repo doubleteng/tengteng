@@ -27,7 +27,7 @@ export function mount(host,hash){
  const abort=new AbortController();let model;
  root.innerHTML=crumb+'<h1>'+esc(item.title)+'</h1><p class="ps-info">'+esc(item.info)+'</p><p role="status">Loading drawings…</p>';
  async function open(){
-  const response=await fetch(new URL('./'+item.id+'.json?v=atlas2',import.meta.url),{signal:abort.signal});
+  const response=await fetch(new URL('./'+item.id+'.json?v=sheets5',import.meta.url),{signal:abort.signal});
   if(!response.ok)throw Error(response.status);
   const c=Object.assign(await response.json(),item);
   c.source ||= publications[c.id];
@@ -52,8 +52,8 @@ export function mount(host,hash){
   root.querySelectorAll('[data-step]').forEach((b,i)=>b.onclick=()=>set(i));
   set(0);
   try{
-   const [module,data]=await Promise.all([g===2?import('./canopy.js?v=a2'):import('./plan.js?v=a2'),
-    fetch(new URL('./plates/'+item.id+'.bin',import.meta.url),{signal:abort.signal}).then(r=>{
+   const [module,data]=await Promise.all([g===2?import('./canopy.js?v=sheets5'):import('./plan.js?v=sheets5'),
+    g!==2?null:fetch(new URL('./plates/'+item.id+'.bin',import.meta.url),{signal:abort.signal}).then(r=>{
      if(!r.ok)throw Error('Drawing '+r.status);
      return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
     })]);

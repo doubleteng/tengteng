@@ -1,6 +1,4 @@
-"""Vector plates from the unmodified course sheets. Run from root with the drawing folder.
-One compressed directory of SVGs per project. No raster payloads or external assets.
-"""
+"""Canopy ground plates only. Site and Program use original sheets."""
 import sys,cv2 as cv,numpy as np,json,gzip
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
@@ -54,11 +52,10 @@ def plate(i,j,context):
  return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">'+''.join(layers+hits)+'</svg>'
 def draw(i):
  c=json.loads((out.parent/f'{i}.json').read_text())
- ids=set([c['site']]+[l['sheet'] for l in c['levels']]) if i<25 else {25:[1,2,3],26:[2,3],27:[1,2,3],28:[1,2,3,4],29:[1,2]}[i]
- if i==9:ids.add(3)
+ ids={25:[1,2,3],26:[2,3],27:[1,2,3],28:[1,2,3,4],29:[1,2]}[i]
  data={str(j):plate(i,j,j==c['site'] and i not in [1,13,29]) for j in sorted(ids)}
  buf=gzip.compress(json.dumps(data,separators=(',',':')).encode(),6,mtime=0)
  (out/f'{i}.bin').write_bytes(buf)
  print(i,len(buf),[d.count('class="area"') for d in data.values()],flush=True)
 if __name__=='__main__':
- with ProcessPoolExecutor(4) as pool:list(pool.map(draw,range(30)))
+ with ProcessPoolExecutor(4) as pool:list(pool.map(draw,range(25,30)))

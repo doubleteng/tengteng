@@ -1,0 +1,149 @@
+"""Manually registered rooms. Local sheet coordinates use a width of 200.
+Draw the smallest rooms first. A later enclosing polygon owns only remaining
+space. Splits in a strip share one wall coordinate. No pixel tracing.
+"""
+from shapely.geometry import Polygon,box
+from shapely.ops import unary_union
+from shapely import make_valid
+from pathlib import Path
+import json
+data={};issues=[]
+def polys(p):
+ if p.geom_type=='Polygon':yield p
+ elif hasattr(p,'geoms'):
+  for a in p.geoms:yield from polys(a)
+def floor(i,j,s,extra=''):
+ arr=data.setdefault(i,{})[j]=[]
+ taken=Polygon()
+ for line in (s+';'+extra).strip().split(';'):
+  if not line.strip():continue
+  t,*vals=line.split()
+  nums=list(map(float,vals))
+  if '/' in t or ':' in t:
+   x,y,u,v=nums[:4];cuts=nums[4:]
+   vertical=':' in t
+   tags=t.split(':' if vertical else '/')
+   edges=[y if vertical else x]+cuts+[v if vertical else u]
+   assert len(tags)==len(edges)-1 and sorted(edges)==edges,(i,j,line)
+   parts=[(tag,box(x,a,u,b)if vertical else box(a,y,b,v))for tag,a,b in zip(tags,edges,edges[1:])]
+  else:
+   assert len(nums)%2==0,(i,j,line)
+   parts=[(t,box(*nums) if len(nums)==4 else Polygon(list(zip(nums[::2],nums[1::2]))))]
+  for name,p in parts:
+   if not p.is_valid:issues.append((i,j,'invalid',name));p=make_valid(p)
+   left=p.difference(taken)
+   if left.area<.12:issues.append((i,j,'covered',name))
+   for poly in polys(left):
+    if poly.area<max(2,p.area*.012):continue
+    if name=='-':continue
+    arr.append([name,[[round(k,3)for pt in r.coords[:-1]for k in pt]for r in [poly.exterior,*poly.interiors]]])
+   taken=unary_union([taken,p])
+def write():
+ assert len(data)==25
+ out=Path('teaching/id3/morphology/programsite')
+ for i,levels in data.items():
+  rec=json.load(open(out/f'{i}.json'))
+  assert all(l['sheet'] in levels for l in rec['levels']),i
+  rec['rooms']=levels
+  (out/f'{i}.json').write_text(json.dumps(rec,separators=(',',':'),ensure_ascii=False)+'\n')
+ print('issues',issues[:30]);print(len(data),sum(len(p) for p in data.values()),sum(len(q) for p in data.values() for q in p.values()))
+# 00 Auneau
+floor(0,2,'''SPlant 77 26 96 35;SWC/SWC 101 26 106 30 103.5;CLift 101 30 106 35;CStair 98 39 109 51.5;
+PMultipurpose 141.5 35 162.5 68;LYouth/LSeniors 109 35 141.5 51.5 120;PReception 66.5 26 109 51.5;OSquare 65 51.5 141.5 51.5 141.5 89 65 69''')
+floor(0,3,'''SOffice:SOffice 81 12 92 24 19;SWC/SWC 97 28 107 37 102;CLift 84 31 89 37;CStair 81 40 92 49;
+SOffice/SOffice 113.5 28 144.5 40 122.5;LGroup/LReading/SStaff 92 40 144.5 54 108 123;LLibrary 44 28 60 28 60 12 81 12 81 28 144.5 28 144.5 54 44 54''')
+floor(0,4,'''VLibrary 44 33 60 33 60 17 81 17 81 54 44 54;SStaff 81 17 91 26;SWC/SWC 81 29 90 33 85;CLift 84 37 89 42;CStair 85 43 90 52;SChanging:SStorage 113 33 123 58 47;LDance/LDance 91 33 144 58 116;CLanding 81 17 91 58''')
+# 01 Surry Hills
+floor(1,0,'''CStair 150 36 160 40;SLift:SWC:SService:SWC:SService 164 36 168 62 39 44 47 52;SRoom/SRoom/SRoom 140 44 152 49 146 148;
+OGarden 116 40 124 48 124 61 116 68;OGarden 116 69 124 76 124 88 116 96;CStair 119 64 121 61 126 61 130 65 130 69 125 73 121 72 119 69;
+SStaff 160 72 167 87;PDesk 150 72 160 87;LLibrary 116 40 140 40 140 36 168 36 168 94 116 94;OPark 62 35 113 96''')
+floor(1,1,'''CStair 148 36 156 40;SStore:SPlant:SWC:SStore 160 36 168 89 44 52 58;SPlant 131 38 140 48;LMeeting 116 42 121 39 131 39 131 49 120 49;SRoom/SRoom 123 89 135 94 129;
+CStair 116 65 119 60 125 60 129 64 129 69 125 73 119 72;SStore:SRoom:SPlant 112 36 120 97 53 81;LLibrary 112 36 170 98''')
+floor(1,3,'''CStair 145 37 160 44;SStore:SWC:SStore 160 36 168 68 50 58;SRoom 135 37 144 44;LMeeting 120 37 135 45;LMeeting 121 48 135 59;LMeeting 121 61 135 75;
+SRoom/SRoom 140 48 156 55 148;SWC/SWC 140 55 156 60 147;LKitchen 140 60 156 66;SStore 160 73 168 91;PFunction 121 75 135 75 135 67 160 67 160 91 121 91;CLobby 116 36 168 97''')
+floor(1,4,'''CStair 147 36 157 43;SRoom/SRoom 137 36 157 43 147;SOffice:SLift:SStore 160 36 168 67 50 57;SWC 137 49 144 57;SWC 137 60 145 71;
+LActivity 143 43 154 57;SRoom:SRoom 154 44 160 57 51;LChildcare 120 46 137 72;LChildcare 120 36 131 46;OPlay 120 72 167 97;CLobby 116 36 168 97'''.replace('SRoom/SRoom 137 36 157 43 147','SRoom 137 36 147 43'))
+# 02 River Center
+lift='CLift/CLift 55 102 76 109 65.5;CStair 145 118 157 139;CLift 150 139 157 146;'
+floor(2,1,lift+'''CStair 43 118 55 146;SWC/SWC 55 123 75 146 65;SStore:SStore:SRoom 75 123 83 146 130 137;SRoom/SRoom/SRoom 107 118 140 130 117 126;
+SOffice 126 131 140 146;PMeeting 83 124 126 146;SStore 82 76 95 91;CEntry 53 57 66 76;PLibrary 42 76 159 146''')
+floor(2,2,lift+'''CStair 43 119 55 146;LMeeting 55 117 75 146;SOffice 75 130 85 146;SWC/SRoom/SStore/SWC/SRoom 99 121 145 130 109 119 126 132;SRoom/SRoom 100 130 140 146 115;PLibrary 43 76 156 146''')
+floor(2,4,lift+'''LMeeting:SRoom:LMeeting:LMeeting:SStore 119 48 136 102 58 66 77 90;SStore:SStore 66 86 74 100 93;CStair 44 126 55 145;SService 55 118 67 123;
+LMeeting 76 122 98 163;SWC:SWC:SStore 98 129 115 163 139 151;LMeeting:LMeeting 115 122 134 163 145;SStore:SRoom 144 146 159 163 153;
+PReading 40 41 160 41 160 151 157 158 149 163 51 163 44 160 40 153''')
+floor(2,5,lift+'''PEvent 76 59 124 111;CStair 44 124 55 146;ODeck 57 59 75 97;SRoom:SRoom:SWC:SWC 126 59 145 110 77 91 99;
+SStore 56 117 68 131;SRoom/SRoom/SRoom 82 121 117 133 99 108;LMeeting/LMeeting/LMeeting 55 133 124 163 76 100;SService 124 121 140 163;SRoom 145 149 157 154;OTerrace 40 41 160 41 160 153 156 159 149 163 52 163 43 159 40 151''')
+# 03 Alb'Oru
+floor(3,1,'''PAuditorium 64 58 99 94;PStage 99 60 126 94;SBackstage 104 23 144 39;SRoom:SRoom:SRoom:SRoom:SRoom 131 48 144 110 65 81 94 101;CStair 131 83 143 90;
+SWC:SStore:SRoom 67 23 76 43 31 36;SWC:SRoom 61 23 67 45 31;SRoom 48 39 65 48;SRoom 48 48 63 64;SPlant 48 91 69 110;LRehearsal/LRehearsal 69 95 126 110 89;CStair 74 54 94 58;CStair 69 91 93 95;SRoom/SRoom 74 48 94 54 80;SStore/SStore 100 48 123 54 112;CCorridor 61 39 130 109'''.replace('SRoom:SRoom:SRoom:SRoom:SRoom 131 48 144 110 65 81 94 101;CStair 131 83 143 90','CStair 131 83 143 90;SRoom:SRoom:SCorridor:SRoom:SRoom 131 48 144 110 65 81 94 101'))
+floor(3,2,'''VAuditorium 64 58 127 100;SWC:SWC:SRoom 56 62 64 96 73 82;SOffice:SOffice:SOffice:SOffice 131 53 144 88 63 72 80;CStair 131 88 144 96;CStair 71 43 86 48;CLift 72 43 78 48;
+SOffice/SOffice/SOffice/SOffice/SOffice/SOffice 56 104 108 112 62 68 78 91 101;CStair 114 104 128 112;PReception 48 43 132 43 132 52 144 52 144 108 128 108 128 112 48 112'''.replace('CStair 71 43 86 48;CLift 72 43 78 48','CStair 57 43 71 48;CLift 72 43 78 48'))
+floor(3,3,'''VAuditorium 65 54 127 96;CStair 53 39 72 43;CLift 73 39 79 44;SWC:SWC:LMeeting:CStair:SRoom 131 54 144 110 59 65 83 92;
+SWC/SStore 48 100 60 110 56;SOffice/SOffice/SOffice/SOffice 101 100 128 110 105 109 113;LLibrary 48 38 144 110;CPerimeter 42 32 151 110''')
+# 04 Maunula
+floor(4,1,'''SLift 91 36 95 39;CStair 90 43 94 40 99 46 95 49;SRoom 96 41 102 41 102 47 98 47;SStore 102 41 108 47;SRoom 79 51 83 48 88 54 84 57;SRoom 83 48 87 45 92 51 88 54;CEntrance 75 51 89 40 89 32 94 32 95 40 109 40 109 47 97 47 81 59''')
+floor(4,2,'''PLibrary 56 39 68 22 81 32 67 52;PMeeting 47 52 54 43 60 47 54 57;SWC 54 57 60 47 66 51 60 60;SRoom 59 60 65 51 68 54 62 62;
+LRoom 41 59 44 54 52 60 48 65;LRoom 37 65 41 59 48 65 45 70;LRoom 33 72 37 65 45 70 41 76;
+LYouth 40 82 49 75 54 81 45 88;CStair 49 75 54 71 59 77 54 81;SRoom 54 71 59 67 64 74 59 77;LRoom 59 67 65 62 70 69 64 74;SRoom 65 62 70 58 75 65 70 69;SWC 70 58 75 54 80 61 75 65;PMeeting 75 54 81 49 86 56 80 61;PMeeting 81 49 87 44 92 50 86 56;SLift 91 36 95 39;CStair 87 44 91 41 96 47 92 50;CLink 91 40 158 47;PLobby 32 73 68 22 81 32 91 32 96 47 45 88''')
+floor(4,3,'''LEducation 53 44 68 22 81 32 67 53;LRoom 46 55 53 44 67 53 60 62;LRoom 40 64 46 55 60 62 51 70;LRoom 33 73 40 64 51 70 40 79;LRoom 40 79 50 71 55 78 45 87;
+CStair 50 71 54 68 59 75 55 78;SWC 54 68 59 64 64 71 59 75;SRoom 59 64 64 60 69 67 64 71;LRoom 64 60 70 55 75 62 69 67;LRoom 70 55 82 46 87 52 75 62;LRoom 82 46 87 42 92 48 87 52;CStair 87 42 91 39 96 46 92 48;SLift 91 36 95 39;SWC/SWC 97 39 111 44 103;CLobby 33 73 68 22 81 32 110 36 110 47 93 47 45 88''')
+floor(5,1,'''CStair 63 45 67 51;SRoom:SRoom:SRoom 61 51 68 66 57 61;SRoom:SRoom:SRoom 76 45 83 66 49 56;CStair 68 80 76 94;SRoom:SRoom:SRoom:SRoom 61 80 68 100 86 90 95;SRoom:SRoom 76 80 83 100 91;CLobby 55 70 90 76;LLibrary 55 40 90 107;CStair 124 50 128 49 130 57 126 58;SRoom 106 53 110 52 112 62 108 63;SRoom 110 52 115 51 117 60 112 62;SWC 130 49 134 48 136 55 132 56;SWC 134 48 138 47 140 54 136 55;LGarden 106 72 144 62 148 78 109 89;PEvents 99 50 138 40 148 78 109 89''')
+floor(5,2,'''CStair 62 46 68 52;SRoom:SRoom:SRoom 62 52 68 61 55 58;LRoom:LRoom 68 46 77 57 51;SRoom 77 46 81 55;VOpening 62 61 81 67;CStair 69 80 76 91;SRoom:SRoom:SRoom:SRoom 62 80 69 100 86 90 95;SRoom:SRoom 76 80 81 100 89;LLibrary 55 38 90 107;CStair 116 70 120 69 122 76 118 77;SRoom 123 69 128 67 130 74 125 76;PEvents 108 66 132 60 135 73 111 80;OTerrace 95 47 139 35 151 80 107 93''')
+floor(6,1,'''SWorkroom 79 33 86 35;LWorkshop 90 40 103 53;LMeeting:LMeeting 103 40 112 53 46;SOffice 119 63 127 72;CStair 80 63 90 64 90 69 80 69;CEntrance 60 57 67 58 67 70 60 70;SReturns 51 77 58 70 63 70 63 77;SStore 67 70 72 70 75 73 71 77 67 77;SWC/SWC/SWC/SWC 80 81 94 85 85 88 91;SWC/SWC/SWC 80 88 94 93 84 88;CLift/CLift 99 81 111 86 105;SStore 105 86 111 89;SPlant 111 81 115 81 120 85 120 90 111 90;SStore:SService 98 94 106 111 104;SLocker/CStair 106 94 120 111 113;SRefuse 120 101 125 111;SProcessing 123 94 132 107;CLobby 132 85 142 97;LPerformance 54 77 80 110;LPrep 80 96 94 101;LPrep 80 102 98 110;CCorridor 98 90 123 94;PLibrary 54 33 142 33 142 97 132 97 132 111 98 111 98 110 54 110 54 77 60 77 60 58 54 57''')
+floor(6,2,'''VOpening 115 35 141 35 141 52 134 52 134 46 127 39 118 39;VOpening 68 58 95 61 99 60 99 54 111 54 111 70 68 70;CStair 122 56 124 72;LWorkshop 124 52 142 72;LMeeting 132 72 140 80;VPerformance 51 90 83 110;SWC/SWC/SWC 88 81 99 86 92 96;SWC/SWC/SWC 88 90 99 99 92 96;CLift/CLift 99 81 111 86 105;SRiser 99 86 111 90;SService 111 81 119 91;SStore 119 81 127 91;CStair 114 95 121 111;SPlant 97 95 114 111;LMeeting 84 99 97 111;SStaff 121 91 127 91 127 81 143 81 143 111 121 111;CCorridor 99 91 121 95;PLibrary 51 33 143 111''')
+floor(7,1,'''SRoom:SRoom 62 31 87 110 86;SRoom 87 31 124 86;SRoom 87 86 114 110;SRoom 87 110 104 110 104 131 87 129;SRoom 106 116 116 130;SRoom 61 116 87 116 87 129 56 159 33 143;SRoom 14 149 33 136 55 160 43 170;SRoom 9 153 42 171 30 181 9 167;SRoom 43 196 82 174 96 184 57 205;CConnection 9 154 62 112 62 86 116 86 116 166 98 178 48 211 9 194''')
+floor(7,2,'''SRoom:SRoom 61 30 80 65 49;SRoom 61 65 77 69;SRoom 61 71 66 103;SRoom 125 81 137 99;CStair 116 115 125 126;PCafe 80 23 137 23 137 80 125 80 125 108 80 108;LLibrary 8 148 60 110 60 18 137 18 137 113 123 113 120 159 31 207 8 193''')
+floor(7,3,'''CStair 115 111 124 125;SRoom:SRoom 126 88 145 119 104;LMezzanine 60 12 137 12 125 34 125 105 60 105;VLibrary 8 148 60 110 60 105 125 105 120 159 31 207 8 193''')
+for j in [1,2]:
+ floor(8,j,('''SWC/SWC 22 36 31 52 26;SWC:SWC:SWC:SWC 31 36 40 52 40 44 48;SRoom/SRoom 22 52 40 60 28;SRoom 32 60 40 70;LWorkshop 22 60 40 93;CStair 40 36 49 59;LWorkshop/LWorkshop/LWorkshop 49 36 140 59 80 110;CStair 140 36 149 59;SRoom/SRoom 149 36 167 44 158;SRoom 149 44 167 59;SWC/SWC 149 59 167 67 155;LWorkshop 149 67 167 93;OGarden 49 67 140 93''' if j==1 else '''LRoom 22 36 40 93;CStair 40 36 49 59;VWorkshop 49 36 140 51;CStair 140 36 149 59;LRoom 149 36 167 93;VCourt 49 59 140 93''')+''';CGallery 40 36 149 100''')
+floor(9,1,'''LKitchen 83 13 99 13 99 30 81 30;LDining 99 13 111 30;LWorkshop 111 13 129 30;SStore 139 13 148 18;CStair 143 18 148 30;SStore 129 13 143 26;CEntrance 105 30 111 36;CFoyer 81 30 105 30 105 35 109 35 109 42 79 38;LWorkshop 40 31 52 33 49 49 37 47;LWorkshop 52 33 64 35 61 51 49 49;SOffice 64 35 71 36 70 43 63 42;SWC 63 44 69 45 68 52 62 51;SWC 69 45 80 47 79 54 68 52;CStair 79 37 83 38 82 42 78 41;SOffice 86 39 99 41 97 50 84 48;SOffice 103 42 110 43 109 49 102 48;LChanging 99 41 110 43 108 59 96 57;LActivity 37 30 110 42 108 59 35 47''')
+floor(9,2,'''LWorkshop 52 22 66 24 63 40 50 38;SOffice 66 24 73 25 72 32 65 31;CStair 76 27 85 29 84 35 75 33;SCleaning 63 34 85 37 84 46 62 42;LRest 85 39 91 40 90 47 84 46;LRest 91 40 101 42 100 49 90 47;LRest 101 42 107 43 106 50 100 49;LLiving 85 29 110 32 107 43 84 39;LGym 99 3 107 20;LWorkshop 107 3 125 20;CStair 139 9 145 20;LWorkshop 125 3 145 20;LRoom 85 3 99 3 99 20 84 20 81 34 76 33;CCorridor 38 20 84 28 84 20 110 20 106 50 35 36''')
+floor(9,3,'''ORoof 34 35 37 17 78 20 85 0 148 0 148 19 115 23 108 48''')
+core10='''SWC 36 35 41 33 44 39 38 42;SWC 41 33 44 32 47 38 44 39;CStair 38 43 47 38 49 42 40 47;CLift 30 52 34 50 37 55 33 57;'''
+floor(10,1,core10+'''LHall 42 24 62 13 75 37 54 48;SRoom 28 30 38 24 44 35 28 43;SRoom 28 43 39 38 42 43 28 51;SRoom 27 58 35 54 40 62 26 67;SRoom 26 67 31 67 32 80 26 83;SRoom 26 83 34 79 39 87 31 91;SRoom 31 91 39 87 41 91 33 96;SWC 33 96 41 92 45 103 39 106;CLobby 28 26 39 20 42 24 54 48 65 42 68 47 27 67;PEntrance 27 61 54 47 66 78 96 87 88 114 52 102 39 110 26 83''')
+floor(10,2,'''SWC 50 54 60 49 65 55 54 61;CStair 55 61 65 55 68 61 57 66;CLift 45 66 50 64 53 70 48 72;LHall 54 34 83 20 100 53 72 67;SRoom 44 40 58 32 63 46 43 56;SService 48 71 65 64 67 70 51 78;SStorage 45 107 55 101 65 120 55 126;PLobby 44 36 83 20 100 53 72 67 95 111 56 131 41 101''')
+floor(10,3,'''SWC 71 55 79 51 81 57 73 62;CStair 73 62 81 57 84 62 75 67;CLift 68 67 72 65 74 70 70 72;SRoom 80 46 93 47 92 61 86 64 80 51;SRoom 66 45 80 46 80 51 66 60;LLibrary 66 45 93 47 91 89 64 88''')
+floor(10,4,'''SRoom 58 39 70 42 73 48 57 56;SWC 64 50 73 46 76 54 68 57;CStair 68 57 76 54 80 60 71 64;CLift 59 64 64 62 67 68 62 70;SRoom 55 55 61 53 64 60 53 65;SRoom 53 65 59 63 61 70 52 74;PExhibition 58 39 90 45 81 100 49 94''')
+floor(11,1,'''SRoom/SRoom 16 31 34 42 27;SRoom:SRoom:SRoom 22 42 46 81 56 67;SRoom/SRoom 19 81 46 97 37;CCorridor 16 42 22 81;SRoom/SRoom/SRoom 146 16 181 43 158 170;SRoom:SRoom:SRoom:SRoom 142 43 161 80 52 60 70;CLobby 161 43 181 80;PExhibition 121 27 146 27 146 43 142 43 142 80 121 80;CStair 154 87 172 98;SRoom:SRoom:SRoom 172 87 181 118 97 109;SWC/SWC 154 98 172 111 164;SRoom 154 111 172 118;SRoom:SRoom:SRoom:SRoom 149 118 170 159 129 139 149;SRoom:SRoom 170 118 181 173 149;PEntry 149 159 170 173;CCorridor 121 80 181 118''')
+floor(12,1,'''SRoom:SRoom 31 42 41 61 54;SOffice:SOffice 41 42 55 61 55;SWC/SWC 31 62 46 73 38;SRoom/SRoom/SRoom 31 73 55 82 38 46;SRoom 46 62 55 73;CEntrance 55 42 71 82;SRoom/SRoom/SRoom/SRoom 71 42 111 62 81 93 102;SWC/SWC 93 62 111 69 101;SRoom/SWC/SWC/SRoom/SRoom 71 70 111 82 80 86 93 102;CLobby 71 62 111 70;CCorridor 111 42 125 82;PHall:PHall 125 42 168 82 62''')
+floor(13,0,'''SRoom 75 31 84 42;CStair 84 31 91 39;SWC/SWC 93 31 103 39 98;SStore 103 31 109 35;SRoom 109 31 116 39;SRoom:SStore 110 39 116 52 47;SRoom 90 47 98 45 98 52 90 52;SRoom 104 44 110 43 110 52 104 52;SStore 90 76 101 80;PHall 90 52 116 80;CLobby 75 31 116 52;CEntry 75 52 90 58''')
+floor(13,1,'''LRoom 40 31 49 42;CStair 49 31 59 39;SWC/SWC 59 47 80 52 70;LRoom 59 31 80 52;CLanding 40 31 55 56 40 57;VHall 55 52 80 80'''.replace('40 31 55 56 40 57','40 31 59 31 59 52 55 52 55 56 40 57'))
+floor(14,1,'''SRoom 77 19 82 24;SRoom 83 19 94 24;SWC:SWC 90 24 94 34 29;SWC 85 25 90 29;CEntry 77 19 94 34;SRoom 36 45 51 54;CLobby 36 34 51 45;PHall 35.5 34 35.5 31 36 27 38 24 41 21 45 19 77 19 77 34;OCoveredWalk 35.5 34 51 34 51 54 48 128 30 128 30 60 35.5 60''')
+floor(15,1,'''LClassroom 28 33 52 51;SSupport 28 51 52 92;SKitchen 52 66 71 78;SWC/SWC 52 79 71 92 61;SWC:SWC 71 33 92 50 42;SWC 92 39 99 49;SStore 99 33 106 50;PShop 106 33 148 50;CLobby 52 33 71 66;PGallery 71 50 148 92''')
+floor(16,2,'''SOffice:SRoom 106 43 118 67 56;CCorridor 118 43 124 81;SStore 124 42 137 41 139 50 124 50;SRoom 124 50 139 50 142 66 124 66;LRoom 124 66 142 66 147 88 124 88;PHall 124 88 147 88 151 110 124 111;PHall 57 30 106 33 106 57 57 57;CLobby 57 57 106 68;CStair 57 68 72 81;CStair 106 67 118 81;CStreet 57 68 118 81''')
+floor(16,3,'''PHall 28 39 106 46 106 80 28 80;SRoom/LRoom/LRoom 28 80 106 99 40 74;SRoom 108 61 132 81;SWC:SWC:SWC 116 81 126 98 87 92;CStair 28 105 45 120;CStair 116 105 132 120;CGallery 28 99 132 105;VStreet 28 105 132 120;CConnection 106 81 134 99;CStair 136 59 158 56 160 70 136 70;LRoom 136 70 160 70 165 97 136 97;LRoom 136 97 165 97 171 131 136 131;LRoom 136 131 171 131 178 166 136 169''')
+floor(16,4,'''VHall 57 30 106 34 106 60 57 60;CGallery 57 60 106 67;VStreet 70 67 107 81;CStair 57 67 70 81;CStair 107 67 124 81;LRoom 106 41 118 56;SWC/SWC 106 56 118 66 112;CConnection 118 42 124 67;SRoom 124 42 137 42 139 50 124 50;LRoom 124 50 139 50 142 66 124 66;LRoom 124 66 142 66 150 111 124 111''')
+floor(16,5,'''VHall 27 39 106 44 106 98 27 98;CGallery 27 98 106 105;CStair 27 105 45 120;VStreet 45 105 106 120;LRoom 106 56 132 80;SWC:SWC:SWC 117 80 126 96 86 91;CStair 116 104 132 119;CLanding 106 80 133 120;CStair 135 58 156 56 159 70 135 70;LRoom 135 70 159 70 166 109 135 109;VHall 135 109 166 109 178 166 133 168''')
+floor(17,2,'''CStair 41 145 66 154;CStair 139 43 156 65;SRoom/SRoom 120 31 156 41 137;SRoom:SRoom 14 35 49 77 50;SRoom 49 35 59 77;PCentralStair 22 77 66 141;LRoom 136 77 136.5 135;LRoom/LRoom 136.5 77 181 135 156;CLobby 14 77 181 183;CEntrance 59 18 181 77'''.replace('LRoom 136 77 136.5 135;',''))
+floor(17,3,'''CStair 40 148 70 159;CStair 140 42 158 65;SWC/SWC/SWC 124 31 162 40 137 150;LRoom/LRoom 24 24 116 39 88;LRoom:LRoom 88 39 116 67 53;SRoom:SRoom 162 24 177 72 56;LRoom:LRoom:LRoom 24 70 69 140 91 116;LRoom 133 70 177 140;VHall 80 77 125 123;LRoom/LRoom 76 140 177 177 117;CGallery 24 24 177 177''')
+floor(17,4,'''CStair 40 142 64 161;CStair 139 42 156 67;SWC:SWC:SWC 100 46 113 70 52 59;SRoom 120 42 138 54;LRoom/LRoom 38 40 100 70 77;LRoom:LRoom:LRoom 38 70 69 141 104 121;LRoom 129 70 159 129;VHall 77 79 120 123;LRoom/LRoom/LRoom 77 141 159 163 104 129;CGallery 38 40 159 163''')
+tower='''CStair 50 29 59 35;CLift:CLift 83 43 90 53 49;SRoom:SRoom 83 54 90 75 60;'''
+floor(18,2,tower+'''SRoom:SRoom 92 21 104 43 29;SWC/SWC 104 37 111 43 107;SRoom/SRoom 92 52 111 61 101;SRoom 92 61 111 69;SRoom/SRoom 92 70 111 82 100;SRoom/SRoom 92 90 111 100 101;SRoom/SRoom 92 109 116 124 97;SWC/SWC/SWC/SWC 60 65 79 71 64 69 73;CStair 60 43 79 65;CLobby 27 35 32 28 55 28 60 20 91 20 91 75 40 70;PLibrary 40 70 61 70 65 82 80 76 85 88 70 92 71 100 91 100 91 124 58 124;CCorridor 91 20 116 124''')
+floor(18,3,tower+'''LRoom 22 20 46 20 46 42 30 42;LRoom 59 20 78 42;LRoom 78 20 91 43;CStair 59 43 78 64;LLibrary 30 42 59 42 59 70 39 70;SRoom 40 70 59 70 59 79 43 79;SRoom 43 79 59 79 59 90 47 90;SRoom 47 90 59 90 59 104 52 104;SWC/SWC/SWC 69 70 81 84 73 77;SRoom/SRoom 69 92 91 100 80;CStair 87 103 91 116;LRoom 52 104 69 104 69 124 58 124;SRoom/SRoom/SRoom 69 104 91 124 76 85;CGallery 22 20 91 20 91 124 58 124''')
+floor(18,4,tower+'''SWC/SWC 83 29 91 35 87;CStair 73 42 78 65;PHall 53 71 91 71 91 100 59 100;CStair 87 104 91 116;SWC/SWC 75 100 87 116 81;CLobby 38 44 49 29 91 29 91 116 63 116''')
+floor(19,2,'''LRoom 10 38 39 54;SRoom/SRoom/SRoom/SRoom 39 38 78 54 47 58 68;SRoom/SRoom 88 38 108 54 98;CStair 10 58 22 63;SRoom 10 63 30 70;SWC/SWC/SWC 40 60 60 70 46 51;SWC/SWC/SWC 81 67 99 76 86 91;CLift 99 59 106 63;SRoom:SRoom:SRoom 116 45 125 78 54 65;PHall 126 38 153 81;SWC/SWC 153 38 174 48 160;SRoom 158 48 173 70;SRoom/SRoom/SRoom 157 74 181 90 163 173;PLobby 10 70 70 70 64 94 10 94;CCirculation 10 38 125 38 125 90 99 90 99 81 70 81 70 70 10 70;CEntrance 126 81 157 94''')
+floor(19,3,'''SRoom/SRoom/SRoom/SRoom/SRoom/SRoom 9 38 79 50 20 33 40 57 66;CStair 10 55 20 61;CStair 57 54 73 66;LRoom/LRoom/LRoom 10 78 58 94 20 35;SWC/SWC 58 70 69 80 63;PLobby 9 38 79 38 65 94 9 94;LRoom/LRoom/SRoom/SRoom 79 38 124 50 99 110 116;SRoom:SRoom:SRoom 99 66 110 94 75 83;CStair 116 50 124 65;PHall 124 38 163 78;SRoom/SRoom 163 38 180 70 172;CCorridor 99 50 124 94''')
+floor(19,4,'''SRoom 62 51 66 38 75 38 75 51;LRoom 75 38 100 51;SRoom/SRoom 100 38 125 51 114;CStair 68 54 80 66;LRoom 80 55 101 67;SWC/SWC 101 57 117 67 109;CStair 117 51 125 66;CCorridor 62 51 125 51 125 67 68 67''')
+floor(20,2,'''PAssembly 31 42 73 36 82 98 39 104;SRoom 41 115 55 113 57 128 43 130;SRoom 43 130 57 128 59 143 45 145;SWC 71 106 83 105 85 116 73 118;SWC 73 118 85 116 87 130 75 133;CStair 75 133 87 130 88 139 77 141;PLobby 39 104 83 105 88 160 71 184 49 174;LRoom 85 161 120 179 106 205 73 187;LLibrary 107 30 164 30 164 98 140 98 134 65 107 62;SStorage:SRoom:SRoom 164 27 180 82 46 70;PEntry 164 82 180 113;OCourt 80 60 134 66 145 158 92 158''')
+for j in [3,4]:
+ floor(20,j,('''LRoom 13 43 40 25 48 38 25 60;SRoom 40 25 50 20 64 42 52 49;SWC 25 60 42 55 45 81 29 83;LRoom 29 83 52 80 58 125 36 127;SWC 36 127 58 125 61 138 38 141;LRoom 38 141 61 138 65 161 40 164;LRoom 40 164 65 161 72 174 62 189 44 185;LRoom 80 156 108 171 92 202 62 189;LRoom 108 171 146 188 132 214 92 202;''' if j==3 else '''LRoom 14 40 35 28 47 47 25 59;LRoom 35 28 51 18 65 40 47 47;LRoom 25 59 40 57 44 78 29 81;LRoom 29 81 50 78 56 120 36 123;LRoom 36 123 57 120 59 135 39 138;''')+'''CStair 46 53 55 51 58 68 49 70;SWC 51 80 62 78 64 86 52 89;CStair 69 94 75 93 78 108 71 109;CGallery 39 55 64 41 76 92 82 134 56 138;CBridge 63 48 106 34 106 41 65 56;CStair 141 87 165 111;SRoom:SRoom:SRoom 164 25 180 81 37 60;LRoom 164 81 180 110;'''+('LLibrary 106 25 164 25 164 77 136 77 131 61 106 57'if j==3 else 'OTerrace 106 25 164 25 164 87 141 87 136 65 106 57'))
+floor(21,2,'''SRoom/SRoom/SRoom 33 68 89 72 52 70;LRoom/LRoom 33 72 89 94 61;OCourt 33 94 89 115;SRoom/SRoom 33 115 49 121 43;SWC/SWC 33 121 44 131 38;SStore/CLift/SRoom 60 115 89 124 75 80;SRoom 80 124 89 131;SRoom:SRoom 33 131 48 154 141;SRoom/SRoom/SRoom 54 137 89 147 65 75;SRoom:SRoom 41 170 54 208 184;CLobby 33 115 89 147;CCorridor 48 147 56 170;PHall 56 147 89 208;OGarden 89 68 151 208''')
+floor(21,3,'''LRoom/LRoom/LRoom/LRoom 34 84 90 96 43 53 71;LStudio 34 67 121 96;CStair 97 91 111 101;VOpening 90 84 121 115;SWC:SWC:SStore:SRoom 34 115 45 142 120 131 137;SWC/CLift/SRoom 61 115 90 124 76 81;SWC 81 124 90 131;SRoom 34 142 55 154;SRoom 55 137 71 147;SRoom 71 137 90 147;CStair 90 137 101 151;LRoom 55 147 90 208;LStudio 121 67 154 190;LReading 90 137 121 160;VOpening 90 160 121 190;CLobby 34 115 121 137;CGallery 42 154 55 208''')
+floor(22,2,'''PMultipurpose 17 19 99 2 111 64 28 82;PMultipurpose 28 82 111 64 117 102 38 117;SChanging 64 116 82 112 85 128 67 132;SChanging 67 132 85 128 88 141 69 145;SWC 82 112 93 110 96 134 86 136;SMotorRoom 38 117 64 112 69 145 44 149;CStair 109 144 141 153;SStaff 114 121 140 115 141 144 118 144;SKitchen 114 156 140 176;SStudio 48 167 74 192;LWorkshop 74 179 101 229 71 227;LWorkshop 74 179 102 179 98 232 71 229;LDance 119 185 142 177 170 213 145 229;PLobby 41 106 122 95 142 121 141 180 48 180;OGarden 48 180 141 180 174 213 174 281 69 281'''.replace('LWorkshop 74 179 101 229 71 227;',''))
+floor(22,3,'''VHall 8 50 99 31 121 143 30 165;SChanging 63 164 85 159 88 170 66 175;SChanging 66 175 88 170 90 184 69 188;SWC 86 158 93 157 98 180 90 183;SRoom 105 149 131 141 136 153 118 162;LStudio 118 162 138 153 144 167 143 182 117 182;SRoom 116 182 143 194;SRoom 116 194 143 205;LRoom 116 205 143 219;LDance 31 164 63 158 74 219 42 215;VOpening 74 188 98 184 103 203 102 220 75 218;LRoom 73 227 102 243;LRoom 73 243 102 264;VOpening 73 264 102 287;LRoom 116 219 143 219 159 243 125 252 115 235;VOpening 125 252 159 243 176 267 155 285;PLobby 63 158 106 149 119 162 116 207 103 207 98 184 73 188''')
+for j in [2,3,4]:
+ floor(23,j,('''LRoom 57 57 87 52 90 69 59 73;SWC 87 52 97 51 100 67 90 69;SRoom 148 161 164 158 166 168 150 171;SRoom 150 171 166 168 169 188 153 191;SRoom 153 191 169 188 172 200 155 203;SRoom 155 203 172 200 174 215 158 218;LRoom 73 235 145 258;PHall 73 258 145 294;SWC/SWC 56 238 73 252 63;SRoom 145 234 160 252;CStair 58 252 73 259;CStair 145 252 162 260;CCorridor 61 260 73 294;CCorridor 145 260 165 294''' if j==2 else '''SRoom 57 57 98 51 100 67 59 73;SWC/SWC 135 234 157 252 146;CStair 135 252 159 258;CStair 58 252 81 258;SRoom 60 258 81 275;CCorridor 81 252 163 268''' if j==3 else '''LRoom 148 161 164 158 174 215 158 218;LRoom 73 235 145 252;VHall 81 257 145 294;SRoom 54 234 73 252;SRoom 145 234 160 252;CStair 58 252 73 260;CStair 145 252 162 260;SRoom:SRoom:SRoom 62 260 73 298 270 285;SRoom:SRoom:SRoom 149 260 164 298 273 280;CGallery 62 252 164 298'''))
+floor(24,2,'''CStair 48 70 51 76;CStair 100 70 104 77;SRoom 48 53 61 60;SWC 48 60 60 64;SStore 61 53 66 60;SWC/SWC/SWC 72 53 84 59 76 80;SRoom 84 53 90 53 92 62 84 63;SRoom 102 57 108 61;SRoom 111 56 114 60;CCorridor 48 64 100 69;SRoom:SRoom 99 77 104 99 90;PHall 51 69 99 109''')
+floor(24,3,'''CStair 48 70 51 76;CStair 99 70 104 77;LRoom 45 53 65 64;SRoom/SRoom/SRoom 65 53 81 60 70 76;SWC 77 60 81 64;SRoom 81 53 90 53 92 64 81 64;CLobby 91 60 105 68;CCorridor 48 64 99 69;VHall 51 69 99 109''')
+if __name__=='__main__':
+ assert not issues,issues
+ for i,levels in data.items():
+  for j,rooms in levels.items():
+   results=[]
+   for tag,rings in rooms:
+    loops=[list(zip(r[::2],r[1::2])) for r in rings]
+    poly=Polygon(loops[0],loops[1:])
+    assert poly.is_valid,(i,j,tag)
+    assert all(poly.intersection(q).area<.05 for q in results),(i,j,tag)
+    results.append(poly)
+ write()

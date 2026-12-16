@@ -3,6 +3,7 @@
 // elements keep their bay key throughout all four views.
 import * as T from '../../lib/three.module.min.js';
 import {mergeGeometries} from '../../lib/utils/BufferGeometryUtils.js';
+import {chicxulub} from './chicxulub.js?v=chic10';
 import {famalicao} from './famalicao.js?v=fam9';
 import {plaza} from './kait.js?v=kait8';
 const iron=0x415457,white=0xedece2,stone=0xc9bdab,wood=0xb68151,clay=0xb96e4a;
@@ -172,85 +173,6 @@ function orchids({rod,block,face,set}){
     const f=j/24,y=cz+f*w,b=R*(1-Math.abs(f)/2);
     rod(5,[cx-b,y,H-D-.23],[cx+b,y,H-D-.23],.39,wood,.24);
    }
-  }
- }
-}
-function chicxulub({set,rod,block,face}){
- const sand=0xd3a27e;
- // The stall partitions carry the twin lean-tos. The outer ridges stop
- // short of the next row to leave an open slot over the pedestrian aisle.
- for(const [i,[x,start,end]] of [[272,244,288],[330,229,273],[388,214,258],[447,83,258]].entries()){
-  set(i);
-  const n=i===3?12:3,pitch=(end-start)/n;
-  const roof=(s,z,y=0)=>[x+s,z,15+.71*Math.abs(s)+y];
-  block(0,x,(start+end)/2,-.66,31,1.32,end-start,stone);
-  for(let j=0;j<=n;j++){
-   const z=start+pitch*j;
-   for(const s of [-1,1]){
-    block(1,x+s*13.85,z,7,1.3,14,1.25,sand);
-    block(1,x+s*13.85,z,14.25,1.46,.5,1.4,white);
-    if(i!==3||j!==10){
-     block(1,x+s*7,z,7,13.6,14,.78,sand);
-     for(const d of [-.39,.39])face(1,sand,[x,z+d,14],[x+s*14,z+d,14],roof(s*14,z+d,-.6),roof(0,z+d,-.6));
-    }
-    rod(2,roof(0,z),roof(28*s,z),.88,white);
-    if(j<n){
-     const Z=z+pitch/2;
-     block(1,x+s*14,Z,12.8,.92,2.4,pitch-1.2,stone);
-     if(i===3&&j<5)block(1,x+s*14,Z,5.8,.81,11.6,pitch-1.2,sand);
-     else if(i!==3||j!==9)block(1,x+s*13,Z,3,2,6,pitch-1.2,sand);
-    }
-   }
-   if(j<n&&(i!==3||j!==9))block(1,x,z+pitch/2,7,.75,14,pitch,sand);
-  }
-  rod(2,roof(0,start,-.55),roof(0,end,-.55),1.4,zinc,.92);
-  for(const s of [-1,1]){
-   for(let r=1;r<=4;r++)rod(3,roof(s*r*7,start,.58),roof(s*r*7,end,.58),.4,white);
-   for(let r=0;r<70;r++)rod(3,roof(s*(r+.5)*.4,start,.95),roof(s*(r+.5)*.4,end,.95),.37,wood,.37,true);
-   plate(face,4,0xd3ccbc,.18,roof(0,start,1.31),roof(s*28,start,1.31),roof(s*28,end,1.31),roof(0,end,1.31));
-   for(const z of [start,end])rod(4,roof(0,z,1.15),roof(s*28,z,1.15),.46,white);
-  }
- }
- set(4);
- const a=54,b=227,bay=(b-a)/4;
- for(const z of [95,191]){
-  const dz=z===95?5:-5;
-  for(let i=0;i<=4;i++){
-   const x=a+i*bay;
-   block(0,x,z,-3.4,11,1.6,15,stone);block(0,x,z,-1.3,6,2.6,12,stone);
-   for(const Z of [z,z+dz*2]){
-    block(0,x,Z,.18,2,.36,2);
-    rod(1,[x,Z,.36],[x,Z,38],.81,iron);
-   }
-   for(let n=0;n<4;n++){
-    const p=(t,h)=>[x,z+2*t*dz,h*9.5];
-    rod(1,p(0,n),p(1,n),.64);
-    rod(1,p(0,n),p(1,n+1),.43);rod(1,p(1,n),p(0,n+1),.43);
-   }
-   rod(1,[x,z,38],[x,z+2*dz,38],.7);
-   rod(1,[x,z,38],[x,z,40],.73);
-   if(i===4)continue;
-   rod(1,[x,z,0],[x+bay,z,37],.28);rod(1,[x+bay,z,0],[x,z,37],.28);
-   rod(2,[x,z,37],[x+bay,z,37],.94);
-   for(const u of [x,x+bay]){
-    rod(2,[u,z,37],[x+bay/2,z,43],.74);
-    rod(2,[u,z,40],[x+bay/2,z,43],.88);
-    rod(2,[u,z,37],[u,z,40],.66);
-   }
-  }
- }
- for(let i=0;i<=8;i++){
-  const x=a+i*bay/2,h=i%2?43:40;
-  for(const y of [37,h])rod(2,[x,95,y],[x,191,y],.85);
-  for(let k=0;k<12;k++){
-   const z=95+k*8;
-   rod(2,[x,z,37],[x,z,h],.46);rod(2,[x,z,k%2?h:37],[x,z+8,k%2?37:h],.43);
-   if(i<8)rod(3,[x,z,h+.56],[x+bay/2,z,83-h+.56],.52,zinc);
-  }
-  if(i<8){
-   const u=x+bay/2;
-   plate(face,4,0xd4d7d3,.22,[x,95,h+1.04],[u,95,84.04-h],[u,191,84.04-h],[x,191,h+1.04]);
-   for(const z of [191])rod(3,[x,z,h+.56],[u,z,83-h+.56],.52,zinc);
   }
  }
 }

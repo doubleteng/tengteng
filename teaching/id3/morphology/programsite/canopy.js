@@ -2,7 +2,7 @@ import {P as marketPoint,approaches} from './famalicao.js?v=fam9';
 import {boundary,doorstep,walk,routeHeight,world,height} from './kait.js?v=kait8';
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {construct} from './frames.js?v=fam9';
+import {construct} from './frames.js?v=chic10';
 const examples=[
  {sheet:3,width:570,center:[257,203],span:262,unit:'Transverse frame',count:7,focus:3,
   paths:[[[484,214],[390,214],[235,214],[126,214]],[[209,316],[209,232],[209,167],[209,96]]],
@@ -43,13 +43,13 @@ const examples=[
   caveat:'The market plans, sections and photographs locate the frames and stalls. Member sizes, joints, glazing divisions, slopes and screen spacing are approximate. The model stops at the floor bearing. Below-grade foundations are undocumented here.',
   links:[['Rui Mendes Ribeiro · plans, sections and photographs','https://www.archdaily.com/pt/968456/projeto-de-reabilitacao-do-mercado-municipal-de-vila-nova-de-famalicao-rui-mendes-ribeiro'],['Municipal submission','https://www.ihru.pt/documents/20126/374696/Paineis_Mercado%2BMunicipal%2BVila%2BNova%2BFamalicao_compressed.pdf/0b2f11c1-4fca-4124-25ea-cb116d2c87f5'],['Architectural Record','https://www.architecturalrecord.com/articles/15473-snapshot-the-famalic%C3%A3o-municipal-market-by-rui-mendes-ribeiro']]},
  {sheet:1,width:540,center:[267,171],span:454,unit:'Roof',count:5,focus:1,
-  paths:[[[318,26],[318,96],[294,108],[288,148],[301,196],[301,306]],[[24,202],[133,202],[236,201],[290,183],[368,183],[415,169],[415,279]]],
-  notes:['The court and garden occupy the north side. The market faces the south edge. Four sales volumes and service rooms form the market.',
-   'The stall bars step along the street. Passages between them open onto the garden. The court retains an independent approach.',
-   'Inverted roofs collect the market loads over the sales and service bars. Four shallow gables clear the court. Trussed roof beams bear on braced perimeter frames above concrete footings.',
-   'Select a market valley or the independent court frame. The stall partitions carry sloping rafters and a cane lining. The open seams between adjacent ridges bring daylight to the aisles.'],
-  layers:['Ground bearing','Walls and verticals','Principal roof framing','Secondary members','Roof covering'],
-  caveat:'The east bar combines stalls and services. Court web spacing and the lining pattern are schematic. Member sizes, roof seams and footings are interpretive.',
+  paths:[[[301,304],[301,193],[281,172],[277,122],[257,88]],[[24,204],[223,204],[269,183],[360,183],[417,177],[480,177]]],
+  notes:['Four staggered butterfly roofs face the street. The longest also shelters service rooms and a passage beside the garden. A separate steel canopy spans the court.',
+   'Walk between the stalls under a narrow rooflight, or follow the edge of the court across the garden and through the east bar.',
+   'Sloping rafters cantilever beyond transverse walls. The low beam follows the back of each pair of stalls. Select Court to trace the independent steel frame.',
+   'The roof falls inward to a trough. Short ties connect the high edges above each shared aisle. Round lining strips run parallel to the valley beneath the sheet covering.'],
+  layers:['Slab and strip bearing','Cross walls and piers','Valley beam and rafters','Roof rails and lining','Roof sheets and drainage'],
+  caveat:'Plan and sections CL-01, CL-02 and CT-01 guide placement. Member profiles, concealed seats, footing depths, lining spacing and rooflight build-up are schematic.',
   links:[['Estudio MMX · project and sections','https://www.archdaily.cl/cl/1004551/plaza-mercado-de-chicxulub-estudio-mmx'],['Plans and photographs','https://archidiaries.com/projects/chicxulub-market-plaza-estudio-mmx/']]}
 ];
 const labels=['Site Integration','Circulation & Coverage','Structural System','Tectonics'];
@@ -96,10 +96,11 @@ export function viewer(root,c,g,plates){
  construct(building,c.id);
  const canvas=document.createElement('canvas');stage.replaceChildren(canvas);
  canvas.setAttribute('aria-label',c.title+' canopy');canvas.dataset.model=c.id;
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
- renderer.setPixelRatio(Math.min(1.75,devicePixelRatio));
+ const renderer=new T.WebGLRenderer({canvas,antialias:c.id!==29,alpha:true});
+ renderer.setPixelRatio(c.id===29?1.75:Math.min(1.75,devicePixelRatio));
  const sun=new T.DirectionalLight(0xfff5e0,1.99);sun.position.set(-40,90,66);
- const kait=c.id===27,market=c.id===28;
+ const kait=c.id===27,market=c.id===28,chic=c.id===29;
+ const componentNames=()=>chic&&selected===4?['Shared pad and pedestal','Paired posts and bracing','Valley beams and end frames','Rafters and purlins','Sheet roof and gutters']:d.layers;
  if(kait){
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
@@ -113,22 +114,32 @@ export function viewer(root,c,g,plates){
    m.castShadow=l>=1&&l<=4&&m.userData.color!==0xb4d9df;m.receiveShadow=l===7||l===6;
   }
  }
- if(market){
+ if(market||chic){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   sun.position.set(366,252,285);sun.target.position.set(336,0,184);scene.add(sun.target);
   Object.assign(sun.shadow.camera,{left:-142,right:142,top:142,bottom:-142,near:50,far:500});
+  if(chic){
+   sun.position.set(388,367,362);sun.target.position.set(267,0,171);
+   Object.assign(sun.shadow.camera,{left:-282,right:282,top:264,bottom:-264,far:780});
+  }
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);
   sun.shadow.bias=-.00004;sun.shadow.normalBias=.025;
   for(const m of building.children){
-   m.castShadow=m.userData.layer!==4;m.receiveShadow=m.userData.layer===6;
+   m.castShadow=chic?m.userData.color!==0xb6d9df&&m.userData.layer!==3:m.userData.layer!==4;
+   m.receiveShadow=m.userData.layer===6||chic&&m.userData.layer===1;
   }
  }
  scene.add(new T.HemisphereLight(0xffffff,kait?0xbac9df:0xd1dacd,kait?1.36:1.68),sun);
  const perspective=new T.PerspectiveCamera(34,1,1.1,2200),ortho=new T.OrthographicCamera(-1,1,1,-1,1.1,2200);
  let cam,control,mode=0,frame=0,dead=false,step=0,selected=d.focus,layer=-1,spread=0,alpha=.2,down,clicked='';
- const draw=()=>{if(!dead&&!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,cam);});};
+ const draw=()=>{if(!dead&&!frame)frame=requestAnimationFrame(()=>{frame=0;
+  if(chic&&cam===perspective&&mode!==3){
+   cam.near=Math.max(.3,cam.position.distanceTo(control.target)-span*.8);
+   cam.far=cam.near+span*3;cam.updateProjectionMatrix();
+  }
+  renderer.render(scene,cam);});};
  const ground=base(scene,plates[d.sheet],d.width,draw,c.id),lines=routes(scene,d);
- if(market){
+ if(market||chic){
   const previous=ground.floor.material;
   ground.floor.material=new T.MeshStandardMaterial({map:ground.floor.material.map,side:T.DoubleSide,roughness:.96});
   previous.dispose();ground.floor.receiveShadow=true;
@@ -139,7 +150,7 @@ export function viewer(root,c,g,plates){
  function resize(){
   const w=stage.clientWidth||640,h=stage.clientHeight||480,aspect=w/h;
   renderer.setSize(w,h,false);perspective.aspect=aspect;perspective.updateProjectionMatrix();
-  const r=span*(market&&step===3?.53:market?.58:.73)/Math.min(1,aspect);
+  const r=chic&&step===3?span*.715/Math.min(1,aspect):span*((market||chic)&&step===3?.53:market||chic?.58:.73)/Math.min(1,aspect);
   Object.assign(ortho,{left:-r*aspect,right:r*aspect,top:r,bottom:-r});ortho.updateProjectionMatrix();draw();
  }
  function fitAssembly(){
@@ -156,10 +167,10 @@ export function viewer(root,c,g,plates){
   control.update();draw();
  }
  function view(n){
-  const inside=(kait||market)&&n===3;
+  const inside=(kait||market||chic)&&n===3;
   mode=n;control?.dispose();cam=n&&!inside?ortho:perspective;cam.zoom=1;
-  perspective.fov=inside?61:34;perspective.near=inside?.025:1.1;
-  if(kait||market){
+  perspective.far=2200;perspective.fov=inside?61:34;perspective.near=inside?(chic?.38:.025):chic?10:1.1;
+  if(kait||market||chic){
    scene.background=inside?new T.Color(0xf9fdff):null;
    scene.fog=inside&&kait?new T.FogExp2(0xc3d3e7,.009):null;
   }
@@ -172,8 +183,10 @@ export function viewer(root,c,g,plates){
   }
   resize();
   const direction=(n===2?new T.Vector3(0,1,.00001):step===3?market?new T.Vector3(-.07,.52,1):new T.Vector3(.84,.58,1):market?new T.Vector3(-.22,.67,-1):new T.Vector3(.54,.94,1)).normalize();
-  cam.position.copy(center).addScaledVector(direction,span*(kait?1.83:market?(step===3?1.65:1.79):2.05)/Math.min(1,perspective.aspect));
-  if(inside&&market){
+  cam.position.copy(center).addScaledVector(direction,span*(chic&&step===3?2.14:kait?1.83:market||chic?(step===3?1.65:1.79):2.05)/Math.min(1,perspective.aspect));
+  if(inside&&chic){
+   cam.position.set(301.15,8,277);center.set(301.15,8.007,276.98);
+  }else if(inside&&market){
    const [x,z,h]=marketPoint(44.6,5.4,1.58);
    cam.position.set(x,h,z);center.set(x-.018,h+.002,z+.008);
   }else if(inside){
@@ -182,12 +195,13 @@ export function viewer(root,c,g,plates){
   }
   control=new OrbitControls(cam,canvas);control.target.copy(center);control.enableRotate=n!==2;
   if(inside){control.enableZoom=false;control.enablePan=false;control.rotateSpeed=-.45;}
+
   control.maxPolarAngle=inside?Math.PI:step>1?Math.PI*.78:Math.PI*.4999;
   control.addEventListener('change',draw);control.update();
   bar.querySelectorAll('[data-camera]').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));draw();
  }
  function update(){
-  if(market){sun.castShadow=step===0;sun.intensity=step===0?2.25:1.96;}
+  if(market||chic){sun.castShadow=step===0;sun.intensity=chic?1.48:step===0?2.25:1.96;}
   if(kait){sun.castShadow=step<2;sun.intensity=step<2?3.4:1.65;}
   lines.visible=step===1;ground.floor.visible=step<3;
   const mat=ground.floor.material;
@@ -200,6 +214,7 @@ export function viewer(root,c,g,plates){
    m.visible=step<2?!(kait&&(l===0||l===3)):step===2?l!==6:focused&&l<6&&(l!==5||c.id===26||c.id===25||kait);
 
    m.position.y=step===3?spread*[7,8,3,6,selected===4?9:5][c.id-25]*layerIndex:0;
+   if(chic&&step===3)m.position.y=spread*(selected===4?[0,10,22,38,54]:[0,6,13,25,37])[l]||0;
    if(market&&step===3)m.position.y=spread*[0,6,12,27,42][l]||0;
    if(market&&m.userData.normal){
     const [x,y,h]=m.userData.normal;
@@ -208,7 +223,7 @@ export function viewer(root,c,g,plates){
    }
    const mat=m.material;
    mat.color.set(color);
-   let opacity=l===6?(kait||market?1:.47):market&&color===0xb6d9df?.16:1;
+   let opacity=l===6?(kait||market||chic?1:.47):market&&color===0xb6d9df?.16:1;
    if(step===1&&l>=2&&l<=5&&!(l===5&&c.id!==26&&c.id!==25&&!kait))opacity=alpha;
    if(step===2||step===3){
     if(!focused)opacity=market?.05:.10;
@@ -233,16 +248,23 @@ export function viewer(root,c,g,plates){
    if(kait&&l===7&&step===2)opacity=.12;
    if(kait&&l===5&&step===1)opacity=alpha;
    if(kait&&color===0xb4d9df)opacity=.19;
+   if(chic&&step===2&&layer===-1&&l>=3)opacity=focused?(l===4?.06:.32):.02;
+   if(chic&&color===0xb6d9df)opacity*=.45;
    mat.transparent=opacity<1;mat.opacity=opacity;mat.depthWrite=!mat.transparent;
    m.renderOrder=kait&&l===5?4:l===4?3:1;
   }
-  read.textContent=clicked||((step===1?'Teal and orange show two possible approaches. ':'')+(step<2?(d.pv||'No installed PV array identified in the published drawings.'):layer===-1?'Select a component to highlight its position within the support sequence.':d.layers[layer]));
+  if(chic&&step>=2){
+   const court=selected===4;
+   q('.ps-lead').textContent=court?(step===2?'Four gables span between five valley lines. The long beams carry reactions to paired posts at the sidelines, leaving the playing surface clear.':'The roof ends at the inner posts. The outer frame remains open. Each braced pair shares a pedestal and footing. Diagonal ties stabilize the long sides.'):d.notes[step];
+   list.querySelectorAll('[data-load]').forEach(b=>b.textContent=componentNames()[+b.dataset.load]);
+  }
+  read.textContent=clicked||((step===1?'Teal and orange show two possible approaches. ':'')+(step<2?(d.pv||'No installed PV array identified in the published drawings.'):layer===-1?'Select a component to highlight its position within the support sequence.':componentNames()[layer]));
   list.querySelectorAll('[data-load]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.load===layer));
   draw();
  }
  const unit=i=>kait?'KAIT Plaza':c.id===29?['West sales','Middle sales','East sales','Sales and services','Court'][i]:d.unit+' '+String(i+1).padStart(2,'0');
  function toolbar(){
-  bar.innerHTML=['Perspective','Axon','Plan',...((kait||market)&&step===0?['Interior']:[])].map((s,i)=>'<button data-camera="'+i+'" aria-pressed="'+(i===mode)+'">'+s+'</button>').join('')+
+  bar.innerHTML=['Perspective','Axon','Plan',...((kait||market||chic)&&step===0?['Interior']:[])].map((s,i)=>'<button data-camera="'+i+'" aria-pressed="'+(i===mode)+'">'+s+'</button>').join('')+
    (step>=2&&!kait?'<select aria-label="Structural unit">'+Array.from({length:d.count},(_,i)=>'<option value="'+i+'">'+unit(i)+'</option>').join('')+'</select>':'')+
    (step===1||step===3?'<label>'+(step===1?'Roof opacity':'Pull apart')+'<input type="range" min="0" max="100" value="'+Math.round(100*(step===1?alpha:spread))+'"></label>':'');
   bar.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>view(i));
@@ -274,7 +296,7 @@ export function viewer(root,c,g,plates){
   const {bay,layer:l}=hit.object.userData;selected=bay;
   if(step>=2)layer=l<d.layers.length?l:-1;
   const sel=bar.querySelector('select');if(sel)sel.value=bay;
-  clicked=unit(bay)+' · '+(d.layers[l]||'Occupied level');
+  clicked=unit(bay)+' · '+(componentNames()[l]||'Occupied level');
   if(c.id===25&&l===4){
    const row=Math.max(1,Math.min(8,Math.floor((hit.point.z-108)/5.26/4.5)+1));
    const col=Math.max(1,Math.min(31,Math.floor(((hit.point.x-137.5)/5.22-4.4)/1.2)+1));

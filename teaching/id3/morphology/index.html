@@ -25541,7 +25541,7 @@ function courseScreen(k){
  if(k==='energy'||k==='programsite'){
   const host=$('#coursePage'), page=location.hash;
   host.innerHTML='<p role="status">Loading '+navNames[k]+'…</p>';
-  import(k==='energy'?'./energy/index.js?v=trim8':'./programsite/index.js?v=fam9').then(module=>{
+  import(k==='energy'?'./energy/index.js?v=trim8':'./programsite/index.js?v=chic10').then(module=>{
    if(location.hash===page)leaveEnergy=module.mount(host,page);
   }).catch(error=>{
    console.error(error);

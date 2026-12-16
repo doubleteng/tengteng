@@ -98,7 +98,9 @@ function skin(group,layer,color){
  const cuts=(k,max)=>{
   const a=new Set([0,max]);
   if(roof)for(const h of holes){a.add(h[k]);a.add(h[k+2]);}
-  const sorted=[...a].sort((a,b)=>a-b),out=[0];
+  // Snap in metres before meshing. Coincident cuts such as x + width
+  // and the next opening coordinate can differ by one floating-point bit.
+  const sorted=[...new Set([...a].map(x=>+x.toFixed(6)))].sort((a,b)=>a-b),out=[0];
   for(let i=1;i<sorted.length;i++){
    const lo=sorted[i-1],n=Math.ceil((sorted[i]-lo)/.67);
    for(let j=1;j<=n;j++)out.push(lo+(sorted[i]-lo)*j/n);

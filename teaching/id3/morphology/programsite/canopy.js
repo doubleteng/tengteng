@@ -1,7 +1,7 @@
-import {boundary,doorstep,walk,routeHeight,world,height} from './kait.js?v=kait7';
+import {boundary,doorstep,walk,routeHeight,world,height} from './kait.js?v=kait8';
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {construct} from './frames.js?v=kait7';
+import {construct} from './frames.js?v=kait8';
 const examples=[
  {sheet:3,width:570,center:[257,203],span:262,unit:'Transverse frame',count:7,focus:3,
   paths:[[[484,214],[390,214],[235,214],[126,214]],[[209,316],[209,232],[209,167],[209,96]]],

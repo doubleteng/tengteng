@@ -650,7 +650,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}bu
 }
 
 </style><link rel="stylesheet" href="enclosure/handbook/handbook.css"><link rel="stylesheet" href="./energy/energy.css?v=build6">
-<link rel="stylesheet" href="./programsite/study.css?v=kait7"></head><body>
+<link rel="stylesheet" href="./programsite/study.css?v=kait8"></head><body>
 <a class="skip" href="#main-content">Skip to content</a>
 <header class="mast"><div class="shell mastrow"><a href="/teaching/id3/#top" class="school" aria-label="Integrated Design III home"><img src="https://lh3.googleusercontent.com/d/1K6H32pWb10ckkRMXrbvldFvJipDIbBOM=s0" alt="Lawrence Technological University College of Architecture and Design"></a><nav id="mainNav" aria-label="Course navigation"><a href="#about">About Studio</a><div class="course-dropdown" id="morphMenu"><button type="button" class="course-menu-trigger" id="morphTrigger" aria-expanded="false" aria-controls="morphOptions">Morphology<span class="nav-chevron" aria-hidden="true"></span></button><div class="course-subnav" id="morphOptions" hidden><a href="#structure">Structure</a><a href="#program-organization">Program Organization</a></div></div><a href="#enclosure">Enclosure</a><div class="course-dropdown" id="energyMenu"><button type="button" class="course-menu-trigger" id="energyTrigger" aria-expanded="false" aria-controls="energyOptions">Energy<span class="nav-chevron" aria-hidden="true"></span></button><div class="course-subnav" id="energyOptions" hidden><a href="#energy/daylighting">Daylighting</a><a href="#energy/solar-energy">Solar Energy</a></div></div><div class="course-dropdown" id="psMenu"><button type="button" class="course-menu-trigger" aria-expanded="false" aria-controls="psOptions">Program &amp; Site<span class="nav-chevron" aria-hidden="true"></span></button><div class="course-subnav" id="psOptions" hidden><a href="#programsite/site">Site</a><a href="#programsite/program">Program</a><a href="#programsite/canopy">Canopy</a></div></div><a href="#synthesis">Final Synthesis &amp; Analysis</a><a href="/teaching/id3/#collection">Student Work</a></nav></div></header>
 <main id="main-content" tabindex="-1"><div class="shell">
@@ -25541,7 +25541,7 @@ function courseScreen(k){
  if(k==='energy'||k==='programsite'){
   const host=$('#coursePage'), page=location.hash;
   host.innerHTML='<p role="status">Loading '+navNames[k]+'…</p>';
-  import(k==='energy'?'./energy/index.js?v=trim8':'./programsite/index.js?v=kait7').then(module=>{
+  import(k==='energy'?'./energy/index.js?v=trim8':'./programsite/index.js?v=kait8').then(module=>{
    if(location.hash===page)leaveEnergy=module.mount(host,page);
   }).catch(error=>{
    console.error(error);

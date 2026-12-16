@@ -3,7 +3,7 @@
 // elements keep their bay key throughout all four views.
 import * as T from '../../lib/three.module.min.js';
 import {mergeGeometries} from '../../lib/utils/BufferGeometryUtils.js';
-import {plaza} from './kait.js?v=kait7';
+import {plaza} from './kait.js?v=kait8';
 const iron=0x415457,white=0xedece2,stone=0xc9bdab,wood=0xb68151,clay=0xb96e4a;
 const vec=([x,z,y])=>new T.Vector3(x,y,z);
 function kit(scene){

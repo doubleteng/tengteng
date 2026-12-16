@@ -49,7 +49,7 @@ export function mount(host,hash){
   root.querySelectorAll('[data-step]').forEach((b,i)=>b.onclick=()=>set(i));
   set(0);
   try{
-   const [module,data]=await Promise.all([g===2?import('./canopy.js?v=kait7'):import('./plan.js?v=unified6'),
+   const [module,data]=await Promise.all([g===2?import('./canopy.js?v=kait8'):import('./plan.js?v=unified6'),
     g!==2?null:fetch(new URL('./plates/'+item.id+'.bin',import.meta.url),{signal:abort.signal}).then(r=>{
      if(!r.ok)throw Error('Drawing '+r.status);
      return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();

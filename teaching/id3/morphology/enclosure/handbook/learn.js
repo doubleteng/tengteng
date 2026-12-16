@@ -943,12 +943,12 @@ export const lessons={
       "Notched precast wall bay": "Concrete backing wall"
     },
     "steps": [
-      "The roof extends past the enclosed rooms. Columns carry the projecting steel beams, leaving sheltered lanes where vehicles can stop.",
+      "The roof deck rests on cross beams. Each beam spans between girders that bear on steel columns over the rooms and inspection lanes.",
       "Look beneath each roof to find where the glass and metal walls end. The roof keeps rain off the lane while the walls keep the occupied rooms warm.",
       "Clear and patterned glass sit beside dark aluminum. Follow the changes in material across a surface that stays almost flat.",
-      "The outer edge of a metal panel turns back to meet a concealed support. A small gap lets neighboring panels expand independently.",
+      "The flat plate projects beyond its perimeter extrusions. A small gap lets neighboring panels expand independently.",
       "The aluminum face sits in front of a deeper wall. A narrow air space behind the metal gives any water that gets in a way to drain out.",
-      "The folded edge fits into a metal rail. The rail fastens back to the concrete wall, keeping the fixing out of sight."
+      "In this example, two receivers on each vertical rail anchor the plate to the precast wall through the insulation."
     ],
     "sources": [
       [

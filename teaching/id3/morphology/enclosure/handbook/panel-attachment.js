@@ -93,6 +93,9 @@ export function attachmentRows(selection,panel){
       }
     }
     for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.vanBuren){
+    const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
+    for(const q of model.parts)if(ids.has(q.unit))follow(q);
   }else if(model.project.tortosa){
     const units=new Set(panel.map(r=>r.p.unit).filter(Boolean));
     const cast=panel.some(r=>/Fluted GRC|Splayed GRC/.test(r.p.name));

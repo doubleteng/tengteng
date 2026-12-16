@@ -40,6 +40,11 @@ function collect(model){
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
     // Each of the four lantern faces has eight lites per glazing plane.
+    if(model.project.vanBuren&&product.unit?.startsWith("ax/")){
+      if(n.startsWith("Anodised"))add(product.unit,"Aluminium plate",a);
+      if(n==="Flush patterned glazing")add(product.unit,"Patterned glazing strip",a);
+      continue;
+    }
     if(model.project.tortosa&&product.unit?.startsWith('ax/')){
       if(n==='Fluted GRC front shell'||n==='Splayed GRC window reveal')add(product.unit,n==='Fluted GRC front shell'?'Fluted concrete panel':'Angled concrete surround',a);
       if(/^(FE.01|Window transom or sill|Exterior laminated lite|Interior laminated lite|3 mm aluminium opening trim|Recessed concrete sill band|Window head behind GRC|Flat window)/.test(n))

@@ -77,6 +77,19 @@ def installed(f):
    other.append(p)
   parts=other
  x0,x1,y0,y1=z['extent'];d0,d1=z['skin']
+ if key=='van-buren':
+  skylights=[make(p[9]) for p in parts if p[1]=='Roof opening tool']
+  # Rejoin the returns around the high and low slots before drilling the anchors.
+  bays=cc.defaultdict(list);other=[]
+  for p in parts:
+   if p[1]=='Notched precast concrete':bays[p[11]].append(p)
+   elif p[1]!='Roof opening tool':other.append(p)
+  for pieces in bays.values():
+   p=pieces[0][:]
+   mesh=M.batch_boolean([make(t[9]) for t in pieces],Op.Add).to_mesh64()
+   p[9]=np.array(mesh.vert_properties)[:,:3][mesh.tri_verts].flatten().tolist()
+   other.append(p)
+  parts=other
  if key=='tortosa':
   for p in parts:
    if p[2]=='zone' and p[11].startswith('ax/'):
@@ -116,9 +129,9 @@ def installed(f):
   for p in parts:
    if p[2]=='zone' and not re.match(r'^(Mount/)?E-([1-6]) / |^E seam [1-5]/|^E bed [0-5]/',p[11]):
     p[2]='enclosure';p[7]=p[8]=0
- if key in ('barnes','taubman','south-mountain','osu-chiller','museo-jumex'):
+ if key in ('van-buren','barnes','taubman','south-mountain','osu-chiller','museo-jumex'):
   for p in parts:
-   if p[2]=='zone' and (p[11].startswith('side/') if key not in ('south-mountain','taubman','barnes') else p[11].startswith('ax/')):
+   if p[2]=='zone' and (p[11].startswith('side/') if key not in ('south-mountain','taubman','barnes','van-buren') else p[11].startswith('ax/')):
     p[2]='enclosure';p[7]=p[8]=0
  if key=='arizona-hsib':
   for p in parts:
@@ -146,12 +159,17 @@ def installed(f):
  # panel folds behind the original drawing outline.
  setbacks={'artists-ateliers_a1':-.25,'artists-ateliers_d4':-.25,'euravenir':-.255,
  'tortosa':-.49,'erie':-.3,'calgary-library_building':-.245,
- 'yale-british-art':-.49,'spiez':-.1154,'van-buren':-.12,'barnes':-.22}
+ 'yale-british-art':-.49,'spiez':-.1154,'barnes':-.22}
  edge=block(x0,x1,y0-.5,y1+.015,setbacks.get(key,-.22),.65)
  if key=='osu-chiller':
   tools={p[11]:make(p[9]) for p in parts if p[1]=='Aperture tool'}
  def priority(p):
   uid,n,scope,l=p[:4]
+  if key=='van-buren':
+   if n=='Receiver anchor':return 0
+   if scope=='structure':return 1
+   if n=='Concealed receiver':return 2
+   return 4 if l=='backing' else 3
   if key=='tortosa':
    if n=='Stainless concrete anchor':return 0
    if scope=='structure':return 1 if n.endswith('floor') else 2
@@ -314,12 +332,14 @@ def installed(f):
   s=make(p[9])
   if s.is_empty():s=restore(p);tags['restored']+=1
   if s.is_empty():raise ValueError(p[:3])
+  if key=='van-buren' and n in ('Roof deck','Roof skin'):
+   s=cut(s,[o for o in skylights if not disjoint(s,o)])
   if key=='tortosa' and n=='Concrete floor':s=waffle(s)
   if key=='osu-chiller' and n.startswith('Concrete body') and p[11] in tools:s=s-tools[p[11]]
   if key=='national-archives' and (n=='Monolithic precast unit with cast relief' or p[3]=='joint'):
    s=cut(s,[door for door in openings if not disjoint(s,door)])
   if p[2]=='enclosure' and overlap(r,[x0-.1,y0-.1,a-.08],[x1+.1,y1+.1,b+.07]):
-   if key not in ('tortosa','barnes','taubman','south-mountain','osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
+   if key not in ('van-buren','tortosa','barnes','taubman','south-mountain','osu-chiller','pavillon-le-corbusier','national-archives','museo-jumex','olver','evergreen','arizona-hsib') and rank!=10 and not disjoint(s,mask):
     s=s-mask;tags['replaced']+=1
   if p[2]=='structure' and rank==6 and key in setbacks and not disjoint(s,edge):
    if key!='spiez' or n=='Timber box skin':s=s-edge

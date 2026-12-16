@@ -3,86 +3,111 @@ const extrusion='https://www.riversidegroup.net/wp-content/uploads/2022/06/R4-50
 const product='https://www.riversidegroup.net/systems/';
 const pattern='https://drive.google.com/open?id=1lFnTRQmFXxBPTGtfraDV0Cme8tBqf3z5';
 const axon='https://drive.google.com/open?id=1Lp5aovqjBKmH6JtkqWAPWflowON-w59O';
-const scale=.3048*160/112,axis=[-60,177],dist=Math.hypot(...axis),along=axis.map(v=>v/dist),outward=[-along[1],along[0]];
-const length=dist*scale*.555, unit=length/(915-158), h=7, split=h*.415, x0=281,x1=439;
-const origin=[(530-412)*scale+along[0]*(x0-158)*unit,0,along[1]*(x0-158)*unit];
-const lowOpen=[[283,303],[318,333],[358,377],[403,413],[428,438]];
-const highOpen=[[313,318],[413,418]];
-const faceBoundaries=[281,283,303,313,318,333,338,358,377,398,403,413,418,428,438,439];
-const precastEnds=[281,318,369,418,439];
-const colors=['#484e4e','#5b605c','#373f41','#505855'];
-const U=x=>(x-x0)*unit;
-function box(z,layer,id,name,a,b,lo,hi,d,e,col,size,basis,source){
- if(b<=a||hi<=lo||d>=e)return;
+import {wings,footprint,inset,lowOpen,highOpen} from '../cases/van-buren.js';
+const [A,B]=footprint(wings[0]),L=Math.hypot(B[0]-A[0],B[1]-A[1]);
+const origin=[A[0],0,A[1]],along=B.map((b,j)=>(b-A[j])/L),outward=[-along[1],along[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1],sub=(a,b)=>a.map((x,i)=>x-b[i]);
+const colors=['#484e4e','#5b605c','#373f41'],metal='#778681';
+const estimate='Indicative section and spacing. Project shop drawings unavailable.';
+function box(z,layer,id,name,a,b,lo,hi,d,e,col=metal,size=estimate,basis='estimated',source=axon){
  z.part(layer,id,name,{basis,size,source},g=>g.box(name,[(a+b)/2,(lo+hi)/2,(d+e)/2],[b-a,hi-lo,e-d],col));
 }
-function isOpen(arr,x){return arr.some(([a,b])=>x>a&&x<b)}
 function edge(z,id,x,lo,hi,right){
- const s=right?-1:1,offset=.0095,w=U(x)+s*offset;const inward=.025;
+ const s=right?-1:1,w=x+s*.009525,inward=.025;
  const name='R4-500 aluminium perimeter extrusion';
  // Folded shapes follow the manufacturer's section. Cross-section dimensions are diagrammatic.
  const line=[[0,-.003175],[s*.023,-.003175],[s*.023,-.007],[s*.004,-.007],[s*.004,-.053],[s*inward,-.053],[s*inward,-.058],[0,-.058]].map(([u,d])=>[u+w,lo,d]);
  z.part('support',id,name,{basis:'product',size:'R4-500 skin projects ¼–½ in beyond its perimeter extrusion. ⅜ in used here. Extrusion section dimensions estimated.',source:product},g=>g.plate(name,line,[0,hi-lo,0],'#8b9693'));
 }
-function field(z,row,lo,hi,open){
- let group=0;
- for(let i=1;i<faceBoundaries.length;i++){
-  const a=faceBoundaries[i-1],b=faceBoundaries[i],mid=(a+b)/2;group++;
-  const g0=isOpen(open,mid),id=(g0?'Glass':'Plate')+' '+row+'.'+group;
-  if(g0){
-    for(const j of [a,b]){
-     const e=U(j),left=j===a;
-     for(const y of [lo+(hi-lo)*.24,lo+(hi-lo)*.76])box(z,'support',id,'Window jamb bearing at precast opening',e-(left?.043:.006),e+(left?.006:.043),y-.033,y+.033,-.13,-.077,'#6a7779','Indicative jamb support between the flush frame and the concrete return.','estimated',axon);
-    }
-    box(z,'panel',id,'Flush patterned glazing',U(a)+.008,U(b)-.008,lo+.012,hi-.012,-.022,-.00020,'#96b1b2','Project pattern-register. Glass thickness and silk-screen dot pitch are unresolved.','estimated',pattern);
-    for(const x of [a,b])box(z,'support',id,'Flush window frame · exposed edge',U(x)-.008,U(x)+.008,lo+.008,hi-.008,-.077,-.004,'#54615f','Frame footprint diagrammatic. Visible glazing face registers with metal.','estimated',pattern);
-    continue;
+function plate(z,id,l,r,y,t,i){
+ const a=l+.008,b=r-.008,lo=y+.007,hi=t-.007;
+ box(z,'panel',id,'Anodised aluminium face plate · ⅛ in',a,b,lo,hi,-.003175,0,colors[i%3],'Solid aluminium example. Riverside also supplied ACM and perforated panels.','product',project);
+ box(z,'backing',id,'Weather barrier',l,r,y,t,-.20,-.198,'#434544');
+ box(z,'backing',id,'Exterior insulation',l,r,y,t,-.198,-.13,'#cfa86b');
+ const start=a+(id==='Plate corner 0'?.102:0),end=b-(id==='Plate corner 1'?.102:0);
+ for(const x of [start,end]){
+  const s=x===start?1:-1,u=x+s*.022;
+  edge(z,id,x,lo+.009525,hi-.009525,x===end);
+  for(const f of [.18,.82]){
+   const v=lo+f*(hi-lo);
+   // Turn the receiver at a mitred corner so the anchor still lands in concrete.
+   const heel=u+(x===start&&start>a?.323:x===end&&end<b?-.323:0);
+   if(heel!==u){
+    const section=[[-.017,-.058],[-.017,-.075],[.306,-.075],[.306,-.20],[.34,-.20],[.34,-.058]].map(([q,d])=>[u+s*q,v-.05,d]);
+    z.part('support',id,'Concealed receiver',{source:extrusion,size:estimate,basis:'estimated'},g=>g.plate('Concealed receiver',section,[0,.10,0],metal));
+   }else box(z,'support',id,'Concealed receiver',u-.017,u+.017,v-.05,v+.05,-.20,-.058,metal,estimate,'estimated',extrusion);
+   z.part('fixing',id,'Receiver anchor',{source:extrusion,size:estimate,basis:'estimated'},g=>g.tube('Receiver anchor',[heel,v,-.28],[heel,v,-.09],.005,'#555f65'));
   }
-  const gap=.008;box(z,'panel',id,'Anodised aluminium face plate · ⅛ in',U(a)+gap,U(b)-gap,lo+.007,hi-.007,-.003175,0,colors[(i+row)%4],'3.175 mm solid aluminium. Individual widths follow the registered facade diagram; open reveal width estimated.','product',project);
-  if(U(b)-U(a)<.13){
-   const m=(U(a)+U(b))/2;
-   box(z,'support',id,'Narrow edge return',m-.009,m+.009,lo+.014,hi-.014,-.06,-.003175,'#88928d','Edge of model cuts through the backing of an end strip. Width proportional.','estimated',extrusion);
-   for(const y of [lo+(hi-lo)*.22,lo+(hi-lo)*.78])box(z,'support',id,'End strip seat',m-.008,m+.008,y-.04,y+.04,-.13,-.06,'#778681','End seat shown to the precast surface. Fastener positions are indicative.','estimated',extrusion);
-   continue;
-  }
-  edge(z,id,a,lo+.014,hi-.014,false);edge(z,id,b,lo+.014,hi-.014,true);
-  for(const y of [lo+.017,hi-.017])box(z,'support',id,'R4-500 horizontal perimeter extrusion',U(a)+.0345,U(b)-.0345,y-.006,y+.006,-.060,-.003175,'#88928d','Manufacturer perimeter frame. Extrusion dimensions illustrative.','product',extrusion);
  }
+ for(const v of [lo+.015525,hi-.015525])box(z,'support',id,'R4-500 horizontal perimeter extrusion',start+.034525,end-.034525,v-.006,v+.006,-.058,-.003175);
 }
-export default{
- label:'Patterned plate wall · straight face of the long wing',
- origin,along,outward,extent:[0,U(x1),0,h],skin:[-.32,.01],focus:[U(368),split],detail:[2.05,1.85],source:pattern,
- note:'The architect’s assembly diagram registers the low/high glazing slots, metal strips and precast backing separately. Riverside confirms solid ⅛ in plate and recessed perimeter extrusions. Its general R4-500 section establishes the receiver geometry; the project-specific anchors and insulation specification are unresolved.',
+function glass(z,id,a,b,y,t){
+ const f=.035;
+ box(z,'panel',id,'Flush patterned glazing',a+f,b-f,y+f,t-f,-.024,0,'#93b1b5','Silk-screen pattern and glass makeup indicative.','estimated',pattern);
+ for(const u of [a,b-f]){
+  box(z,'support',id,'Window frame jamb',u,u+f,y+.024,t-.024,-.17,0,'#475558');
+  for(const v of [y,t-.024])box(z,'fixing',id,'Window frame seat',u,u+f,v,v+.024,-.25,-.03);
+ }
+ for(const v of [y,t-f])box(z,'support',id,'Window frame transom',a+f,b-f,v,v+f,-.165,0,'#475558');
+}
+function facade(z,len,H,end){
+ const split=H*.415,at=x=>.65+(len-1.30)*(x-158)/757;
+ const tail=end?158:738,count=Math.ceil((at(915)-at(tail))/1.5);
+ const grid=Array.from({length:count+1},(_,j)=>tail+(915-tail)*j/count);
+ // Each band has its own openings. No seam from the other band cuts a lite.
+ for(const [row,y,t,holes] of [[0,0,split,lowOpen],[1,split,H,highOpen]]){
+  const open=end?[]:holes;
+  const cuts=[...new Set([...(end?[]:[158,218,268,318,368,418,468,518,568,618,668,718,...open.flat()]),...grid])]
+   .filter(x=>!open.some(([a,b])=>x>a&&x<b||Math.abs(a-x)===1&&x!==b||Math.abs(b-x)===1&&x!==a)).sort((a,b)=>a-b);
+  const solid=(a,b)=>!open.some(([l,r])=>l<(a+b)/2&&r>(a+b)/2)&&a<tail;
+  for(let j=1;j<cuts.length;j++){
+   const a=cuts[j-1],b=cuts[j],id=row+'.'+j;
+   if(solid(a,b))plate(z,'Plate '+id,at(a),at(b),y,t,j+row);
+   else glass(z,'Glass '+id,at(a),at(b),y,t);
+  }
+  const joints=end?[]:[158,218,268,318,369,418,468,519,568,617,668,717,738];
+  for(let j=1;j<joints.length;j++){
+   const l=joints[j-1],r=joints[j],xs=[l,...open.flat().filter(x=>x>l&&x<r),r];
+   for(let k=1;k<xs.length;k++)if(solid(xs[k-1],xs[k]))
+    box(z,'backing','Precast backup '+j,'Notched precast concrete',at(xs[k-1]),at(xs[k]),y,t,-.37,-.20,'#adb0a5');
+  }
+ }
+ for(const [i,a,b] of [[0,0,.65],[1,len-.65,len]]){
+  box(z,'backing','Precast backup corner '+i,'Notched precast concrete',a,b,0,H,-.37,-.20,'#adb0a5');
+  plate(z,'Plate corner '+i,a,b,0,H,i);
+ }
+ box(z,'secondary','Head','Wall head closure',0,len,H,H+.70,-.27,0,'#54595c');
+}
+export default {singleSource:true,
+ label:'Patterned plate wall · long wing',origin,along,outward,extent:[0,L,0,6.32],skin:[-.38,.01],focus:[L*.266,2.6],detail:[2.05,1.85],source:pattern,
+ note:'The architect’s diagrams separate the glazing slots, aluminium strips and notched precast bays. The pattern is repeated on unmeasured elevations. Plate selection, insulation, corners and anchors are illustrative.',
  captions:{
-  "3": "Upper and lower metal strips frame staggered slots of flush glazing. The face plate projects past its perimeter extrusion, leaving a shadow line at the neighboring plate.",
-  "4": "Each ⅛ in anodised aluminium plate sits on a perimeter extrusion outside the precast concrete backup. The concrete joints follow a different register from the narrower metal strips.",
-  "5": "The R4-500 perimeter extrusion engages a concealed receiver behind the joint. The project axon identifies the precast backing, while the manufacturer’s section supplies the receiver geometry; the project anchor and spacing remain unresolved."
-},
+  3:'The glass and aluminium share an outside face. The narrower aluminium joints do not dictate the concrete bay width.',
+  4:'An anodised plate projects beyond its perimeter extrusion. A drainage cavity separates the rails from the insulation.',
+  5:'Two pairs of concealed receivers connect the extrusions to the precast wall. The attachment layout is illustrative.'
+ },
  build(z){
-  const width=U(x1);
-  box(z,'primary','Floor structure','Concrete floor at precast base',0,width,-.13,0,-1.4,-.125,'#abb0a6','Local edge cropped at the precast backup. Slab thickness proportional.','estimated',axon);
-  box(z,'secondary','Roof structure','Steel edge of roof framing',0,width,h-.32,h,-.45,-.15,'#707977','Plan/axon locates the perimeter framing. Section dimensions indicative.','estimated',axon);
-  for(const [r,lo,hi,open] of [[0,0,split,lowOpen],[1,split,h,highOpen]]){
-   // The shadow line in the metal does not force a seam in the concrete behind it.
-   for(let j=1;j<precastEnds.length;j++){
-    const l=precastEnds[j-1],rr=precastEnds[j],cuts=[...new Set([l,rr,...open.flat().filter(v=>v>l&&v<rr)])].sort((a,b)=>a-b);
-    for(let k=1;k<cuts.length;k++){
-     const a=cuts[k-1],b=cuts[k];
-     if(isOpen(open,(a+b)/2))continue;
-     box(z,'backing','Precast backup '+j,'Precast concrete bay with window notch',U(a)+.002,U(b)-.002,lo,hi,-.30,-.13,'#adb0a5','Concrete wall confirmed by the architect’s exploded axon. The model uses a 170 mm illustrative wall thickness.','estimated',axon);
-    }
-   }
-   field(z,r,lo,hi,open);
-   for(const x of faceBoundaries.slice(1,-1)){
-    const a=U(x),lop=isOpen(open,x-.2),rop=isOpen(open,x+.2);
-    if(lop||rop)continue;
-    const id='Receiver at joint '+x;
-    box(z,'joint',id,'Recessed reveal behind two metal edges',a-.031,a+.031,lo+.007,hi-.007,-.067,-.060,'#424d4e','R4-500 joint diagram identifies the recessed frame behind the floating face. Reveal and leg dimensions illustrative.','product',extrusion);
-    for(const y of [lo+(hi-lo)*.22,lo+(hi-lo)*.78]){
-     box(z,'fixing',id,'Concealed receiver flange against precast',a-.055,a+.055,y-.040,y+.04,-.130,-.123,'#879490','System attachment to backing. Project-specific anchor type and spacing unresolved.','estimated',extrusion);
-     box(z,'support',id,'Projecting receiver leg',a-.006,a+.006,y-.040,y+.04,-.123,-.062,'#778681','Load path from concealed receiver to perimeter extrusion. Leg depth proportional.','estimated',extrusion);
-     box(z,'fixing',id,'Receiver return under perimeter rail',a-.043,a+.043,y-.039,y+.039,-.065,-.054,'#879490','Section geometry follows manufacturer diagram. Local site fit is unverified.','product',extrusion);
-    }
+  for(const [i,w] of wings.entries()){
+   const ring=footprint(w),inner=inset(ring,1);
+   for(let j=0;j<4;j++){
+    const k=(j+1)%4,a=ring[j],b=ring[k],len=Math.hypot(...sub(b,a)),u=sub(b,a).map(q=>q/len);
+    const left=dot(sub(inner[j],a),u),right=dot(sub(inner[k],b),u);
+    const n=sub(a,inner[j]).map((q,h)=>q+left*u[h]);
+    const prefix=i||j?'ax/'+n[0]+'/0/'+n[1]+'/'+i+'-'+j+'/':'';
+    const wall={part(layer,id,name,spec,draw){
+     z.part(layer,prefix+id,name,spec,receiver=>{
+      const g=Object.create(receiver);
+      g.mesh=(name,v,f,c)=>receiver.mesh(name,v.map(([x,y,d])=>{
+       // Mitre both ends on the common bisector, including the backing.
+       if(Math.abs(x)<1e-7)x=-d*left;
+       if(Math.abs(x-len)<1e-7)x=len-d*right;
+       const q=sub(a,A).map((e,h)=>e+x*u[h]+d*n[h]);
+       return [dot(q,along),y,dot(q,outward)];
+      }),f,c);
+      draw(g);
+     });
+    }};
+    facade(wall,len,w.height-.82,j%2);
    }
   }
  }

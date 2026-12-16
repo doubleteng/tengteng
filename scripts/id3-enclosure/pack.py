@@ -155,6 +155,16 @@ def pack(f):
    if j in shards:continue
    q=records[j];w=(1 if q[3] in ['support','primary','secondary','fixing'] else 3 if q[3] in ['joint','backing'] else 9)
    c=cost+(w if q[2]=='zone' else 24)
+   if key=='van-buren':
+    route={'Anodised aluminium face plate · ⅛ in':['R4-500 aluminium perimeter extrusion'],
+     'R4-500 aluminium perimeter extrusion':['Concealed receiver'],'Concealed receiver':['Receiver anchor'],
+     'Receiver anchor':['Notched precast concrete'],'Flush patterned glazing':['Window frame jamb'],
+     'Window frame jamb':['Window frame seat'],
+     'Notched precast concrete':['Interior floor','Notched precast concrete'],
+     'Window frame seat':['Interior floor','Notched precast concrete','Window frame seat','Window frame jamb','Wall head closure']}
+    if q[1]=='Window frame jamb' and q[11]!=records[i][11]:continue
+    if q[1] in route and records[i][1] not in route[q[1]]:continue
+    c=cost+1
    if key=='tortosa':
     route={'Fluted GRC front shell':['Rear attachment tab'],'Splayed GRC window reveal':['Rear attachment tab'],
      'Rear attachment tab':['Lower bearing seat','Upper restraint'],
@@ -344,7 +354,7 @@ def pack(f):
    near=[ids[k] for k in links[j] if k in ids and hsibBay(records[k])==hsibBay(q)]
   if key=='evergreen' and q[1]=='Wood sun fin':near=[ids[k] for k in links[j] if k in ids and records[k][1]=='Fin outrigger']
   if key=="erie" and q[1].endswith("bearing pad"):near=[ids[k] for k in links[j] if k in ids]
-  if key in ('tortosa','barnes','taubman'):
+  if key in ('van-buren','tortosa','barnes','taubman'):
    near=[ids[k] for k in links[j] if k in ids]
   packed.append([cat,q[0],q[1],q[3],q[10],q[11],q[12],s,ref.tolist(),ids.get(parent[j],-1),near])
  raw=json.dumps([shapes,packed]+([1/scale] if scale!=100000000 else []),separators=(',',':'),ensure_ascii=False).encode('utf8')

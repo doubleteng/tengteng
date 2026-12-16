@@ -113,11 +113,11 @@ export function overlay(root,p,f){
   for(const pair of u.guides||[]){
    pts.push(pair[0],pair[1].clone().addScaledVector(u.normal,5*d));
   }
-  if(!pts.length)for(const s of [-1,1])pts.push(u.at(.39*u.L*s,-.19),u.at(.39*u.L*s,5*d));
+  if(!pts.length)for(const s of [-1,1])pts.push(u.at(.39*u.L*s,-.19),u.at(.39*u.L*s,(u.secondary?3:5)*d));
   const g=new T.BufferGeometry().setFromPoints(pts);
   const lines=new T.LineSegments(g,new T.LineDashedMaterial({color:0x394c50,dashSize:.059,gapSize:.039}));
   lines.computeLineDistances();root.add(lines);
-  if(u.pv)return;
+  if(u.pv||u.secondary)return;
   const s=u.along.y<0?1:-1;
   const r=.29*u.W,t=u.L/2;
   path([u.at(s*t*.32,d*3+.114,r),u.at(s*(t+.12),d*3+.097,r),u.at(s*(t+.21),d*3-.17,r)].map(a=>a.toArray()),0x187aa8,.013);

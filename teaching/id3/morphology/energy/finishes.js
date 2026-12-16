@@ -36,6 +36,21 @@ export function finishes(f,id){
     vec2 wall=vec2(metre.x+metre.z,metre.y);
     float detail=1.-smoothstep(.022,.11,length(fwidth(wall)));
     float grain=fract(sin(dot(floor(metre*40.),vec3(25.4,17.23,31.1)))*2785.);
+    ${id===6?`
+    // The concrete is the interior finish as well as the exterior skin.
+    // Derive the board coordinates in world space, including the splayed ends.
+    vec3 front=normalize(cross(dFdx(metre),dFdy(metre)));
+    if(distance(tone,vec3(${rgb(0xb7b7b3)}))<.002&&abs(front.y)<.7){
+     vec2 axis=normalize(vec2(-front.z,front.x));
+     vec2 face=vec2(dot(axis,metre.xz),metre.y-9.9);
+     vec2 grid=face/vec2(.9,1.8);
+     vec2 dd=max(fwidth(grid),vec2(.0001));
+     vec2 line=smoothstep(vec2(0.),dd+.003,min(fract(grid),1.-fract(grid)));
+     float panel=fract(37.31*sin(dot(floor(grid),vec2(15.17,41.8))));
+     float tie=length((fract(grid*vec2(2.,3.))-.5)*vec2(.45,.6));
+     float hole=1.-smoothstep(.009,.017+length(dd)*.4,tie);
+     diffuseColor.rgb*=.86+.11*panel+detail*(.07*(grain-.5)-.36*(1.-min(line.x,line.y))-.58*hole);
+    }else`:''}
     if(distance(tone,vec3(${rgb(table[1])}))<.002){
      vec2 bond=wall/vec2(.226,.076);
      bond.x+=mod(floor(bond.y),2.)*.5;

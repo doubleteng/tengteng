@@ -1,12 +1,14 @@
 import {controls} from './daylight.js?v=build6';
-import {transport} from './transport.js?v=build6';
+import {transport} from './transport.js?v=cut7';
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
 import {v} from './fabric.js?v=build6';
-import {studyTools} from './study-tools.js?v=build6';
-import {supportView,alignNumbers,routeFrame} from './supports.js?v=build6';
-import {overlay} from './sections.js?v=build6';
-import {construct} from './building.js?v=build6';
+import {assemblySection,cutSolids} from './solids.js?v=cut7';
+import {groundPlane} from './ground.js?v=cut7';
+import {studyTools} from './study-tools.js?v=cut7';
+import {supportView,alignNumbers,routeFrame} from './supports.js?v=cut7';
+import {overlay} from './sections.js?v=cut7';
+import {construct} from './building.js?v=cut7';
 
 function clear(group){
  group.traverse(o=>{
@@ -47,8 +49,23 @@ export async function study(container,p,selectUnit){
  key.castShadow=true;key.shadow.mapSize.set(2048,2048);
  key.shadow.bias=-.000065;key.shadow.normalBias=.012;
  key.color.set(0xfff0d5);
- const ground=new T.Mesh(new T.PlaneGeometry(radius*3,radius*3),new T.ShadowMaterial({opacity:.38}));
- ground.rotation.x=-Math.PI/2;ground.position.set(center.x,Math.max(0,f.bounds.min.y)-.015,center.z);ground.receiveShadow=true;
+ const ground=groundPlane(f,p,planes);
+ let caps=null;
+ function discardCaps(){
+  caps?.userData.dispose();caps=null;delete canvas.dataset.caps;
+ }
+ function seal(){
+  discardCaps();
+  if(wide)return;
+  // Include planes in transit as the section box closes over the detail.
+  // A plane completely beyond the model can also discard it wholesale.
+  const active=planes.filter(q=>q.intersectsBox(f.bounds));
+  if(step===3)caps=cutSolids(f,u,planes);
+  else if(active.length)caps=cutSolids(f,spread?u:null,planes);
+  if(!caps)return;
+  caps.userData.spread(spread);scene.add(caps);
+  canvas.dataset.caps=String(caps.children.filter(m=>m.isMesh).reduce((a,m)=>a+m.geometry.attributes.position.count/3,0));
+ }
  scene.add(ground,key.target);
  for(const m of f.batches)if(m.isMesh){
   m.receiveShadow=true;m.castShadow=!m.material.transparent;m.material.clipShadows=false;
@@ -56,9 +73,10 @@ export async function study(container,p,selectUnit){
  }
  const paint=()=>{
   if(wide)alignNumbers(extras,camera,canvas.clientHeight||600);
+  ground.userData.syncCut();bounce.slice();
   renderer.render(scene,camera);
  };
- const bounce=transport(f,scene,paint,container,p.modelId,renderer.getContext().getParameter(renderer.getContext().MAX_3D_TEXTURE_SIZE));
+ const bounce=transport(f,scene,paint,container,p.modelId,renderer.getContext().getParameter(renderer.getContext().MAX_3D_TEXTURE_SIZE),planes);
  let drag=false;
  const original=f.batches.map(m=>m.material);
  const ghost=f.batches.map(m=>m.isMesh?new T.MeshBasicMaterial({color:0x69878a,depthWrite:false,transparent:true,opacity:m.material.transparent?.008:.027,side:T.FrontSide}):new T.LineBasicMaterial({color:0x587174,transparent:true,depthWrite:false,opacity:.036}));
@@ -80,13 +98,17 @@ export async function study(container,p,selectUnit){
    key.position.copy(key.target.position).addScaledVector(ui.pos,radius*2+50);
    Object.assign(key.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:.1,far:radius*5+120});
    key.shadow.camera.updateProjectionMatrix();
-   ground.visible=step===0;key.castShadow=step!==3;
+   key.castShadow=step!==3;
    key.intensity=step===3?2.2:shade?5.8:3.1;
-   ambient.intensity=step===3?1.95:shade?.19:1.08;
+   ambient.intensity=step===3?1.95:shade?(p.modelId===6?.34:.19):1.08;
+   if(p.modelId===6)for(let j=0;j<f.batches.length;j++){
+    const m=f.batches[j];
+    if(m.isMesh&&m.material.transparent)m.material.opacity=shade?.08:.23;
+   }
    if(step===3)key.position.copy(center).add(v(-12,19,15));
    renderer.shadowMap.needsUpdate=true;
    if(step===1&&u.pv){clear(extras);ink.rays(u,null,ui.pos,ui.light)}
-   bounce.update(shade?u:null,ui.pos,shade&&step===2);
+   bounce.update(shade,ui.pos,shade&&step===2);
    paint();
  }
  function distance(){return camera===ortho?520:extent/(2*Math.tan(21*Math.PI/180))}
@@ -111,6 +133,12 @@ export async function study(container,p,selectUnit){
    if(Math.abs(u.normal.y)<.6)src.addScaledVector(u.normal,-1.9);
    dir=across?v(1,.36,side*.46):v(side*.46,.36,1);
    span=Math.max(6,unit*1.55,(o.y-base)*1.29)*Math.max(1,1.05/aspect);
+   if(p.modelId===6&&u.title==='Chapel clerestory'){
+    // Look along the slot from inside the raked nave. Keep both the beam
+    // soffit above the opening and the sun patch at the seats in the frame.
+    src.copy(o).add(v(-4.4,-1.76,-.45));
+    dir.set(-.55,-.095,1);span=Math.max(9.25,13/aspect);
+   }
   }
   if(step===1&&u.pv){
    // Look across the incidence plane to read the normal and the beam separately.
@@ -153,15 +181,46 @@ export async function study(container,p,selectUnit){
   const {k,t,sign}=cutState;
   limits[({x:0,y:2,z:4})[k]+(sign<0?1:0)]=sign*t;
  }
+ // Copy only the installed glass triangles. A flat rectangle would also
+ // outline the voids of arched windows and project beyond sloping reveals.
+ function highlightOpening(){
+  const coords=[],pt=v();
+  for(const p of u.parts){
+   if(!p.glazed)continue;
+   const g=p.g,attr=g.attributes.position;
+   for(let j=0;j<(g.index?.count??attr.count);j++){
+    pt.fromBufferAttribute(attr,g.index?g.index.getX(j):j).applyMatrix4(p.m);
+    coords.push(pt.x,pt.y,pt.z);
+   }
+  }
+  if(!coords.length)return;
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+  const fill=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffa117,transparent:true,opacity:.28,
+   depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,clippingPlanes:planes}));
+  const edges=new T.LineSegments(new T.EdgesGeometry(g,25),new T.LineBasicMaterial({
+   color:0xff9c0b,transparent:true,depthWrite:false,clippingPlanes:planes}));
+  fill.renderOrder=5;edges.renderOrder=6;extras.add(fill,edges);
+ }
+ function chooseWindow(unit){
+  if(raf)finish();
+  // Keep the orbit, section and complete light field. Only a deliberate
+  // window choice can change the object that the Assembly tab will open.
+  u=unit;tools.anchor(u);
+  canvas.dataset.opening=String(u.id);
+  selectUnit(u,step,false);
+  clear(extras);highlightOpening();paint();
+ }
  function adjustCut(state){
   if(raf)finish();
   cutState=state;
   const limits=planes.map(()=>radius*4);
   clipLimits(limits);planes.forEach((plane,j)=>plane.constant=limits[j]);
+  seal();
   paint();
  }
  function moveParts(d){
-  if(d!==spread){f.shift(u,d);spread=d}
+  if(d!==spread){f.shift(u,d);spread=d;caps?.userData.spread(d)}
   tools.spacing(d/gap());
   if(step===3&&!wide){
    clear(extras);
@@ -186,6 +245,7 @@ export async function study(container,p,selectUnit){
   if(i===3&&step===3&&wide===load&&selection===u)return;
   const initial=step===-1,sameInterior=!selection.pv&&selection===u&&(step===1||step===2)&&(i===1||i===2);
   cancelAnimationFrame(raf);cancelAnimationFrame(spacingFrame);raf=spacingFrame=0;
+  if(!sameInterior)discardCaps();
   if(!initial&&u.pv)f.highlight(u,false);
   if(selection!==u&&spread){f.shift(u,0);spread=0}
   u=selection;step=i;wide=!!load;
@@ -196,39 +256,27 @@ export async function study(container,p,selectUnit){
   canvas.dataset.mode=wide?'load':i===3?'assembly':i===2?'beams':i===0?'building':u.pv?'array':'aperture';
   clear(extras);
   if(i===1&&u.pv)f.highlight(u,true);
-  if((i===1||i===2)&&!u.pv){
-   const frame=new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([s,t])=>u.at(s*u.L/2,.071,t*u.W/2)));
-   extras.add(new T.Line(frame,new T.LineBasicMaterial({color:0xee9d19,clippingPlanes:planes})));
-  }
+  if((i===1||i===2)&&!u.pv)highlightOpening();
+  ground.userData.update(i,wide,u);
   if(wide)supportView(extras,f,u);
-  ui.show(i,u);cutState=tools.show(u,i,wide);
+  ui.show(i,u);cutState=tools.show(u,i,wide,sameInterior);
   resize();
   if(i===3)tools.spacing(opening);
   for(const m of f.batches)if(m.isLineSegments&&!wide)m.material.opacity=i===0?.145:i===1||i===2?.34:.57;
   const planeStart=planes.map(q=>q.constant),limits=planes.map(()=>radius*4);
-  const axes=[v(-1,0,0),v(1,0,0),v(0,-1,0),v(0,1,0),v(0,0,-1),v(0,0,1)];
-  if(i===3&&!wide){
-   axes[0]=u.along.clone().negate();axes[1]=u.along.clone();
-   axes[2]=u.normal.clone().negate();axes[3]=u.normal.clone();
-   axes[5].crossVectors(u.along,u.normal).normalize();axes[4].copy(axes[5]).negate();
-  }
+  const section=i===3&&!wide?assemblySection(p,u,gap()):null;
+  const axes=section?section.map(q=>q.normal):[v(-1,0,0),v(1,0,0),v(0,-1,0),v(0,1,0),v(0,0,-1),v(0,0,1)];
   axes.forEach((n,j)=>{
    if(planes[j].normal.distanceTo(n)>.001)planeStart[j]=radius*4;
    planes[j].normal.copy(n);
+   if(section)limits[j]=section[j].constant;
   });
-  if(i===3&&!wide){
-   const margin=u.title==="Photovoltaic louver"?.085:p.form==='vault'?1.16:p.form==='louver'?.19:.42;
-   planes.forEach(({normal},j)=>{
-    const marginInside=p.form==='vault'?2.27:p.form==='leaf'?1.88:p.form==='cone'?1.96:u.pv?2.35:1.39;
-    const reach=j<2?u.L/2+margin:j>=4?u.W/2+.16:j===2?5*gap()+1.04:marginInside;
-    limits[j]=-normal.dot(u.origin)+reach;
-   });
-  }
   clipLimits(limits);
   if(sameInterior){
    // Do not call OrbitControls.update(), fit, or write any camera value.
    // This includes a hand-panned target and the user's current axon zoom.
    planes.forEach((q,j)=>q.constant=limits[j]);
+   seal();
    solar.visible=false;extras.visible=true;
    illuminate();return;
   }
@@ -254,6 +302,7 @@ export async function study(container,p,selectUnit){
    const travel=next>0?Math.max(0,(t-.36)/.64):Math.min(1,t*1.65);
    const d=prev+(next-prev)*travel*travel*(3-2*travel);
    if(d!==spread)moveParts(d);
+   seal();
    if(t===1)renderer.shadowMap.needsUpdate=true;
    posing=true;ctrl.update();posing=false;paint();
   }
@@ -278,16 +327,23 @@ export async function study(container,p,selectUnit){
   const b=canvas.getBoundingClientRect();
   raycaster.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera);
   const hits=raycaster.intersectObjects(f.batches.filter(m=>m.isMesh),false);
+  const occluder=caps?raycaster.intersectObjects(caps.children.filter(m=>m.isMesh),false)[0]?.distance:undefined;
   for(const hit of hits){
    if(planes.some(plane=>plane.distanceToPoint(hit.point)<-.0001))continue;
+   // The plane cap is opaque too, so do not pick a window hidden behind it.
+   if(occluder<hit.distance-.0001)break;
    const n=hit.object.userData.ids[hit.faceIndex];
-   if(n>=0){show(step===2?2:1,f.units[n]);break}
+   if(n>=0){
+    if(!u.pv&&step>0)chooseWindow(f.units[n]);
+    else show(1,f.units[n]);
+    break;
+   }
    if(!hit.object.material.transparent)break;
   }
  });
  resize();
  return {show,dispose(){
-  cancelAnimationFrame(spacingFrame);ghost.forEach(m=>m.dispose());original.forEach(m=>m.dispose());bounce.dispose();observer.disconnect();cancelAnimationFrame(raf);ctrl.dispose();clear(scene);
+  discardCaps();cancelAnimationFrame(spacingFrame);ghost.forEach(m=>m.dispose());original.forEach(m=>m.dispose());bounce.dispose();observer.disconnect();cancelAnimationFrame(raf);ctrl.dispose();clear(scene);
   renderer.dispose();renderer.forceContextLoss();canvas.remove();
  }};
 }

@@ -84,6 +84,7 @@ export function bregenz(f){
   }
  }
  // Adjacent laminated panels overlap in plan, with fixing clips on vertical outriggers.
+ const screens=[];
  for(const face of [2,1,3,0]){
   const rot=face*Math.PI/2;
   for(let j=0;j<18;j++){
@@ -105,17 +106,19 @@ export function bregenz(f){
     const y=1.5+row*3;
     if(!row&&((face===0&&j>=2&&j<5)||(face===2&&j>12)))continue;
     const index=clear.findIndex((d,i)=>i>0&&y+1.465>storeys[i]+d&&y-1.465<storeys[i+1]-.8);
-    const level=storeys[index],inlet=index>0;
-    const u=inlet?aperture('Etched glass screen',.11,y,z,2.93,1.72,Math.PI/2,{
-     floor:level,layers:['Concrete and inner skin','Steel outriggers','Laminated etched glass','Retaining clips']
-    }):null;
+    const inlet=index>0;
+    const level=inlet?storeys[index]:storeys.findLast(h=>h<=y);
+    const u=aperture('Etched glass screen',.11,y,z,2.93,1.72,Math.PI/2,{
+     secondary:!inlet,floor:level,layers:['Concrete and inner skin','Steel outriggers','Laminated etched glass','Retaining clips']
+    });
+    // Keep the original inlet identifiers and attach each remaining screen
+    // to its own installed outriggers, clips and through-bolts.
+    if(!inlet)screens.push(f.units.pop());
     const tilt=.047;
-    if(u){
-     u.origin.copy(map(.11,y,z,rot));
-     spin(u.normal,rot+tilt);
-     const across=spin(v(0,0,1),rot+tilt);
-     u.at=(s=0,h=0,r=0)=>u.origin.clone().addScaledVector(u.along,s).addScaledVector(u.normal,h).addScaledVector(across,r);
-    }
+    u.origin.copy(map(.11,y,z,rot));
+    spin(u.normal,rot+tilt);
+    const across=spin(v(0,0,1),rot+tilt);
+    u.at=(s=0,h=0,r=0)=>u.origin.clone().addScaledVector(u.along,s).addScaledVector(u.normal,h).addScaledVector(across,r);
     plate(.11,y,z,.021,2.93,1.72,glass,rot,u,3,tilt);
     for(const s of [-1,1]){
      const off=s*(pitch/2-.12),x=.11+Math.sin(tilt)*off;
@@ -125,17 +128,16 @@ export function bregenz(f){
       plate(.87,Y,z+s*(pitch/2-.067),.074,.085,.135,steel,rot,u,1);
       plate(x-.0115,Y,z+off,.003,.08,.08,0x263435,rot,u,2,tilt);
       plate(x-.028,Y,z+off,.032,.088,.085,alu,rot,u,4);
-      if(u){
-       const enter=map(x-.046,Y,z+off,rot),end=map(x+.071,Y,z+off,rot);
-       plate(x+.0125,Y,z+off,.117,.014,.014,steel,rot,u,5,tilt);
-       plate(x-.056,Y,z+off,.02,.03,.03,alu,rot,u,5,tilt);
-       (u.guides??=[]).push([end,enter]);
-      }
+      const enter=map(x-.046,Y,z+off,rot),end=map(x+.071,Y,z+off,rot);
+      plate(x+.0125,Y,z+off,.117,.014,.014,steel,rot,u,5,tilt);
+      plate(x-.056,Y,z+off,.02,.03,.03,alu,rot,u,5,tilt);
+      (u.guides??=[]).push([end,enter]);
      }
     }
    }
   }
  }
+ for(const u of screens){u.id=f.units.length;f.units.push(u)}
  // Recessed glazed vestibule at the missing ground-level panels.
  for(const [face,start,n] of [[0,2,3],[2,13,5]])for(let i=start;i<start+n;i++){
   plate(.44,1.46,(i-8.5)*pitch,.04,2.92,pitch-.048,glass,face*Math.PI/2);

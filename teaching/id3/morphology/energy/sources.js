@@ -5,7 +5,7 @@ export const references = {
   "nelson-atkins-museum-bloch-building": "https://archeyes.com/the-nelson-atkins-museum-of-art-expansion-by-steven-holl-architects/",
   "bagsvrd-church": "https://www.bagsvaerdkirke.dk/in-english/architecture/utzons-article",
   "billie-jean-king-main-library": "https://www.archdaily.com/953006/billie-jean-king-main-library-skidmore-owings-and-merrill?ad_medium=gallery",
-  "rw-concrete-church": "https://www.archdaily.com/483198/rw-concrete-church-nameless-architecture?video=true",
+  "rw-concrete-church": "https://www.architecturelab.net/rw-concrete-church-nameless-architecture/",
   "university-of-jyvaskyla-main-building": "https://www.alvaraalto.fi/en/architecture/university-of-jyvaskyla/",
   "kimbell-art-museum-kahn-building": "https://kimbellart.org/content/kahn-building-detail",
   "the-menil-collection": "https://fondazionerenzopiano.org/en/project/menil-collection/",

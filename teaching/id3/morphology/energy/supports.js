@@ -58,9 +58,6 @@ export function supportView(root,f,u){
   const tip=new T.Mesh(new T.ConeGeometry(3.25*r,r*8,16),gold);
   tip.position.lerpVectors(a,b,.65);tip.quaternion.copy(path.quaternion);tip.renderOrder=7;root.add(tip);
  }
- const bottom=u.load.at(-1);
- const ground=new T.Mesh(new T.CylinderGeometry(span*.11,span*.11,span*.009,64),new T.MeshBasicMaterial({color:0x9f9a83,transparent:true,opacity:.68}));
- ground.position.copy(bottom);ground.position.y-=span*.0045;root.add(ground);
  // Numbered callouts connect each leg in space to the matching sidebar row.
  let n=0;
  const labels=u.loadLabels,points=u.load;

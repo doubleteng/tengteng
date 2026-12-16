@@ -146,14 +146,15 @@ function cache(bounds){
  }
  return {data,deposit,cells,origin:origin.toArray(),scale:scale.map((s,i)=>s/cells[i])};
 }
-function* run({origin,axis,normal,sun,L,W,request,unitId,mode=0,progressive}){
- const O=new V(...origin),X=new V(...axis),N=new V(...normal),S=new V(...sun);
- const Z=new V().crossVectors(X,N),dots=[],power=[],lines=[],rgb=[],widths=[];
+// A single set of paths per solar vector serves all apertures, cameras and
+// sections. Bucket by the actual glazing hit, never by the aimed-at window.
+function* run({sun,request,mode=0,progressive}){
+ const S=new V(...sun),dots=[],power=[];
  const bounds=new Box3(new V(...world[0]),new V(...world[1]));
  const size=bounds.getSize(new V()),centre=bounds.getCenter(new V());
- const key=sun.join(',')+'/'+mode,changed=key!==lastSun;
- const field=changed?cache(bounds):stored;
- const direct=[],sky=[];
+ const key=sun.join(',')+'/'+mode;
+ if(stored&&lastSun===key){postMessage({...stored,request});return}
+ const field=cache(bounds),groups=new Map();
  let seed=9723;
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  function diffuse(n){
@@ -161,38 +162,43 @@ function* run({origin,axis,normal,sun,L,W,request,unitId,mode=0,progressive}){
   return new V(r*Math.cos(a),z,r*Math.sin(a)).add(n).normalize();
  }
  const range=size.length()+5;
- function shoot(target,d,gain,scattered,record=false){
-  let o=target.clone().addScaledVector(d,-range),inside=false,bounces=0,entered=false,through=false;
+ function shoot(target,d,gain,scattered){
+  let o=target.clone().addScaledVector(d,-range),inside=false,bounces=0;
   const energy=(scattered?new V(.7,.83,1):new V(1,.86,.57)).multiplyScalar(gain);
-  const path=record?[]:null;
-  let entry;
+  let entry,entryNormal,pool,path,received=false;
   for(let k=0;k<32;k++){
    const hit=nearest(o,d);
    if(!hit)break;
    const {p,n,glass,color}=hit;
-   if(record){
-    const delta=p.clone().sub(O),depth=delta.dot(N);
-    if(!entered&&glass&&(hit.unit===unitId&&unitId!=null||Math.abs(depth)<.35&&Math.abs(delta.dot(X))<L/2+.005&&Math.abs(delta.dot(Z))<W/2+.005)){
-     entered=true;entry=p;
-    }
-    if(entered){
-     if(depth<-.08)through=true;
-     let start=o;
-     if(!path.length&&o.distanceTo(p)>3.8)start=p.clone().addScaledVector(d,-3.8);
+   if(glass&&!entry&&bounces===0&&hit.unit>=0&&!openings[hit.unit]?.interior){
+    // Only real windows can start a displayed path. Interior diffusers,
+    // guardrails and furniture are still part of the transport geometry.
+    const owner=hit.unit;
+    let group=groups.get(owner);
+    if(!group){group={direct:[],sky:[]};groups.set(owner,group)}
+    entry=p;entryNormal=n;
+    pool=scattered?group.sky:group.direct;
+    if(pool.length<(scattered?40:96))path=[];
+   }
+   if(path&&bounces<=2){
+    if(o.distanceToSquared(p)>.000025){
+     const start=!path.length&&o.distanceTo(p)>1.9?p.clone().addScaledVector(d,-1.9):o;
      path.push([start,p,bounces]);
     }
+    if(!glass&&entryNormal.dot(entry)-entryNormal.dot(p)>.056)received=true;
    }
    if(glass){
     const eta=inside?1.52:1/1.52,c=-d.dot(n),q=1-eta*eta*(1-c*c);
-    if(q<0||rnd()<.0426+.9574*(1-c)**5){d.reflect(n);bounces++}
-    else{
+    if(q<0||rnd()<.0426+.9574*(1-c)**5){
+     if(p===entry)path=null;
+     d.reflect(n);bounces++;
+    }else{
      d.multiplyScalar(eta).addScaledVector(n,eta*c-Math.sqrt(q)).normalize();
      inside=!inside;energy.multiplyScalar(.97);
      if(!inside&&mode&&rnd()<mode){d=diffuse(n).negate();bounces++}
     }
    }else{
-    // The shadow pass already accounts for the direct component.
-    if(!record&&(bounces||scattered)){
+    if(gain&&(bounces||scattered)){
      field.deposit(p,n,energy);
      if(dots.length<48000){dots.push(...p);power.push(...energy)}
     }
@@ -203,74 +209,87 @@ function* run({origin,axis,normal,sun,L,W,request,unitId,mode=0,progressive}){
    }
    o=p.clone().addScaledVector(d,.00015);
   }
-  if(record&&through&&path.length)(scattered?sky:direct).push({path,entry});
+  if(path&&received&&path.length>1)pool.push({path,entry});
  }
- // Trace a separate set of actual, three-dimensional paths for the selected
- // aperture. No endpoint is projected to a section, even after a cut moves.
- seed=8891+unitId;
- for(let i=0;i<1920;i++){
-  if(!(i%192))yield;
-  const scatter=i%3===0||S.dot(N)<=0;
-  const d=(scatter?diffuse(N):S.clone()).negate();
-  if(d.y>=0)continue;
-  const pt=O.clone().addScaledVector(X,(rnd()-.5)*L*.96).addScaledVector(Z,(rnd()-.5)*W*.96);
-  shoot(pt,d,1,scatter,true);
- }
- for(const pool of [direct,sky]){
-  const chosen=[],isSky=pool===sky;
-  const limit=isSky?(direct.length?6:24):48;
-  const radius=Math.max(.026,Math.min(.25,Math.sqrt(L*W/limit)*.56,.34*Math.min(L,W)));
-  for(const {path,entry} of pool){
-   if(chosen.some(p=>p.distanceToSquared(entry)<radius*radius*.88))continue;
-   chosen.push(entry);
-   for(const [from,to,b] of path){
-    if(b>0&&chosen.length>(isSky?2:9))break;
-    if(b>=3)break;
-    if(from.distanceToSquared(to)<.0003)continue;
-    const c=b?[.028,.78,.59]:isSky?[.16,.62,1]:[1,.49,.046];
-    lines.push(...from,...to);rgb.push(...c,...c);
-    widths.push(radius*(b?.52:1),b?2:isSky?1:0);
+ function bundles(){
+  const lines=[],rgb=[],widths=[],chains=[];
+  let sources=0;
+  for(const [owner,{direct,sky}] of groups){
+   if(!direct.length&&!sky.length)continue;
+   const a=openings[owner];
+   const area=a.L*a.W,small=a.secondary;
+   const density=small?2:Math.max(4,Math.min(20,Math.ceil(1250/mainCount)));
+   const before=chains.length;
+   for(const pool of [direct,sky]){
+    const isSky=pool===sky,chosen=[];
+    const limit=isSky?(direct.length?1:Math.min(4,Math.max(1,Math.ceil(density*.3)))):density;
+    const radius=Math.max(.014,Math.min(small?.07:.20,Math.sqrt(area/limit)*.22,a?.L*.21||.12,a?.W*.21||.12));
+    for(const {path,entry} of pool){
+     if(chosen.some(p=>p.distanceToSquared(entry)<radius*radius*1.7))continue;
+     const first=lines.length/6;
+     for(const [from,to,b] of path){
+      if(b>0&&chosen.length>=Math.max(1,Math.floor(limit/4)))break;
+      if(from.distanceToSquared(to)<.000025)continue;
+      const c=b?[.028,.78,.59]:isSky?[.16,.62,1]:[1,.49,.046];
+      lines.push(...from,...to);rgb.push(...c,...c);
+      widths.push(radius*(b?.31:isSky?.46:1),b?2:isSky?1:0);
+     }
+     if(lines.length/6-first<2){
+      lines.length=rgb.length=6*first;widths.length=2*first;continue;
+     }
+     chains.push([first,lines.length/6,...entry,owner]);
+     chosen.push(entry);
+     if(chosen.length>=limit)break;
+    }
    }
-   if(chosen.length>=limit)break;
+   if(chains.length>before)sources++;
   }
+  return {bins:[[dots,power,1],[lines,rgb,0]],widths,chains,sources};
  }
- if(progressive)postMessage({request,preview:true,bins:[null,[lines,rgb,0]],widths});
- seed=9723;
- yield;
- if(changed){
-  // Sample both the whole projected envelope and every modeled aperture.
-  // There is no dependence on the selection, camera or display clipping.
-  const U=new V(S.z,0,-S.x);
-  if(U.lengthSq()<1e-9)U.set(1,0,0);
-  U.normalize();
-  const V0=new V().crossVectors(S,U),extent=n=>Math.abs(n.x)*size.x+Math.abs(n.y)*size.y+Math.abs(n.z)*size.z;
-  const sw=extent(U),sh=extent(V0);
-  for(let j=0;j<60;j++)for(let i=0;i<80;i++){
-   if(i===0)yield;
-   const target=centre.clone().addScaledVector(U,sw*((i+rnd())/80-.5)).addScaledVector(V0,sh*((j+rnd())/60-.5));
-   const skylight=i%4===0;
-   const d=skylight?diffuse(new V(0,1,0)):S.clone();
-   shoot(target,d.negate(),skylight?.022:.046,skylight);
-  }
-  const area=openings.reduce((s,a)=>s+a.L*a.W,0);
-  for(const a of openings){
-   const base=new V(...a.origin),x=new V(...a.axis),n=new V(...a.normal),z=new V().crossVectors(x,n);
-   const count=Math.max(32,Math.min(3400,Math.round(14000*a.L*a.W/area)));
-   const gain=Math.min(.48,Math.max(.016,a.L*a.W*1.65/count));
-   const cosine=n.dot(S);
-   for(let i=0;i<count;i++){
-    if(i%192===0)yield;
+ const mainCount=Math.max(1,openings.filter(a=>!a.secondary).length);
+ const area=openings.reduce((s,a)=>a.secondary?s:s+a.L*a.W,0);
+ const sources=openings.map(a=>{
+  const base=new V(...a.origin),x=new V(...a.axis),n=new V(...a.normal);
+  const z=new V().crossVectors(x,n),extra=a.secondary;
+  const count=a.interior?0:extra?Math.max(6,Math.min(28,Math.round(6+4*Math.sqrt(a.L*a.W)))):Math.max(48,Math.min(3400,Math.round(14000*a.L*a.W/area)));
+  const gain=extra?Math.min(.15,a.L*a.W*.53/count):Math.min(.48,Math.max(.016,a.L*a.W*1.65/count));
+  return {a,base,x,n,z,count,gain,extra};
+ });
+ // Show a whole-building preview before refining the sun and indirect sky
+ // solution. Both passes traverse the uncut building, using the actual glass.
+ for(let pass=0;pass<2;pass++){
+  for(const {a,base,x,n,z,count,gain,extra} of sources){
+   const cosine=n.dot(S),quick=Math.min(count,extra?3:12);
+   for(let i=pass?quick:0;i<(pass?count:quick);i++){
+    if(i===quick||i%160===0)yield;
     const skylight=i%3===0||cosine<=0;
     const d=skylight?diffuse(n):S.clone();
     if(d.y<=0)continue;
-    const pt=base.clone().addScaledVector(x,((i+rnd())/count-.5)*a.L).addScaledVector(z,(rnd()-.5)*a.W);
+    const t=(((i+.5)*.61803398875)%1-.5)*a.L*.96;
+    const pt=base.clone().addScaledVector(x,t).addScaledVector(z,(rnd()-.5)*a.W*.96);
     shoot(pt,d.negate(),gain*(skylight?(cosine<=0?.28:.65):cosine),skylight);
    }
   }
-  lastSun=key;stored={cells:field.cells,origin:field.origin,scale:field.scale};
+  if(!pass&&progressive){
+   const preview=bundles();preview.bins[0]=null;
+   postMessage({request,preview:true,...preview});yield;
+  }
  }
- const result={request,bins:[[dots,power,1],[lines,rgb,0]],widths,cells:field.cells,origin:field.origin,scale:field.scale,light:field.data};
- postMessage(result,changed?[field.data.buffer]:[]);
+ const U=new V(S.z,0,-S.x);
+ if(U.lengthSq()<1e-9)U.set(1,0,0);
+ U.normalize();
+ const V0=new V().crossVectors(S,U),extent=n=>Math.abs(n.x)*size.x+Math.abs(n.y)*size.y+Math.abs(n.z)*size.z;
+ const sw=extent(U),sh=extent(V0);
+ for(let j=0;j<60;j++)for(let i=0;i<80;i++){
+  if(i===0)yield;
+  const target=centre.clone().addScaledVector(U,sw*((i+rnd())/80-.5)).addScaledVector(V0,sh*((j+rnd())/60-.5));
+  const skylight=i%4===0;
+  const d=skylight?diffuse(new V(0,1,0)):S.clone();
+  shoot(target,d.negate(),skylight?.022:.046,skylight);
+ }
+ lastSun=key;
+ stored={...bundles(),cells:field.cells,origin:field.origin,scale:field.scale};
+ postMessage({...stored,request,light:field.data},[field.data.buffer]);
 }
 let generation=0;
 self.onmessage=({data})=>{

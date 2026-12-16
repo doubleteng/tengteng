@@ -44,11 +44,11 @@ export const publications=[
 export const scope=[
  'Four chamfered brick elevations surround the atrium and reading bays. Carrel fittings and joinery are approximate.',
  'The study follows the twin wings and light court. Glass-block joints and light diffusion are estimates.',
- 'The study follows the 712-panel outer skin, offset concrete walls and luminous ceilings. The selectable openings sample the façade.',
+ 'The study follows the 712-panel outer skin, offset concrete walls and luminous ceilings. Each outer pane retains its own clips and outriggers.',
  'The five lenses follow the gallery sequence. The bends between lenses and buried gallery partitions are simplified.',
  'The shells follow the sanctuary section. The skylight framing and lateral returns are approximate.',
  'The study follows the steel and glulam framing bays. Secondary connectors and interior partitions are simplified.',
- 'The projecting hall follows the 6.75 m dimension. Reveal depth and seating are approximate.',
+ 'The chapel clerestory, glazed cantilever and upper meeting rooms follow the published section, plans and photographs. Clear heights, vent sizes and frame connections are approximate.',
  'The high windows sit behind the seating rake. Ceiling curvature and the adjacent classrooms are approximate.',
  'The three courts interrupt the gallery roof. The perforated wings retain the modeled open fraction with enlarged holes. Lower-level partitions are approximate.',
  'The study includes 291 leaves. The truss connections, end conditions and room divisions are approximate.',

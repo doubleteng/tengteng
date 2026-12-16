@@ -46,16 +46,16 @@ export function studyTools(container,f,onCut,onSpacing,onScope){
   fit.setAttribute('aria-pressed',String(n===0));pull.setAttribute('aria-pressed',String(n===1));
   explode.querySelector('output').value=slider.value+'%';
  }
- function show(u,i,wide){
+ function show(u,i,wide,keep){
   cut.hidden=!!u.pv||i!==1&&i!==2;
   scope.hidden=!u.pv||i!==3;
   explode.hidden=i!==3;
   el.hidden=cut.hidden&&scope.hidden&&explode.hidden;
-  if(!cut.hidden&&current!==u){current=u;initial()}
+  if(!cut.hidden&&!keep&&current!==u){current=u;initial()}
   if(!scope.hidden){
    near.setAttribute('aria-pressed',String(!wide));far.setAttribute('aria-pressed',String(wide));
   }
   return cut.hidden?null:read();
  }
- return {spacing,show};
+ return {spacing,show,anchor(u){current=u}};
 }

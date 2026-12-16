@@ -1,6 +1,6 @@
-import {publications,scope,details} from './publication.js?v=build6';
-import {references} from './sources.js?v=build6';
-import {cases,products} from './data.js?v=build6';
+import {publications,scope,details} from './publication.js?v=cut7';
+import {references} from './sources.js?v=cut7';
+import {cases,products} from './data.js?v=cut7';
 import {gallery} from './gallery.js?v=build6';
 
 const solar=p=>p.type==='Photovoltaics';
@@ -53,8 +53,8 @@ function detail(p){
       <div class="en-selected"></div><div class="en-key"></div>
       </aside>
     </div>
-    <p class="en-caption">Drag to orbit · Scroll to zoom · Select a glazed or PV unit in steps 01–02. &nbsp; / &nbsp; Drag the sun or choose a date. The slider uses solar time. The clock shows local time.</p>
-    <p class="en-caption"><strong>Model scope</strong> &nbsp; ${scope[p.modelId]} ${pv?'Array totals follow the scope of the cited sources. Each load path traces one support route for gravity loads. Connection sizes and foundation conditions are approximate.':'The cut changes visibility only. Light travels through the complete model. Beam widths illustrate bundles of rays. Brightness is relative and material properties are approximate.'} </p>
+    <p class="en-caption">Drag to orbit · Scroll to zoom · ${pv?'Select a PV unit in steps 01–02.':'Select a window or skylight in steps 01–03. Assembly opens the selected unit.'} &nbsp; / &nbsp; Drag the sun or choose a date. The slider uses solar time. The clock shows local time.</p>
+    <p class="en-caption"><strong>Model scope</strong> &nbsp; ${scope[p.modelId]} ${pv?'Array totals follow the scope of the cited sources. Each load path traces one support route for gravity loads. Connection sizes and foundation conditions are approximate.':'Select a window to inspect its assembly. The cut preserves your selection. Light paths are sampled across the whole building. Beam widths illustrate bundles of rays. Brightness is relative and material properties are approximate.'} </p>
     <div class="hb-sources"><a href="${references[p.slug]}" target="_blank" rel="noopener">Project reference ↗</a>${references[p.slug].split('?')[0]===publications[p.modelId].split('?')[0]?'':' &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="'+publications[p.modelId]+'">Additional reference ↗</a>'} &nbsp; · &nbsp; ${details[p.modelId]?'<a target="_blank" rel="noopener" href="'+details[p.modelId]+'">Technical reference ↗</a> &nbsp; · &nbsp; ':''}<a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${p.folder}">Studio references &amp; image credits ↗</a></div>`;
 }
 export function mount(host,hash){
@@ -90,14 +90,23 @@ export function mount(host,hash){
     }
     tabs.forEach(el=>el.onclick=()=>scene?scene.show(+el.dataset.stage):reading(+el.dataset.stage));
     reading(0);
-    import('./model.js?v=build6').then(async({study})=>{
+    import('./model.js?v=cut7').then(async({study})=>{
       if(closed)return;
       scene=await study(view,p,(unit,i,loadView)=>{
         reading(i);
         const layers=unit.layers||['Opening support','Flashing and frame','Glazing','Caps and fixings'];
         const body=root.querySelector('.en-selected');
         body.innerHTML=i===0?'':`<strong>${unit.title} · ${String(unit.id+1).padStart(2,'0')}</strong>`;
+        if(!unit.pv&&i!==3){
+          body.setAttribute('aria-live','polite');
+          const hint=i===0?'Click a window or roof light to study its opening.':i===2?'Paths show the whole building. Click a window to select its assembly.':'Click a window to select it for Assembly.';
+          body.innerHTML+='<p>'+hint+'</p>';
+        }
         if(i===3){
+          if(unit.secondary){
+            const part=unit.layers.length>2?'glass and its connected parts':'glass';
+            root.querySelector('.en-reading p').textContent='Pull the '+part+' away from the fixed opening to see how the selected unit fits into its surrounding construction.';
+          }
           const names=loadView?unit.loadLabels.filter((label,k,a)=>label!==a[k-1]):layers;
           const heading=loadView?'Gravity load path':'Connection layers';
           body.innerHTML+='<h4>'+heading+'</h4><ol>'+names.map(name=>'<li>'+name+'</li>').join('')+'</ol>';

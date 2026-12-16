@@ -1,3 +1,4 @@
+import {rw} from './rw.js?v=cut7';
 import * as T from '../../lib/three.module.min.js';
 import {v,stone,white,steel,alu,wood,brick,glass,seal,grey,ins,frame} from './fabric.js?v=build6';
 
@@ -314,112 +315,7 @@ export function walls(f,id){
   box(4.375,36.54,0,8.75,.18,5.4,glass);
   return;
  }
- if(id===6){
-  // RW Church section. The chapel occupies the third floor, above a two-storey base.
-  const plans=[[0,-9.5],[0,12.6],[12.6,16],[19.3,16],[19.3,-11],[9,-16],[0,-16]];
-  const perimeter=new T.Shape(plans.map(([x,z])=>new T.Vector2(x,-z)));
-  const cover=new T.ExtrudeGeometry(perimeter,{depth:.26,bevelEnabled:false});
-  for(const [x,z] of [[3.1,-13.9],[16.77,14.3]])perimeter.holes.push(new T.Path(
-   [[-1,-1],[-1,1],[1,1],[1,-1]].map(([u,v])=>new T.Vector2(x+u*2,-z+v*1.32))));
-  const floor=new T.ExtrudeGeometry(perimeter,{depth:.26,bevelEnabled:false});
-  const spin=new T.Quaternion().setFromAxisAngle(v(1,0,0),-Math.PI/2);
-  const levels=[-3.6,0,4.5,9.9,16.65,20.25];
-  for(const [k,b] of levels.entries()){
-   f.solid(!k||k===5?cover:floor,grey,v(0,b-.26,0),undefined,spin);
-   if(k>=4)continue;
-   const h=levels[k+1]-b,n=Math.ceil(h/.37);
-   for(const [x,z] of [[3.1,-13.9],[16.77,14.3]]){
-    for(let t=0;t<n*2;t++){
-     const dir=t<n?1:-1;
-     box(x+dir*((t%n+.5)/n-.5)*3.18,b+h*(t+1)/(2*n)-.095,z+dir*.64,3.18/n,.19,1.24,grey);
-    }
-    box(x+1.795,b+h/2-.1,z,.41,.2,2.56,grey);
-   }
-  }
-  for(let i=1;i<plans.length;i++){
-   const [x,z]=plans[i],[a,b]=plans[(i+1)%plans.length];
-   if(i===6){
-    box(.12,3.02,-12.75,.24,13.24,6.5,grey);
-    box(.12,16.08,-12.75,.24,.62,6.5,grey);
-    continue;
-   }
-   f.solid(new T.BoxGeometry(),grey,v((x+a)/2,8.195,(z+b)/2),v(Math.hypot(x-a,z-b),23.59,.28),
-    new T.Quaternion().setFromAxisAngle(v(0,1,0),Math.atan2(z-b,a-x)));
-  }
-  for(const [b,h] of [[-3.6,3.6],[0,4.5],[4.5,5.4]]){
-   if(b<0)box(.12,b+(h-.26)/2,1.55,.24,h-.26,22.1,grey);
-   if(!b){
-    // Covered forecourt, entrance vestibule and light through the open pilotis.
-    box(3.45,2.12,3.75,.066,4.24,17.7,glass);
-    box(1.845,2.12,-5.1,3.21,4.24,.066,glass);
-    box(.15,2.12,-7.3,.069,4.24,4.4,glass);
-    for(let j=0;j<5;j++)box(.099,2.12,-9.5+j*1.1,.078,4.24,.074,steel);
-    box(-.91,3.65,-10.3,1.82,.15,11.4,grey);
-   }
-   if(b>0){
-    box(.12,b+2.57,-2.25,.24,5.14,14.5,grey);
-    box(.12,b+2.57,11.44,.24,5.14,2.32,grey);
-    box(.12,b+4.35,7.64,.24,1.58,5.28,grey);
-    for(let j=0;j<5;j++){
-     box(.17,b+1.78,5+(j+.5)*1.056,.062,3.56,1.01,glass);
-     box(.12,b+1.78,5+j*1.056,.12,3.56,.046,steel);
-     for(const y of [1.04,2.08])box(.12,b+y,5+(j+.5)*1.056,.12,.064,1.056,steel);
-    }
-   }
-   for(const x of [1,9.7,17.4])for(let j=-2;j<=2;j++)box(x,b+(h-.26)/2,j*5,.4,h-.26,.4,grey);
-  }
-  box(.12,13.145,1.55,.24,6.49,22.1,grey);
-  box(.12,18.32,-12.75,.24,3.34,6.5,grey);
-  for(let j=0;j<20;j++){
-   const z=-9.5+(j+.5)*1.105;
-   box(.13,18.32,z,.09,3.34,1.105,glass);
-   box(.045,18.32,z-.526,.08,3.34,.053,alu);
-   box(.045,18.32,z,.08,.053,1.105,alu);
-  }
-  box(-6.305,13.145,-12.75,.29,.16,6.02,steel);
-  for(const y of [9.865,16.425])box(-6.305,y,-12.75,.29,.07,6.02,steel);
-  for(let j=0;j<3;j++){
-   const w=6.02/3,z=-15.76+(j+.5)*w;
-   for(let r=0;r<2;r++)window(-6.675,9.9+r*3.245,z,w,3.245,9.9);
-  }
-  for(const b of [9.77,16.52])box(-3.375,b,-12.75,6.75,.26,6.5,grey);
-  for(const z of [-15.88,-9.62])box(-3.375,13.145,z,6.75,6.49,.24,grey);
-  for(const s of [-1,1]){
-   box(4.5,24.825,-10+s*4.36,9,9.15,.28,grey);
-   box(4.5+s*4.36,24.825,-10,.28,9.15,8.44,grey);
-  }
-  // Roof screen is open to the sky in section.
-  for(const x of [2.4,6.6])box(x,21.65,-10,.18,2.8,4,alu);
-  box(4.5,23.11,-10,4.38,.12,4,alu);
-  for(let j=0;j<19;j++)for(const x of [3.1,7.35,11.6,15.85]){
-   const z=-7.8+j*.91;
-   box(x,10.21,z,3.5,.12,.44,wood);
-   box(x,10.48,z-.25,3.5,.66,.06,wood);
-   for(const s of [-1,1])box(x+s*1.43,10.025,z,.08,.25,.44,steel);
-  }
-  box(9.45,10.12,11.91,7.8,.44,3.8,wood);
-  for(const z of [-9.31,-15.65]){
-   // Carry the cantilevering side walls back onto cross walls at the stair.
-   box(3.84,13.145,z,7.68,6.49,.245,grey);
-   for(const y of [4.5,9.9,16.65])box(4.5,y-.52,z,9,.52,.36,grey);
-  }
-  for(let j=0;j<4;j++){
-   const z=-6.5+j*5;
-   box(9.65,18.32,z,18.72,3.34,.115,white);
-   for(const x of [.54,18.83])box(x,12.835,z,.57,5.87,.49,grey);
-   for(const y of [4.5,9.9])box(9.65,y-.63,z,18.72,.74,.44,grey);
-  }
-  for(let j=0;j<16;j++)box(9.75,16.08,-9+j*1.4,18.46,.62,.24,grey);
-  // With north along -X, the projecting end of the chapel is to the west.
-  const mirror=new T.Matrix4().makeScale(1,1,-1);
-  for(const item of f.parts)item.m.premultiply(mirror);
-  for(const u of f.units){
-   u.origin.z*=-1;
-   u.at=(s=0,h=0,r=0)=>u.origin.clone().addScaledVector(u.along,s).addScaledVector(u.normal,h).add(v(0,0,-r));
-   for(const pair of u.guides||[])for(const end of pair)end.z*=-1;
-  }
-  return;
- }
+ if(id===6)return rw(f,turn);
  if(church){
   // Utzon archive, Bagsværd section. The skylight and folded roof
   // sit outside the independent hooked soffit shells.

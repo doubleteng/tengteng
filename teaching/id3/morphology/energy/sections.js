@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,steel} from './fabric.js?v=precision3';
+import {v,steel} from './fabric.js?v=light4';
 
 // Intersect the installed solids with z=z0. Clipped outlines are also the
 // boundaries used to terminate ray segments in the section drawing.
@@ -94,66 +94,22 @@ export function overlay(root,p,f){
       path(arc,c,R*.004,false);add(new T.SphereGeometry(R*.024,16,10),c,...arc[48],0,false);
     }
   }
- function rays(u,cut){
-  const {origin:o,along,normal,L,W}=u;
-  const h=o.y,base=u.floor??(p.form==='lens'?-6:0);
-  const at=(x,y)=>v(x,y,cut.z+.04),display=a=>[a.x,a.y,cut.z+.045];
-  const size=Math.max(3.5,Math.min(12,h-base));
-  function ray(a,b,c=teal,check=true){
-   const end=check?cut.stop(a,b):b;
-   if(a.distanceTo(end)>.093)path([display(a),display(end)],c,size*.0042);
-   return end;
+ function rays(u,cut,sun=u.normal){
+  if(!u.pv)return;
+  const outer=u.at(0,u.pvFace),cos=sun.dot(u.normal);
+  const normalEnd=u.at(0,2.4);
+  path([outer.toArray(),normalEnd.toArray()],steel,.014,false);
+  label('n',...normalEnd,.38);
+  if(cos<=0)return;
+  const start=outer.clone().addScaledVector(sun,3.3);
+  path([start.toArray(),outer.toArray()],amber,.034);
+  if(cos<.99999){
+   const arc=Array.from({length:17},(_,i)=>outer.clone().addScaledVector(u.normal.clone().lerp(sun,i/16).normalize(),1.55).toArray());
+   path(arc,amber,.015,false);
   }
-  if(u.pv){
-   const outer=u.origin.clone().addScaledVector(normal,u.pvFace);
-   const start=outer.clone().addScaledVector(normal,2.9);start.y+=.97;
-   ray(start,outer,amber);
-   const under=u.at(0,-.091),rail=u.at(0,-.44),out=u.at(L*.47,-.44);
-   path([under,rail,out].map(display),teal,.03);
-   const tag=u.at(.29*L,-.88);
-   label('DC',tag.x,tag.y,cut.z+.08,.46);
-   return;
-  }
-  for(const q of (p.form==='grid'?[-.153,.05,.239]:p.form==='vault'?[-.21,-.09,.19]:[-.21,0,.21])){
-   const hit=o.clone().addScaledVector(along,L*q);
-   const source=hit.clone().addScaledVector(normal,1.75+size*.15);
-   source.y+=size*(p.form==='eave' ? .055:.155);source.x-=.32;
-   if(p.form==='grid')source.x=hit.x;
-   if(p.form==='lantern'){source.x=hit.x+normal.x*.57;source.y=h+3.5}
-   const visible=cut.stop(hit,source);
-   if(visible.distanceTo(source)>.06){
-    source.copy(hit).addScaledVector(normal,.67);source.y+=.24;
-    if(cut.stop(hit,source).distanceTo(source)>.06)continue;
-   }
-   ray(source,hit,amber,false);
-   const inner=hit.clone().addScaledVector(normal,p.form==='lantern'?-.075:-.04);
-   const side=normal.x>0?-1:1;
-   if(p.form==='vault'){
-    const sign=q<0?-1:1;
-    const mirror=ray(inner,at(o.x+sign*(.18+.16*Math.abs(q)),h-1.7));
-    const reflected=ray(mirror,at(o.x+sign*(2.47+q),h-.14));
-    ray(reflected,at(o.x+sign*(2.15+q*2.6),base));
-   }else if(p.form==='plenum'){
-    const b=ray(inner,at(o.x+2.3+q*4,h+.15));
-    ray(b,at(b.x+1.7+q*5,base));
-   }else if(p.form==='leaf'){
-    const a=ray(inner,at(o.x-.18+q,h-2));
-    const b=ray(a,at(o.x+.652+q*.038,h-.07));
-    ray(b,at(o.x+2.82+q*.15,base));
-   }else if(['wave','hall','fold','monitor','lantern','shaft'].includes(p.form)){
-    const b=ray(inner,at(o.x+side*(u.reach||4)*1.08,h+.8));
-    const run=['hall','wave'].includes(p.form)?2.43+q*4.8:-.69-q*2.1;
-    ray(b,at(b.x+side*run,base));
-   }else if(p.form==='ridge'){
-    const inside=ray(inner,hit.clone().addScaledVector(normal,-.52));
-    if(inside.distanceTo(inner)>.42)ray(inside,at(inside.x+q*3,base));
-   }else if(p.form==='reveal'){
-    ray(inner,at(o.x+.83+q,h-L*.46));
-   }else{
-    const run=(Math.abs(normal.x)>.9?5:1.55)+q*4;
-    ray(inner,at(o.x+side*run,base));
-   }
-  }
+  const line=[u.at(0,-.08),u.at(0,-.21),u.at(u.L*.47,-.21),u.at(u.L*.47,-.21,u.W*.56),u.at(u.L*.47,.32,u.W*.56)];
+  path(line.map(p=>p.toArray()),teal,.025);
+  label('DC',...line.at(-1),.36);
  }
  function assembly(u,d){
   const pts=[];

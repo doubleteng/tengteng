@@ -1,8 +1,10 @@
+import {controls} from './daylight.js';
+import {transport} from './transport.js';
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {v} from './fabric.js?v=precision3';
-import {section,overlay} from './sections.js?v=precision3';
-import {construct} from './building.js?v=precision3';
+import {v} from './fabric.js?v=light4';
+import {section,overlay} from './sections.js?v=light4';
+import {construct} from './building.js?v=light4';
 
 function clear(group){
  group.traverse(o=>{
@@ -19,7 +21,9 @@ export async function study(container,p,selectUnit){
  renderer.localClippingEnabled=true;
  const canvas=renderer.domElement;
  container.replaceChildren(canvas);
- const camera=new T.OrthographicCamera(-1,1,1,-1,.01,1600);
+ const ortho=new T.OrthographicCamera(-1,1,1,-1,.03,2000);
+ const perspective=new T.PerspectiveCamera(42,1,.03,2000);
+ let camera=perspective;camera.position.set(0,0,20);
  const ctrl=new OrbitControls(camera,canvas);
  ctrl.enablePan=true;ctrl.minZoom=.25;ctrl.maxZoom=24;
  const ambient=new T.HemisphereLight(0xfffef3,0xdbe2ff,1.98),key=new T.DirectionalLight(0xfff5df,1.91);
@@ -34,26 +38,78 @@ export async function study(container,p,selectUnit){
  for(const m of f.batches)m.material.clippingPlanes=planes;
  const raycaster=new T.Raycaster();
  let u=f.defaultUnit,step=-1,raf=0,down,extent=12,spread=0,aspect=1,assembled=false,posing=false;
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=T.PCFShadowMap;
+ renderer.shadowMap.autoUpdate=false;
+ key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+ key.shadow.bias=-.000065;key.shadow.normalBias=.012;
+ key.color.set(0xfff0d5);
+ const ground=new T.Mesh(new T.PlaneGeometry(radius*3,radius*3),new T.ShadowMaterial({opacity:.38}));
+ ground.rotation.x=-Math.PI/2;ground.position.set(center.x,Math.max(0,f.bounds.min.y)-.015,center.z);ground.receiveShadow=true;
+ scene.add(ground,key.target);
+ for(const m of f.batches)if(m.isMesh){
+  m.receiveShadow=true;m.castShadow=!m.material.transparent;m.material.clipShadows=false;
+  if(!m.castShadow)m.material.opacity=({1:.39,2:.49,3:.52,5:.3,8:.22,24:.24,26:.18,35:.43})[p.modelId]||.23;
+ }
  const paint=()=>renderer.render(scene,camera);
+ const bounce=transport(f,scene,paint,container);
+ let cut,drag=false;
+ const ui=controls(container,p,f,solar,illuminate,axon=>{
+   if(raf)finish();
+   const dst=axon?ortho:perspective;if(dst===camera)return;
+   const dir=camera.position.clone().sub(ctrl.target);
+   extent=camera===ortho?extent/camera.zoom:dir.length()*2*Math.tan(21*Math.PI/180);
+   camera=dst;ctrl.object=dst;camera.zoom=1;
+   camera.position.copy(ctrl.target).addScaledVector(dir.normalize(),distance());
+   zoom();ctrl.update();paint();
+ });
+ function illuminate(){
+   const local=step===1||step===2,shade=local&&!u.pv;
+   const reach=local?Math.max(10,u.L*2,u.W*2):radius*1.2;
+   key.target.position.copy(local?u.origin:center);
+   key.position.copy(key.target.position).addScaledVector(ui.pos,radius*2+50);
+   Object.assign(key.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:.1,far:radius*5+120});
+   key.shadow.camera.updateProjectionMatrix();
+   ground.visible=step===0;key.castShadow=step!==3;
+   key.intensity=step===3?2.2:shade?5.4:3.1;
+   ambient.intensity=step===3?1.95:shade?.25:1.08;
+   if(step===3)key.position.copy(center).add(v(-12,19,15));
+   renderer.shadowMap.needsUpdate=true;
+   if(step===2&&cut){
+    if(u.pv){clear(extras);ink.rays(u,null,ui.pos)}
+    else if(!cut.group){cut=section(f,u);extras.add(cut.group)}
+   }
+   bounce.update(shade?u:null,ui.pos,step===2?cut?.z:null);
+   paint();
+ }
+ function distance(){return camera===ortho?520:extent/(2*Math.tan(21*Math.PI/180))}
+
  const zoom=()=>{
   const a=extent*.5;
-  camera.top=a;camera.bottom=-a;camera.right=a*aspect;camera.left=-camera.right;
+  camera.aspect=aspect;camera.top=a;camera.bottom=-a;camera.right=a*aspect;camera.left=-camera.right;
   camera.updateProjectionMatrix();
  };
  function view(){
   const o=u.origin,side=u.normal.x>.05?1:-1;
   const src=step===0?center.clone():o.clone(),unit=Math.max(u.L,u.W);
-  let dir=v(-.83,.62,1),span=radius*Math.max(1.63,2.45/aspect);
+  let dir=v(-.83,.62,1),span=radius*Math.max(2.04,2.48/aspect);
   if(step===0){
-   src.y=radius*.4;
+   src.y=radius*.27;
    if(p.modelId===34)dir.x=1.26;
    if(p.modelId===28||p.modelId===37)dir=v(-.33,.51,1);
   }
-  if(step===1){
+  if(step===1&&!u.pv){
+   const base=u.floor??0;
+   src.y=o.y-Math.max(.3,Math.min(3.5,(o.y-base)*.48));
+   if(Math.abs(u.normal.x)>.8)src.x-=u.normal.x*2.1;
+   dir=v(side*.48,.36,1);
+   span=Math.max(6,unit*1.55,(o.y-base)*1.29)*Math.max(1,1.05/aspect);
+  }
+  if(step===1&&u.pv){
    dir=v(side*.87,Math.abs(u.normal.x)>.85 ? .54:1.45,1);
    span=Math.max(7,unit*3.22)*Math.max(1,1.12/aspect);
   }
-  if(step===2){
+  if(step===2&&!u.pv){
    dir=v(.055,.044,1);
    const base=u.pv?o.y-4.3:p.form==='grid'?8.75:u.floor??(p.form==='lens'?-6:0);
    const top=o.y+Math.max(u.pv?4.85:5.3,u.L*.62+3.1);
@@ -61,12 +117,17 @@ export async function study(container,p,selectUnit){
    src.x=o.x-side*(u.pv?0:Math.abs(u.normal.x)>.8?Math.min(3.15,(u.reach||6)*.39):.45);
    span=Math.max((top-base)*1.14,(u.pv?9:12)/aspect);
   }
+  if(step===2&&u.pv){
+   dir=u.normal.clone().multiplyScalar(.83).add(v(-.23,.42,.67));
+   if(Math.abs(u.normal.x)>.92)dir=u.normal.clone().add(v(0,.44,.63));
+   src.y+=.72;span=Math.max(8,unit*2.3)*Math.max(1,1.26/aspect);
+  }
   if(step===3){
    dir=u.normal.clone().multiplyScalar(.86).addScaledVector(u.along,u.along.y<0?-.48:.48);
    dir.z+=1.12;
    if(Math.abs(u.normal.x)<.05)dir.x=-.62;
    if(!assembled)src.addScaledVector(u.normal,gap()*1.64);
-   span=(p.form==='vault'?7.3:unit*1.36+1.22)*Math.max(1,1.1/aspect);
+   span=(p.form==='vault'?7.3:unit*1.25+(u.pv?1.72:1.22))*Math.max(1,1.1/aspect);
   }
   return {src,dir:dir.normalize(),span};
  }
@@ -74,7 +135,10 @@ export async function study(container,p,selectUnit){
   const w=container.clientWidth,h=container.clientHeight;
   if(!w||!h)return;
   aspect=w/h;renderer.setSize(w,h,false);
-  if(step>=0)extent=view().span;
+  if(step>=0&&!raf){
+   const d=camera.position.clone().sub(ctrl.target).normalize();
+   extent=view().span;camera.position.copy(ctrl.target).addScaledVector(d,distance());
+  }
   zoom();paint();
  }
  const gap=()=>Math.min(.48,Math.max(.22,Math.max(u.W,u.L)*.115));
@@ -93,11 +157,16 @@ export async function study(container,p,selectUnit){
   selectUnit(u,i,assembled);
   canvas.dataset.opening=String(u.id);canvas.dataset.step=String(i+1);
   clear(extras);
-  if(i===1)f.highlight(u,true);
+  if((i===1||i===2)&&u.pv)f.highlight(u,true);
+  if(i===1&&!u.pv){
+   const frame=new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([s,t])=>u.at(s*u.L/2,.071,t*u.W/2)));
+   extras.add(new T.Line(frame,new T.LineBasicMaterial({color:0xee9d19})));
+  }
+  ui.show(i,u);
   for(const m of f.batches)if(m.isLineSegments)m.material.opacity=i===0 ? .145:i===1 ? .34:.57;
   const end=view(),start=ctrl.target.clone();
   const direction=camera.position.clone().sub(start).normalize();
-  const begin=extent/camera.zoom,prev=spread,next=i===3&&!assembled?gap():0;
+  const begin=camera===perspective?camera.position.distanceTo(start)*2*Math.tan(Math.PI*21/180):extent/camera.zoom,prev=spread,next=i===3&&!assembled?gap():0;
   const planeStart=planes.map(q=>q.constant),limits=planes.map(()=>radius*4);
   const axes=[v(-1,0,0),v(1,0,0),v(0,-1,0),v(0,1,0)];
   if(i===3){
@@ -114,19 +183,20 @@ export async function study(container,p,selectUnit){
    planes[j].normal.copy(n);
   });
   if(i===2){
-   const cut=section(f,u);
-   extras.add(cut.group);ink.rays(u,cut);
-   limits[4]=cut.z;
+   cut={z:u.origin.z+u.W*({'Reading carrel':.22,'Glass block panel':.125,'Timber roof clerestory':.103,'Channel glass lens':.08}[u.title]||.005)};
+   if(!u.pv)limits[4]=cut.z;
   }
   if(i===3){
    if(!assembled)ink.assembly(u,next);
-   const margin=p.form==='vault'?1.16:p.form==='louver' ? .19:.42;
+   const margin=u.title==="Photovoltaic louver"?.085:p.form==='vault'?1.16:p.form==='louver' ? .19:.42;
    planes.forEach(({normal},j)=>{
     const extent=j<2?u.L/2+margin:j>=4?u.W/2+.16:j===2?5*next+1.04:
-      p.form==='vault'?2.27+next:p.form==='leaf'?1.88+next:p.form==='cone'?1.96:1.39;
+      p.form==='vault'?2.27+next:p.form==='leaf'?1.88+next:p.form==='cone'?1.96:u.pv?2.35:1.39;
     limits[j]=-normal.dot(u.origin)+extent;
    });
   }
+  if(i===1&&!u.pv)limits[4]=u.origin.z+Math.max(.58,.49*u.W);
+  illuminate();
   const startTime=performance.now();
   function pose(t){
    const a=t*t*(3-2*t);
@@ -135,8 +205,9 @@ export async function study(container,p,selectUnit){
    ctrl.target.lerpVectors(start,end.src,a);
    const dir=direction.clone().lerp(end.dir,a);
    if(dir.lengthSq()<.0001)dir.copy(end.dir);
-   camera.position.copy(ctrl.target).addScaledVector(dir.normalize(),520);
+
    camera.zoom=1;extent=begin*(1-a)+end.span*a;zoom();
+   camera.position.copy(ctrl.target).addScaledVector(dir.normalize(),camera===ortho?520:extent/(2*Math.tan(21*Math.PI/180)));
    planes.forEach((q,j)=>{
     const origin=-q.normal.dot(u.origin);
     const far=origin+radius*2.3;
@@ -147,6 +218,7 @@ export async function study(container,p,selectUnit){
    const travel=next>0?Math.max(0,(t-.36)/.64):Math.min(1,t*1.65);
    const distance=prev+(next-prev)*travel*travel*(3-2*travel);
    if(distance!==spread){spread=distance;f.shift(u,distance)}
+   if(t===1)renderer.shadowMap.needsUpdate=true;
    posing=true;ctrl.update();posing=false;paint();
   }
   finish=()=>{cancelAnimationFrame(raf);raf=0;pose(1)};
@@ -157,6 +229,13 @@ export async function study(container,p,selectUnit){
   }
   tick(startTime);
  }
+ canvas.addEventListener('pointerdown',e=>{
+  if(step===0&&ui.pick(camera,e.clientX,e.clientY,true)){
+   drag=true;down=null;canvas.setPointerCapture(e.pointerId);e.stopImmediatePropagation();
+  }
+ },true);
+ canvas.addEventListener('pointermove',e=>{if(drag)ui.pick(camera,e.clientX,e.clientY,false)});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>drag=false,true);
  canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
  canvas.addEventListener('pointerup',e=>{
   if(step>1||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
@@ -171,7 +250,7 @@ export async function study(container,p,selectUnit){
  });
  resize();
  return {show,dispose(){
-  observer.disconnect();cancelAnimationFrame(raf);ctrl.dispose();clear(scene);
+  bounce.dispose();observer.disconnect();cancelAnimationFrame(raf);ctrl.dispose();clear(scene);
   renderer.dispose();renderer.forceContextLoss();canvas.remove();
  }};
 }

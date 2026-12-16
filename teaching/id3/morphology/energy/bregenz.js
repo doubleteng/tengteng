@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,glass,alu,steel,stone,white} from './fabric.js?v=precision3';
+import {v,glass,alu,steel,stone,white} from './fabric.js?v=light4';
 
 // KUB, Facts and Figures. External frame and suspended ceiling are independent grids.
 export function bregenz(f){

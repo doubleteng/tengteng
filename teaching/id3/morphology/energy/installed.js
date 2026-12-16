@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,steel,alu,glass,white} from './fabric.js?v=precision3';
+import {v,steel,alu,glass,white} from './fabric.js?v=light4';
 
 // Pull the actual built enclosure triangles, including their offsets in the building.
 export async function installed(f,id){

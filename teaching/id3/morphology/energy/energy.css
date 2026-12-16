@@ -81,3 +81,22 @@ html:has(.case-viewer[open]){overflow:hidden}
 .en-selected:not(:empty){border-top:1px solid var(--rule);padding:.8rem 0 1.4rem;font-size:.92rem}
 .energy .en-selected p{margin-top:.35rem;color:var(--slate)}
 @media(min-width:900px){.en-view{min-height:clamp(510px,60vh,750px)}}
+.energy .en-projection,.energy .seasons{display:flex;gap:3px}
+.energy .en-projection{position:absolute;top:12px;left:12px;z-index:2}
+.energy .en-projection button,.energy .seasons button{border:1px solid #bdc9c5;background:#fafbf7;color:#34494a;padding:.4em .72em;font:inherit;font-size:.82rem;cursor:pointer}
+.energy .seasons button{flex:1}
+.energy .en-projection [aria-pressed=true],.energy .seasons [aria-pressed=true]{background:#27464b;color:white;border-color:#27464b}
+.energy .en-sun{margin-top:.75rem}
+.energy .en-sun label,.energy .en-stats small{display:block;margin:.8em 0 .4em}
+.energy .en-sun output{float:right;font-weight:bold}
+.energy .en-sun input,.energy .en-stats meter{display:block;width:100%;accent-color:#b56918;margin:.35rem 0}
+.energy .solarvals>div,.energy .en-stats>div{display:flex;justify-content:space-between;gap:.65em;border-bottom:1px solid #dbe0db;padding:.37rem 0;font-size:.88rem;font-variant-numeric:tabular-nums}
+.energy .en-stats b{text-align:right;font-weight:550}
+.energy .en-stats{margin-bottom:.75em}
+.energy .en-sun[hidden]{display:none}
+.energy .en-study .en-reading{padding:.75rem 0;margin-top:.6rem}
+.energy .en-study aside{padding:1.1rem}
+.energy .en-study .en-view{overflow:hidden}
+.energy .en-study .en-view canvas{touch-action:none}
+.energy .en-sun svg{width:100%;height:64px;cursor:ew-resize;touch-action:none;overflow:visible}
+.energy .en-tracing{position:absolute;bottom:12px;left:12px;color:#435654;background:#fffc;padding:.4em .65em;font-size:.81rem;pointer-events:none}

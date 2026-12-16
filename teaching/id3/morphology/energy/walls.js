@@ -1,4 +1,5 @@
-import {v,stone,white,steel,alu,wood,brick,glass,seal,grey,ins,frame,room} from './fabric.js?v=precision3';
+import * as T from '../../lib/three.module.min.js';
+import {v,stone,white,steel,alu,wood,brick,glass,seal,grey,ins,frame,room} from './fabric.js?v=light4';
 
 export function walls(f,id){
  const {box,aperture,span,strut}=f;
@@ -145,6 +146,10 @@ export function walls(f,id){
   for(const a of [[0,0,10,24,8.5],[5,33,8,13,6],[1,53,11,16,5],[6,75,9,18,5.5],[3,97,12,16,4.5]])lens(...a);
   box(7,-6.12,46,24,.24,120,stone);
   for(const s of [-1,1])box(7+s*11.83,-3,46,.34,6,120,grey);
+  for(const [x,z,length] of [[-1,10,18],[12,31,21],[2,58,23],[15,87,22]]){
+   box(x,-3.7,z,.2,4.6,length,white);
+   box(x+2.5,-3.7,z-length/2,4.8,4.6,.2,white);
+  }
   // Leave each of the five light volumes open through the covered gallery.
   let last=-14;
   for(const [x,z,depth,width] of [[0,0,10,24],[5,33,8,13],[1,53,11,16],[6,75,9,18],[3,97,12,16]]){
@@ -165,14 +170,14 @@ export function walls(f,id){
   const h=y+ht;
   const fl=(a,t)=>{
    if(id===0||lib){
-    const s=id===0?8:10;
+    const s=id===0?10.9:10;
     for(const dir of [-1,1]){
      box(D/2+dir*(D-s)/2,a,0,s,t,W,stone);
      box(D/2,a,dir*(W-s)/2,D-2*s,t,s,stone);
     }
    }else box((D+setback)/2,a,0,D-setback,t,W,stone);
   };
-  if(!church||!k)fl(y-.12,.24);
+  if(id===0&&k===0)box(D/2,-.12,0,D,.24,W,stone);else if(!church||!k)fl(y-.12,.24);
   for(let j=0;j<=N;j++){
    const z=(W-.36)*(j/N-.5);
    if(hermes||lib||kub||id===0){
@@ -203,7 +208,18 @@ export function walls(f,id){
     }
    }
   }
-  box(D-.14,y+ht/2,0,.28,ht,W-.5,kub||lib||hermes?glass:finish);
+  if(id===0){
+   const pitch=W/N;
+   for(let j=0;j<N;j++){
+    const z=(j+.5)*pitch-W/2,solid=k===0||k===4?.44:(.56-.052*k);
+    for(const side of [-1,1])box(D-.36,y+ht/2,z+side*pitch*(.5-solid/4),.72,ht,pitch*solid*.5,brick);
+    const width=pitch*(1-solid),sill=k===4?1.15:k===0?0:ht*.26;
+    box(D-.36,y+sill/2,z,.72,sill,width,brick);
+    box(D-.36,h-.11,z,.72,.22,width,brick);
+    if(k!==4)box(D-(k===0?2.76:.36),y+(ht+sill-.22)/2,z,.035,ht-sill-.22,width,glass);
+    if(k>0&&k<4)box(D-.31,y+(ht+sill-.22)/2,z,.065,ht-sill-.22,.09,wood);
+   }
+  }else box(D-.14,y+ht/2,0,.28,ht,W-.5,kub||lib||hermes?glass:finish);
   if(kub&&k>0){
    const level=y+ht*sill;
    for(let a=1;a<D-1;a+=1.5)for(let b=-W/2+1;b<W/2-1;b+=1.5){
@@ -212,11 +228,25 @@ export function walls(f,id){
    }
   }
   if(id===0){
-   for(const x of [7.6,D-7.6]){
-    if(k===4)continue;
-    box(x,h-1.12,0,.34,1.86,W-14,stone);
-    for(const z of [-8,8])box(x,y+ht/2,z,.46,ht,.46,stone);
-    box(x+(x<D/2?-1.82:1.82),y+ht*.5,0,3.3,.2,W-14,stone);
+   if(k>0&&k<4){
+    for(const sign of [-1,1]){
+     // The stacks occupy an intermediate ring with a mezzanine between reading floors.
+     for(const x of [D/2+sign*9.07]){
+      box(x,y+ht/2,0,5.6,.185,12,stone);
+      box(D/2,y+ht/2,sign*9.07,12,.185,5.6,stone);
+      for(let row=0;row<8;row++){
+       const z=(row-3.5)*1.47;
+       for(const level of [y,y+ht/2+.093]){
+        box(x,level+1.015,z,4.22,2.03,.09,wood);
+        box(D/2+z,level+1.015,sign*9.07,.09,2.03,4.22,wood);
+        for(let q=0;q<6;q++){
+         box(x,level+.14+q*.37,z,4.22,.034,.55,wood);
+         box(D/2+z,level+.14+q*.37,sign*9.07,.55,.034,4.22,wood);
+        }
+       }
+      }
+     }
+    }
    }
   }
   y=h;
@@ -252,7 +282,10 @@ export function walls(f,id){
  if(id===6){
   for(let r=0;r<5;r++)box(13.5,4.48,-10+r*4.6,20,.58,.36,grey);
   box(4.2,2.1,7,5.6,4.2,4.8,grey);
-  box(-1.04,8.37,6,2.08,3.4,4.2,grey);
+  for(const side of [-1,1]){
+   box(-1.04,8.37,6+side*2.045,2.08,3.4,.11,grey);
+   box(-1.04,8.37+side*1.645,6,2.08,.11,3.98,grey);
+  }
   box(-2.11,8.37,6,.061,3.21,4,glass);
   for(let j=0;j<=4;j++)box(-2.158,8.37,4+j,.034,3.21,.04,steel);
   room(f,12,13,4,3,15.4,1,grey);
@@ -260,6 +293,15 @@ export function walls(f,id){
   for(let i=0;i<17;i++)box(8.7,H-.31,-10+i*1.25,16.2,.62,.22,grey);
  }
  if(id===0){
+  // Circular openings are voids through the four atrium shear walls.
+  const face=new T.Shape(),circle=new T.Path();
+  face.moveTo(-6,0);face.lineTo(6,0);face.lineTo(6,20.62);face.lineTo(-6,20.62);face.closePath();
+  circle.absarc(0,10.92,5.5,0,Math.PI*2,true);face.holes.push(circle);
+  const shear=new T.ExtrudeGeometry(face,{depth:.32,bevelEnabled:false,curveSegments:48});
+  for(const t of [-1,1]){
+   f.solid(shear,stone,v(D/2,0,t*5.84-.16));
+   f.solid(shear,stone,v(D/2+t*5.84-.16,0,0),undefined,new T.Quaternion().setFromAxisAngle(v(0,1,0),Math.PI/2));
+  }
   // Open perimeter terrace above the three double-height reading levels.
   for(const side of [-1,1]){
    box(D/2+side*8.91,H-2.19,0,.18,4.38,17.64,stone);
@@ -280,6 +322,10 @@ export function walls(f,id){
    const z=(W/10)*j-W/2;
    for(const x of [3,10,26,33])box(x,(H-.64)/2,z,.25,H-.64,.25,wood);
    box(D/2,H-.785,z,D,.29,.26,wood);
+  }
+  for(const level of [0,6.25])for(const x of [5,8,11,43,46,49])for(const z of [-24,-12,0,12,24]){
+   box(x,level+.72,z,.55,1.44,7.2,wood);
+   for(const side of [-1,1])for(let k=0;k<4;k++)box(x+side*.32,level+.18+k*.33,z,.09,.045,7.2,steel);
   }
   for(let j=0;j<=14;j++)box(-1.84+j*.145,H-.13,0,.067,.26,W,wood);
  }else if(church){

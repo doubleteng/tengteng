@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,stone,white,steel,alu,wood,brick,glass,seal,grey,frame,room} from './fabric.js?v=precision3';
+import {v,stone,white,steel,alu,wood,brick,glass,seal,grey,frame,room} from './fabric.js?v=light4';
 const pi=Math.PI;
 function roofLight(f,x,y,z,l,w,a,title,extra={}){
  const u=f.aperture(title,x,y,z,l,w,a,extra);
@@ -65,6 +65,13 @@ function kahn(f){
     box(x+w/2+.04,h/2,z,.08,h,d-1,glass);
     continue;
    }
+   // Travertine infill between exposed concrete jambs. Keep the crown unobstructed.
+   if(i!==1&&j%2===1){
+    for(const side of [-1,1]){
+     box(x-.78,1.61,z+side*7.35,.16,3.22,8.8,0xe5ddd2);
+     box(x+1.21,.205,z+side*7.35,.62,.41,2.65,wood);
+    }
+   }
    for(let k=0;k<10;k++){
     const zz=z+(k-4.5)*d/10;
     const u=roofLight(f,x,h+2.55,zz,slot+.055,d/10,0,'Crown slot',{base:0,reach:6,layers:['Cycloid shell and curb','Suspended reflector','Crown glazing','Gasket and cap']});
@@ -87,6 +94,14 @@ function kahn(f){
 function menil(f){
  const {box,span}=f;
  room(f,0,0,46,52,5.6,1,grey,true);
+ for(const side of [-1,1]){
+  for(const z of [-17,-6,6,17]){
+   box(side*13.25,2.53,z,17.8,4.66,.18,white);
+   box(side*4.44,2.53,z+2.55,.18,4.66,4.92,white);
+   box(side*12.5,.405,z-2.88,2.81,.41,.62,wood);
+  }
+  for(let k=0;k<46;k++)box((k-22.5),3.09,side*26.05,.095,5.78,.1,grey);
+ }
  for(let j=0;j<25;j++){
   const x=(j-12)*2;
   for(let k=0;k<10;k++){
@@ -114,7 +129,21 @@ function menil(f){
 }
 function viipuri(f){
  const {box,solid}=f;
- room(f,0,0,18,36,6,1,white,true);room(f,13.5,-6,9,23,4.4,1,white);
+ room(f,0,0,18,36,6,1,white,true);room(f,13.5,-11,9,34,4.4,1,white);
+ // The lecture room has a continuous undulating timber soffit.
+ for(let i=0;i<120;i++){
+  const z=-27.68+i*.198;
+  const y=3.76+.205*Math.sin((z+27)*.89)+.13*Math.sin(z*1.37);
+  box(13.5,y,z,8.42,.055,.196,wood);
+ }
+ for(const sign of [-1,1]){
+  box(sign*4.7,.61,-4,.96,.82,11,wood);
+  for(let i=0;i<8;i++)box(sign*3.77,.45,-8.9+i*1.41,.48,.5,.5,wood);
+ }
+ for(let i=0;i<28;i++){
+  const a=(i+.5)*pi/28;
+  box(3.35*Math.cos(a),.73,4.38+3.35*Math.sin(a),.33,1.06,.15,wood);
+ }
  const shape=new T.Shape();
  shape.moveTo(-1.5,-1.5);shape.lineTo(1.5,-1.5);shape.lineTo(1.5,1.5);shape.lineTo(-1.5,1.5);shape.closePath();
  const hole=new T.Path();hole.absarc(0,0,1.19,0,pi*2,true);shape.holes.push(hole);
@@ -156,6 +185,10 @@ function monitors(f,id){
   }
  }
  if(id===13){
+  for(const x of [-12,-8,-4,4,8,12])for(const z of [-10,0,10]){
+   box(x,.95,z,.62,1.5,6.2,wood);
+   for(let q=0;q<5;q++)box(x,.31+.32*q,z,.79,.042,6.2,wood);
+  }
   for(let k=0;k<12;k++){
    const zz=(k-5.5)*d/12;
    for(let j=0;j<nx;j++){
@@ -248,6 +281,9 @@ function teeth(f,id){
  const timber=id===16||id===18,W=n*w,finish=timber?wood:id===19?brick:white;
  room(f,0,0,W,d,h,id===18||id===19?2:1,finish,true);
  if(id===17){
+  for(const x of [-W/2+1.2,W/2-1.2])box(x,2.48,0,.16,4.56,d-4.2,white);
+  box(-1,2.48,-d/2+.84,W-4.5,4.56,.14,white);
+  box(0,.216,0,W-.54,.032,d-.54,0xb2ada7);
   room(f,W/2+4,0,8,d,18,5,stone);
   for(let j=0;j<5;j++)for(let k=0;k<5;k++){
    const z=(k-2)*3.32;
@@ -255,7 +291,22 @@ function teeth(f,id){
    box(W/2+8.056,1.9+j*3.59,z,.033,1.91,1.32,glass);
   }
  }
+ if(id===20){
+  for(const s of [-1,1]){
+   for(const z of [-6.6,-2.2,2.2,6.6])box(s*2.91,h/2,z,2.86,h,.15,white);
+   for(let j=0;j<5;j++){
+    const z=(j-2)*4.4;
+    box(s*1.46,h/2,z-.47,.14,h,3.31,0xa87357);
+    box(s*1.46,3.54,z+1.655,.14,2.12,.94,0xa87357);
+    box(s*.29,.211,z,.055,.022,4.396,wood);
+   }
+  }
+ }
  if(id===18){
+  for(let i=1;i<n;i++)for(const s of [-1,1]){
+   box(-W/2+i*w,1.49,s*5.5,.15,2.58,8.35,wood);
+   box(-W/2+i*w,4.59,s*5.5,.15,2.78,8.35,wood);
+  }
   for(let j=0;j<n;j++)for(let k=0;k<22;k++){
    const x=-W/2+j*w+(k+.5)*w/22;
    const r=rise*(1-Math.abs((k+.5)/11-1));

@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,steel,alu,glass,blue,seal,grey} from './fabric.js?v=precision3';
+import {v,steel,alu,glass,blue,seal,grey} from './fabric.js?v=light4';
 
 // One reusable face set per cell layout. The negative spaces in glass/glass
 // laminates remain transparent through both plies.
@@ -25,7 +25,7 @@ export function photovoltaic(f,u,id){
  const margin=blade?.016:film||scale?.002:.035;
  const x=L-2*margin,z=W-2*margin;
  B(0,-.005,0,x,.008,z,clear?glass:film?seal:0x9ca8aa,3,false);
- const cells=film?matrix(28,2,.965):scale?matrix(3,3,.988):blade?matrix(3,9,.88):clear?matrix(8,6,.76):matrix(10,6,.957);
+ const cells=film?matrix(28,2,.965):scale?matrix(3,3,.988):blade?matrix(1,13,.91):clear?matrix(8,6,.76):matrix(10,6,.957);
  f.solid(cells,scale?0x436674:film?0x303948:blue,at(),v(x-.01,1,z-.01),new T.Quaternion().setFromAxisAngle(v(0,0,1),a),u,3,false);
  B(0,.004,0,x,.006,z,glass,3);
  u.pvFace=.007;
@@ -41,9 +41,9 @@ export function photovoltaic(f,u,id){
   const {x:X,y:Y,z:Z}=u.origin;
   for(const t of [-1,1]){
    const a=at(0,-.036,t*W/2);
-   f.strut(a,a.clone().add(v(0,0,t*.026)),.021,steel,u,3);
+   f.strut(a,a.clone().add(v(0,0,t*.012)),.021,steel,u,3);
   }
-  for(const s of [-1,1])f.box(X,Y-.157,Z+s*(W/2+.019),.082,.366,.038,steel,0,u,1);
+  for(const s of [-1,1])f.box(X,Y-.157,Z+s*(W/2+.00855),.082,.366,.0171,steel,0,u,1);
   return;
  }
  const back=scale||film?-.071:-.009;
@@ -66,10 +66,10 @@ export function photovoltaic(f,u,id){
   // Two separated seats transfer bearing to the transverse girts.
   for(const t of [-1,1]){
    const r=t*(W/2-.03);
-   const depth=id===23?.32*Math.cos(a):id===24?.31*Math.cos(a)-.045:.43*Math.cos(a)-.095;
-   if(id===31&&title==='Racked rooftop module'){
+   const depth=id===29&&u.origin.x>-16.2&&u.origin.x<24.3&&Math.abs(u.origin.z)<12.42?.239:id===23?.32*Math.cos(a):id===24?.29:.43*Math.cos(a)-.095;
+   if(title==='Racked rooftop module'){
     const tip=at(edge,-.139,r);
-    const base=u.origin.y-.565;
+    const base=u.origin.y-(id===32?.57:.565);
     f.box(tip.x,(base+tip.y)/2,tip.z,.068,tip.y-base,.06,steel,0,u,1);
    }else if(title==='Façade PV screen')B(edge,-.237,r,.077,.196,.06,steel,1);
    else if(title==='Entrance canopy')B(edge,-.234,r,.077,.19,.06,steel,1);

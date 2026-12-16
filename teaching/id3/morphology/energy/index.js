@@ -1,5 +1,6 @@
+import {publications} from './publication.js';
 import {references} from './sources.js';
-import {cases,products} from './data.js?v=installed2';
+import {cases,products} from './data.js?v=light4';
 import {gallery} from './gallery.js';
 
 const solar=p=>p.type==='Photovoltaics';
@@ -54,8 +55,8 @@ function detail(p){
       <div class="en-selected"></div><div class="en-key"></div>
       </aside>
     </div>
-    <p class="en-caption">Drag to orbit · Scroll to zoom · Select a glazed or PV unit in steps 01–02. &nbsp; / &nbsp; Interpretive reconstruction. Sun arcs use local latitude and a reference north. Section rays illustrate paths, not measured illuminance. Unpublished dimensions and fittings are approximate.</p>
-    <div class="hb-sources"><a href="${references[p.slug]}" target="_blank" rel="noopener">Project reference ↗</a> &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${p.folder}">Studio references &amp; image credits ↗</a></div>`;
+    <p class="en-caption">Drag to orbit · Scroll to zoom · Select a glazed or PV unit in steps 01–02. &nbsp; / &nbsp; Interpretive reconstruction. Sun arcs use local latitude and a reference north. Drag a colored arc or move solar time. ${pv?'Array statistics follow the cited project scope. Modeled groups may represent multiple modules.':'Section paths project 3D rays onto the cut. Glass and surface properties are approximate. Brightness is relative.'} Unpublished dimensions and fittings are approximate.</p>
+    <div class="hb-sources"><a href="${references[p.slug]}" target="_blank" rel="noopener">Project reference ↗</a>${references[p.slug].split('?')[0]===publications[p.modelId].split('?')[0]?'':' &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="'+publications[p.modelId]+'">Additional reference ↗</a>'} &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${p.folder}">Studio references &amp; image credits ↗</a></div>`;
 }
 export function mount(host,hash){
   const p=cases.find(x=>route(x)===hash);
@@ -75,7 +76,7 @@ export function mount(host,hash){
     const view=root.querySelector('.en-view');
     let scene,step=0;
     const tabs=[...root.querySelectorAll('.en-tabs button')];
-    const keys=[['June','Equinox','December'],[solar(p)?'PV surface':'Glazing','Support'],['Sunlight',solar(p)?'DC path':'Distributed light'],['Support','Water path']];
+    const keys=[['June','Equinox','December'],solar(p)?['PV surface','Support']:['Opening cutaway'],['Sunlight',solar(p)?'DC path':'Sky and reflected rays'],['Support','Water path']];
     function reading(i){
       step=i;
       tabs.forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
@@ -88,7 +89,7 @@ export function mount(host,hash){
     }
     tabs.forEach((el,i)=>el.onclick=()=>scene?scene.show(i):reading(i));
     reading(0);
-    import('./model.js?v=precision3').then(async({study})=>{
+    import('./model.js?v=light4').then(async({study})=>{
       if(closed)return;
       scene=await study(view,p,(unit,i,assembled)=>{
         reading(i);

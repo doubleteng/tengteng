@@ -40,6 +40,12 @@ function collect(model){
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
     // Each of the four lantern faces has eight lites per glazing plane.
+    if(model.project.barnes&&product.unit?.startsWith('ax/')){
+      if(product.unit.includes('/super-panel-')&&/^(Ramon Gray|Stainless|Panel cross tube|Steel hanging|Hanging connector)/.test(n))
+        add(product.unit,'Prefabricated limestone super-panel',a,n==='Ramon Gray stone');
+      if(n==='Pavilion glazing')add(product.unit,'Timber-framed opening',a);
+      continue;
+    }
     if(model.project.taubman&&(n==='Glass fibre shroud'||n==='Moulded joint flange')){
       add('orb/'+(n==='Glass fibre shroud'?j:Math.floor(j/2)),'Moulded stair enclosure',a,n==='Glass fibre shroud');
       continue;

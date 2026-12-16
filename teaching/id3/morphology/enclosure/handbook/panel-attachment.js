@@ -93,6 +93,21 @@ export function attachmentRows(selection,panel){
       }
     }
     for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.barnes){
+    const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
+    for(const q of model.parts)if(ids.has(q.unit))follow(q);
+    for(const r of panel)if(r.p.name.endsWith(' · glass'))
+      for(const i of r.p.near)if(/ · (mullion|transom)$/.test(model.parts[i].name))follow(model.parts[i]);
+    // Carry both gravity seats and restraints to all receiving steel.
+    for(const i of reached){
+      const p=model.parts[i];
+      for(const j of p.near){
+        const q=model.parts[j];
+        if((p.name==='Horizontal support tube'||p.name==='Window tie')&&q.name==='Facade receiver')follow(q);
+        if(p.name==='Facade receiver'&&q.frame)follow(q);
+        if(p.name==='Pavilion window lite'&&q.name==='Timber window jamb')follow(q);
+      }
+    }
   }else if(model.project.taubman){
     const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
     for(const q of model.parts)if(ids.has(q.unit))follow(q);

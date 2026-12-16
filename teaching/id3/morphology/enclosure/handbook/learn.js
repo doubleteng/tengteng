@@ -1022,12 +1022,12 @@ export const lessons={
       "Roof-edge coping piece": "Roof edge cap"
     },
     "steps": [
-      "The roof above the central court brings light into the museum. Deep steel frames carry it across the open space, leaving the floor below free of columns.",
+      "Two 25 ft deep steel trusses carry the glass canopy. The west end extends 60 ft beyond the terrace support line. Compare the gallery steel frame with the exposed concrete pavilion.",
       "Stone covers much of the lower building. Above the court, a long translucent roof spreads daylight across the room.",
       "Look at the long wall near the entrance. The thin lines around individual stones form a small pattern inside the larger outlines of the wall panels.",
       "Several stones travel to the building as one large panel. Separate two panels to find the joint between them, then compare it with the thinner lines between stones.",
       "The limestone pieces are about three inches thick. Metal pieces behind the stone tie several blocks together so workers can lift them as a group.",
-      "The weight of each stone travels through metal fittings to the larger panel. The panel hangs from supports connected to the building."
+      "Rear hangers hold each stone to steel uprights. Two upper brackets carry the assembly. Two lower brackets restrain it against wind. The bracket positions are illustrative."
     ],
     "sources": [
       [
@@ -1047,7 +1047,11 @@ export const lessons={
         "https://www.engr.psu.edu/ae/thesis/portfolios/2015/jmb6168/buildstat.html"
       ],
       [
-        "Penn State · measured light box, fig. 18",
+        "Construction Today · stone installation and support channels",
+        "https://gbca.com/wp-content/uploads/2018/10/Construction-Today-Winter-2012.pdf#page=14"
+      ],
+      [
+        "Penn State · canopy plan, fig. 18",
         "https://www.engr.psu.edu/ae/thesis/portfolios/2015/jmb6168/Final/NoAppendices.pdf#page=23"
       ],
       [

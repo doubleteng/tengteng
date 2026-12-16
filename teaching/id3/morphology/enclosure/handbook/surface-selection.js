@@ -306,6 +306,7 @@ export class SurfaceSelection{
       if(view)add(p,owner,view);
     };
     for(const m of units)for(const p of m.trim){
+      if(model.project.barnes&&m.seed.name.endsWith(' · glass'))continue;
       if(model.project.taubman&&m.seed.name==='Window · glass')continue;
       if(p.unit?.startsWith('ax/'))continue; // sectionRows adds the actual wall behind the face
       include(p,m);

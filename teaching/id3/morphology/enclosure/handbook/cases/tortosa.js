@@ -1,5 +1,5 @@
 import {assembly} from '../assembly.js';
-import {H,base,pitch,scale,firstSouth,end,offset} from '../zones/tortosa.js';
+import {H,base,pitch,scale,firstSouth,end,offset,edge} from '../zones/tortosa.js';
 // Common datum in the published floor-plan sheet (1397 px, cropped at x=115).
 const pt=([x,z])=>[(x-23)*scale,(z-441)*scale];
 const outline=[[39,21],[755,158],[1099,302],[1099,441],[23,441],[51,294],[16,197]];
@@ -21,7 +21,7 @@ function buildFromPlans({g,v,C,S,V,D,R,I,F,div,pairs,P,H:beam,U,Q,wall,G}){
   // Concrete edges stop behind the frames. The solid bands and column
   // heads are reserved when forming E.01 soffit pockets in solve.py.
   for(const [i,r] of rings.entries()){
-   const slab=r.map(([x,z])=>[x,z===0&&i?-.48:z]);
+   const slab=r.map(([x,z])=>[x,z===0&&i?edge:z]);
    const cuts=[wells.slice(0,2),[...wells,...atria],wells,wells.slice(0,3),[]][i];
    P('Concrete floor',slab,ys[i],.32,C,cuts);
   }
@@ -58,11 +58,11 @@ function buildFromPlans({g,v,C,S,V,D,R,I,F,div,pairs,P,H:beam,U,Q,wall,G}){
     if(j===2&&x>=step)continue;
     U(pt([x,z]),y,Y-.32,C,.31,.31,'Perimeter pier');
    }
-   if(j===1)Q(south(5*pitch,-.4625),south(5*pitch+.99,-.4625),y,Y-.32,C,.255,'Concrete pier');
+   if(j===1)Q(south(5*pitch,edge),south(5*pitch+.99,edge),y,Y-.32,C,.255,'Concrete pier',-.255);
    for(let k=j===2?6:0;k<17;k++){
     const u=k*pitch+offset(j,k);
-    Q(south(u,-.4625),south(u+.99,-.4625),y,Y-.32,C,.255,'Concrete pier');
-    Q(south(u+.99,-.56),south(u+pitch,-.56),y,y+.20,C,.16,'Window upstand');
+    Q(south(u,edge),south(u+.99,edge),y,Y-.32,C,.255,'Concrete pier',-.255);
+    Q(south(u+.99,edge),south(u+pitch,edge),y,y+.20,C,.16,'Window upstand',-.16);
    }
   }
   return;
@@ -114,8 +114,8 @@ function buildFromPlans({g,v,C,S,V,D,R,I,F,div,pairs,P,H:beam,U,Q,wall,G}){
    });
   });
   if(j===2){
-   Q(south(9*pitch,-.425),[.10,-.425],Y,Y+.34,C,.23,'Roof return upstand');
-   Q(south(9*pitch,-.22),[.10,-.22],Y+.34,Y+.40,m,.675,'Roof coping');
+   Q(south(9*pitch,edge),[.10,edge],Y,Y+.34,C,.23,'Roof return upstand',-.23);
+   Q(south(9*pitch,edge),[.10,edge],Y+.34,Y+.40,m,.845,'Roof coping',-.25);
   }
   Q(r.at(-3),south(17*pitch+offset(j,16)),y,Y,c,.17,'West return');
   if(j<2)Q([end,0],south(0),y,Y,c,.17,'East return');

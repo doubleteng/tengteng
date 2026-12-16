@@ -81,11 +81,10 @@ def installed(f):
   for p in parts:
    if p[2]=='zone' and p[11].startswith('ax/'):
     p[2]='enclosure';p[7]=p[8]=0
-  # One casting for the sloped head, jamb and returns, even where
-  # the two cuts meet on an oblique plane.
+  # The reveal is already a closed ring. Only the fluted unit has separate returns.
   castings=cc.defaultdict(list);other=[]
   for p in parts:
-   if p[1] in ('Splayed GRC window reveal','Sloping GRC head','GRC window side return','GRC window sill return','Fluted GRC front shell','GRC jamb return','GRC end return'):
+   if p[1] in ('Fluted GRC front shell','GRC jamb return','GRC end return'):
     castings[p[11]].append(p)
    else:other.append(p)
   for units in castings.values():

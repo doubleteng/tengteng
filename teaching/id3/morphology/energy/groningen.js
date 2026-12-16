@@ -1,6 +1,6 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,white,steel,wood,glass,alu,stone} from './fabric.js?v=site5';
-import {photovoltaic} from './photovoltaic.js?v=site5';
+import {v,white,steel,wood,glass,alu,stone} from './fabric.js?v=build6';
+import {photovoltaic} from './photovoltaic.js?v=build6';
 
 // Roof plan and B–B section. South is +Z in the study coordinates.
 // The half-level landings, rake of the perimeter posts and roof share a datum.
@@ -18,8 +18,15 @@ export function academy(f){
   const shape=new T.Shape();shape.moveTo(-a,-z1);shape.lineTo(a,-z1);shape.lineTo(b,-z2);shape.lineTo(-b,-z2);shape.closePath();
   f.solid(new T.ExtrudeGeometry(shape,{depth:.29,bevelEnabled:false}).rotateX(-Math.PI/2),y?white:stone,v(0,y-.29,0));
  }
- slab(-27,26,0);slab(-26,15,-3.37);
- for(const y of [3.2,7.5,10.8,14.2,17.9])slab(-26.8+.093*y,-11,y);
+ // B–B shows a basement under the south wing only.
+ slab(-27,26,0);slab(1.6,15.4,-3.37);
+ for(const z of [1.6,15.4])box(0,-1.83,z,2*(half(z)-.4),3.08,.28,stone);
+ for(const t of [-1,1]){
+  const a=v(t*(half(1.6)-.4),-1.83,1.6),b=v(t*(half(15.4)-.4),-1.83,15.4);
+  f.solid(new T.BoxGeometry(.28,3.08,a.distanceTo(b)),stone,a.clone().lerp(b,.5),v(1,1,1),
+   new T.Quaternion().setFromAxisAngle(v(0,1,0),Math.atan2(b.x-a.x,b.z-a.z)));
+ }
+ for(const y of [3.2,7.5,10.8,14.2,17.9])slab(-27.34+.1*y,y===17.9?-18.9:-11,y);
  for(const y of [4.86,8.38])slab(1.6,15.4,y);
  slab(1.6,5.4,11.86);
  // B–B: maintain the offset between the north and south floor plates.
@@ -44,15 +51,27 @@ export function academy(f){
  for(const t of [-1,1])for(let j=0;j<5;j++){
   const levels=[0,3.2,7.5,10.8,14.2,17.9];
   const h=levels[j],H=levels[j+1];
-  box(t*13,(h+H)/2,-19,.2,H-h,12,white);
-  box(t*7,(h+H)/2,-13,8,H-h,.16,glass);
+  box(t*13,(h+H)/2,j===4?-22:-19,.2,H-h,j===4?6:12,white);
+  box(t*7,(h+H)/2,j===4?-19:-13,8,H-h,.16,glass);
  }
- for(const z of [-24,-11,1.6,14.9]){
-  const top=roof(z)-.3;
-  for(let i=-5;i<=5;i++){
-   const x=i*4.1;
-   box(x,top/2,z,.21,top,.21,white);
-   if(i<5&&!(Math.abs(i)<3&&Math.abs(z)<14))box(x+2.05,top/2,z,3.89,top,.034,glass);
+ // Continuous sloping girders under the transverse glazing bars. Station
+ // positions are reconstructed from the offset floor edges in B–B.
+ const stations=[-24,-11,1.6,14.9],lines=Array.from({length:11},(_,i)=>(i-5)*4.1);
+ const beam=(x,z)=>v(x,roof(z)-.86,z);
+ const q=new T.Quaternion().setFromAxisAngle(v(1,0,0),Math.atan(.284));
+ const flange=new T.BoxGeometry();
+ for(const x of lines){
+  const A=beam(x,-25.2),B=beam(x,25.2),mid=A.clone().lerp(B,.5);
+  for(const end of [A,B])box(...end,.225,.584,.184,white);
+  for(const y of [-.265,.265])f.solid(flange,white,mid.clone().add(v(0,y,0)),v(.27,.05,A.distanceTo(B)),q);
+  f.solid(flange,white,mid,v(.042,.49,A.distanceTo(B)),q);
+  for(const z of stations){
+   const top=roof(z)-1.15,base=z<0?-.29:-3.66;
+   box(x,(top+base)/2,z,.21,top-base,.21,white);
+   box(x,top-.045,z,.34,.09,.36,steel);
+   box(x,base-.27,z,1.2,.54,1.2,stone);
+   if(x<20.49&&!(Math.abs(x+2.05)<10.25&&Math.abs(z)<14))
+    box(x+2.05,top/2,z,3.89,top,.034,glass);
   }
  }
  for(const t of [-1,1]){
@@ -136,6 +155,23 @@ export function academy(f){
       const node=side.clone().lerp(end,(k+.5+(r-trim/2)/step)/count);
       const target=A.distanceTo(node)<B.distanceTo(node)?A:B;
       if(node.distanceTo(target)>.02)strut(node,target,.064,steel,u,1);
+      if(sign===-1&&side===base){
+       // Follow the selected foot to its nearer prism shoe and then
+       // the transverse bar, sloped girder and its closest bearing.
+       const endShoe=node.distanceTo(end)<node.distanceTo(base);
+       const shoe=endShoe?end:base,z0=shoe.z+(endShoe?.13:-.13);
+       const x0=lines.reduce((a,b)=>Math.abs(a-shoe.x)<Math.abs(b-shoe.x)?a:b);
+       const z1=stations.reduce((a,b)=>Math.abs(a-z0)<Math.abs(b-z0)?a:b);
+       const tip=u.at((target===A?-1:1)*(length/2-.042),-.29,r);
+       const seat=v(shoe.x,roof(z0)-.08,z0);
+       const path=[[tip,'Strip shoe'],[target,'Bearing channel'],[node,'Aluminium frame'],[shoe,'Prism seat'],
+        [seat,'Roof cleat'],[v(x0,seat.y,z0),'Transverse bar'],[beam(x0,z0),'Sloping girder'],
+        [beam(x0,z1),'Post head'],[v(x0,z1<0?-.29:-3.66,z1),'Column'],[v(x0,z1<0?-.56:-3.93,z1),'Footing']];
+       u.load=[];u.loadLabels=[];
+       for(const [p,name] of path)if(!u.load.length||p.distanceTo(u.load.at(-1))>.001){
+        u.load.push(p);u.loadLabels.push(name);
+       }
+      }
      }
     }
    }

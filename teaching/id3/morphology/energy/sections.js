@@ -1,6 +1,6 @@
-import {site} from './sites.js?v=site5';
+import {site} from './sites.js?v=build6';
 import * as T from '../../lib/three.module.min.js';
-import {v,steel} from './fabric.js?v=site5';
+import {v,steel} from './fabric.js?v=build6';
 
 // Section follows the selected opening, including clerestories on return walls.
 export function sectionPlane(u){

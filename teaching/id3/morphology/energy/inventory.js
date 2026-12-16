@@ -138,6 +138,7 @@ export const inventory=[
   "",
   "Chicago flagship",
   [
+   "https://www.castconnex.com/projects/mcdonalds-chicago-flagship-restaurant",
    "https://world-architects.com/en/architecture-news/building-of-the-week/mcdonald-s-chicago-flagship",
    "https://www.r-barc.com/work/mcdonalds-global-flagship-chicago"
   ],
@@ -180,10 +181,11 @@ export const inventory=[
   "",
   "Ohio State University",
   [
+   "https://fdc.osu.edu/news/2023/05/11/solar-panels-installed-energy-advancement-and-innovation-center",
    "https://knowlton.osu.edu/news/2024/04/knowlton-alumni-and-moody-nolan-featured-architectural-record",
    "https://pci.org/ProjectProfile?ID=267877"
   ],
-  "The array sits 2.9 m above the roof and was designed to supply 33% of annual electricity demand."
+  "Four modules per pair of steel channels · 7° tilt · due south. The array stands 2.9 m above the roof."
  ],
  [
   "2,352",

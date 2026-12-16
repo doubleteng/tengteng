@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,steel,alu,glass,blue,seal,grey} from './fabric.js?v=site5';
+import {v,steel,alu,glass,blue,seal,grey} from './fabric.js?v=build6';
 
 // One reusable face set per cell layout. The negative spaces in glass/glass
 // laminates remain transparent through both plies.

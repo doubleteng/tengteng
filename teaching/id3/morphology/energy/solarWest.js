@@ -1,200 +1,337 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,stone,white,steel,alu,wood,glass,blue,room} from './fabric.js?v=site5';
+import {v,stone,white,steel,alu,wood,glass,blue} from './fabric.js?v=build6';
 
-import {photovoltaic} from './photovoltaic.js?v=site5';
+import {photovoltaic} from './photovoltaic.js?v=build6';
 
 // The module grid indexes both the bearing lines and the roof facets.
 export function solarWest(f,id){
  const {box,span,strut,aperture}=f;
  const [n,m,dx,dz,h,rise]=[
   [57,45,2.2,1.25,16,5.486],[40,18,3.5,1.54,0,12],null,
-  [10,22,2,1.16,13,3.288],[28,28,37.8/14,37.8/14,10,2.5],[27,24,2,2,8,1.4],
-  [10,12,2.3,1.6,0,7.8],[32,29,1.62,1.08,9,2.8],[28,14,3.048,31.6992/14,5,2.08]
+  [10,22,2,1.16,13,3.288],[32,32,37.8/8,37.8/8,10,2.5]
  ][id-22];
  const w=n*dx,d=m*dz,X=i=>(i-n/2)*dx,Z=j=>(j-m/2)*dz;
- const is=(...ids)=>ids.includes(id),metal=is(26,28,29)?white:steel;
- const footprints=[];
- function host(x,z,width,depth,levels=1,c=stone,height=h){
-  footprints.push({x,z,width,depth,roof:height+.24});
-  room(f,x,z,width,depth,height,levels,c,false,is(25,27));
+ const is=(...ids)=>ids.includes(id),metal=id===26?white:steel;
+ // Bloomberg Center. Register CNY_PL_01 to _04 and the canopy to the
+ // same 850 px sheet. The offsets between these outlines are intentional.
+ const posts=[],bearingGraph=new Map();
+ const scales=id===26?dragonScaleField():null;
+ function route(u,pairs){
+  u.load=[];u.loadLabels=[];
+  for(const [p,name] of pairs)if(!u.load.length||p.distanceTo(u.load.at(-1))>.0001){
+   u.load.push(p);u.loadLabels.push(name);
+  }
+ }
+ function foot(u,t=-1,q=-1,depth=.43*Math.cos(u.a)-.095){
+  return u.at(t*(u.L/2-.042),-depth,q*(u.W/2-.03));
  }
  if(id===22){
-  // Roof-plan grid follows the north-east cantilever. The bronze cladding
-  // forms horizontal bands with an interrupted glazed atrium between them.
-  const bronze=0x97844f;
-  host(-27,-8,49,24,4,bronze);host(21,-12,45,16,4,bronze);
-  host(-.5,-11,4,14,4,steel);
-  for(const [cx,z,L] of [[-27,4,49],[21,-4,45],[-27,-20,49],[21,-20,45]]){
-   for(let i=0;i<L;i++){
-    const x=cx-L/2+i+.5;
-    for(let k=1;k<4;k++){
-     const c=[0xb09a61,0x8c8055,0x9e8a57,0xb4a374][(i+3*k)%4];
-     const up=z< -5?-1:1;
-     box(x,4*k+.52,z+up*.065,.994,2.24,.11,c);
-     if((i+3*k)%4===0)box(x,4*k+2.78,z+up*.065,.994,2.26,.11,c);
+  const at=([x,z],y=0)=>v((x-425)*w/616,y,(z-340.5)*d/275);
+  const low=[[135,236],[334,236],[334,266],[378,266],[378,216],[665,216],[665,285],[492,364],[401,364],[326,399],[305,411],[193,358],[154,349],[154,293],[145,259]];
+  const third=[[119,233],[334,233],[334,266],[377,266],[377,214],[722,214],[712,272],[697,272],[395,409],[378,413],[378,438],[372,446],[329,476],[319,477],[315,467],[354,408],[145,348],[145,336],[155,336],[155,301],[144,301],[137,267]];
+  const second=third.slice(0,10).concat([[365,422],[319,446],[293,446],[189,361]],third.slice(16));
+  const fourth=[[153,233],...third.slice(1,5),[733,214],[733,272],...third.slice(7,16),[153,349]];
+  const plates=[low,second,third,fourth,fourth];
+  const voids=[[[336,301],[367,301],[367,367],[336,367]],[[206,269],[285,269],[285,288],[206,288]],[[409,269],[459,269],[459,288],[409,288]],[[473,269],[525,269],[525,288],[473,288]]];
+  const bronze=[0x9e915e,0x877d51,0xa3986c,0x756e4f,0x958458];
+  function strip(a,b,base,H,t,mat){
+   const dir=b.clone().sub(a);
+   const q=new T.Quaternion().setFromAxisAngle(v(0,1,0),-Math.atan2(dir.z,dir.x));
+   f.solid(panel,mat,a.clone().lerp(b,.5).add(v(0,base+H/2,0)),v(dir.length(),H,t),q);
+  }
+  const panel=new T.BoxGeometry();
+  const path=pts=>pts.map(pt=>{const p=at(pt);return new T.Vector2(p.x,-p.z)});
+  for(const [k,pts] of plates.entries()){
+   const y=k*h/4,shape=new T.Shape(path(pts));
+   if(k>0)for(const pts of voids){
+    shape.holes.push(new T.Path(path(pts)));
+    if(k===4){
+     const a=at(pts[0]),b=at(pts[2]);
+     box((a.x+b.x)/2,y-.075,(a.z+b.z)/2,b.x-a.x,.15,b.z-a.z,glass);
+    }
+    for(let i=0;i<4;i++)strip(at(pts[i]),at(pts[(i+1)%4]),y,k===4?.15:1.05,.06,k===4?alu:glass);
+   }
+   f.solid(new T.ExtrudeGeometry(shape,{depth:.27,bevelEnabled:false}).rotateX(-Math.PI/2),stone,v(0,y-.27,0));
+   if(k===4)break;
+   for(let i=0;i<pts.length;i++){
+    const a=at(pts[i]),b=at(pts[(i+1)%pts.length]),N=Math.ceil(a.distanceTo(b)/1.55);
+    const edge=pts[i][1]>365||pts[i][0]>695;
+    for(let j=0;j<N;j++){
+     const A=a.clone().lerp(b,j/N),B=a.clone().lerp(b,(j+1)/N);
+     const c=bronze[(i+7*j+3*k)%5];
+     box(A.x,y+1.865,A.z,.086,3.73,.086,steel);
+     if(!k)strip(A,B,y,3.73,.05,glass);
+     else if(edge&&j%6<3)strip(A,B,y,3.73,.192,c);
+     else{
+      strip(A,B,y,1.04,.192,c);
+      strip(A,B,y+1.04,1.49,.052,glass);
+      strip(A,B,y+2.53,1.2,.192,c);
+     }
+     strip(A,B,y+3.73,.27,.21,k?c:steel);
     }
    }
-  }
-  // Inclined screen towards the plaza and its two slab-edge supports.
-  for(let k=0;k<3;k++){
-   const pts=[v(-42,4*k,4),v(-20,4*k,19),v(6,4*k,4)];
-   const g=new T.BufferGeometry().setFromPoints(pts);g.setIndex([0,1,2]);f.solid(g,stone,v());
-   for(let i=0;i<2;i++){
-    const A=pts[i],B=pts[i+1];
-    for(let q=0;q<12;q++){
-     const a=A.clone().lerp(B,q/12),b=A.clone().lerp(B,(q+1)/12);
-     const g=new T.BufferGeometry().setFromPoints([a,b,b.clone().add(v(0,4,0)),a.clone().add(v(0,4,0))]);
-     g.setIndex([0,1,2,0,2,3]);f.solid(g,k===0?glass:bronze,v());
-     strut(a,a.clone().add(v(0,4,0)),.12,steel);
+   // Lab and seminar cores flank the central four-storey atrium.
+   for(const pts of [[[221,297],[260,297],[260,323],[221,323],[221,297]],[[399,297],[445,297],[445,342],[399,342],[399,297]],[[545,297],[583,297],[583,317],[545,317],[545,297]]])
+    for(let i=1;i<pts.length;i++)strip(at(pts[i-1]),at(pts[i]),y,3.73,.22,stone);
+   if(k)for(const [A,B,num,dep] of [[[222,339],[322,368],6,-3.6],[[397,399],[552,329],10,-3.15]]){
+    const a=at(A),b=at(B),normal=b.clone().sub(a).normalize().cross(v(0,1,0)).multiplyScalar(dep);
+    for(let r=0;r<=num;r++){
+     const pt=a.clone().lerp(b,r/num);
+     strip(pt,pt.clone().add(normal),y,3.73,.12,white);
     }
+    strip(a.clone().add(normal),b.clone().add(normal),y,3.73,.055,glass);
+   }
+   if(k===0)for(let t=0;t<11;t++){
+    const p=at([299,266+t*5]);
+    box(p.x,.085*(11-t),p.z,11,.17*(11-t),.98,wood);
    }
   }
-  for(const i of [8,12,16,20,24,28,32,36,40,44,48]){
-   for(let j=0;j<m;j++){
-    if(!occupied(i,j))continue;
-    const y=h+rise;
-    const a=v(X(i),y-.64,Z(j)),b=v(X(i),y-.64,Z(j+1));
-    strut(a,b,.23,steel);
-    strut(a.clone().add(v(0,.115,0)),b,.091,steel);
-   }
+  // Roof pedestals return to the laboratory and perimeter columns.
+  const centers=[[159,241],[195,240],[241,240],[287,240],[329,240],[159,266],[195,266],[241,266],[287,266],[333,300],[333,347],[159,346],[195,356],[241,371],[287,385],[380,376],[444,370],[491,343],[535,323],[581,302]];
+  for(const px of [444,491,537,583,630,661])for(const py of [220,266])centers.push([px,py]);
+  for(const xy of centers){
+   const p=at(xy),{x,z}=p;
+   box(x,(h-.27)/2,z,.39,h+.27,.39,stone);
+   box(x,-.58,z,1.5,.62,1.5,stone);
+   for(const y of [4,8,12,16])box(x,y-.365,z,.58,.19,.58,steel);
+   box(x,h+.05,z,.57,.10,.57,steel);
+   for(const a of [-1,1])for(const b of [-1,1])box(x+a*.22,h+.127,z+b*.22,.056,.054,.056,alu);
+   const top=h+rise-1.14;
+   box(x,(top+h+.1)/2,z,.28,top-h-.1,.28,steel);
+   box(x,top+.06,z,.49,.12,.49,steel);
+   posts.push(p);
   }
-  for(const x of [-41,-9,21])for(const z of [-15,-7])box(x,8,z,.38,16,.38,stone);
+  // Route along *occupied* grid edges. The service cutouts may not be
+  // shortcut by a line drawn directly from the panel to the closest post.
+  function joint(i,j){
+   const key=i*(m+1)+j;
+   if(!bearingGraph.has(key))bearingGraph.set(key,{i,j,pt:v(X(i),h+rise-.85,Z(j)),links:[]});
+   return bearingGraph.get(key);
+  }
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++)if(occupied(i,j)){
+   const a=joint(i,j),b=joint(i,j+1),c=joint(i+1,j+1),e=joint(i+1,j);
+   for(const [l,r] of [[a,b],[b,c],[c,e],[e,a]]){l.links.push(r);r.links.push(l)}
+  }
+  const nodes=Array.from(bearingGraph.values()),queue=[];
+  for(const p of posts){
+   const head=p.clone().setY(h+rise-.85);
+   const node=nodes.reduce((a,b)=>a.pt.distanceToSquared(head)<b.pt.distanceToSquared(head)?a:b);
+   node.cap=head;node.root=p;node.rank=0;queue.push(node);
+   strut(head,node.pt,.34,steel);
+  }
+  for(let k=0;k<queue.length;k++)for(const near of queue[k].links)if(near.rank===undefined){
+   near.rank=queue[k].rank+1;near.next=queue[k];queue.push(near);
+  }
+  for(const node of nodes){
+   const {pt,next}=node;
+   if(!next)continue;
+   const a=next.pt;
+   // Web and lower flange, topped by the crossing rail layer at -.623.
+   const sx=Math.abs(pt.x-a.x),sz=Math.abs(pt.z-a.z);
+   for(const [y,H,W] of [[.21,.034,.215],[.014,.358,.023],[-.18,.03,.215]])
+    box((pt.x+a.x)/2,pt.y+y,(pt.z+a.z)/2,sx||W,H,sz||W,steel);
+  }
  }else if(id===23){
-  // HB Engineering: the cable loads return to end diaphragms and RC cores.
+  // CityWave. A suspended CLT span ends at two RC anchor diaphragms.
+  // Continue the PV skin over the two rising, concrete roof shoulders.
   for(const s of [-1,1]){
    const H=s===1?89:42,levels=s===1?21:10;
    const width=s===1?40:34,core=s*(w/2+width*.62);
-   const tower=s*(w/2+width/2);
-   const ht=H/levels;
+   const tower=s*(w/2+width/2),top=H-1.55,ht=top/levels;
    box(core,(H-1.12)/2,0,8,H-1.12,12,stone);
    box(core,-.55,0,12,1.1,16,stone);
+   const zf=d/2-.09;
    for(let l=0;l<levels;l++){
-    const step=width*(s===1?.44:.19)*(l/levels)**2;
-    const cx=tower+s*step/2,W=width-step;
-    const zf=d*(.69-l/levels*.17),y=l*ht;
-    box(cx,y+.16,0,W,.32,zf*2,stone);
+    const y=l*ht;
+    box(tower,y+.16,0,width,.32,zf*2,stone);
     for(const t of [-1,1]){
-     box(cx,y+ht/2+.16,t*zf,W,ht-.32,.045,glass);
-     box(cx+t*(W/2-.026),y+ht/2+.16,0,.052,ht-.32,zf*2,glass);
+     box(tower,y+ht/2+.16,t*zf,width,ht-.32,.045,glass);
+     box(tower+t*(width/2-.026),y+ht/2+.16,0,.052,ht-.32,zf*2,glass);
      for(let j=0;j<=18;j++){
-      box(cx+(j/18-.5)*W,y+ht/2,t*zf,.12,ht,.23,alu);
-      box(cx+t*W/2,y+ht/2,(j/9-1)*zf,.23,ht,.12,alu);
+      box(tower+(j/18-.5)*width,y+ht/2,t*zf,.12,ht,.23,alu);
+      box(tower+t*width/2,y+ht/2,(j/9-1)*zf,.23,ht,.12,alu);
+     }
+     for(let r=1;r<5;r++){
+      const x=tower+(r/5-.5)*width;
+      box(x,y+.39,t*(zf-1.55),.41,.14,3.1,stone);
+      box(x,y+ht/2,t*7,.092,ht-.32,7.45,glass);
      }
     }
    }
-   box(tower+s*.60,H-.56,0,width-1.2,1.12,d+1.1,stone);
+   box(tower,H-1.225,0,width,.65,d,stone);
    for(let j=0;j<=m;j++){
     const seat=v(s*w/2,H-1.2,Z(j));
     strut(seat,v(core,H-1.2,Z(j)*.38),.21,steel);
     box(seat.x,H-1.2,seat.z,.6,.61,.57,steel);
     box(seat.x-s*.33,H-1.2,seat.z,.06,.43,.43,alu);
+    for(const a of [-1,1])for(const b of [-1,1])
+     box(seat.x-s*.381,H-1.2+a*.145,seat.z+b*.145,.042,.056,.056,steel);
    }
+   const strips=s===1?12:10,run=(width-.4)/strips,step=strips/2;
+   const xx=k=>s*(w/2+.4+run*k),yy=k=>H+(s===1?19:10)*(.56*k/strips+.44*(k/strips)**2);
+   for(const k of [0,step,strips])for(const j of [1,9,17]){
+    const x=xx(k)-s*(k===strips?.39:0),z=Z(j),y=yy(k)-.97;
+    box(x,y/2,z,.62,y,.62,stone);
+    box(x,-.5,z,2.1,1,2.1,stone);
+    box(x,y-.06,z,.83,.28,.86,steel);
+   }
+   for(let i=0;i<strips;i++){
+    const a=xx(i),b=xx(i+1),A=yy(i),B=yy(i+1),angle=Math.atan((B-A)/(b-a));
+    for(const t of [-1,1]){
+     const z=t*zf;
+     const g=new T.BufferGeometry().setFromPoints([v(a,H-1,z),v(b,H-1,z),v(b,B-.74,z),v(a,A-.74,z)]);
+     g.setIndex([0,1,2,0,2,3]);f.solid(g,glass,v());
+     box(a,(A+H-1.74)/2,z,.13,A-H+.26,.2,alu);
+    }
+    for(let j=0;j<=m;j++){
+     const edgeZ=Z(j);
+     strut(v(a,A-.97,edgeZ),v(b,B-.97,edgeZ),.274,stone);
+     if(j===m)continue;
+     const u=module((a+b)/2,(A+B)/2,Z(j+.5),Math.hypot(run,B-A)-.064,dz-.05,angle,'Tower PV roof');
+     u.layers=['Concrete roof','Standing seam','PV tile','Edge clamps'];
+     const t=i<step?-s:s,k=t===-s?i:i+1;
+     const r=j<9?1:-1,J=j+(1+r)/2;
+     const seat=.32*Math.cos(angle),shoe=foot(u,t,r,seat);
+     const bearing=u.at(t*(u.L/2-.042),-seat-.486,r*(u.W/2-.03));
+     const node=v(xx(k),yy(k)-.97,Z(J));
+     strut(bearing,node,.098,steel);
+     const p=Math.round(k/step)*step,postJ=J<5?1:J<13?9:17;
+     const path=[[shoe,'Standing seam'],[bearing,'Concrete shell'],[node,'Roof rib']];
+     for(let l=k;l!==p;){
+      l+=Math.sign(p-l);
+      path.push([v(xx(l),yy(l)-.97,Z(J)),'Roof rib']);
+     }
+     const x=xx(p)-s*(p===strips?.39:0),z=Z(postJ);
+     path.push([v(xx(p),yy(p)-.97,z),'Transverse beam'],[v(x,yy(p)-.97,z),'Column head'],
+      [v(x,0,z),'Concrete column'],[v(x,-.5,z),'Footing']);
+     route(u,path);
+    }
+   }
+   for(const p of [0,step,strips])box(xx(p),yy(p)-.97,0,.36,.31,d,stone);
+   box(xx(strips),.5*(yy(strips)+H-1.8),0,.056,yy(strips)-H+.2,d,glass);
+   for(let j=0;j<=m;j++)box(xx(strips),.5*(yy(strips)+H-1.8),Z(j),.2,yy(strips)-H+.2,.16,alu);
   }
  }else if(id===25){
-  host(0,0,w-1.2192,d-1.2192,4,0x464f52);
-  for(const t of [-1,1]){
-   for(let k=0;k<4;k++){
-    const y=(k+.5)*h/4;
-    box(t*2.1,y,0,.12,h/4,d-1,white);
-    for(let j=0;j<4;j++)box(t*5.8,y,(j-1.5)*6,7.3,h/4,.12,white);
-   }
-   for(let i=0;i<5;i++)box(t*5.55,h+.335,(i-2)*4.72,7.2,.19,3.59,0x728951);
-   for(const j of [2,8,14,20]){
-    const H=height(0,j)-h-.765;
-    box(t*5,h+.24+H/2,Z(j),6.1,H,.17,0xef8322);
-    box(t*5,height(0,j)-.64,Z(j),6.3,.23,.18,0xe1791d);
-    for(const q of [-1,1])box(t*5+q*3.05,h+.24+H/2,Z(j),.14,H,.19,0xb65721);
+  // Front Flats. Four-storey module stacks with a central hall and an
+  // independent three-sided bifacial veil held off the building by 2 ft.
+  const edge=.6096,level=h/4,wall=0x414849,orange=0xdc7923;
+  const halfX=w/2-edge,halfZ=d/2-edge;
+  for(let k=0;k<=4;k++){
+   const y=level*k;
+   box(0,y+.12,0,2*halfX,.24,2*halfZ,stone);
+   for(const t of [-1,1]){
+    box(t*(halfX-.153),y+.058,0,.306,.356,2*halfZ,steel);
+    box(0,y+.058,t*(halfZ-.153),2*halfX,.356,.306,steel);
+    if(k===4)continue;
+    // Clear ground-floor glazing. Repeated ribbon windows behind the
+    // openings in the upper veil follow the residential floor levels.
+    const sill=k?1.86:.36,head=k?3.09:2.88;
+    for(const side of [false,true]){
+     const depth=side?halfZ:halfX,bays=side?22:16;
+     const wallPart=(x,height,len,H,D,mat)=>{
+      const p=t*((side?halfX:halfZ)-D/2);
+      if(side)box(p,height,x,D,H,len,mat);
+      else box(x,height,p,len,H,D,mat);
+     };
+     wallPart(0,y+(sill+.24)/2,2*depth,sill-.24,.21,wall);
+     wallPart(0,y+(level+head)/2,2*depth,level-head,.21,wall);
+     for(let i=0;i<bays;i++){
+      const pitch=2*depth/bays,x=(i+.5-bays/2)*pitch,center=y+(sill+head)/2;
+      wallPart(x,center,pitch-.086,head-sill,.06,i%6===0&&k?wall:glass);
+      wallPart(x-pitch/2+.01,center,.086,head-sill,.15,steel);
+     }
+    }
+    if(k)for(let j=0;j<5;j++){
+     const z=(j-2)*2*halfZ/5;
+     box(t*2,y+1.72,z-.55,.155,2.96,2*halfZ/5-1.1,white);
+     if(j<4)box(t*5.6,y+1.72,z+halfZ/5,7.1,2.96,.145,white);
+     box(t*3.8,y+1.72,z-.38,3.44,2.96,.093,white);
+    }
    }
   }
- }else if(id===26){
-  // A continuous office plate sits below the four representative roof bays.
-  box(0,.11,0,w-.4,.22,d-.4,stone);
   for(const t of [-1,1]){
-   box(t*w*.30,5,0,w*.39,.32,d-.65,stone);
-   box(0,5,t*d*.30,w*.21,.32,d*.39,stone);
+   for(let i=0;i<5;i++)box(t*5.0,h+.335,(i-2)*4.72,5.5,.19,3.59,0x728951);
+   for(const j of [2,8,14,20]){
+    const H=height(0,j)-h-1.21;
+    box(t*5,h+.24+H/2,Z(j),5.82,H,.17,orange);
+    box(t*5,height(0,j)-1.09,Z(j),6.22,.24,.21,orange);
+    for(const I of t===-1?[1,4]:[6,9]){
+     const x=X(I),z=Z(j),cap=height(0,j)-.97;
+     box(x,h/2,z,.24,h,.24,steel);
+     box(x,-.36,z,1.14,.72,1.14,stone);
+     box(x,(h+.24+cap)/2,z,.18,cap-h-.24,.18,orange);
+     box(x,h+.27,z,.39,.06,.39,steel);
+     for(const a of [-1,1])for(const b of [-1,1])box(x+a*.143,h+.325,z+b*.143,.042,.05,.042,alu);
+    }
+   }
+  }
+  for(const I of [1,4,6,9]){
+   const a=v(X(I),height(I,0)-.878,Z(0)),b=v(X(I),height(I,m)-.878,Z(m));
+   strut(a,b,.188,orange);
+  }
+ }else if(id===26){
+  // One Bay View office canopy. A 124 ft tent-pole grid carries the
+  // lifted trusses. Each selectable patch contains a shingle field.
+  const pts=[4,12,20,28];
+  const flat=(a,b,c,e,y,D,mat)=>box(X((a+b)/2),y,Z((c+e)/2),dx*(b-a),D,dz*(e-c),mat);
+  flat(0,n,0,m,.11,.22,stone);
+  for(const i of pts)for(const j of pts){
+   // Upper work neighbourhoods surround double-height courtyards.
+   const lo=i-4,hi=i+4,left=j-4,right=j+4;
+   const hole=i===12||i===20;
+   const rev=j===12||j===28;
+   if(hole){
+    flat(lo,hi,left,j-1,5,.36,stone);
+    flat(lo,hi,j+1,right,5,.36,stone);
+    flat(lo,i-3,j-1,j+1,5,.36,stone);
+    flat(i-1,hi,j-1,j+1,5,.36,stone);
+    for(const t of [-1,1]){
+     box(X(i-2),5.74,Z(j+t),dx*2,1.12,.04,glass);
+     box(X(i-2+t),5.74,Z(j),.04,1.12,dz*2,glass);
+    }
+    for(let k=0;k<30;k++)box(X(i-2),.22+(k+.5)*4.96/30,Z(j-1)+(k+.5)*dz/15,2.84,.17,dz/15,wood);
+   }else flat(lo,hi,left,right,5,.36,stone);
+   for(const side of [-1,1])for(const end of [-1,1]){
+    const x=X(i+side*2.6),z=Z(j+end*2.6);
+    box(x,2.52,z,.39,4.60,.39,stone);
+    // Low ground-floor rooms are separate from the mast foundations.
+    box(x,2.52,z+end*2.05,7.55,4.60,.13,wood);
+    box(x+side*3.77,2.52,z,.11,4.60,4.1,glass);
+    for(const s of [-1,1])box(x+s*1.7,5.94,z,2.84,.1,1.48,rev?white:wood);
+    for(const s of [-1,1])for(const t of [-1,1])box(x+s*1.7+t,5.54,z,.1,.72,1.1,steel);
+   }
+   for(const t of [-1,1]){
+    const z=Z(j+t*2.6);
+    box(X(i),4.55,z,dx*8,.54,.28,white);
+    box(X(i+t*2.6),4.64,Z(j),.18,.36,dz*8,white);
+   }
+  }
+  for(const t of [-1,1]){
    for(let i=0;i<n;i++){
     const z=Z(i+.5);
     for(const direction of [0,1]){
      const pt=(u,y)=>direction?v(u,y,t*(d/2-.16)):v(t*(w/2-.16),y,u);
-     const g=new T.BufferGeometry().setFromPoints([pt(Z(i),0),pt(Z(i+1),0),pt(Z(i+1),height(0,i+1)-.53),pt(Z(i),height(0,i)-.53)]);
+     const H=k=>(direction?height(k,t===-1?0:m):height(t===-1?0:n,k))-.53;
+     const g=new T.BufferGeometry().setFromPoints([pt(Z(i),0),pt(Z(i+1),0),pt(Z(i+1),H(i+1)),pt(Z(i),H(i))]);
      g.setIndex([0,1,2,0,2,3]);f.solid(g,glass,v());
-    }
-    for(const q of [-.5,0]){
-     const x=z+dx*q,H=height(0,i)+(.5+q)*(height(0,i+1)-height(0,i))-.53;
-     box(t*(w/2-.16),H/2,x,.17,H,.14,white);
-     box(x,H/2,t*(d/2-.16),.14,H,.17,white);
+     for(const q of [0,1/3,2/3]){
+      const height=H(i)+(H(i+1)-H(i))*q;
+      strut(pt(Z(i+q),0),pt(Z(i+q),height),.137,white);
+     }
+     for(const y of [2.6,5,7.65,10])strut(pt(Z(i),y),pt(Z(i+1),y),.113,alu);
     }
    }
   }
-  // Paired primary trusses at the 124 ft bay lines. Each bottom chord
-  // returns directly to the column, with a diagonal to each upper node.
-  for(const index of [7,21])for(let k=0;k<n;k++)for(const orientation of [0,1]){
+  // Paired primary trusses follow each crest. Both chords bear on the
+  // same mast. Below the skylight slots the upper chord is continuous.
+  for(const index of pts)for(let k=0;k<n;k++)for(const orientation of [0,1]){
    const at=(j,offset)=>orientation?v(X(j),height(j,index)-offset,Z(index)):v(X(index),height(index,j)-offset,Z(j));
    strut(at(k,2.28),at(k+1,2.28),.29,white);
    strut(at(k,.80),at(k+1,.80),.24,white);
    strut(at(k,k%2?.8:2.28),at(k+1,k%2?2.28:.8),.145,white);
    strut(at(k,2.28),at(k,.80),.132,white);
+   if(k%8===4)for(const a of [.83,2.28])box(...at(k,a),1.37,.42,1.37,white);
   }
-  for(const i of [7,21])for(const j of [7,21]){
-   for(const side of [-1,1])for(const end of [-1,1])
-    box(X(i)+side*7,2.5,Z(j)+end*7,.39,5,.39,stone);
-  }
- }else if(id===27){
-  school(f,w,d,h);
-  footprints.push({x:0,z:0,width:w-4,depth:d-2,roof:h});
- }else if(id===28){
-  for(const t of [-1,1])host(t*(w/2+6),0,12,d*1.6,2,0xb5987e,8);
-  const H=3.9;
-  box(0,H-.12,-d*.26,w,.24,d*.48,stone);
-  for(const t of [-1,1]){
-   box(t*w*.32,(H-.24)/2,-d*.05,.25,H-.24,.25,white);
-   const entry=v(t*1.55,0,7.2),end=v(t*1.55,H,-d*.02);
-   strut(entry,end,.22,white);
-   strut(entry.clone().add(v(0,1,0)),end.clone().add(v(0,1,0)),.057,alu);
-   for(let i=0;i<=18;i++)box(...entry.clone().lerp(end,i/18).add(v(0,.5,0)),.033,1,.033,steel);
-   for(let i=1;i<=12;i++){
-    const x=t*(1.55+i*(w/2-1.55)/12);
-    box(x,H+.52,-d*.02,.038,1.04,.038,steel);
-   }
-   for(let i=1;i<9;i++)box(t*(1.55+w/2)/2,H+.12*i,-d*.02,w/2-1.55,.022,.022,alu);
-  }
-  for(let i=0;i<25;i++)box(0,H*(i+1)/25-.05,7.2-(7.2+d*.02)*(i+.5)/25,3.1,.1,(7.2+d*.02)/25,stone);
- }else if(id===29){
-  const start=f.parts.length;
-  host(4,0,w-12,d-6,2,wood);
-  for(const p of f.parts.slice(start))if(p.c===wood&&p.m.elements[12]<-15.65){p.c=glass;p.glazed=true}
-  box(-16.07,5.05,0,.12,1.12,d-6,wood);
-  box(-16.07,8.47,0,.12,1.06,d-6,wood);
-  // Nail-laminated deck over the conditioned space, open trellis outside.
-  for(let j=3;j<m-3;j++)for(let i=6;i<31;i++){
-   if(i===14&&j>8&&j<20)continue;
-   const drop=.287*Math.hypot(1,2.1/w);
-   span(X(i),height(i,0)-drop,X(i+1),height(i+1,0)-drop,Z(j+.5),.096,dz-.003,wood);
-  }
-  for(let i=0;i<6;i++)for(const z of [-9.8,9.8]){
-   const x=X(8+4*i);
-   for(const level of [0,4.5])box(x,level+2.145,z,.31,3.89,.31,wood);
-   if(z>0)for(const y of [4.295,8.795])box(x,y,0,.31,.41,24.6,wood);
-  }
-  // Connect the west porch to the upper field without terminating
-  // individual secondary trusses in mid-air.
-  for(const line of [1,8,12,16,20,24,28]){
-   const H=height(line,0);
-   box(X(line),H-1.17,0,.13,.116,d,white);
-   box(X(line),H-.43,0,.12,.122,d,white);
-   for(let j=0;j<m;j++){
-    strut(v(X(line),H-1.17,Z(j)),v(X(line),H-.43,Z(j+.5)),.074,white);
-    strut(v(X(line),H-.43,Z(j+.5)),v(X(line),H-1.17,Z(j+1)),.074,white);
-   }
-  }
-  for(let i=0;i<10;i++)box(-w/2+3+i*.34,.08*(i+1),0,.34,.16*(i+1),d*.62,stone);
-  for(let j=-6;j<=6;j++){
-   const z=j*1.8;
-   box(-15.96,2.32,z,.22,4.24,.12,alu);
-   box(-16.08,6.75,z,.10,3.84,.12,alu);
-  }
- }else if(id===30){
-  piano(f,n,X,w,d,h);
  }
  function height(i,j){
   const a=i/n,b=j/m;
@@ -202,13 +339,10 @@ export function solarWest(f,id){
   if(id===23)y+=.95*Math.sin(a*Math.PI)*((2*b-1)**2-.5)+(a<.38?30:77)*((a-.38)/(a<.38 ? .38:.62))**2;
 
   if(id===26){
-   const tent=t=>1-Math.pow(Math.abs((t*2)%1-.5)*2,.72);
+   const tent=t=>1-Math.pow(Math.abs((t*4)%1-.5)*2,.72);
    y+=13.4*(tent(a)+tent(b))*.5;
   }
-  if(id===27)y+=.6*a+1.14*Math.max(0,1-Math.abs(a-.335)*3);
   if(id===25)y-=Z(j)*Math.tan(Math.PI/36);
-  if(id===28)y+=.075*X(i);
-  if(id===29)y+=2.1*a;
   return y;
  }
  function occupied(i,j){
@@ -224,43 +358,40 @@ export function solarWest(f,id){
   }
   if(i<0||i>=n||j<0||j>=m)return false;
   if(id===25&&i===5&&j>=8&&j<15)return false;
-  if(id===27&&i>8&&i<18&&j>3&&j<20)return false;
-  if(id===26&&j%14===7&&i%14>1&&i%14<12)return false;
+  if(id===26&&j%8===4&&i%8>0&&i%8<7)return false;
 
   return true;
  }
  // The grid describes the top laminate. Keep girder flanges below
  // the seats. The bridging channels on the slotted and folded roofs
  // have a separate bearing elevation from the flush-mounted arrays.
- const girderDrop=is(25,26,27,28)?.64:.43;
+ const girderDrop=is(25,26)?.64:.43;
  function truss(i,j){
   const x=X(i),z=Z(j),a=height(i,j)-girderDrop,b=height(i+1,j)-girderDrop;
   if(id===23){
    // The 19 cable runs and the saddles follow the same vertices as the
    // timber deck. Adjacent roof patches share the edge cable.
    const start=v(x,a-.77,z),end=v(x+dx,b-.77,z);
+   // The timber side cheeks enclose the cable chase between the
+   // five-ply strips. The saddle stays exposed below for inspection.
    strut(start,end,.19,steel);
+   for(const side of [-1,1]){
+    const dz=.138*side;
+    span(x,a-.55,x+dx,b-.55,z+dz,.51,.078,wood);
+   }
    const tangent=Math.atan2(b-a,dx);
    box(x+dx/2,(a+b)/2-.625,z,.19,.17,.245,alu,tangent);
    return;
   }
   span(x,a,X(i+1),b,z,.19,.176,metal);
-  if(id===28&&j%6===0){
-   // White flanges flanking a recessed web at the open walk.
-   span(x,a-.63,X(i+1),b-.63,z,.12,.32,white);
-   span(x,a-.94,X(i+1),b-.94,z,.50,.085,white);
-   span(x,a-1.19,X(i+1),b-1.19,z,.071,.32,white);
-   span(x,a-.33,X(i+1),b-.33,z,.48,.078,white);
-  }
-  if(id===29){
-   span(x,a-.74,X(i+1),b-.74,z,.1,.1,white);
-   span(x,a-.72,x+dx/2,(a+b)/2,z,.068,.068,white);
-   span(x+dx/2,(a+b)/2,X(i+1),b-.72,z,.068,.068,white);
-  }
  }
  function module(x,y,z,L,W,a,title,tilt=0){
   const u=aperture(title,x,y,z,L,W,a,{pv:true,base:h,tilt,layers:['Primary support','Mounting rails','PV laminate','Clamps and bolts']});
   photovoltaic(f,u,id);
+  if(scales)for(const p of u.parts){
+   if(p.c===0x436674){p.g=scales;p.c=0x36546e}
+   if(p.c===0x9ca8aa)p.c=0x162d3b;
+  }
   if(id===23){
    // Standing seams bear against all four feet. Use the same installed
    // plane for the metal and timber layers, including transverse fall.
@@ -270,18 +401,18 @@ export function solarWest(f,id){
     u.B(0,-seat-.035,r,L,.07,k===0||k===4?.063:.025,alu,0);
    }
    u.B(0,-seat-.081,0,L,.022,W,alu,0);
-   u.B(0,-seat-.292,0,L,.40,W,wood,0);
-  }else if(is(25,26,27,28)&&title!=='Façade PV screen'){
+   if(title==='Tower PV roof')u.B(0,-seat-.292,0,L,.40,W,stone,0);
+   else for(let l=0;l<5;l++)u.B(0,-seat-.132-l*.08,0,L,.08,W,l%2?0xb18b62:wood,0);
+  }else if(is(25,26)&&title!=='Façade PV screen'){
    const seat=.43*Math.cos(a)-.095;
    for(const t of [-1,1]){
     const r=t*(W/2-.03);
-    u.B(0,-seat-.042,r,L,.084,.064,id===28?white:alu,1);
+    u.B(0,-seat-.042,r,L,.084,.064,alu,1);
    }
   }
   u.layers=id===23?['Suspended span','Purlin','PV tile','Edge clamps']:
 
    id===26?['Curved roof','Standing seam support','Solar skin','Edge clips']:
-   id===29?['Canopy truss','Secondary rail','PV module','Clamp and bolt']:
    title==='Façade PV screen'?['Stand-off bracket','Vertical rail','PV screen','Clamps']:
    ['Beam','Mounting rails','PV laminate','Clamps and bolts'];
   if(tilt){
@@ -305,7 +436,7 @@ export function solarWest(f,id){
     // The inset clerestory curbs must clear the inward cant of each
     // adjacent PV leg. Return the curb feet to the shared edge girder.
     for(const side of [0,1]){
-     const offset=side?-.232:.232;
+     const offset=side?-.304:.304;
      const at=k=>height(k,j+side)+(height(k,j+1)-height(k,j))*offset/dz;
      span(X(i),at(i)-.121,X(i+1),at(i+1)-.121,Z(j+side)+offset,.212,.076,steel);
      for(const ratio of [.16,.84]){
@@ -327,35 +458,6 @@ export function solarWest(f,id){
   // Resolve the longitudinal fall and the transverse fall independently.
   const fall=yb-ya;
   const angle=Math.atan2(fall,dx),len=Math.hypot(dx,fall);
-  if(id===30){
-   // Blade counts and laminate sizes are documented. The local distribution is inferred.
-   const blocked=i===n-1&&j<5,slot=i*m+j-(i===n-1?5:0);
-   const count=blocked?0:6+(((slot*197)%387)<81?1:0);
-   for(let q=0;q<count;q++){
-    const u=module(x+dx*(q+.5)/count,ya,mid,.18,2.23,.39,'Photovoltaic louver');
-    u.layers=['Glulam and fabric','Bearing support','PV blade and pivot','Edge restraint'];
-   }
-   for(const t of [0,1])if(!t||j===m-1){
-    box(x+dx/2,ya-.385,z+t*dz,dx,.09,.094,steel);
-    box(x+dx/2,ya-.51,z+t*dz,dx,.16,.082,alu);
-   }
-   for(const side of [-1,1]){
-    span(x+dx/2,ya-.446,x+dx*(.5+side*.5),ya-.57,mid,.034,dz-.082,glass);
-    span(x+dx/2,h+.23,x+dx/2+side*(dx/2-.275),h+.39,mid,.018,dz,white);
-   }
-   for(const X of i===n-1?[x,x+dx]:[x]){
-    // Sloping weather gutters, central hanger and retained glazing edges.
-    for(const side of [-1,1]){
-     span(X+side*.055,ya-.746,X+side*.149,ya-.563,mid,.014,dz,alu);
-     box(X+side*.149,ya-.554,mid,.082,.037,dz,steel);
-     box(X+side*.178,h+.39,mid,.194,.022,.042,alu);
-    }
-    box(X,ya-.751,mid,.127,.019,dz,alu);
-    box(X,ya-.78,mid,.046,.055,.046,steel);
-    box(X,ya-.819,mid,.48,.084,dz,steel);
-   }
-   continue;
-  }
   if(id!==23){
    const drop=girderDrop+.144;
    strut(v(x,height(i,j)-drop,z),v(x,height(i,j+1)-drop,z+dz),.098,metal);
@@ -363,14 +465,60 @@ export function solarWest(f,id){
   }
   truss(i,j);
   if(j===m-1||!occupied(i,j+1))truss(i,j+1);
-  if(id===29&&i===14&&j>8&&j<20)continue;
   // At each Dragonscale crest the two arrays fall away in opposite
   // directions. Leave clearance for their inward-inclined supports.
-  const crest=k=>id===26&&(k%14===6||k%14===7);
+  const crest=k=>id===26&&(k%8===3||k%8===4);
   const setback=id===25?.01905:crest(i)?.455:.046;
-  const gap=id===28?.52:id===26?crest(j)?.455:.046:setback;
+  const gap=id===26?crest(j)?.455:.046:setback;
   const u=module(x+dx/2,(ya+yb)/2,mid,len-setback,dz/Math.cos(tilt)-gap,angle,
-   id===26?'Dragonscale roof facet':is(25,28)?'Solar trellis':'Roof array',tilt);
+   id===26?'Dragonscale roof facet':id===25?'Solar trellis':'Roof array',tilt);
+  if(id===22){
+   const corner=(i,j)=>bearingGraph.get(i*(m+1)+j);
+   let node=[corner(i,j),corner(i+1,j),corner(i,j+1),corner(i+1,j+1)].reduce((a,b)=>a.rank<=b.rank?a:b);
+   const shoe=foot(u,node.i===i?-1:1,node.j===j?-1:1);
+   const path=[[shoe,'Module foot'],[shoe.clone().setY(ya-.43),'Aluminium rail'],
+    [node.pt.clone().setY(ya-.43),'Purlin'],[node.pt.clone().setY(ya-.574),'Cross rail'],[node.pt,'Steel girder']];
+   while(node.next){node=node.next;path.push([node.pt,'Steel girder'])}
+   const {x,z}=node.root;
+   path.push([node.cap,'Post cap'],[v(x,h,z),'Roof pedestal'],[v(x,0,z),'Building column'],[v(x,-.58,z),'Footing']);
+   route(u,path);
+  }
+  if(id===23){
+   const sign=i<n/2?-1:1,t=j<m/2?-1:1,J=j+(1+t)/2;
+   const seat=.32*Math.cos(angle),toe=u.at(0,-seat-.486,t*(u.W/2-.055));
+   const shoe=v(x+dx/2,(height(i,J)+height(i+1,J))/2-1.055,Z(J));
+   const path=[[foot(u,sign,t,seat),'Module foot'],[u.at(0,-seat-.035,t*(u.W/2-.03)),'Standing seam'],
+    [toe,'CLT deck'],[shoe,'Cable saddle'],[shoe.clone().add(v(0,-.145,0)),'Suspension cable']];
+   for(let k=i+(sign+1)/2;k>=0&&k<=n;k+=sign)
+    path.push([v(X(k),height(k,J)-1.2,Z(J)),k===0||k===n?'Cable anchorage':'Suspension cable']);
+   const core=sign*(w/2+(sign===1?40:34)*.62),Y=(sign===1?89:42)-1.2,z1=Z(J)*.38;
+   path.push([v(core,Y,z1),'End diaphragm'],[v(core,0,z1),'Concrete core'],[v(core,-.55,z1),'Raft footing']);
+   route(u,path);
+  }
+  if(is(25,26)){
+   const closest=(k,arr)=>arr.reduce((a,b)=>Math.abs(a-k)<=Math.abs(b-k)?a:b);
+   const I=closest(i+.5,id===26?[4,12,20,28]:[1,4,6,9]);
+   const J=closest(j+.5,id===26?[4,12,20,28]:[2,8,14,20]);
+   const t=I>i?1:-1,q=J>j?1:-1;
+   const i0=i+(t+1)/2,j0=j+(q+1)/2;
+   const pos=(a,b,drop)=>v(X(a),height(a,b)-drop,Z(b));
+   const path=[[foot(u,t,q),'Module foot'],[foot(u,t,q,.43*Math.cos(angle)-.016),'Bearing rail'],
+    [pos(i0,j0,girderDrop),'Purlin']];
+   for(let k=i0;k!==I;){
+    k+=Math.sign(I-k);
+    path.push([pos(k,j0,girderDrop),'Purlin']);
+   }
+   const drop=id===26?.80:.878;
+   path.push([pos(I,j0,drop),id===26?'Primary truss':'Trellis beam']);
+   for(let k=j0;k!==J;){
+    k+=Math.sign(J-k);
+    path.push([pos(I,k,drop),id===26?'Primary truss':'Trellis beam']);
+   }
+   if(id===25)path.push([pos(I,J,1.09),'Screen header'],[v(X(I),h,Z(J)),'Roof frame']);
+   else path.push([pos(I,J,2.28),'Mast head']);
+   path.push([v(X(I),0,Z(J)),id===26?'Steel mast':'Frame column'],[v(X(I),id===26?-.4:-.36,Z(J)),'Footing']);
+   route(u,path);
+  }
   if(id===26){
    // Folded weather closures bridge the wider gaps at the four crowns.
    if(crest(i))for(const t of [-1,1]){
@@ -392,132 +540,77 @@ export function solarWest(f,id){
     strut(toe,shoe,.11,steel);
    }
   }
-  if(is(25,26,27,28)){
-   // Return the offset of each seat to its own purlin, including the
-   // deliberate open strip of sky between canopy rows at Malibu.
+  if(is(25,26)){
+   // Each offset shoe bears on its own purlin.
    for(const t of [-1,1])for(const q of [-1,1]){
     const foot=u.at(t*(u.L/2-.042),-.43*Math.cos(angle)+.016,q*(u.W/2-.03));
     const node=v(x+(t+1)*dx/2,height(i+(t+1)/2,j+(q+1)/2)-girderDrop,mid+q*dz/2);
-    strut(foot,node,.076,id===28?white:alu,u,1);
+    strut(foot,node,.076,alu,u,1);
    }
   }
   if(id===22)for(const [a,b] of [[0,1],[1,0],[-1,0],[0,-1]]){
    if(!occupied(i+a,j+b))box(x+(a+1)*dx/2+a*.06,ya-.405,mid+b*(dz/2+.06),a?.12:dx,.68,b?.12:dz,0x99834d);
   }
  }
- // Continuous support back to the roof or the open-court foundations.
- for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
-  const x=X(i),z=Z(j);
-  if(is(23,30))continue;
-  if(id===26&&(i%14!==7||j%14!==7))continue;
-  if(id!==26&&!occupied(Math.min(i,n-1),Math.min(j,m-1)))continue;
-  if(id===28){
-   if(![0,10].includes(i)||![0,6,12].includes(j))continue;
-  }else if(id===29){
-   if(![1,8,12,16,20,24,28].includes(i)||![4,14,25].includes(j))continue;
-  }else if(id!==26&&(i%4&&i!==n||j%4&&j!==m))continue;
-  const support=footprints.find(r=>Math.abs(x-r.x)<=r.width/2-.25&&Math.abs(z-r.z)<=r.depth/2-.25);
-  if(id===22&&!support)continue;
-  if(!support&&is(25,27)&&i>0&&i<n&&j>0&&j<m)continue;
-  const bottom=support?.roof??0,top=height(i,j)-(id===28?girderDrop+1.225:id===29?1.22:girderDrop+.095);
-  const ax=x,az=z;
-  if(!support&&is(25,27)){
-   const r=footprints[0],px=Math.max(r.x-r.width/2+.42,Math.min(x,r.x+r.width/2-.42)),pz=Math.max(r.z-r.depth/2+.42,Math.min(z,r.z+r.depth/2-.42));
-   if(top>r.roof+.18){
-    strut(v(px,r.roof,pz),v(px,top,pz),.18,steel);
-    strut(v(px,top,pz),v(x,top,z),.17,steel);
-    box(px,r.roof+.03,pz,.42,.06,.42,alu);
-   }
-   continue;
-  }
-  if(top<=bottom)continue;
-  const size=id===26?.89:.23;
-  if(id===29&&i===1){
-   // West porch: the pin-ended, tapered steel columns shown in section.
-   for(const t of [-1,1])for(const q of [-1,1]){
-    const lo=v(ax+t*.075,.45,az+q*.075),mid=v(ax+t*.52,top*.5,az+q*.52),hi=v(ax+t*.075,top-.19,az+q*.075);
-    strut(lo,mid,.066,white);strut(mid,hi,.066,white);
-    if(t===1)strut(mid,v(ax-t*.52,top*.5,az+q*.52),.045,white);
-    if(q===1)strut(mid,v(ax+t*.52,top*.5,az-q*.52),.045,white);
-   }
-   box(ax,.23,az,.4,.46,.4,stone);
-   box(ax,top-.095,az,.26,.19,.26,white);
-  }else box(ax,(top+bottom)/2,az,size,top-bottom,size,is(28,29,26)?white:metal);
-  if(id!==26){
-   box(ax,top-.016,az,.393,.032,.37,steel);
-   for(const side of [-1,1]){
-    box(ax+side*.125,top-.115,az,.02,.166,.18,alu);
-    for(const dir of [-1,1]){
-     const x=ax+side*.179,z=az+dir*.179;
-     box(x,bottom+.079,z,.054,.026,.054,alu);
-     box(x,bottom+.102,z,.026,.02,.026,steel);
-    }
-   }
-   if(id===29&&i!==1){
-    for(const s of [-1,1])if(i+s>=0&&i+s<=n)
-     span(ax,top-.7,X(i+s),height(i+s,j)-1.22,az,.085,.09,steel);
-   }
-  }
-  if(id===26){
+ // The Bay View mast is continuous through the separate office floor.
+ if(id===26)for(let i=4;i<n;i+=8)for(let j=4;j<m;j+=8){
+   const ax=X(i),az=Z(j),top=height(i,j)-girderDrop-.095;
+   box(ax,top/2,az,.89,top,.89,white);
    box(ax,-.4,az,2.44,.8,2.44,stone);
    box(ax,.105,az,1.35,.21,1.35,steel);
    for(const t of [-1,1])for(const r of [-1,1]){
     box(ax+t*.55,.24,az+r*.55,.093,.12,.093,alu);
     box(ax+t*.55,.175,az+r*.55,.14,.072,.14,steel);
    }
-  }
-  if(id===26)for(const t of [-1,1])for(const r of [-1,1])
-   strut(v(ax,top-6,az),v(X(i+t),height(i+t,j+r)-girderDrop,Z(j+r)),.24,steel);
-  box(ax,bottom+.033,az,.48,.066,.48,steel);
-  if(!support&&id!==26)box(ax,-.11,az,.67,.22,.67,stone);
-
- }
- if(id===27){
-  const slope=70*Math.PI/180;
-  for(let j=0;j<m;j++){
-   const z=Z(j+.5),x=-w/2+.25,y=5;
-   const mount=(k,back=0)=>v(x+k*Math.cos(slope)+back*Math.sin(slope),y+k*Math.sin(slope)-back*Math.cos(slope),z);
-   for(const t of [-1,1]){
-    const v1=mount(t*2.15,.475);
-    strut(v1,v(-w/2+2,v1.y,z),.13,steel);
-    box(-w/2+2,v1.y,z,.11,.34,.28,alu);
-   }
-   box(...mount(0,.475),4.44,.13,.13,steel,slope);
-   for(let i=-1;i<=1;i++){
-    if(j%4!==0&&i===0)continue;
-    const pos=mount(i*1.5);
-    module(...pos,1.46,dz-.036,slope,'Façade PV screen');
-    for(const side of [-1,1]){
-     const at=mount(i*1.5+side*.688,.3725);
-     box(...at,.084,.075,dz,alu,slope);
-    }
-   }
-  }
-  // Local +X is true north in the plan, -X is the 70° PV elevation.
-  const rot=new T.Matrix4().makeRotationY(Math.PI/2);
-  for(const p of f.parts)p.m.premultiply(rot);
-  for(const u of f.units){
-   for(const pair of u.guides)for(const pt of pair)pt.applyMatrix4(rot);
-   u.origin.applyMatrix4(rot);u.normal.applyMatrix4(rot);u.along.applyMatrix4(rot);
-   u.at=(s=0,h=0,r=0)=>u.origin.clone().addScaledVector(u.along,s).addScaledVector(u.normal,h).add(v(r,0,0));
-  }
+   for(const t of [-1,1])for(const r of [-1,1])
+    strut(v(ax,top-6,az),v(X(i+t),height(i+t,j+r)-girderDrop,Z(j+r)),.24,steel);
  }
  if(id===25){
-  // The south return uses the same module detail, rotated to the adjoining elevation.
-  const turn=new T.Quaternion().setFromAxisAngle(v(0,1,0),-Math.PI/2);
-  for(let i=0;i<n;i++){
-   const x=X(i+.5),z=d/2;
-   box(x,8,z-.46,.108,10,.096,alu);
-   for(let y=h-1;y>3;y-=2){
-    const u=module(x,y,z,1.95,dx-.036,-Math.PI/2,'Façade PV screen');
-    const rotation=new T.Matrix4().makeTranslation(x,y,z).multiply(new T.Matrix4().makeRotationFromQuaternion(turn)).multiply(new T.Matrix4().makeTranslation(-x,-y,-z));
-    for(const p of u.parts)p.m.premultiply(rotation);
-    for(const pair of u.guides)for(const pt of pair)pt.applyMatrix4(rotation);
-    u.normal.applyQuaternion(turn);u.along.applyQuaternion(turn);
-    u.at=(s=0,h=0,r=0)=>u.origin.clone().addScaledVector(u.along,s).addScaledVector(u.normal,h).addScaledVector(v(-1,0,0),r);
-    box(x,y,z-.5488,.1,.13,.0816,alu);
-    box(x,y,z-.5996,.25,.3,.02,steel);
-    for(const t of [-1,1])box(x,y+t*.933,z-.3735,dx,.084,.077,alu);
+  const level=h/4,back=.6096,clip=.3735;
+  for(const side of [0,-1,1]){
+   const count=side?m:n,pitch=((side?d:w)-1.06)/count;
+   const offset=(l,y,t)=>side?v(side*(w/2-t),y,l):v(l,y,d/2-t);
+   const member=(l,y,t,W,H,D,mat)=>box(...offset(l,y,t),side?D:W,H,side?W:D,mat);
+   const turn=new T.Quaternion().setFromAxisAngle(v(0,1,0),-Math.PI/2);
+   const columnIndices=[1,Math.floor(count/3),Math.ceil(2*count/3),count-2];
+   for(const i of columnIndices){
+    const l=(i+.5-count/2)*pitch;
+    member(l,h/2,back+.153,.24,h,.24,steel);
+    member(l,-.33,back+.153,1.14,.66,1.14,stone);
+   }
+   for(let i=0;i<count;i++){
+    const l=(i+.5-count/2)*pitch;
+    member(l,2.5*level,.462,.098,3*level,.10,alu);
+    for(let k=1;k<=3;k++){
+     const y=k*level+.058;
+     const seat=offset(l,y,.462),anchor=offset(l,y,back+.153);
+     member(l,y,back-.012,.23,.28,.024,steel);
+     member(l,y,(back+.512)/2,.094,.092,back-.512,alu);
+     strut(offset(l,y+.39,.462),offset(l,y,back-.024),.048,steel);
+     for(const a of [-1,1])for(const b of [-1,1])
+      member(l+a*.085,y+b*.084,back-.037,.023,.023,.026,alu);
+     const bay=columnIndices.reduce((a,b)=>Math.abs(i-a)<=Math.abs(i-b)?a:b);
+     const col=(bay+.5-count/2)*pitch;
+     function screen(Y,L){
+      const u=module(...offset(l,Y,0),L,pitch-.036,-(side||1)*Math.PI/2,'Façade PV screen');
+      if(!side){
+       const {x,y,z}=u.origin;
+       const mat=new T.Matrix4().makeTranslation(x,y,z).multiply(new T.Matrix4().makeRotationFromQuaternion(turn)).multiply(new T.Matrix4().makeTranslation(-x,-y,-z));
+       for(const p of u.parts)p.m.premultiply(mat);
+       for(const pair of u.guides)for(const pt of pair)pt.applyMatrix4(mat);
+       u.normal.applyQuaternion(turn);u.along.applyQuaternion(turn);
+       u.at=(s=0,h=0,r=0)=>u.origin.clone().addScaledVector(u.along,s).addScaledVector(u.normal,h).addScaledVector(v(-1,0,0),r);
+      }
+      for(const t of [-1,1])member(l,Y+t*(L/2-.042),clip,pitch,.084,.077,alu);
+      const shoe=foot(u,side||1,-1,.335),railY=shoe.y;
+      route(u,[[shoe,'Clamp seat'],[u.at((side||1)*(L/2-.042),-clip,-u.W/2+.03),'Aluminium rail'],
+       [offset(l,railY,clip),'Rail centre'],[offset(l,railY,.462),'Vertical mullion'],[seat,'Stand-off bracket'],
+       [anchor,'Slab anchor'],[offset(col,y,back+.153),'Edge beam'],[offset(col,0,back+.153),'Frame column'],
+       [offset(col,-.33,back+.153),'Footing']]);
+     }
+     screen(k*level+.944,1.86);
+     if(i%6===0||i===count-1)screen(k*level+2.56,1.314);
+    }
    }
   }
  }
@@ -536,22 +629,7 @@ export function solarWest(f,id){
  if(id===23)for(const s of [-1,1])for(let j=0;j<m;j++){
   box(s*(w/2+.63),height(s===1?n:0,j)-1.32,Z(j+.5),1.26,.46,dz,steel);
  }
- if(id===25){
-  for(const sign of [-1,1]){
-   const x=sign*w/2;
-   for(let j=0;j<m;j++){
-    const z=Z(j+.5);
-    box(x-sign*.462,(h+3)/2,z,.1,h-3,.11,alu);
-    for(let y=h-1;y>3;y-=2){
-     if((y===10||y===6)&&j%5!==0)continue;
-     module(x,y,z,1.95,dz-.036,-sign*Math.PI/2,'Façade PV screen');
-     box(x-sign*.5508,y,z,.0776,.12,.092,alu);
-     box(x-sign*.5996,y,z,.02,.3,.22,steel);
-     for(const dir of [-1,1])box(x-sign*.3735,y+dir*.933,z,.077,.084,dz,alu);
-    }
-   }
-  }
- }
+
 }
 
 function inside(x,y,poly){
@@ -563,93 +641,26 @@ function inside(x,y,poly){
  return hit;
 }
 
-// Kimbell Art Museum, Piano Pavilion, plan and KAM_DW_312 section.
-// The eastern wing is on the +Z side and the galleries flank the entry.
-function piano(f,n,X,w,d,h){
- const {box,strut}=f;
- const wall=0xd1d0c9;
- box(0,.08,0,w-.5,.16,d-.5,stone);
- for(let i=0;i<=n;i++){
-  for(const t of [-1,1])box(X(i)+t*.178,h+.6096,0,.18,1.2192,d,wood);
-  for(const side of [-1,1]){
-   const z=side*(d/2-2.7);
-   // Beam shoes and the central knife plate in each pair.
-   box(X(i),h-.04,z,.61,.08,.48,steel);
-   box(X(i),h+.24,z,.11,.48,.31,steel);
-   for(const t of [-1,1]){
-    box(X(i)+t*.145,h+.125,z,.07,.25,.36,alu);
-    strut(v(X(i)-.282,h+.3,z+t*.11),v(X(i)+.282,h+.3,z+t*.11),.038,steel);
-   }
-   if(i%3===2||i===0||i===n||i===9||i===19)
-    box(X(i),(h-.56)/2,z,.59,h-.56,.53,wall);
+// A selectable Bay View facet contains a staggered field of rhombic
+// shingles. Clip the perimeter scales to the common standing seam.
+// The small step between the head and the drip tip survives explosion.
+function dragonScaleField(){
+ const xyz=[];
+ const nx=4,nz=4;
+ for(let j=0;j<=2*nz;j++){
+  for(let i=j%2*.5;i<=nx;i++){
+   const x=i/nx-.5,z=j/(2*nz)-.5;
+   const a=.488/nx,b=.488/nz;
+   const edge=[[x-a,z],[x,z+b],[x+a,z],[x,z-b]].filter(([x,z])=>Math.abs(x)<=.5&&Math.abs(z)<=.5);
+   if(edge.length<4)edge.push([x,z]);
+   // Reorder clipped corners without changing the shingle slope.
+   const cx=edge.reduce((s,p)=>s+p[0],0)/edge.length,cz=edge.reduce((s,p)=>s+p[1],0)/edge.length;
+   edge.sort((p,q)=>Math.atan2(q[1]-cz,q[0]-cx)-Math.atan2(p[1]-cz,p[0]-cx));
+   for(let k=1;k<edge.length-1;k++)for(const [X,Z] of [edge[0],edge[k],edge[k+1]])
+    xyz.push(X,.003*(Z-z)/b,Z);
   }
  }
- for(const side of [-1,1]){
-  const z=side*(d/2-2.7);
-  box(0,h-.32,z,w+.54,.48,.5,wall);
-  for(const xc of [-28,28]){
-   for(let j=0;j<10;j++){
-    const x=xc+(j-4.5)*2.45;
-    box(x,h/2,z-side*.72,2.41,h,.031,glass);
-    box(x-1.225,h/2,z-side*.72,.04,h,.125,alu);
-   }
-  }
-  // Concrete display walls stop short of the taller timber canopy.
-  for(const z of [-8,7])box(side*14,h/2,z,.42,h,8,wall);
-  for(const x of [-12,12])box(x,h/2,side*9,.33,h,5.8,wall);
-  box(side*40.35,h/2,0,.27,h,24.9,wall);
-  box(side*29,h*.41,-4,.17,h*.82,11,wall);
-  box(side*34,h*.41,5,9,h*.82,.17,wall);
-  box(0,h/2,side*9.8,23.75,h,.033,glass);
-  for(let i=-5;i<=5;i++)box(i*2.375,h/2,side*9.8,.055,h,.1,alu);
- }
- // Roof garden over the western gallery, auditorium and service block.
- const west=-32;
- room(f,0,west,67,23,h,1,wall);
- box(0,h+.36,west,67,.24,23,0x879c6c);
- for(const x of [-12,12])box(x,h/2,west,.47,h,20,wall);
- for(let i=0;i<12;i++)box(0,.23+i*.085,west+2-i*.88,13,.46+i*.17,.88,wood);
- box(0,.09,-15.15,8,.18,10.7,stone);
- box(0,h,-15.15,8,.045,10.7,glass);
- for(const x of [-4,4])box(x,h/2,-15.15,.045,h,10.7,glass);
-}
-
-// PS 62. The long building axis is initially X and turned to north on installation.
-function school(f,w,d,h){
- const {box}=f,precast=0xd8d7d0;
- const colors=[0xcd4041,0x368576,0xd4a42e,0x335992];
- const W=w-4,D=d-2;
- box(0,.1,0,W,.2,D,stone);
- // Open commons, classroom bars and narrow side wings.
- for(const sign of [-1,1]){
-  for(const y of [4,8]){
-   box(sign*17,y-.12,0,16,.24,D,stone);
-   box(0,y-.12,sign*19,18,.24,8,stone);
-  }
-  for(const end of [-1,1]){
-   for(let i=0;i<=6;i++){
-    const z=(i-3)*D/6;
-    if(end===1)box(sign*17,h/2,z,.26,h,.26,stone);
-    if(i<6&&end===1)box(sign*21,h/2,z,7.6,h,.13,white);
-   }
-   for(const y of [2,6])box(sign*13,y,end*8,.16,3.8,13,glass);
-  }
-  box(0,h/2,sign*15,18,h,.055,glass);
-  // The projecting frame and sill surround a real glazing opening.
-  for(let k=0;k<2;k++)for(let i=0;i<16;i++){
-   const y=k*4,z=(i-7.5)*D/16,x=sign*W/2,step=D/16;
-   box(x,y+.53,z,.24,1.06,step,precast);
-   box(x,y+3.58,z,.24,.84,step,precast);
-   box(x,y+2.11,z,.03,2.1,1.8,glass);
-   for(const t of [-1,1]){
-    box(x,y+2.11,z+t*(step+1.8)/4,.24,2.1,(step-1.8)/2,precast);
-    box(x+sign*.18,y+2.11,z+t*.9,.37,2.1,.079,colors[(i+3*k)%4]);
-    box(x+sign*.18,y+2.11+t*1.05,z,.37,.079,1.88,colors[(i+3*k)%4]);
-   }
-  }
-  for(let i=0;i<50;i++){
-   const x=i-24.5;
-   box(x,h/2,sign*D/2,.984,h,.21,i%8===3?glass:precast);
-  }
- }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ return g;
 }

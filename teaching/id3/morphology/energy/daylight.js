@@ -1,8 +1,8 @@
-import {site,solarDay} from './sites.js?v=site5';
-import {directExposure} from './exposure.js?v=site5';
+import {site,solarDay} from './sites.js?v=build6';
+import {directExposure} from './exposure.js?v=build6';
 import * as T from '../../lib/three.module.min.js';
-import {inventory} from './inventory.js?v=site5';
-import {v} from './fabric.js?v=site5';
+import {inventory} from './inventory.js?v=build6';
+import {v} from './fabric.js?v=build6';
 const D=Math.PI/180;
 export function sunVector(lat,dec,hour){
  const l=lat*D,d=dec*D,h=(hour-12)*15*D,c=Math.cos(d)*Math.cos(h);
@@ -84,12 +84,13 @@ export function controls(container,p,f,solar,paint,switchView){
   panel.querySelector('.solarvals').innerHTML=rows([['Altitude',(Math.asin(pos.y)/D).toFixed(1)+'°'],['Azimuth',((Math.atan2(trueSun.x,-trueSun.z)/D+360)%360).toFixed(1)+'°']]);
   input.setAttribute('aria-valuetext',panel.querySelector('output').value);
   panel.hidden=step===3;
+  const expanded=!!stats.querySelector('details[open]');
   stats.innerHTML='';
   if(u.pv&&step===1){
    const [n,type,kw,annual,scope,links,note]=inventory[p.modelId-22];
-   stats.innerHTML=rows([['Count',n],['System',type],['Capacity',kw],['Generation',annual]])+(note?'<p class="en-tech">'+note+'</p>':'')+'<small>'+scope+' · '+links.map((url,i)=>'<a target="_blank" rel="noopener" href="'+url+'">Source '+(i+1)+' ↗</a>').join(' ')+'</small>';
+   stats.innerHTML='<h4>Array data</h4>'+rows([['Count',n],['System',type],['Capacity',kw],['Generation',annual]])+(note?'<p class="en-tech">'+note+'</p>':'')+'<small>'+scope+' · '+links.map((url,i)=>'<a target="_blank" rel="noopener" href="'+url+'">Source '+(i+1)+' ↗</a>').join(' ')+'</small>';
   }
-  if(step===2&&u.pv){
+  if(step===1&&u.pv){
    const c=T.MathUtils.clamp(pos.dot(u.normal),-1,1),{iam,output}=response(c);
    Object.assign(light,exposure(u,pos));
    const dc=output*light.fraction;
@@ -99,7 +100,9 @@ export function controls(container,p,f,solar,paint,switchView){
    if(eff)data.push([gross?'Area estimate¹':'Lit-area efficiency¹',c>0&&light.fraction?pct(eff*iam):'—']);
    if(watts)data.push([mean?'DC / avg. module':'DC / module',(watts*dc).toFixed(1)+' W']);
    const base=watts?(mean?'Mean rating from capacity ÷ count':'Rated power')+' '+watts.toFixed(mean?1:0)+' W at STC. ':'';
-   stats.innerHTML=rows(data)+'<meter min="0" max="1" value="'+dc+'"></meter><small>'+base+'Direct sun at 1,000 W/m² DNI · 25 °C cells. Relative DC = cosine × optical factor × sunlit fraction (49 samples). '+(eff?'¹ '+(gross?'Gross area estimate':'Module efficiency')+' at this angle = '+pct(eff)+' × optical factor. ':'')+'ASHRAE glass model, b₀ = 0.05. Diffuse light, rear collection, mismatch and inverter losses excluded.</small>';
+   const inventoryTable=stats.innerHTML;
+   stats.innerHTML='<h4>Energy path</h4>'+rows(data)+'<meter min="0" max="1" value="'+dc+'"></meter>'+inventoryTable+'<details'+(expanded?' open':'')+'><summary>Calculation method</summary><small>'+base+'Direct sun at 1,000 W/m² DNI · 25 °C cells. Relative DC = cosine × optical factor × sunlit fraction (49 samples). '+(eff?'¹ '+(gross?'Gross area estimate':'Module efficiency')+' at this angle = '+pct(eff)+' × optical factor. ':'')+'ASHRAE glass model, b₀ = 0.05. Diffuse light, rear collection, mismatch and inverter losses excluded.</small></details>';
+
    const k=side.querySelector('.en-key');k.textContent=c<=0?'Sun behind this face':!light.fraction?'Direct beam blocked':'Sunlight → DC';
   }
  }

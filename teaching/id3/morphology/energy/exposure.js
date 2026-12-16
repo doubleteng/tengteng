@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v} from './fabric.js?v=site5';
+import {v} from './fabric.js?v=build6';
 // A broad phase over installed part bounds, then an exact intersection against
 // candidate triangles. The display clip and exploded transforms never enter here.
 export function directExposure(f){

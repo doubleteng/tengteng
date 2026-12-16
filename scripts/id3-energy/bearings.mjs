@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {solar} from '../../teaching/id3/morphology/energy/solar.js';
 import {fabric,v} from '../../teaching/id3/morphology/energy/fabric.js';
+import {solarWest as solarMid} from '../../teaching/id3/morphology/energy/solarMid.js';
 import {solarWest} from '../../teaching/id3/morphology/energy/solarWest.js';
 import {academy} from '../../teaching/id3/morphology/energy/groningen.js';
 const ids=Array.from({length:17},(_,i)=>i+22);
@@ -32,7 +33,7 @@ function dist(a,b){
 }
 function contains(b,p){const q=p.clone().applyMatrix4(b.inv);return Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z))<.500001}
 for(const i of ids){
- const f=fabric();(i===24?academy:i>=31?solar:solarWest)(f,i);
+ const f=fabric();(i===24?academy:i>=31?solar:i>=27?solarMid:solarWest)(f,i);
  const supports=new Map();
  const feet=new Set(f.units.flatMap(u=>u.parts.filter(p=>p.layer===1).slice(0,i===30?2:4)));
 

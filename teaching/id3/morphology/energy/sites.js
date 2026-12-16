@@ -22,7 +22,7 @@ const bearings={
  15:[90,'North clerestories'],16:[90,'North glazing'],17:[90,'North glazing'],18:[90,'North glazing'],19:[90,'North glazing'],
  21:[0,'Cardinal lanterns'],22:[-72.5,'Roof plan, approximate'],24:[0,'South roof'],25:[0,'South return'],
  27:[0,'South elevation'],29:[0,'West porch, approximate'],30:[-90,'Site plan'],31:[0,'Plan north, approximate'],
- 32:[-90,'First-floor north arrow'],33:[90,'Site plan · valley section'],34:[90,'South-facing PV'],35:[90,'Reference north · bearing unverified'],36:[107,'Site plan, approximate'],37:[90,'Reference north · bearing unverified']
+ 32:[-90,'First-floor north arrow'],33:[90,'Site plan · valley section'],34:[90,'South-facing PV'],35:[10,'Approx. plan north · PV due south'],36:[107,'Site plan, approximate'],37:[90,'Reference north · bearing unverified']
 };
 export function site(id){
  const [lat,lon,zone]=sites[id], [degrees,orientation]=bearings[id]||[0,'Reference north · bearing unverified'];

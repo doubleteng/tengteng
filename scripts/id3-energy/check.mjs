@@ -42,7 +42,7 @@ globalThis.postMessage=m=>traced=m;
 await import('../../teaching/id3/morphology/energy/photons.js');
 assert.equal(new Set(cases.map(p=>p.modelId)).size,cases.length);
 let total=0;
-for(const project of cases){
+for(const project of cases.filter(p=>!process.env.CASES||process.env.CASES.split(',').map(Number).includes(p.modelId))){
  const f=await construct(project),u=f.defaultUnit;
  assert.ok(u&&references[project.slug]&&f.units.length,project.title);
  const hash=()=>{
@@ -72,6 +72,9 @@ for(const project of cases){
  for(const a of f.units){
   assert.ok(a.parts.some(p=>p.layer===3)&&a.parts.some(p=>p.layer>3),project.title);
   if(a.pv){
+   assert.ok(a.load?.length>=3&&a.load.length===a.loadLabels?.length,project.title+' path missing '+a.id);
+   assert.ok(a.load.every(p=>p.isVector3&&p.toArray().every(Number.isFinite)),project.title);
+   assert.ok(a.load.at(-1).y<=.01,project.title+' route above grade '+a.id);
    assert.equal(a.guides.length,4,project.title);
    assert.equal(new Set(a.guides.map(([p])=>p.toArray().join(','))).size,4);
    const cross=a.at(0,0,1).sub(a.origin);
@@ -95,8 +98,17 @@ for(const project of cases){
  if(u.pv)assert.ok(new Set(paths.map(o=>o.material.color.getHex())).size>=3,project.title);
  else{
   const meshes=f.batches.filter(m=>m.isMesh).map(m=>[m.geometry.attributes.position.array,m.geometry.attributes.color.array,m.material.transparent,m.userData.ids]);
-  self.onmessage({data:{meshes,box:[f.bounds.min.toArray(),f.bounds.max.toArray()]}});
+  const openings=f.units.map(u=>({origin:u.origin.toArray(),axis:u.along.toArray(),normal:u.normal.toArray(),L:u.L,W:u.W}));
+  self.onmessage({data:{meshes,openings,box:[f.bounds.min.toArray(),f.bounds.max.toArray()]}});
   self.onmessage({data:{origin:u.origin.toArray(),axis:u.along.toArray(),normal:u.normal.toArray(),sun:sun.toArray(),unitId:u.id,mode:({1:.35,2:.78,3:.75,11:.46,19:.32})[id]||0,cut:cut.z,L:u.L,W:u.W}});
+  const {widths,cells,scale,origin,bins}=traced;
+  assert.equal(traced.light.length,24*cells[0]*cells[1]*cells[2]);
+  assert.ok(scale.every((s,j)=>s*(f.bounds.max.getComponent(j)-f.bounds.min.getComponent(j))<1));
+  assert.equal(widths.length,bins[1][0].length/3);
+  for(let j=0;j<3;j++){
+   const values=bins[1][0].filter((_,k)=>k%3===j);
+   assert.ok(Math.max(...values)-Math.min(...values)>1e-5,project.title+' flat rays');
+  }
   assert.ok(traced.light.some(c=>c>0),project.title);
   assert.ok(traced.bins[0][0].length&&traced.bins[1][0].length,project.title);
   assert.ok(traced.bins.every(([xyz,col])=>xyz.length===col.length&&xyz.every(Number.isFinite)&&col.every(Number.isFinite)),project.title);

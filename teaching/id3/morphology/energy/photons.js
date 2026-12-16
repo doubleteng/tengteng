@@ -1,49 +1,115 @@
 // Full, unclipped triangle scene. A median BVH is retained across time changes.
-import {Vector3 as V,Ray,Box3} from '../../lib/three.module.min.js';
+import {Vector3 as V,Box3} from '../../lib/three.module.min.js';
 let trees,world;
-const point=new V(),A=new V(),B=new V(),C=new V(),ray=new Ray();
+const A=new V();
 function tree([vertices,colors,glass,owners,polished]){
  const ids=new Uint32Array(vertices.length/9),centers=new Float32Array(ids.length*3);
  for(let i=0;i<ids.length;i++){
   ids[i]=i;
   for(let j=0;j<3;j++)centers[i*3+j]=(vertices[i*9+j]+vertices[i*9+j+3]+vertices[i*9+j+6])/3;
  }
- function split(start,end){
-  const bounds=new Box3();
-  for(let i=start;i<end;i++)for(let j=0;j<9;j+=3)bounds.expandByPoint(A.fromArray(vertices,ids[i]*9+j));
-  if(end-start<=12)return {bounds,start,end};
-  const e=bounds.getSize(A),k=e.x>e.y&&e.x>e.z?0:e.y>e.z?1:2;
-  const mid=(start+end)>>>1;
-  let lo=start,hi=end-1;
-  while(lo<hi){
-   let a=lo,b=hi,p=centers[ids[(lo+hi)>>>1]*3+k];
-   while(a<=b){
-    while(centers[ids[a]*3+k]<p)a++;
-    while(centers[ids[b]*3+k]>p)b--;
-    if(a<=b){const t=ids[a];ids[a++]=ids[b];ids[b--]=t}
-   }
-   if(mid<=b)hi=b;else if(mid>=a)lo=a;else break;
-  }
-  return {bounds,l:split(start,mid),r:split(mid,end)};
+ // Partition by estimated ray cost. A single long lintel crossing the room
+ // should not determine the split axis for all the glass and hardware nearby.
+ const bins=10;
+ const boxes=Array.from({length:bins},()=>new Box3()),counts=new Int32Array(bins);
+ const left=new Float64Array(bins),joined=new Box3(),dims=new V();
+ const triangles=new Float32Array(ids.length*6);
+ for(let i=0;i<ids.length;i++)for(let j=0;j<3;j++){
+  const a=vertices[i*9+j],b=vertices[i*9+3+j],c=vertices[i*9+6+j];
+  triangles[i*6+j]=Math.min(a,b,c);triangles[i*6+3+j]=Math.max(a,b,c);
  }
- const root=split(0,ids.length);
- return function walk(hit,node=root){
-  if(!ray.intersectBox(node.bounds,point)||!node.bounds.containsPoint(ray.origin)&&point.distanceToSquared(ray.origin)>hit.dist)return;
-  if(node.l){walk(hit,node.l);walk(hit,node.r);return}
-  for(let j=node.start;j<node.end;j++){
-   const i=ids[j]*9;
-   if(!ray.intersectTriangle(A.fromArray(vertices,i),B.fromArray(vertices,i+3),C.fromArray(vertices,i+6),false,point))continue;
-   const d=point.distanceToSquared(ray.origin);
-   if(d<1e-9||d>=hit.dist)continue;
-   hit.dist=d;hit.p.copy(point);hit.n.crossVectors(B.sub(A),C.sub(A)).normalize();
-   hit.color.fromArray(colors,i);hit.glass=glass;hit.unit=owners?.[ids[j]];hit.reflective=polished?.[ids[j]];
+ const add=(bounds,i)=>{
+  bounds.expandByPoint(A.fromArray(triangles,i*6));
+  bounds.expandByPoint(A.fromArray(triangles,i*6+3));
+ };
+ const cost=n=>{
+  if(!n)return 0;
+  const {x,y,z}=joined.getSize(dims);
+  return n*(x*y+y*z+x*z);
+ };
+ function split(start,end,depth=0){
+  const bounds=new Box3(),centroid=new Box3();
+  for(let j=start;j<end;j++){
+   add(bounds,ids[j]);centroid.expandByPoint(A.fromArray(centers,ids[j]*3));
+  }
+  if(end-start<=8||depth>=40)return {bounds,start,end};
+  let best=Infinity,axis,edge;
+  for(let k=0;k<3;k++){
+   const lo=centroid.min.getComponent(k),len=centroid.max.getComponent(k)-lo;
+   if(len<1e-6)continue;
+   counts.fill(0);for(const b of boxes)b.makeEmpty();
+   for(let j=start;j<end;j++){
+    const i=ids[j],bucket=Math.min(bins-1,Math.floor((centers[i*3+k]-lo)*bins/len));
+    counts[bucket]++;add(boxes[bucket],i);
+   }
+   let n=0;
+   joined.makeEmpty();
+   for(let i=0;i<bins-1;i++){
+    n+=counts[i];joined.union(boxes[i]);left[i]=cost(n);
+   }
+   n=0;joined.makeEmpty();
+   for(let i=bins-1;i>0;i--){
+    n+=counts[i];joined.union(boxes[i]);
+    const c=cost(n)+left[i-1];
+    if(n>0&&n<end-start&&c<best){best=c;axis=k;edge=lo+i*len/bins}
+   }
+  }
+  if(axis==null)return {bounds,start,end};
+  let mid=start;
+  for(let j=start;j<end;j++)if(centers[ids[j]*3+axis]<edge){
+   const tmp=ids[mid];ids[mid++]=ids[j];ids[j]=tmp;
+  }
+  if(mid===start||mid===end)mid=(start+end)>>>1;
+  return {bounds,l:split(start,mid,depth+1),r:split(mid,end,depth+1)};
+ }
+ // Nearest-first traversal. The current distance bounds the next
+ // ray–box interval before descending another branch.
+ const root=split(0,ids.length),stack=[];
+ return (hit,o,d,inv)=>{
+  const ox=o.x,oy=o.y,oz=o.z,dx=d.x,dy=d.y,dz=d.z,ix=inv.x,iy=inv.y,iz=inv.z;
+  const interval=node=>{
+   const {min,max}=node.bounds;
+   const lo=Math.max(0,((ix>0?min.x:max.x)-ox)*ix,((iy>0?min.y:max.y)-oy)*iy,((iz>0?min.z:max.z)-oz)*iz);
+   if(lo>=hit.dist)return Infinity;
+   return lo<=Math.min(((ix>0?max.x:min.x)-ox)*ix,((iy>0?max.y:min.y)-oy)*iy,((iz>0?max.z:min.z)-oz)*iz)?lo:Infinity;
+  };
+  let top=0;
+  const push=(node,t)=>{if(t<hit.dist){stack[top++]=node;stack[top++]=t}};
+  push(root,interval(root));
+  while(top){
+   const t0=stack[--top],node=stack[--top];
+   if(t0>=hit.dist)continue;
+   if(node.l){
+    const l=interval(node.l),r=interval(node.r);
+    if(l<r){push(node.r,r);push(node.l,l)}else{push(node.l,l);push(node.r,r)}
+    continue;
+   }
+   for(let j=node.start;j<node.end;j++){
+    const i=ids[j]*9,ax=vertices[i],ay=vertices[i+1],az=vertices[i+2];
+    const ex=vertices[i+3]-ax,ey=vertices[i+4]-ay,ez=vertices[i+5]-az;
+    const fx=vertices[i+6]-ax,fy=vertices[i+7]-ay,fz=vertices[i+8]-az;
+    const px=dy*fz-dz*fy,py=dz*fx-dx*fz,pz=dx*fy-dy*fx;
+    const det=ex*px+ey*py+ez*pz;
+    if(Math.abs(det)<1e-14)continue;
+    const tx=ox-ax,ty=oy-ay,tz=oz-az;
+    const u=(tx*px+ty*py+tz*pz)/det;
+    if(u<0||u>1)continue;
+    const qx=ty*ez-tz*ey,qy=tz*ex-tx*ez,qz=tx*ey-ty*ex;
+    const w=(dx*qx+dy*qy+dz*qz)/det;
+    if(w<0||w+u>1)continue;
+    const t=(fx*qx+fy*qy+fz*qz)/det;
+    if(t<.000031623||t>=hit.dist)continue;
+    hit.dist=t;hit.p.copy(o).addScaledVector(d,t);
+    hit.n.set(ey*fz-ez*fy,ez*fx-ex*fz,ex*fy-ey*fx).normalize();
+    hit.color.fromArray(colors,i);hit.glass=glass;hit.unit=owners?.[ids[j]];hit.reflective=polished?.[ids[j]];
+   }
   }
  };
 }
 function nearest(o,d){
- ray.set(o,d);
+ const inv=new V(1/(d.x||1e-30),1/(d.y||1e-30),1/(d.z||1e-30));
  const hit={dist:Infinity,p:new V(),n:new V(),color:new V()};
- for(const visit of trees)visit(hit);
+ for(const visit of trees)visit(hit,o,d,inv);
  if(!isFinite(hit.dist))return null;
  if(hit.n.dot(d)>0)hit.n.negate();
  return hit;
@@ -52,77 +118,83 @@ function nearest(o,d){
 // uncut shadow map. Photons estimate sky light and bounced light at receivers.
 // Store six oriented irradiance volumes so a bright front face does not also
 // brighten the backside of a thin wall.
-const cells=72, half=11, stride=cells*3;
-function cache(O){
- const data=new Uint8Array(cells**3*6*4),scale=cells/(2*half);
- const weight=Array.from({length:171},(_,i)=>Math.exp(-i/49)*.31);
+// The voxel grid encloses the entire building, with padding for filtered
+// sampling. Anisotropic grid dimensions let long, shallow plans retain detail.
+let openings=[],maxTex=512,lastSun,stored;
+function cache(bounds){
+ const size=bounds.getSize(new V()),origin=bounds.getCenter(new V());
+ const pitch=Math.max(.22,Math.cbrt(size.x*size.y*size.z/690000));
+ const cells=size.toArray().map((length,i)=>Math.min(Math.floor(maxTex/[3,2,1][i]),Math.ceil(length/pitch)+8));
+ const [nx,ny,nz]=cells,scale=cells.map((n,i)=>(n-8)/size.getComponent(i));
+ const data=new Uint8Array(nx*ny*nz*24);
+ const weight=Array.from({length:102},(_,i)=>Math.exp(-i/31)*128);
  function deposit(p,n,energy){
-  const x=(p.x-O.x+half)*scale-.5,y=(p.y-O.y+half)*scale-.5,z=(p.z-O.z+half)*scale-.5;
-  if(Math.min(x,y,z)<0||Math.max(x,y,z)>=cells-1)return;
+  const x=(p.x-origin.x)*scale[0]+nx/2-.5,y=(p.y-origin.y)*scale[1]+ny/2-.5,z=(p.z-origin.z)*scale[2]+nz/2-.5;
   const a=Math.abs(n.x),b=Math.abs(n.y),c=Math.abs(n.z);
-  const axis=a>b&&a>c?0:b>c?1:2,base=(n.getComponent(axis)<0?cells:0);
-  for(let i=Math.max(0,Math.round(x)-4);i<=Math.min(cells-1,Math.round(x)+4);i++)
-   for(let j=Math.max(0,Math.round(y)-4);j<=Math.min(cells-1,Math.round(y)+4);j++)
-    for(let k=Math.max(0,Math.round(z)-4);k<=Math.min(cells-1,Math.round(z)+4);k++){
-     // Spread light along the receiving surface, with narrow normal support.
-     const off=n.x*(i-x)+n.y*(j-y)+n.z*(k-z);
-     const r2=Math.round(10*((i-x)**2+(j-y)**2+(k-z)**2+off*7*off));
-     if(r2>170)continue;
-     const at=4*(i+axis*cells+stride*(base+j+2*cells*k));
-     const w=weight[r2]*255;
-     data[at]=Math.min(255,data[at]+Math.round(w*energy.x));
-     data[at+1]=Math.min(255,data[at+1]+Math.round(w*energy.y));
-     data[at+2]=Math.min(255,data[at+2]+Math.round(w*energy.z));
-    }
+  const axis=a>b&&a>c?0:b>c?1:2,base=n.getComponent(axis)<0?ny:0;
+  const X=Math.round(x),Y=Math.round(y),Z=Math.round(z);
+  for(let k=Z-3;k<=Z+3;k++)for(let j=Y-3;j<=Y+3;j++)for(let i=X-3;i<=X+3;i++){
+   const off=n.x*(i-x)+n.y*(j-y)+n.z*(k-z);
+   const r2=Math.round(10*((i-x)**2+(j-y)**2+(k-z)**2+off*7*off));
+   if(r2>100)continue;
+   const at=4*(i+axis*nx+3*nx*(base+j+2*ny*k));
+   const w=weight[r2];
+   data[at]=Math.min(255,data[at]+Math.round(w*energy.x));
+   data[at+1]=Math.min(255,data[at+1]+Math.round(w*energy.y));
+   data[at+2]=Math.min(255,data[at+2]+Math.round(w*energy.z));
+  }
  }
- return {data,deposit};
+ return {data,deposit,cells,origin:origin.toArray(),scale:scale.map((s,i)=>s/cells[i])};
 }
-function run({origin,axis,normal,sun,L,W,cut,request,unitId,mode}){
+function* run({origin,axis,normal,sun,L,W,request,unitId,mode=0,progressive}){
  const O=new V(...origin),X=new V(...axis),N=new V(...normal),S=new V(...sun);
- const Z=new V().crossVectors(X,N),dots=[],power=[],lines=[],rgb=[],field=cache(O);
- const slice=Math.abs(N.z)>.8?'x':'z',direct=[],sky=[];
+ const Z=new V().crossVectors(X,N),dots=[],power=[],lines=[],rgb=[],widths=[];
+ const bounds=new Box3(new V(...world[0]),new V(...world[1]));
+ const size=bounds.getSize(new V()),centre=bounds.getCenter(new V());
+ const key=sun.join(',')+'/'+mode,changed=key!==lastSun;
+ const field=changed?cache(bounds):stored;
+ const direct=[],sky=[];
  let seed=9723;
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  function diffuse(n){
   const z=rnd()*2-1,r=Math.sqrt(1-z*z),a=2*Math.PI*rnd();
   return new V(r*Math.cos(a),z,r*Math.sin(a)).add(n).normalize();
  }
- const size=world?new V(...world[1]).sub(new V(...world[0])):new V(30,10,30);
- const centre=world?new V(...world[0]).addScaledVector(size,.5):O;
- const beamU=new V(S.z,0,-S.x).normalize(),beamV=new V().crossVectors(S,beamU);
- const extent=n=>Math.abs(n.x)*size.x+Math.abs(n.y)*size.y+Math.abs(n.z)*size.z;
- const sw=extent(beamU),sh=extent(beamV);
- function shoot(target,d,global,scattered){
-  let o=target.clone().addScaledVector(d,-(size.length()+25)),inside=false,bounces=0,through=false,entered=false;
-  const col=scattered?new V(.7,.83,1):new V(1,.86,.57);
-  const cos=Math.max(0,-d.dot(N));
-  const energy=col.multiplyScalar(global?.066:Math.min(.16,Math.max(.011,L*W*.014))*(scattered?.48:cos));
-  const path=[];
-  let dist=Infinity;
-  for(let k=0;k<28;k++){
+ const range=size.length()+5;
+ function shoot(target,d,gain,scattered,record=false){
+  let o=target.clone().addScaledVector(d,-range),inside=false,bounces=0,entered=false,through=false;
+  const energy=(scattered?new V(.7,.83,1):new V(1,.86,.57)).multiplyScalar(gain);
+  const path=record?[]:null;
+  let entry;
+  for(let k=0;k<32;k++){
    const hit=nearest(o,d);
    if(!hit)break;
    const {p,n,glass,color}=hit;
-   if(!global&&cut!=null)path.push([o,p,bounces]);
-   const relative=p.clone().sub(O),depth=relative.dot(N);
-   if(glass&&(hit.unit===unitId&&unitId!=null||Math.abs(depth)<.35&&Math.abs(relative.dot(X))<L/2+.005&&Math.abs(relative.dot(Z))<W/2+.005)){
-    entered=true;
-    dist=Math.min(dist,Math.abs(p[slice]-(cut??O[slice])));
+   if(record){
+    const delta=p.clone().sub(O),depth=delta.dot(N);
+    if(!entered&&glass&&(hit.unit===unitId&&unitId!=null||Math.abs(depth)<.35&&Math.abs(delta.dot(X))<L/2+.005&&Math.abs(delta.dot(Z))<W/2+.005)){
+     entered=true;entry=p;
+    }
+    if(entered){
+     if(depth<-.08)through=true;
+     let start=o;
+     if(!path.length&&o.distanceTo(p)>3.8)start=p.clone().addScaledVector(d,-3.8);
+     path.push([start,p,bounces]);
+    }
    }
-   if(entered&&depth<-.12)through=true;
    if(glass){
     const eta=inside?1.52:1/1.52,c=-d.dot(n),q=1-eta*eta*(1-c*c);
     if(q<0||rnd()<.0426+.9574*(1-c)**5){d.reflect(n);bounces++}
-    else {
+    else{
      d.multiplyScalar(eta).addScaledVector(n,eta*c-Math.sqrt(q)).normalize();
      inside=!inside;energy.multiplyScalar(.97);
-     // Etched glass, channel-glass insulation and translucent diffusers.
      if(!inside&&mode&&rnd()<mode){d=diffuse(n).negate();bounces++}
     }
    }else{
-    if((bounces||scattered)&&relative.lengthSq()<250&&(global||entered)){
+    // The shadow pass already accounts for the direct component.
+    if(!record&&(bounces||scattered)){
      field.deposit(p,n,energy);
-     dots.push(...p);power.push(...energy);
+     if(dots.length<48000){dots.push(...p);power.push(...energy)}
     }
     if(++bounces>=5)break;
     if(hit.reflective&&rnd()<.79)d.reflect(n);
@@ -131,39 +203,89 @@ function run({origin,axis,normal,sun,L,W,cut,request,unitId,mode}){
    }
    o=p.clone().addScaledVector(d,.00015);
   }
-  if(!through||!path.length||global)return;
-  (scattered?sky:direct).push({path,dist});
+  if(record&&through&&path.length)(scattered?sky:direct).push({path,entry});
  }
- // A stratified parallel beam over the entire building plus importance samples
- // at the actual aperture. Never start the beam on the inside of a shade.
- for(let i=0;i<5760;i++){
-  const global=i%4===0,scattered=!global&&i%4===1;
-  const d=(scattered?diffuse(N):S.clone()).negate();
-  if(!global&&(d.dot(N)>=0||d.y>=0))continue;
-  const target=global?centre.clone().addScaledVector(beamU,sw*((i/4%40+rnd())/40-.5)).addScaledVector(beamV,sh*((Math.floor(i/160)+rnd())/36-.5)):
-   O.clone().addScaledVector(X,(rnd()-.5)*L*.95).addScaledVector(Z,(rnd()-.5)*W*.95);
-  shoot(target,d,global,scattered);
+ // Trace a separate set of actual, three-dimensional paths for the selected
+ // aperture. No endpoint is projected to a section, even after a cut moves.
+ seed=8891+unitId;
+ for(let i=0;i<1920;i++){
+  if(!(i%192))yield;
+  const scatter=i%3===0||S.dot(N)<=0;
+  const d=(scatter?diffuse(N):S.clone()).negate();
+  if(d.y>=0)continue;
+  const pt=O.clone().addScaledVector(X,(rnd()-.5)*L*.96).addScaledVector(Z,(rnd()-.5)*W*.96);
+  shoot(pt,d,1,scatter,true);
  }
- // Keep rays nearest the section. Segment ends are the actual scene hits.
  for(const pool of [direct,sky]){
-  const chosen=[];
-  for(const {path} of pool.sort((a,b)=>a.dist-b.dist)){
-   const at=path.find(([a,b])=>b.distanceTo(O)<.6*Math.hypot(L,W)+.1);
-   if(!at||chosen.some(p=>p.distanceTo(at[1])<Math.min(L*.13,.31)))continue;
-   chosen.push(at[1]);
-   for(const [start,end,j] of path){
-    const from=start.clone(),to=end.clone();
-    if(from.distanceTo(O)>16&&to.distanceTo(O)>16)continue;
-    if(from.distanceTo(O)>16)from.sub(to).setLength(4).add(to);
-    if(to.distanceTo(O)>16)to.sub(from).setLength(8).add(from);
-    const c=j?[.006,.52,.38]:pool===sky?[.065,.47,.94]:[1,.36,.01];
-    from[slice]=to[slice]=cut+.045;
-    if(from.distanceToSquared(to)>1e-8){lines.push(...from,...to);rgb.push(...c,...c)}
-    if(j>=2||end.distanceTo(O)>16)break;
+  const chosen=[],isSky=pool===sky;
+  const limit=isSky?(direct.length?6:24):48;
+  const radius=Math.max(.026,Math.min(.25,Math.sqrt(L*W/limit)*.56,.34*Math.min(L,W)));
+  for(const {path,entry} of pool){
+   if(chosen.some(p=>p.distanceToSquared(entry)<radius*radius*.88))continue;
+   chosen.push(entry);
+   for(const [from,to,b] of path){
+    if(b>0&&chosen.length>(isSky?2:9))break;
+    if(b>=3)break;
+    if(from.distanceToSquared(to)<.0003)continue;
+    const c=b?[.028,.78,.59]:isSky?[.16,.62,1]:[1,.49,.046];
+    lines.push(...from,...to);rgb.push(...c,...c);
+    widths.push(radius*(b?.52:1),b?2:isSky?1:0);
    }
-   if(chosen.length>=(pool===direct?4:2))break;
+   if(chosen.length>=limit)break;
   }
  }
- postMessage({request,bins:[[dots,power,1],[lines,rgb,0]],light:field.data,cells,half,origin},[field.data.buffer]);
+ if(progressive)postMessage({request,preview:true,bins:[null,[lines,rgb,0]],widths});
+ seed=9723;
+ yield;
+ if(changed){
+  // Sample both the whole projected envelope and every modeled aperture.
+  // There is no dependence on the selection, camera or display clipping.
+  const U=new V(S.z,0,-S.x);
+  if(U.lengthSq()<1e-9)U.set(1,0,0);
+  U.normalize();
+  const V0=new V().crossVectors(S,U),extent=n=>Math.abs(n.x)*size.x+Math.abs(n.y)*size.y+Math.abs(n.z)*size.z;
+  const sw=extent(U),sh=extent(V0);
+  for(let j=0;j<60;j++)for(let i=0;i<80;i++){
+   if(i===0)yield;
+   const target=centre.clone().addScaledVector(U,sw*((i+rnd())/80-.5)).addScaledVector(V0,sh*((j+rnd())/60-.5));
+   const skylight=i%4===0;
+   const d=skylight?diffuse(new V(0,1,0)):S.clone();
+   shoot(target,d.negate(),skylight?.022:.046,skylight);
+  }
+  const area=openings.reduce((s,a)=>s+a.L*a.W,0);
+  for(const a of openings){
+   const base=new V(...a.origin),x=new V(...a.axis),n=new V(...a.normal),z=new V().crossVectors(x,n);
+   const count=Math.max(32,Math.min(3400,Math.round(14000*a.L*a.W/area)));
+   const gain=Math.min(.48,Math.max(.016,a.L*a.W*1.65/count));
+   const cosine=n.dot(S);
+   for(let i=0;i<count;i++){
+    if(i%192===0)yield;
+    const skylight=i%3===0||cosine<=0;
+    const d=skylight?diffuse(n):S.clone();
+    if(d.y<=0)continue;
+    const pt=base.clone().addScaledVector(x,((i+rnd())/count-.5)*a.L).addScaledVector(z,(rnd()-.5)*a.W);
+    shoot(pt,d.negate(),gain*(skylight?(cosine<=0?.28:.65):cosine),skylight);
+   }
+  }
+  lastSun=key;stored={cells:field.cells,origin:field.origin,scale:field.scale};
+ }
+ const result={request,bins:[[dots,power,1],[lines,rgb,0]],widths,cells:field.cells,origin:field.origin,scale:field.scale,light:field.data};
+ postMessage(result,changed?[field.data.buffer]:[]);
 }
-self.onmessage=({data})=>{if(data.meshes){trees=data.meshes.map(tree);world=data.box;}else run(data)};
+let generation=0;
+self.onmessage=({data})=>{
+ const token=++generation;
+ if(data.meshes){
+  trees=data.meshes.map(tree);world=data.box;openings=data.openings||[];maxTex=data.maxTex||512;lastSun=null;stored=null;
+  return;
+ }
+ const job=run(data);
+ function resume(){
+  if(token!==generation)return;
+  const start=performance.now();
+  while(!job.next().done){
+   if(data.progressive&&performance.now()-start>35){setTimeout(resume,0);return}
+  }
+ }
+ resume();
+};

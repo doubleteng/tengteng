@@ -235,6 +235,8 @@ export class StudyViewport{
       if(enclosed&&(row.context||this.stage===1||group===this.travellingWall)&&!p.frame&&
         (/^(Cold-formed steel C-stud|Batt insulation between studs|Air and water barrier|Glass-mat gypsum sheathing|Mineral wool|Furring |Clip |Top track|Window sill channel|Concealed fixing upstand|Folded hook|Hooked tip|Lower inward turn|Cassette head return|Steel track seat|Track angle against deck)/.test(p.name)||p.layer==='fixing'))continue;
       let opacity=row.context?(row.frameContext?.25:.13):transmission(p),tint=p.color;
+      if(!row.context&&this.building.project.barnes&&p.name.startsWith('Translucent glass · '))
+        opacity=p.name.endsWith(' · glass')?.87:1;
       if(this.loadStep>=0){
         const step=this.loadGroups.get(p.id),current=step===this.loadStep;
         opacity=step===undefined?.052:step<this.loadStep?.085:1;

@@ -11,7 +11,7 @@ const stone=['#bfb4a3','#c9bfab','#d0c9b6','#b9ad9d','#c6b9a6'];
 const unitSpec=spec('drawing','12 ft high factory assembly of 3 in (76.2 mm) limestone pieces. The published range for individual stones is 3 × 5 to 4 × 8 ft. Perimeter stones fit the elevation.',narrative);
 const hanger=spec('estimated','PICCO identifies custom steel struts and heavy-gauge connections. Strut section and number per assembly are illustrative.',engineer);
 export default {singleSource:true,
- label:'Pavilion · upper limestone band',...registered(a,b,2*H),
+ label:'Pavilion · upper limestone band',...registered(a,b,2*H),origin:[b[0],2*H,b[1]],along:[-1,0],
  extent:[0,W,0,H],skin:[-.69,.16],focus:[us[10],1.75],detail:[3.55,2.55],source:elevation,
  note:'The entire upper band follows the staggered super-panel edges in the long pavilion elevation. The museum records 12 ft high, approximately 4,800 lb assemblies of 3 in stone. The green-roof wall section locates hangers, insulation and concrete. Internal stone cuts, individual strut sizes and concealed connections are illustrative.',
  captions:{
@@ -26,12 +26,24 @@ export default {singleSource:true,
    const main=ring===pavilion&&j===0,front=ring===gallery&&j===2;
    const seq=main?north:front?south:null;
    const x=u=>seq?(u-seq[0][0])*L/(seq[0].at(-1)-seq[0][0]):u;
-   const holes=(main?[[490,549,0,7.25],[754,915,0,2.43],[946,977,0,2.43],[1102,1234,0,3.66],[1184,1234,5.6,9.9]]:front?southWindows:[]).map(([u,v,y,t])=>[x(u),x(v),y,t]);
+   // Dimensions below refer to the first and second floor plan axes.
+   const bay=(u,v,y,t)=>[(u-(dx?244:33))*.3048*240/492,(v-(dx?244:33))*.3048*240/492,y,t];
+   const side=ring===gallery?[
+    [[260,274],[288,322],[338,351],[373,387],[400,456],[495,508],[531,545],[560,592],[608,621]].map(([u,v])=>[(u-227)*L/428,(v-227)*L/428,0,4.35]),
+    [[1.85,4.45,4.95,8.7]],[],
+    [[9.1,11.3,0,7.1],[12.55,14.3,5.05,8.7]]
+   ]:[
+    [],[bay(110,129,5.1,8.65),bay(235,249,5.1,8.65)],[],
+    [[3.5,9.5,0,4.2]],
+    [[351,456],[531,598]].map(([u,v])=>[(674-v)*L/486,(674-u)*L/486,0,4.4]),
+    [[2.4,6.1,0,4.25],[2.4,6.1,5.1,8.95],[10,12.8,5.1,8.95]]
+   ];
+   const holes=(main?[[490,549,0,7.25],[754,915,0,2.43],[946,977,0,2.43],[1142,1154,0,2.14],[1184,1234,5.6,9.9]]:front?southWindows:side[j]).map(([u,v,y,t])=>[x(u),x(v),y,t]);
    const prefix='ax/'+dz+'/0/'+(-dx)+'/'+(ring===gallery?'G':'P')+j+'/';
    const wall={part(layer,key,n,sp,draw){
     z.part(layer,prefix+key,n,sp,receiver=>{
      const g=Object.create(receiver);
-     g.mesh=(name,v,f,c)=>receiver.mesh(name,v.map(([u,y,d])=>[A[0]-a[0]+u*dx+d*dz,y-2*H,a[1]-A[1]-u*dz+d*dx]),f,c);
+     g.mesh=(name,v,f,c)=>receiver.mesh(name,v.map(([u,y,d])=>[main?u:front?b[0]-B[0]-u:b[0]-A[0]-u*dx-d*dz,y-2*H,a[1]-A[1]-u*dz+d*dx]),f,c);
      draw(g);
     });
    }};
@@ -71,18 +83,28 @@ export default {singleSource:true,
    }
    for(const [k,[u,v,y,t]] of holes.entries()){
     const key='window '+k;
-    const mid=(u+v)/2;
+
     for(const h of [y+.06,t-.06]){
      box(key,'Window cross rail',u,Math.min(v,L-.14),h-.04,h+.04,-.38,-.09,'#866a55');
      // A recessed opening transfers to the opaque jamb on either side.
      box(key,'Window tie',u-.13,Math.min(L-.46,v+.13),h-.035,h+.035,-.43,-.38);
     }
-    for(const a of [u+.035,mid,Math.min(v,L-.14)-.035])box(key,'Timber window jamb',a-.035,a+.035,y+.10,t-.10,-.19,-.08,'#896b53');
+    const grid=range(u+.035,Math.min(v,L-.14)-.035,front?Math.max(3,Math.round((v-u)/.62)):main&&k===4?2:Math.max(2,Math.round((v-u)/1.4)));
+    for(const a of grid)box(key,'Timber window jamb',a-.035,a+.035,y+.10,t-.10,-.19,-.08,'#896b53');
     if(main&&k===4)continue;
-    for(const [l,r] of [[u+.07,mid-.035],[mid+.035,Math.min(v,L-.14)-.07]])box(key,'Pavilion glazing',l,r,y+.10,t-.10,-.144,-.12,'#91b5bf','panel');
+    pairs(grid,(l,r)=>{
+     box(key,'Pavilion glazing',l+.035,r-.035,y+.10,t-.10,-.144,-.12,'#799293','panel');
+     if(front)for(const h of range(y+.1,t-.1,Math.ceil((t-y)/.72)).slice(1,-1))
+      box(key,'Timber transom',l+.035,r-.035,h-.018,h+.018,-.12,-.08,'#866a55');
+    });
    }
    if(main){
-    const u=us.at(-2),m=(u+W)/2;
+    const start=x(1102),door=x(1142);
+    box('base','Exposed concrete base',start,door,0,H,-.38,-.04,'#99968e','panel');
+    box('base','Exposed concrete base',x(1154),W-.14,0,H,-.38,-.04,'#99968e','panel');
+    box('base','Concrete lintel',door,x(1154),2.14,H,-.38,-.04,'#99968e','panel');
+    box('base','Concrete entrance hood',start+.9,W-1.9,2.14,2.29,-.04,1.15,'#bbb9ad','panel');
+    const u=us.at(-2),m=(u+W-.14)/2;
     for(const [side,l,r] of [['west',u+.07,m-.035],['east',m+.035,W-.21]]){
      for(const [row,y,t] of [['lower',5.70,8.79],['upper',8.85,9.8]])
       block(z,'panel','ribbon-'+row+'-'+side,'Pavilion window lite',hanger,l,r,y-2*H,t-2*H,-.144,-.12,'#88a5af');
@@ -100,6 +122,7 @@ export default {singleSource:true,
     if(ring===pavilion&&j===3&&row===2)cuts.push([0,L,8.60,t]);
     // Leave clearance at the west bearing arms, with independently
     // supported stone above and below the pockets.
+    if(main&&row===0)cuts.push([x(1102),L,0,H]);
     if(row===2&&ring===gallery&&j===0)cuts.push([0,1.46,8.63,9.30]);
     if(row===2&&ring===pavilion&&j===4)cuts.push([L-8.04,L-5.82,8.63,9.30]);
     const edges=cuts.flatMap(q=>q.slice(0,2));
@@ -112,7 +135,8 @@ export default {singleSource:true,
       const add=(layer,n,p,q,b,c,d,e,col=metal,sp=hanger)=>block(field,layer,id,n,sp,p,q,b+dy,c+dy,d,e,col);
       const lo=l===0?.14:l+.018,hi=r===L?L-.14:r-.018,bot=Y+.018,cap=T-.018,w=hi-lo;
       const cols=Math.max(1,Math.round(w/1.12)),rows=cap-bot>2.45?2:1;
-      const xs=range(lo,hi,cols),ys=range(bot,cap,rows);
+      const seed=Math.round(l*113)+row*31+j;
+      const xs=range(lo,hi,cols).map((x,i)=>i&&i<cols?x+.062*Math.sin(seed+i*37):x);
       const lower=bot+.137,upper=cap-.137;
       rail(lower);rail(upper);
       // Stainless-steel picture frame, with a narrow internal stone joint.
@@ -120,10 +144,12 @@ export default {singleSource:true,
       for(const u of [lo,hi-.028])add('joint','Stainless jamb channel',u,u+.028,bot+.028,cap-.028,-.044,0,ss);
       for(const y of [lower,upper])add('support','Panel cross tube',lo+.028,hi-.028,y-.026,y+.026,-.119,-.088);
       for(let i=0;i<cols;i++){
+       const ys=range(bot,cap,rows);
+       if(rows===2)ys[1]+=.24*Math.sin(seed+i*11);
        const left=xs[i]+.002,right=xs[i+1]-.002;
        const faceL=i===0&&l===0?.01:left,faceR=i===cols-1&&r===L?L-.01:right;
        for(let k=0;k<rows;k++)
-        add('panel','Ramon Gray stone',faceL,faceR,ys[k]+.002,ys[k+1]-.002,0,.0762,stone[(i+k+row+num)%5],unitSpec);
+        add('panel','Ramon Gray stone',faceL,faceR,ys[k]+.002,ys[k+1]-.002,0,.0762,stone[(seed+i*7+k*3)%5],unitSpec);
        for(const u of [left+.22*(right-left),right-.22*(right-left)]){
         add('support','Steel hanging strut behind stone assembly',u-.023,u+.023,bot,cap,-.088,-.044);
         for(let k=0;k<rows;k++)for(const f of [.2,.8]){

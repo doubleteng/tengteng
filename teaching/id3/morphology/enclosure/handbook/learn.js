@@ -1022,8 +1022,8 @@ export const lessons={
       "Roof-edge coping piece": "Roof edge cap"
     },
     "steps": [
-      "Two 25 ft deep steel trusses carry the glass canopy. The west end extends 60 ft beyond the terrace support line. Compare the gallery steel frame with the exposed concrete pavilion.",
-      "Stone covers much of the lower building. Above the court, a long translucent roof spreads daylight across the room.",
+      "The light box spans the court on 25 ft deep steel trusses and projects over the terrace. The web layout and support positions are schematic. Compare the gallery steel frame with the exposed concrete pavilion.",
+      "Follow the staggered limestone joints around the gallery windows. At the terrace, the translucent glass extends beyond the recessed court doors.",
       "Look at the long wall near the entrance. The thin lines around individual stones form a small pattern inside the larger outlines of the wall panels.",
       "Several stones travel to the building as one large panel. Separate two panels to find the joint between them, then compare it with the thinner lines between stones.",
       "The limestone pieces are about three inches thick. Metal pieces behind the stone tie several blocks together so workers can lift them as a group.",

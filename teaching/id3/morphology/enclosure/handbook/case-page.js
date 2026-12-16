@@ -267,7 +267,7 @@ class CasePage{
         'The 30 m truss meets the curved 55 m truss at a panel point. Follow this reaction to the supports below the entrance truss. The five truss lines are reconstructed.';
       else if(this.item.slug==='barnes')this.get('.stage-note').textContent=this.rail?
         'The gallery deck spans to steel beams. Headers turn the load around the salon and garden openings. Edge girders carry it to columns.':
-        'Two deep steel trusses carry the canopy across the court. The west tip projects 60 ft past the terrace line. Bearing locations and foundation sizes are inferred.';
+        'Deep steel trusses carry the light box over the court and terrace. The web pattern, bearings and footings show an illustrative load path.';
       else if(this.item.slug==='taubman')this.get('.stage-note').textContent=this.rail?
         'At the lab floor the steel projects beyond the ground floor. Trace the edge reaction back along a transverse beam to an inset column.':
         'Cross beams deliver floor loads to longitudinal steel over the walkway. Each pair of inclined legs shares a footing. Support positions and member depths are schematic.';

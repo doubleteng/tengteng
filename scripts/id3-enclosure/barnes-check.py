@@ -20,8 +20,8 @@ def check(name,total,required):
 def count(i,*kinds):
     return sum(parts[j][1] in kinds for j in links[i])
 check('Roof cross beam',31,{'Top chord':[2],'Light box deck':[1]})
-check('Truss web',12,{'Top chord':[1],'Bottom chord':[1]})
-check('Truss vertical',8,{'Top chord':[1],'Bottom chord':[1]})
+check('Truss web',30,{'Top chord':[1],'Bottom chord':[1]})
+check('Truss vertical',32,{'Top chord':[1],'Bottom chord':[1]})
 check('Truss bearing arm',4,{'Court pier':[1],'Bottom chord':[1],'Ramon Gray stone':[0]})
 check('Court pier',4,{'Base pad':[1]})
 for i in check('Gallery beam',50,{'Gallery deck':[1]}):
@@ -57,3 +57,15 @@ for key in panels:
     assert groups[key,'Receiver bolt']==4,key
 print('Barnes',len(panels),'assemblies',sum(map(len,panels.values())),'stones')
 check('Translucent glass · glass',240,{'Truss web':[0],'Translucent glass · mullion':[2],'Translucent glass · transom':[2]})
+check('Plan brace',16,{'West projection beam':[2]})
+check('West projection beam',4,{'Plan brace':[8],'West beam seat':[7]})
+check('Light well lining',4,{'Light well sill':[1]})
+check('Pavilion window lite',4,{'Timber window jamb':[2],'Timber transom':[1]})
+for label,total in [('Court end',27),('Gallery garden',72)]:
+    check(label+' · glass',total,{label+' · mullion':[2],label+' · transom':[2]})
+# The terminal pavilion window is west and the court screen sits east
+# of the gallery end. These two tests catch reversed elevation coordinates.
+def limits(name):
+    return [p[5] for p in parts if p[1]==name]
+assert max(b['hi'][0] for b in limits('Pavilion window lite'))<min(b['lo'][0] for b in limits('Court end · glass'))
+assert min(b['lo'][0] for b in limits('Court end · glass'))>min(b['lo'][0] for b in limits('Gallery deck'))+14

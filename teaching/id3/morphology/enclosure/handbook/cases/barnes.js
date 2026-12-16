@@ -1,3 +1,4 @@
+import {spans} from '../drawing-solids.js';
 import {assembly} from '../assembly.js';
 import {rect} from './panel-geometry-four.js';
 const ft=.3048,s=240*ft/492,h=12*ft,top=3*h;
@@ -23,9 +24,9 @@ export const southWindows=[
  ...[[496,516],[628,655],[684,711],[746,774],[809,835],[870,897],[933,961],[989,1015],[1130,1150]].map(([x,u])=>[x,u,.12,5.02]),
  ...[[628,655],[683,711],[931,961],[988,1017]].map(([x,u])=>[x,u,7.32,9.03])
 ];
-function buildFromPlans({v,C,S,M,D,V,R,F,P,H,E,U,Q,G,B,div,pairs,ribs,wall}){
+function buildFromPlans({g,v,C,S,M,D,V,R,F,P,H,E,U,Q,G,B,div,pairs,ribs,wall}){
  const salon=ring([[424,290],[433,281],[536,281],[545,291],[545,326],[535,338],[434,338],[424,328]]),garden=ring(rect(615,250,38,76));
- const shafts=[[250,250,14,78],[702,250,14,78],[436,237,16,36]].map(q=>ring(rect(...q))),northCuts=[[322,49,21,64],[346,49,31,64],[563,78,21,19],[662,39,27,72]].map(q=>ring(rect(...q)));
+ const shafts=[[250,250,14,78],[702,250,14,78],[436,244,16,29]].map(q=>ring(rect(...q))),northCuts=[[322,49,21,64],[346,49,31,64],[563,78,21,19],[662,39,27,72]].map(q=>ring(rect(...q)));
  const low=9.44,high=low+25*ft,roof=low-.25+27*ft;
  const inside=(r)=>r.map(([x,z],j)=>{
   const p=r[(j+r.length-1)%r.length],q=r[(j+1)%r.length];
@@ -36,6 +37,13 @@ function buildFromPlans({v,C,S,M,D,V,R,F,P,H,E,U,Q,G,B,div,pairs,ribs,wall}){
   U([x,z],-4.4,y,c,w,w,n);
   P('Base pad',R(x-.55,x+.55,z-.55,z+.55),-4.4,.65,C);
  };
+ // One swept wide flange per beam, so the voids either side of the web
+ // survive sectioning and the beam remains a single selectable member.
+ function steel(name,a,b,y,w,h,tw=.011,tf=.018){
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),r=w/2,t=tw/2,H=h/2;
+  const profile=[[-r,-H],[r,-H],[r,tf-H],[t,tf-H],[t,H-tf],[r,H-tf],[r,H],[-r,H],[-r,H-tf],[-t,H-tf],[-t,tf-H],[-r,tf-H]];
+  g.plate(name,profile.map(([x,v])=>[a[0]+x*dz/len,y+v,a[1]-x*dx/len]),[dx,0,dz],S);
+ }
  if(!v){
   P('Lower floor',basement,-4.4,.36);wall(basement,-4.4,-.36,C,.28);
   P('Ground slab',basement,0,.36);
@@ -63,16 +71,17 @@ function buildFromPlans({v,C,S,M,D,V,R,F,P,H,E,U,Q,G,B,div,pairs,ribs,wall}){
    for(const z of [239,340])H('Gallery edge girder',pt([249,z]),pt([717,z]),y-.49,S,.50,.62);
    for(const hole of cuts)E('Opening header',hole,y-.42,S,.20,.48);
    const beams=gx.flatMap((x,i)=>i?div(gx[i-1],x,Math.ceil((x-gx[i-1])*s/3.5)).slice(1):[x]);
-   ribs(ring(rect(249,239,468,101)),0,beams.map(X),y-.40,S,.18,.44,'Gallery beam',cuts);
+   for(const xx of beams.map(X))for(const [a,b] of spans([ring(rect(249,239,468,101)),...cuts],0,xx))
+    steel('Gallery beam',a,b,y-.40,.18,.44);
   }
-  // Section B-B. Keep the projecting tip free and bear the side trusses
-  // at the terrace line and east pavilion, clear of the court floor.
-  const x=u=>east-(u-176)*(east-west)/591;
-  const nodes=[west,x(678),X(244),x(619),x(536),x(455),x(267),east];
+  // B-B cuts the light wells. Their slopes do not specify steel web axes.
+  // Illustrative triangulation, with every other cross beam over a node.
+  const lines=[...div(west+.16,X(244),6),...div(X(244),east-.28,24).slice(1)];
+  const nodes=lines.filter((_,i)=>i%2===0);
   for(const z of [near+.31,far-.31]){
    for(const [y,n] of [[low,'Bottom chord'],[high,'Top chord']])H(n,[west,z],[east,z],y,S,.38,.46);
-   for(const [a,b] of [[0,1],[2,1],[2,3],[4,3],[4,5],[7,6]])B('Truss web',[nodes[a]+(a===0?.18:a===7?-.18:0),z],[nodes[b],z],low+.09,high-.09,S,.25,.27);
-   for(const i of [0,2,4,7])U([nodes[i]+(i===0?.15:i===7?-.15:0),z],low+.23,high-.23,S,.3,.31,'Truss vertical');
+   pairs(nodes,(a,b,i)=>B('Truss web',[i%2?b:a,z],[i%2?a:b,z],low+.14,high-.14,S,.25,.27));
+   for(const xx of nodes)U([xx,z],low+.23,high-.23,S,.3,.31,'Truss vertical');
    for(const xx of [X(244),east-.28]){
     const t=z<Z(182)?Z(125):Z(239);
     const st=xx===X(244)?X(249):X(741);
@@ -82,28 +91,52 @@ function buildFromPlans({v,C,S,M,D,V,R,F,P,H,E,U,Q,G,B,div,pairs,ribs,wall}){
     H('Truss bearing arm',[st,t],[xx,z],low-.475,C,.54,.49);
    }
    const dir=z<Z(182)?1:-1;
-   for(const [offset,w] of [[.48,.165],[1.98,.204]])H('West projection beam',[west,z+dir*offset],[X(244),z+dir*offset],high-.36,S,w,.31);
-   for(const xx of div(west+.14,east-.14,30).filter(v=>v<=X(244)))
+   for(const [offset,w,h,tw,tf] of [[.48,.165,.310,.0058,.0097],[1.98,.203,.303,.0075,.0131]])
+    steel('West projection beam',[west,z+dir*offset],[X(244),z+dir*offset],high-.205-h/2,w,h,tw,tf);
+   for(const xx of lines.filter(v=>v<=X(244)))
     H('West beam seat',[xx,z+dir*.38],[xx,z+dir*2.08],high-.1925,S,.12,.025);
    pairs(div(west,X(244),4),(a,b)=>{
-    for(const [m,n] of [[.48,1.98],[1.98,.48]])H('Plan brace',[a,z+dir*(m===.48?.5625:1.878)],[b,z+dir*(n===.48?.5625:1.878)],high-.36+(m<n?.045:-.045),S,.08,.08);
+    // Square-cut ends at the inner face of each W12 web.
+    const inner=z+dir*(1.98-.0075/2),outer=z+dir*(.48+.0058/2);
+    for(const [m,n] of [[outer,inner],[inner,outer]]){
+     const y=high-.36+(m===outer?.045:-.045);
+     g.plate('Plan brace',[[a+.08,y-.04,m],[a+.34,y-.04,m],[b-.08,y-.04,n],[b-.34,y-.04,n]],[0,.08,0],S);
+    }
    });
   }
-  for(const xx of div(west+.14,east-.14,30))H('Roof cross beam',[xx,near+.12],[xx,far-.12],high+.025,S,.24,.41);
+  for(const xx of lines)H('Roof cross beam',[xx,near+.12],[xx,far-.12],high+.025,S,.24,.41);
+  for(const xx of [west+.45,X(350),east-.45])
+   H('Light well sill',[xx,near+.31],[xx,far-.31],low-.16,S,.18,.14);
   P('Light box deck',light,roof,roof-high-.23,S);
   for(const y of [low-.17,high+.14])E('Glass perimeter rail',light,y,S,.26,.14);
   return;
  }
  for(const r of [gal,pav])P('Roof covering',r,top+.12,.12,r===gal?M:'#859074',r===gal?[garden]:[]);
- F(light,(a,b,i,len)=>G(a,b,low-.10,high+.07,Math.round(len/1.76),'#b9c9c9',M,'Translucent glass',[high+.07-5.12],.052,.06,.10));
+ F(light,(a,b,i,len)=>G(a,b,low-.10,high+.07,Math.round(len/1.76),'#e6ecea','#b7bebb','Translucent glass',[(low+high)/2],.052,.042,.12));
  P('Canopy membrane',light,roof+.04,.04,M);
- G(pt([244,131]),pt([244,233]),0,low-.74,7,V,D,'Court end',[3]);
+ // Plan 01 locates the terrace doors at the inner end of the terrace.
+ G([X(350),Z(130)+.108],[X(350),Z(234)-.108],0,low-.345,9,V,'#866a55','Court end',[3,7.2]);
+ F(ring(rect(616.5,251.5,35,73)),(a,b,i,len)=>{
+  if(i%2){a=[a[0],a[1]+(i===1?.09:-.09)];b=[b[0],b[1]+(i===1?-.09:.09)];}
+  G(a,b,0,top,Math.ceil(len/1.45),V,'#876846','Gallery garden',[4.54,8.4]);
+  for(const y of [4.54,top-.08])
+   Q(a,b,y-.04,y+.04,S,.17,'Garden frame angle',.06);
+ });
+ P('Terrace soffit',R(west,X(350),near,far),low-.23,.085,'#ded9ca');
+ // Two tapered daylight wells, read in longitudinal section B-B.
+ for(const [u,v] of [[west+.45,X(350)],[X(350),east-.45]]){
+  const run=Math.min(12,(v-u)*.34);
+  for(const [x,t] of [[u,u+run],[v,v-run]])
+   g.plate('Light well lining',[[x,low-.23,near+.64],[x,low-.23,far-.64],[t,high-.74,far-.64],[t,high-.74,near+.64]],[0,.08,0],'#eee9dd');
+ }
 }
 const record={
  "title": "The Barnes Foundation",
  "architect": "Tod Williams Billie Tsien Architects",
  "system": "Limestone super-panels and stainless-steel reveals",
  "sources": [
+  {"label":"TWBTA · terrace, stone returns and pavilion window","url":"https://twbta.com/work/cultural/the-barnes-foundation/"},
+  {"label":"ArchDaily · floor plans, elevations and light court sections","url":"https://www.archdaily.com/238238/the-barnes-foundation-building-tod-williams-billie-tsien"},
   {
    "label": "Museum design narrative · fabrication sizes, weight and reveals",
    "url": "https://s3.amazonaws.com/barnes-images-p-e1c3c83bd163b8df/assets/R3-Design-Narrative-REV.pdf#page=5"

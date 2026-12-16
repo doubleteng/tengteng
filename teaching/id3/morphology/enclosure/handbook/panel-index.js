@@ -40,6 +40,11 @@ function collect(model){
     // Keep its folded returns and edge fixings with their parent sheet.
     const product=a.parts[0];
     // Each of the four lantern faces has eight lites per glazing plane.
+    if(model.project.yale&&n==='Roof light cap'){add(a.uid,'Skylight dome',a);continue;}
+    if(model.project.yale&&product.unit?.startsWith("ax/")){
+      if(!product.unit.includes('/Mount '))add(product.unit,product.unit.endsWith(' window')?'Gallery window':'Stainless steel panel',a,n==='Pewter finish outside face'||n==='Glass lite');
+      continue;
+    }
     if(model.project.vanBuren&&product.unit?.startsWith("ax/")){
       if(n.startsWith("Anodised"))add(product.unit,"Aluminium plate",a);
       if(n==="Flush patterned glazing")add(product.unit,"Patterned glazing strip",a);

@@ -57,6 +57,11 @@ paths['tortosa_rail']=[['Floor over glass','Concrete floor',[1]],select('Entranc
 paths['springsteen']=[select('CLT roof','Three-ply CLT roof'),level('Secondary beams','Glulam secondary',9.144-.4),level('Twin girders','Paired glulam girder',9.144-.88),level('Bearing caps','Girder bearing cap',9.144-.98),level('Upper posts','Glulam post',4.48),select('Post bearing','Glulam transfer block'),level('Lower girders','Paired glulam girder',4.375-.88),level('Bearing caps','Girder bearing cap',4.375-.98),level('Lower posts','Glulam post',0),select('Ground','Ground slab')]
 paths['springsteen_rail']=[select('Composite deck','Composite roof deck'),select('70 ft span','70 ft steel beam'),select('Edge girders','Theater edge girder'),select('Masonry walls','Masonry shear wall'),select('Ground','Ground slab')]
 paths['van-buren']=[select('Roof deck','Roof deck'),select('Cross beams','Cross beam'),select('Girders','Canopy girder'),select('Head plates','Head plate'),select('Steel columns','Steel column'),select('Base plates','Base plate'),select('Ground supports',['Interior floor','Column bearing at grade'])]
+paths['yale-british-art']=[select('Coffers','Concrete coffer'),select('Coffer bearings','Coffer bearing'),select('Roof grid','Roof beam grid')]
+for k in range(4,-1,-1):
+ paths['yale-british-art'].append(select('Supports '+str(k),['Concrete column '+str(k)]+(['Basement wall'] if not k else [])+(['Lecture hall wall'] if k==1 else [])))
+ if k:paths['yale-british-art'].append(select('Floor '+str(k),['Gallery slab '+str(k-1),'Perimeter beam '+str(k-1),'Gallery beam '+str(k-1)]+(['Transfer beam'] if k==2 else [])))
+paths['yale-british-art'].append(select('Basement','Basement'))
 out={}
 for key,path in paths.items():
  if len(sys.argv)>1 and key not in sys.argv:continue
@@ -86,6 +91,9 @@ for key,path in paths.items():
  for j in range(len(groups)-2,-1,-1):
   groups[j]=connected(groups[j+1],groups[j])
  if not all(groups):continue
+ if key=='yale-british-art':
+  groups=[set.union(*groups[:3])]+groups[3:]
+  labels=['Roof + coffers']+labels[3:]
  if key=='osu-chiller_rail':
   groups=groups[:1]+[groups[1]|groups[2]]+groups[3:]
   labels=labels[:1]+['Ties and heads']+labels[3:]

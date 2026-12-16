@@ -93,6 +93,10 @@ export function attachmentRows(selection,panel){
       }
     }
     for(const r of [...rows.values()])if(r.p.name==='Cold-formed steel C-stud')adjacent(r.p,/^Folded steel stud track$/);
+  }else if(model.project.yale&&panel.some(r=>r.p.unit)){
+    const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
+    for(const id of [...ids])ids.add(id.replace(/Bay /,"Mount Bay ").replace(/( spandrel| window| \/ sheet [0-9]+)$/,""));
+    for(const q of model.parts)if(ids.has(q.unit))follow(q);
   }else if(model.project.vanBuren){
     const ids=new Set(panel.map(r=>r.p.unit).filter(Boolean));
     for(const q of model.parts)if(ids.has(q.unit))follow(q);

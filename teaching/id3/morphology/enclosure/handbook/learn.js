@@ -984,12 +984,12 @@ export const lessons={
       "Chapel Street gallery window": "Gallery window"
     },
     "steps": [
-      "Concrete beams cross between columns 20 ft apart. Find the two open courts, then look at the entrance corner where the beams carry the upper floors over a sheltered walkway.",
+      "Most columns stand 20 ft apart. At the entrance court, a 40 ft beam carries an upper column and leaves the passage to the sales area open.",
       "The concrete frame is visible outside. Stainless steel and windows fill its openings, while roof windows bring daylight to the deeper galleries.",
       "Compare two rectangles between columns on Chapel Street. Both fit the same frame, but the sizes and positions of their windows differ.",
       "The thin steel sheet folds inward at its edges. Two folds facing each other make a narrow dark line between panels.",
       "The outer stainless steel sheds rain. Behind it, insulation slows heat flow and plywood gives the panel a firm backing.",
-      "A steel support shaped like the letter T runs along the lower edge. A second L-shaped piece connects that support to the concrete floor."
+      "A continuous steel tee supports the sill. An angle and a channel hold the head against the concrete beam above. The fastener spacing is illustrative."
     ],
     "sources": [
       [

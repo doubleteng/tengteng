@@ -14,15 +14,20 @@ function card(p){
     <h3>${p.title}</h3><p>${p.architect}</p><p>${p.place}</p>
   </a>`;
 }
-function catalogue(){
+function catalogue(hash){
   const daylight=cases.filter(p=>!solar(p));
-  return `<header class="en-head"><p class="en-label">ARC 3114 &nbsp; / &nbsp; Integrated Design III</p>
+  const dayPage=hash==='#energy/daylighting',solarPage=hash==='#energy/solar-energy';
+  const name=dayPage?'Daylighting':solarPage?'Solar Energy':'Energy';
+  document.title=name+' | Integrated Design III';
+  const header=dayPage||solarPage?`<header class="en-head"><nav><a href="#energy">Energy</a> / ${name}</nav><h1>${name}</h1></header>`:
+    `<header class="en-head"><p class="en-label">ARC 3114 &nbsp; / &nbsp; Integrated Design III</p>
     <h1>Energy</h1>
-    <nav><a href="#energy/daylighting">01 &nbsp; Daylighting ↓</a><a href="#energy/solar-energy">02 &nbsp; Solar Energy ↓</a></nav></header>
-    <section id="daylighting"><h2>Daylighting</h2>
+    <nav><a href="#energy/daylighting">01 &nbsp; Daylighting</a><a href="#energy/solar-energy">02 &nbsp; Solar Energy</a></nav></header>
+`;
+  const day=solarPage?'':`<section id="daylighting">${dayPage?'':'<h2>Daylighting</h2>'}
     <p class="en-intro">How do openings and shading shape the light that reaches a room?</p>
-    ${[...new Set(daylight.map(p=>p.type))].map(type=>`<h3 class="en-sub">${type}</h3><div class="en-grid">${daylight.filter(p=>p.type===type).map(card).join('')}</div>`).join('')}</section>
-    <section id="solar-energy"><h2>Solar Energy</h2>
+    ${[...new Set(daylight.map(p=>p.type))].map(type=>`<h3 class="en-sub">${type}</h3><div class="en-grid">${daylight.filter(p=>p.type===type).map(card).join('')}</div>`).join('')}</section>`;
+  const solarSection=dayPage?'':`<section id="solar-energy">${solarPage?'':'<h2>Solar Energy</h2>'}
     <p class="en-intro">How do orientation, surface inclination and shade affect the placement of photovoltaic modules?</p>
     <h3 class="en-sub">Solar Geometry &amp; Photovoltaics</h3>
     <div class="en-grid">${cases.filter(solar).map(card).join('')}</div>
@@ -30,6 +35,7 @@ function catalogue(){
     <p>Module ratings and nominal dimensions from the studio’s product sheets.</p>
     <div class="en-grid">${products.map(([name,w,size,id])=>`<a class="en-card en-product" href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener">
       <div>${preview(id,name+' product sheet')}</div><h3>${name} ↗</h3><p>${w} W &nbsp; · &nbsp; ${size} in</p></a>`).join('')}</div></section>`;
+  return header+day+solarSection;
 }
 function detail(p){
   const pv=solar(p);
@@ -55,15 +61,13 @@ export function mount(host,hash){
   const root=document.createElement('div');
   root.className='energy hb';
   host.replaceChildren(root);
-  root.innerHTML=p?detail(p):catalogue();
+  root.innerHTML=p?detail(p):catalogue(hash);
   let stop,closed=false;
   if(!p){
     root.querySelectorAll('img').forEach(img=>img.onerror=()=>{
       img.onerror=null;
       img.src=img.src.replace('w800','w200');
     });
-    const target=root.querySelector('#'+(hash==='#energy/solar-energy'?'solar-energy':'daylighting'));
-    if(hash!=='#energy')requestAnimationFrame(()=>{if(!closed)target.scrollIntoView()});
   }else{
     document.title=p.title+' | Energy · Integrated Design III';
     gallery(root,p);

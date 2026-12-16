@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,steel,alu,glass,blue,seal,grey} from './fabric.js?v=light4';
+import {v,steel,alu,glass,blue,seal,grey} from './fabric.js?v=site5';
 
 // One reusable face set per cell layout. The negative spaces in glass/glass
 // laminates remain transparent through both plies.
@@ -21,14 +21,30 @@ function matrix(nx,nz,fill){
 export function photovoltaic(f,u,id){
  const {B,L,W,a,at,title}=u;
  const blade=id===30,film=id===36,scale=id===26;
- const clear=blade||id===25||id===34||title==='Terrace PV glazing';
- const margin=blade?.016:film||scale?.002:.035;
+ const patio=title==='Terrace PV glazing';
+ const clear=blade||id===25||patio;
+ const clips=id===25||id===34;
+ const margin=patio?.016:clips?.012:blade?.016:film||scale?.002:.035;
  const x=L-2*margin,z=W-2*margin;
- B(0,-.005,0,x,.008,z,clear?glass:film?seal:0x9ca8aa,3,false);
- const cells=film?matrix(28,2,.965):scale?matrix(3,3,.988):blade?matrix(1,13,.91):clear?matrix(8,6,.76):matrix(10,6,.957);
- f.solid(cells,scale?0x436674:film?0x303948:blue,at(),v(x-.01,1,z-.01),new T.Quaternion().setFromAxisAngle(v(0,0,1),a),u,3,false);
- B(0,.004,0,x,.006,z,glass,3);
- u.pvFace=.007;
+ B(0,patio?-.004175:-.005,0,x,patio?.00635:.008,z,clear?glass:id===34?0x171a1c:film?seal:0x9ca8aa,3,false);
+ const cells=patio?matrix(11,6,.816):id===34?matrix(4,9,.955):id===29?matrix(12,8,.975):film?matrix(28,2,.965):scale?matrix(3,3,.988):blade?matrix(1,13,.91):clear?matrix(8,6,.76):matrix(10,6,.957);
+ f.solid(cells,id===34?0x1b1d20:scale?0x436674:film?0x303948:blue,at(),v(x-.01,1,z-.01),new T.Quaternion().setFromAxisAngle(v(0,0,1),a),u,3,false);
+ B(0,patio?.004175:.004,0,x,patio?.00635:.006,z,glass,3);
+ u.pvFace=patio?.00735:.007;
+ if(id===34){
+  // OPUS west section. Face screws enter the rail in the open module joint.
+  // Front plates and spacing follow the study grid where the section is silent.
+  const wall=title==='Façade PV screen';
+  for(const s of [-1,1])for(const t of [-1,1]){
+   const z=t*(W/2-(wall?.0355:.031)),a=s*(L/2-.031);
+   B(a,-.01,z,.032,.002,.056,seal,2);
+   B(a,.008,z,.032,.002,.056,seal,4);
+   B(s*(L/2-.022),.012,z,.055,.006,.058,0x242b2c,4);
+   u.bolt(s*(L/2-.005),.015,z,.089,.008);
+  }
+  u.layers=wall?['Insulated timber wall and OSB','Membrane and Schletter rail','Opaque Ertex glass','Screw and retainer']:['Insulated rafters and sheathing','Bitumen and timber batten','Opaque Ertex glass','Screw and retainer'];
+  return;
+ }
  if(blade){
   for(const s of [-1,1]){
    B(s*(L-margin)/2,-.009,0,margin,.032,W,steel,3);
@@ -56,7 +72,7 @@ export function photovoltaic(f,u,id){
  if(scale||film){
   B(0,-.017,0,L,.016,W,seal,3);
   B(0,-.048,0,L-.168,.046,W,grey,2);
- }else for(const s of [-1,1]){
+ }else if(!clips)for(const s of [-1,1]){
   B(s*(L-margin)/2,-.018,0,margin,.05,W,alu,3);
   B(0,-.018,s*(W-margin)/2,x,.05,margin,alu,3);
  }
@@ -74,7 +90,16 @@ export function photovoltaic(f,u,id){
    }else if(title==='Façade PV screen')B(edge,-.237,r,.077,.196,.06,steel,1);
    else if(title==='Entrance canopy')B(edge,-.234,r,.077,.19,.06,steel,1);
    else B(edge,-(depth+.139)/2,r,.077,depth-.139,.06,steel,1);
-   if(!film&&!scale){
+   if(clips){
+    // The retaining fastener sits in the open joint. The two pads
+    // isolate the frameless laminate from the aluminium on either side.
+    const pad=s*(L/2-.036);
+    B(s*(L/2-.032),-.029,r,.064,.028,.058,alu,2);
+    B(pad,-.012,r,.042,.006,.056,seal,2);
+    B(pad,.010,r,.042,.006,.056,seal,4);
+    B(s*(L/2-.028),.019,r,.066,.012,.058,alu,4);
+    u.bolt(s*(L/2-.005),.025,r,.127,.008);
+   }else if(!film&&!scale){
     B(s*(L/2-.019),.013,r,.038,.012,.058,steel,4);
     u.bolt(s*(L/2-.016),.019,r,.127,.012);
    }else{

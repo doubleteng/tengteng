@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,glass,alu,steel,stone,white} from './fabric.js?v=light4';
+import {v,glass,alu,steel,stone,white} from './fabric.js?v=site5';
 
 // KUB, Facts and Figures. External frame and suspended ceiling are independent grids.
 export function bregenz(f){
@@ -13,20 +13,46 @@ export function bregenz(f){
  }
  const panel=new T.BoxGeometry();
  for(const [k,base] of storeys.entries()){
-  box(half,base-.4,0,size-2,.8,size-2,stone);
+  // Slab openings follow the two stair runs, separated from the gallery by the walls.
+  const edge=half-1;
+  if(k===0||k===4)box(half,base-.4,0,size-2,.8,size-2,stone);
+  else{
+   const strip=(x1,x2,z1,z2)=>box((x1+x2)/2,base-.4,(z1+z2)/2,x2-x1,.8,z2-z1,stone);
+   strip(1,22.85,-edge,10.13);
+   strip(22.85,size-1,-edge,-10.77);
+   strip(22.85,size-1,.62,10.13);
+   strip(1,8.25,10.13,edge);
+   strip(21.65,size-1,10.13,edge);
+  }
   if(k===4)break;
-  // The three freestanding concrete walls stop short of each other.
-  for(const [x,z,w,d] of [[6.5,9.58,10.8,.72],[22.4,1,.72,15],[13.6,-9.7,14,.72]])
-   box(x,base+3.35,z,w,6.7,d,stone);
+  const walls=[[5.58,-9.65,8.44,.72],[22.35,-5.2,.72,13.4],[16.35,9.7,17.7,.72]];
+  for(const [x,z,w,d] of walls)box(x,base+3.35,z,w,6.7,d,stone);
+  if(k<3){
+   for(let j=0;j<44;j++){
+    const x=21.65-(j+.5)*13.4/44,y=base+7.5*(j+1)/44;
+    box(x,y-.1,11.2,13.4/44,.2,2.14,stone);
+    if(j%4===0)box(x,y+.45,12.16,.025,.9,.025,steel);
+    box(24.18,y-.1,-10.77+(j+.5)*11.39/44,2.66,.2,11.39/44,stone);
+   }
+   for(const side of [10.23,12.16])strut(v(21.65,base+1,side),v(8.25,base+8.5,side),.045,steel);
+  }
   if(k===0)continue;
   const plane=base+4.7;
   for(let i=0;i<16;i++)for(let j=0;j<16;j++){
-   if((i===15&&j>=2&&j<=13)||(j===0&&i>=4&&i<=12))continue;
-   const x=half+(i-7.5)*1.47,z=(j-7.5)*1.47;
-   box(x,plane,z,1.45,.013,1.45,glass);
+   if((i===15&&j<=7)||(j===15&&i>=3))continue;
+   const X=half+(i-7.5)*1.47,Z=(j-7.5)*1.47;
+   let x1=X-.725,x2=X+.725,z1=Z-.725,z2=Z+.725;
+   for(const [x,z,w,d] of walls){
+    if(x1>=x+w/2||x2<=x-w/2||z1>=z+d/2||z2<=z-d/2)continue;
+    if(w>d){if(Z>z)z1=z+d/2;else z2=z-d/2}
+    else if(X>x)x1=x+w/2;else x2=x-w/2;
+   }
+   const x=(x1+x2)/2,z=(z1+z2)/2;
+   box(x,plane,z,x2-x1,.013,z2-z1,glass);
    for(const side of [-1,1]){
-    box(x+side*.691,plane+1.01,z,.012,1.98,.012,steel,0,null,0,false);
-    box(x+side*.691,plane+.014,z,.066,.015,.081,alu);
+    const rod=x+side*((x2-x1)/2-.034);
+    box(rod,plane+1.01,z,.012,1.98,.012,steel,0,null,0,false);
+    box(rod,plane+.014,z,.066,.015,.081,alu);
    }
   }
  }
@@ -60,6 +86,7 @@ export function bregenz(f){
       const Y=y+r*1.39;
       plate((x+.011+.87)/2,Y,z+off,.859-x,.045,.055,steel,rot,u,1);
       plate(.87,Y,z+s*(pitch/2-.067),.074,.085,.135,steel,rot,u,1);
+      plate(x-.0115,Y,z+off,.003,.08,.08,0x263435,rot,u,2,tilt);
       plate(x-.028,Y,z+off,.032,.088,.085,alu,rot,u,4);
       if(u)u.bolt(r*1.39,.11-x+.044,off,.117,.014);
      }

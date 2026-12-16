@@ -1,35 +1,40 @@
+import {site} from './sites.js?v=site5';
 import * as T from '../../lib/three.module.min.js';
-import {v,steel} from './fabric.js?v=light4';
+import {v,steel} from './fabric.js?v=site5';
 
-// Intersect the installed solids with z=z0. Clipped outlines are also the
-// boundaries used to terminate ray segments in the section drawing.
-export function section(f,u){
+// Section follows the selected opening, including clerestories on return walls.
+export function sectionPlane(u){
+ const axis=Math.abs(u.normal.z)>.8?'x':'z';
  const offset=({'Reading carrel':.22,'Glass block panel':.125,'Timber roof clerestory':.103,'Channel glass lens':.08})[u.title]||.005;
- const z=u.origin.z+u.W*offset;
- const segments=[],poche=[],outline=[];
+ return {axis,z:u.origin[axis]+u.W*offset};
+}
+export function section(f,u){
+ const {axis,z}=sectionPlane(u);
+ const poche=[],outline=[];
+ const point=(p,d)=>axis==='z'?[p.x,p.y,z+d]:[z+d,p.y,p.z];
  const points=[v(),v(),v()];
  for(const p of f.parts){
   if(!p.g.boundingBox)p.g.computeBoundingBox();
   const b=p.g.boundingBox.clone().applyMatrix4(p.m);
-  if(b.max.z<z||b.min.z>z)continue;
+  if(b.max[axis]<z||b.min[axis]>z)continue;
   const a=p.g.attributes.position,ix=p.g.index,hits=[];
   for(let j=0;j<(ix?ix.count:a.count);j+=3){
    for(let k=0;k<3;k++)points[k].fromBufferAttribute(a,ix?ix.getX(j+k):j+k).applyMatrix4(p.m);
    const cut=[];
    for(let k=0;k<3;k++){
     const A=points[k],B=points[(k+1)%3];
-    if((A.z>z)!==(B.z>z))cut.push(A.clone().lerp(B,(z-A.z)/(B.z-A.z)));
+    if((A[axis]>z)!==(B[axis]>z))cut.push(A.clone().lerp(B,(z-A[axis])/(B[axis]-A[axis])));
    }
    if(cut.length!==2||cut[0].distanceToSquared(cut[1])<1e-13)continue;
    const [A,B]=cut;
    if(!p.glazed){
-    segments.push([A,B,p]);hits.push(A,B);
-    outline.push(A.x,A.y,z+.003,B.x,B.y,z+.003);
+    hits.push(A,B);
+    outline.push(...point(A,.003),...point(B,.003));
    }
   }
   if(hits.length&&p.g.type==='BoxGeometry'){
    const c=hits.reduce((a,b)=>a.add(b),v()).multiplyScalar(1/hits.length);
-   for(let j=0;j<hits.length;j+=2)poche.push(c.x,c.y,z+.001,hits[j].x,hits[j].y,z+.001,hits[j+1].x,hits[j+1].y,z+.001);
+   for(let j=0;j<hits.length;j+=2)poche.push(...point(c,.001),...point(hits[j],.001),...point(hits[j+1],.001));
   }
  }
  const group=new T.Group();
@@ -38,18 +43,7 @@ export function section(f,u){
  }
  group.add(new T.Mesh(geom(poche),new T.MeshBasicMaterial({color:0x344748,side:T.DoubleSide})));
  group.add(new T.LineSegments(geom(outline),new T.LineBasicMaterial({color:0x202e32})));
- function stop(A,B){
-  let t=1;
-  const dx=B.x-A.x,dy=B.y-A.y;
-  for(const [P,Q] of segments){
-   const ex=Q.x-P.x,ey=Q.y-P.y,det=dx*ey-dy*ex;
-   if(Math.abs(det)<1e-8)continue;
-   const x=P.x-A.x,y=P.y-A.y,s=(x*ey-y*ex)/det,r=(x*dy-y*dx)/det;
-   if(s>.0005&&s<t&&r>=0&&r<=1)t=s;
-  }
-  return A.clone().lerp(B,t);
- }
- return {group,z,stop};
+ return {group,z,axis};
 }
 const amber=0xe18e05,teal=0x00857a,rad=Math.PI/180;
 export function overlay(root,p,f){
@@ -58,14 +52,16 @@ export function overlay(root,p,f){
     const pts=points.map(a=>v(...a));
     const chain=new T.CurvePath();
     for(let i=1;i<pts.length;i++)chain.add(new T.LineCurve3(pts[i-1],pts[i]));
-    const mat=new T.MeshBasicMaterial({color});
-    root.add(new T.Mesh(new T.TubeGeometry(chain,Math.max(24,pts.length*3),r,6,false),mat));
+    const mat=new T.MeshBasicMaterial({color,depthTest:p.type!=='Photovoltaics'||root.name!=='analysis'});
+    const track=new T.Mesh(new T.TubeGeometry(chain,Math.max(24,pts.length*3),r,6,false),mat);
+    if(!mat.depthTest){mat.transparent=true;mat.depthWrite=false;track.renderOrder=3}
+    root.add(track);
     if(arrow){
       const last=pts.at(-1),dir=last.clone().sub(pts.at(-2)).normalize();
       const tip=new T.Mesh(new T.ConeGeometry(3.2*r,8*r,12),mat);
       tip.quaternion.setFromUnitVectors(v(0,1,0),dir);
       tip.position.copy(last).addScaledVector(dir,-2*r);
-      root.add(tip);
+      tip.renderOrder=4;root.add(tip);
     }
   }
   function label(txt,x,y,z,size){
@@ -79,12 +75,13 @@ export function overlay(root,p,f){
   function globe(){
     const bounds=f.bounds,sz=bounds.getSize(v()),center=bounds.getCenter(v());
     const R=Math.max(Math.hypot(sz.x,sz.z)*.62,sz.y*1.24);
-    const pos=(x,y,z)=>[center.x+x*R,y*R,center.z+z*R];
+    const {yaw,lat}=site(p.modelId),up=v(0,1,0);
+    const pos=(x,y,z)=>v(x,y,z).applyAxisAngle(up,yaw).multiplyScalar(R).add(v(center.x,0,center.z)).toArray();
     path(Array.from({length:121},(_,j)=>pos(Math.sin(j*Math.PI/60),0,Math.cos(j*Math.PI/60))),steel,R*.002,false);
     for(const [letter,x,z] of [['N',0,-1],['E',1,0],['S',0,1],['W',-1,0]]){
       label(letter,...pos(x*1.08,0,z*1.08),R*.098);
     }
-    const latitude=p.lat*rad;
+    const latitude=lat*rad;
     for(const [dec,c] of [[23.44,0xd75624],[0,0xb67b00],[-23.44,0x4786a7]]){
       const d=dec*rad,limit=Math.acos(-Math.tan(latitude)*Math.tan(d));
       const arc=Array.from({length:97},(_,i)=>{
@@ -94,13 +91,13 @@ export function overlay(root,p,f){
       path(arc,c,R*.004,false);add(new T.SphereGeometry(R*.024,16,10),c,...arc[48],0,false);
     }
   }
- function rays(u,cut,sun=u.normal){
+ function rays(u,cut,sun=u.normal,exposure){
   if(!u.pv)return;
-  const outer=u.at(0,u.pvFace),cos=sun.dot(u.normal);
-  const normalEnd=u.at(0,2.4);
+  const outer=exposure?.sample||u.at(0,u.pvFace),cos=sun.dot(u.normal);
+  const normalEnd=outer.clone().addScaledVector(u.normal,2.4);
   path([outer.toArray(),normalEnd.toArray()],steel,.014,false);
   label('n',...normalEnd,.38);
-  if(cos<=0)return;
+  if(cos<=0||exposure?.fraction===0)return;
   const start=outer.clone().addScaledVector(sun,3.3);
   path([start.toArray(),outer.toArray()],amber,.034);
   if(cos<.99999){
@@ -120,6 +117,7 @@ export function overlay(root,p,f){
   const g=new T.BufferGeometry().setFromPoints(pts);
   const lines=new T.LineSegments(g,new T.LineDashedMaterial({color:0x394c50,dashSize:.059,gapSize:.039}));
   lines.computeLineDistances();root.add(lines);
+  if(u.pv)return;
   const s=u.along.y<0?1:-1;
   const r=.29*u.W,t=u.L/2;
   path([u.at(s*t*.32,d*3+.114,r),u.at(s*(t+.12),d*3+.097,r),u.at(s*(t+.21),d*3-.17,r)].map(a=>a.toArray()),0x187aa8,.013);

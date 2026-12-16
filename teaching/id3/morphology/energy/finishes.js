@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {wood,brick,stone,alu,steel,grey} from './fabric.js?v=light4';
+import {wood,brick,stone,alu,steel,grey} from './fabric.js?v=site5';
 // Reference colours are in sRGB. Keep glass and the laminated cells on their own passes.
 const palette={
  0:[0xb7824e,0x96573e,0xcac4b6],1:[0xb49571,0xb2a190,0xc8c8bc],2:[0xcd9569,0x985b40,0xb2b0a7],
@@ -21,13 +21,17 @@ export function finishes(f,id){
   else if(p.c===grey&&id===6)p.c=0xb7b7b3;
  }
  f.bake();
+ const empty=new T.Data3DTexture(new Uint8Array(4),1,1,1);
+ empty.needsUpdate=true;
+ f.flux={tex:{value:empty},centre:{value:new T.Vector3()},active:{value:0}};
  for(const obj of f.batches){
   if(!obj.isMesh||obj.material.transparent)continue;
   const rgb=c=>new T.Color(c).toArray().map(x=>x.toFixed(6)).join(',');
   obj.material.customProgramCacheKey=()=>String(id);
   obj.material.onBeforeCompile=s=>{
    s.vertexShader='varying vec3 metre;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmetre=position;');
-   s.fragmentShader='varying vec3 metre;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   Object.assign(s.uniforms,{bounceCache:f.flux.tex,receiverOrigin:f.flux.centre,receiverScale:f.flux.active});
+   s.fragmentShader='uniform highp sampler3D bounceCache; uniform vec3 receiverOrigin; uniform float receiverScale; varying vec3 metre;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec3 tone=diffuseColor.rgb;
     vec2 wall=vec2(metre.x+metre.z,metre.y);
     float detail=1.-smoothstep(.022,.11,length(fwidth(wall)));
@@ -43,7 +47,20 @@ export function finishes(f,id){
     }else if(distance(tone,vec3(${rgb(table[2])}))<.002){
      diffuseColor.rgb*=1.+detail*.09*(grain-.5);
     }`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
-     if(distance(tone,vec3(${rgb(alu)}))<.002||distance(tone,vec3(${rgb(steel)}))<.002)metalnessFactor=.23;`);
+     if(distance(tone,vec3(${rgb(alu)}))<.002||distance(tone,vec3(${rgb(steel)}))<.002)metalnessFactor=.23;`).replace('#include <opaque_fragment>',`
+    if(receiverScale>0.0){
+     vec3 p=(metre-receiverOrigin)*receiverScale+.5;
+     if(all(greaterThan(p,vec3(.015)))&&all(lessThan(p,vec3(.985)))){
+      vec3 n=inverseTransformDirection(normal,viewMatrix);
+      vec3 an=abs(n);
+      float axis=an.x>an.y&&an.x>an.z?0.:an.y>an.z?1.:2.;
+      float facing=axis==0.?n.x:axis==1.?n.y:n.z;
+      vec3 fetchPoint=vec3((p.x+axis)/3.,(p.y+float(facing<0.))/2.,p.z);
+      vec3 energy=texture(bounceCache,fetchPoint).rgb;
+      outgoingLight+=energy*diffuseColor.rgb*1.85;
+     }
+    }
+    #include <opaque_fragment>`);
   };
  }
 }

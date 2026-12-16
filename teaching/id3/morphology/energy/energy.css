@@ -100,3 +100,22 @@ html:has(.case-viewer[open]){overflow:hidden}
 .energy .en-study .en-view canvas{touch-action:none}
 .energy .en-sun svg{width:100%;height:64px;cursor:ew-resize;touch-action:none;overflow:visible}
 .energy .en-tracing{position:absolute;bottom:12px;left:12px;color:#435654;background:#fffc;padding:.4em .65em;font-size:.81rem;pointer-events:none}
+.energy .en-day{display:flex;align-items:center;justify-content:space-between;gap:.4rem;font-variant-numeric:tabular-nums;font-size:.84rem;flex-wrap:wrap}
+.energy .en-day input[type=date]{max-width:9rem;padding:.24em;background:transparent;border:1px solid var(--rule);font:inherit;color:inherit}
+.energy .en-tech{font-size:.86rem;line-height:1.4;margin:.6rem 0}
+.energy .en-north{display:block;margin-top:.4rem}
+.energy .en-stats small{line-height:1.4}
+.energy .en-stats>div{align-items:baseline}
+.energy .en-stats>div>b{overflow-wrap:anywhere}
+.energy .en-stats a{text-decoration:underline;text-underline-offset:.14rem;white-space:nowrap}
+.energy .en-sun input[type=range]{cursor:ew-resize}
+
+@media(min-width:781px){
+ .energy .en-study .en-view{align-self:start;position:sticky;top:4.4rem;height:clamp(490px,74vh,850px)}
+ .energy .en-study{background:#f2f4ee}
+ .energy .en-study aside{background:#fafbf7}
+ .energy .en-study .en-selected:not(:empty){padding:.6rem 0}
+ .energy .en-study .en-reading p{font-size:.94rem;line-height:1.4}
+ .energy .en-stats>div,.energy .solarvals>div{padding:.28rem 0}
+}
+.energy .en-caption:has(+.en-caption){margin-bottom:.28rem}

@@ -1,10 +1,10 @@
-import {controls} from './daylight.js';
-import {transport} from './transport.js';
+import {controls} from './daylight.js?v=site5';
+import {transport} from './transport.js?v=site5';
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {v} from './fabric.js?v=light4';
-import {section,overlay} from './sections.js?v=light4';
-import {construct} from './building.js?v=light4';
+import {v} from './fabric.js?v=site5';
+import {section,sectionPlane,overlay} from './sections.js?v=site5';
+import {construct} from './building.js?v=site5';
 
 function clear(group){
  group.traverse(o=>{
@@ -31,6 +31,7 @@ export async function study(container,p,selectUnit){
  const extras=new T.Group(),solar=new T.Group();
  scene.add(ambient,key,f.building,extras,solar);
  overlay(solar,p,f).globe();
+ extras.name='analysis';
  const ink=overlay(extras,p,f);
  const center=f.bounds.getCenter(v()),size=f.bounds.getSize(v());
  const radius=Math.max(Math.hypot(size.x,size.z)*.62,size.y*1.24);
@@ -52,7 +53,7 @@ export async function study(container,p,selectUnit){
   if(!m.castShadow)m.material.opacity=({1:.39,2:.49,3:.52,5:.3,8:.22,24:.24,26:.18,35:.43})[p.modelId]||.23;
  }
  const paint=()=>renderer.render(scene,camera);
- const bounce=transport(f,scene,paint,container);
+ const bounce=transport(f,scene,paint,container,p.modelId);
  let cut,drag=false;
  const ui=controls(container,p,f,solar,illuminate,axon=>{
    if(raf)finish();
@@ -71,12 +72,12 @@ export async function study(container,p,selectUnit){
    Object.assign(key.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:.1,far:radius*5+120});
    key.shadow.camera.updateProjectionMatrix();
    ground.visible=step===0;key.castShadow=step!==3;
-   key.intensity=step===3?2.2:shade?5.4:3.1;
-   ambient.intensity=step===3?1.95:shade?.25:1.08;
+   key.intensity=step===3?2.2:shade?5.8:3.1;
+   ambient.intensity=step===3?1.95:shade?.19:1.08;
    if(step===3)key.position.copy(center).add(v(-12,19,15));
    renderer.shadowMap.needsUpdate=true;
    if(step===2&&cut){
-    if(u.pv){clear(extras);ink.rays(u,null,ui.pos)}
+    if(u.pv){clear(extras);ink.rays(u,null,ui.pos,ui.light)}
     else if(!cut.group){cut=section(f,u);extras.add(cut.group)}
    }
    bounce.update(shade?u:null,ui.pos,step===2?cut?.z:null);
@@ -90,7 +91,7 @@ export async function study(container,p,selectUnit){
   camera.updateProjectionMatrix();
  };
  function view(){
-  const o=u.origin,side=u.normal.x>.05?1:-1;
+  const o=u.origin,across=Math.abs(u.normal.z)>.8,side=(across?u.normal.z:u.normal.x)>.05?1:-1;
   const src=step===0?center.clone():o.clone(),unit=Math.max(u.L,u.W);
   let dir=v(-.83,.62,1),span=radius*Math.max(2.04,2.48/aspect);
   if(step===0){
@@ -101,8 +102,8 @@ export async function study(container,p,selectUnit){
   if(step===1&&!u.pv){
    const base=u.floor??0;
    src.y=o.y-Math.max(.3,Math.min(3.5,(o.y-base)*.48));
-   if(Math.abs(u.normal.x)>.8)src.x-=u.normal.x*2.1;
-   dir=v(side*.48,.36,1);
+   if(Math.abs(u.normal.y)<.6)src.addScaledVector(u.normal,-1.9);
+   dir=across?v(1,.36,side*.46):v(side*.46,.36,1);
    span=Math.max(6,unit*1.55,(o.y-base)*1.29)*Math.max(1,1.05/aspect);
   }
   if(step===1&&u.pv){
@@ -110,24 +111,35 @@ export async function study(container,p,selectUnit){
    span=Math.max(7,unit*3.22)*Math.max(1,1.12/aspect);
   }
   if(step===2&&!u.pv){
-   dir=v(.055,.044,1);
+   dir=across?v(1,.023,.014):v(.014,.023,1);
    const base=u.pv?o.y-4.3:p.form==='grid'?8.75:u.floor??(p.form==='lens'?-6:0);
    const top=o.y+Math.max(u.pv?4.85:5.3,u.L*.62+3.1);
    src.y=(top+base)*.5;
-   src.x=o.x-side*(u.pv?0:Math.abs(u.normal.x)>.8?Math.min(3.15,(u.reach||6)*.39):.45);
+   if(Math.abs(u.normal.y)<.6)src.addScaledVector(u.normal,-Math.min(3.15,(u.reach||6)*.39));
    span=Math.max((top-base)*1.14,(u.pv?9:12)/aspect);
   }
   if(step===2&&u.pv){
-   dir=u.normal.clone().multiplyScalar(.83).add(v(-.23,.42,.67));
-   if(Math.abs(u.normal.x)>.92)dir=u.normal.clone().add(v(0,.44,.63));
+   // Look across the incidence plane to read the normal and the beam separately.
+   const acrossSun=v().crossVectors(u.normal,ui.pos);
+   if(acrossSun.lengthSq()<.01)acrossSun.crossVectors(u.normal,u.along);
+   dir=acrossSun.normalize().addScaledVector(u.normal,.65).add(v(0,.16,0));
+   if(dir.y<.18)dir.y=.22;
    src.y+=.72;span=Math.max(8,unit*2.3)*Math.max(1,1.26/aspect);
   }
   if(step===3){
    dir=u.normal.clone().multiplyScalar(.86).addScaledVector(u.along,u.along.y<0?-.48:.48);
-   dir.z+=1.12;
-   if(Math.abs(u.normal.x)<.05)dir.x=-.62;
+   dir.addScaledVector(v().crossVectors(u.along,u.normal),1.12);
+   if(Math.abs(u.normal.y)>.98)dir.x=-.62;
    if(!assembled)src.addScaledVector(u.normal,gap()*1.64);
    span=(p.form==='vault'?7.3:unit*1.25+(u.pv?1.72:1.22))*Math.max(1,1.1/aspect);
+  }
+  if(step===3&&assembled&&u.pv){
+   // Pull back to the installed bay, looking up at roof supports from below.
+   const overhead=u.normal.y>.45;
+   const depth=overhead?Math.min(6,Math.max(2,(o.y-(u.base||0))*.68)):1;
+   src.y-=depth*.35;
+   dir=u.normal.clone().multiplyScalar(overhead?.36:1).addScaledVector(u.along,.57).addScaledVector(v().crossVectors(u.along,u.normal),1.28);
+   span=Math.max(7,depth*1.75,unit*3.8)*Math.max(1,1.1/aspect);
   }
   return {src,dir:dir.normalize(),span};
  }
@@ -157,7 +169,7 @@ export async function study(container,p,selectUnit){
   selectUnit(u,i,assembled);
   canvas.dataset.opening=String(u.id);canvas.dataset.step=String(i+1);
   clear(extras);
-  if((i===1||i===2)&&u.pv)f.highlight(u,true);
+  if((i===1||i===2||assembled)&&u.pv)f.highlight(u,true);
   if(i===1&&!u.pv){
    const frame=new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([s,t])=>u.at(s*u.L/2,.071,t*u.W/2)));
    extras.add(new T.Line(frame,new T.LineBasicMaterial({color:0xee9d19})));
@@ -183,8 +195,8 @@ export async function study(container,p,selectUnit){
    planes[j].normal.copy(n);
   });
   if(i===2){
-   cut={z:u.origin.z+u.W*({'Reading carrel':.22,'Glass block panel':.125,'Timber roof clerestory':.103,'Channel glass lens':.08}[u.title]||.005)};
-   if(!u.pv)limits[4]=cut.z;
+   cut=sectionPlane(u);
+   if(!u.pv)limits[cut.axis==='x'?0:4]=cut.z;
   }
   if(i===3){
    if(!assembled)ink.assembly(u,next);
@@ -192,10 +204,14 @@ export async function study(container,p,selectUnit){
    planes.forEach(({normal},j)=>{
     const extent=j<2?u.L/2+margin:j>=4?u.W/2+.16:j===2?5*next+1.04:
       p.form==='vault'?2.27+next:p.form==='leaf'?1.88+next:p.form==='cone'?1.96:u.pv?2.35:1.39;
-    limits[j]=-normal.dot(u.origin)+extent;
+    const context=u.pv&&assembled?(j===3?6:j===2?1.5:j===4?0:3.2):0;
+    limits[j]=-normal.dot(u.origin)+Math.max(extent,context);
    });
   }
-  if(i===1&&!u.pv)limits[4]=u.origin.z+Math.max(.58,.49*u.W);
+  if(i===1&&!u.pv){
+   const axis=sectionPlane(u).axis;
+   limits[axis==='x'?0:4]=u.origin[axis]+Math.max(.58,.49*u.W);
+  }
   illuminate();
   const startTime=performance.now();
   function pose(t){
@@ -243,6 +259,7 @@ export async function study(container,p,selectUnit){
   raycaster.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera);
   const hits=raycaster.intersectObjects(f.batches.filter(m=>m.isMesh),false);
   for(const hit of hits){
+   if(planes.some(plane=>plane.distanceToPoint(hit.point)<-.0001))continue;
    const n=hit.object.userData.ids[hit.faceIndex];
    if(n>=0){show(1,f.units[n]);break}
    if(!hit.object.material.transparent)break;

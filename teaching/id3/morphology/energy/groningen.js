@@ -1,6 +1,6 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,white,steel,wood,glass,alu,stone} from './fabric.js?v=light4';
-import {photovoltaic} from './photovoltaic.js?v=light4';
+import {v,white,steel,wood,glass,alu,stone} from './fabric.js?v=site5';
+import {photovoltaic} from './photovoltaic.js?v=site5';
 
 // Roof plan and B–B section. South is +Z in the study coordinates.
 // The half-level landings, rake of the perimeter posts and roof share a datum.
@@ -22,14 +22,30 @@ export function academy(f){
  for(const y of [3.2,7.5,10.8,14.2,17.9])slab(-26.8+.093*y,-11,y);
  for(const y of [4.86,8.38])slab(1.6,15.4,y);
  slab(1.6,5.4,11.86);
- for(let i=0;i<5;i++){
-  const y=[0,3.2,7.5,10.8,14.2][i],z=i%2?-6:-3;
-  const start=v(i%2?7:-7,y,z),end=v(-start.x,y+1.62,z);
-  const m=start.clone().lerp(end,.5);
-  box(m.x,m.y-.115,m.z,Math.sqrt(196+1.62**2),.23,2.15,stone,Math.atan2(1.62,end.x-start.x));
-  for(const s of [-1,1])strut(start.clone().add(v(0,1,s)),end.clone().add(v(0,1,s)),.054,alu);
-  box(start.x,y-.122,(-11+z)/2,2.05,.244,z+11,white);
-  if(i<4)box(end.x,y+1.498,(1.6+z)/2,2.05,.244,1.6-z,white);
+ // B–B: maintain the offset between the north and south floor plates.
+ // Both ends of each bridge terminate on an actual slab edge.
+ for(const [j,[north,south]] of [[3.2,4.86],[7.5,8.38],[10.8,11.86]].entries()){
+  const x=j%2?6:-6;
+  const start=v(x,north,-11),end=v(x,south,1.6);
+  const angle=-Math.atan2(south-north,12.6);
+  f.solid(new T.BoxGeometry(2.15,.23,start.distanceTo(end)),stone,
+   start.clone().lerp(end,.5).add(v(0,-.115,0)),v(1,1,1),
+   new T.Quaternion().setFromAxisAngle(v(1,0,0),angle));
+  for(const t of [-1,1]){
+   const offset=v(t,1,0);
+   strut(start.clone().add(offset),end.clone().add(offset),.054,alu);
+   for(let k=0;k<=10;k++){
+    const p=start.clone().lerp(end,k/10).add(v(t,0,0));
+    strut(p,p.clone().add(v(0,1,0)),.041,alu);
+   }
+   strut(start.clone().add(v(t,-.21,0)),end.clone().add(v(t,-.21,0)),.12,white);
+  }
+ }
+ for(const t of [-1,1])for(let j=0;j<5;j++){
+  const levels=[0,3.2,7.5,10.8,14.2,17.9];
+  const h=levels[j],H=levels[j+1];
+  box(t*13,(h+H)/2,-19,.2,H-h,12,white);
+  box(t*7,(h+H)/2,-13,8,H-h,.16,glass);
  }
  for(const z of [-24,-11,1.6,14.9]){
   const top=roof(z)-.3;
@@ -48,6 +64,12 @@ export function academy(f){
    if(j%5===0)strut(at(z,1),at(z,0).add(v(0,0,1.26)),.12,wood);
   }
   const z=t*25.2,h=roof(z),x=half(z);
+  for(const side of [-1,1]){
+   const end=v(side*x,h,z),a=v(side*x,0,z+t*.1*h),b=v(side*(x+.12*h),0,z);
+   const triangle=new T.BufferGeometry().setFromPoints([a,b,end]);
+   triangle.setIndex([0,1,2]);f.solid(triangle,glass,v());
+   strut(a,end,.14,wood);strut(b,end,.17,wood);
+  }
   for(let i=0;i<40;i++){
    const X=(i-20)*x/20,P=x/20;
    strut(v(X,0,z+t*.1*h),v(X,h,z),.14,wood);
@@ -63,27 +85,59 @@ export function academy(f){
   face([v(-w,roof(z),z),v(w,roof(z),z),v(half(far),roof(far),far),v(-half(far),roof(far),far)],glass);
   for(let k=-7;k<=7;k++)strut(v(k*pitch,roof(z)-.07,z),v(k*pitch,roof(far)-.07,far),.13,white);
  }
+ const channel=new T.BoxGeometry();
  let group=0;
  for(let j=0;j<8;j++)for(let i=0;i<counts[j];i++){
   const z=(j-4)*bay+.13,run=bay-.26;
   const x=(i-(counts[j]-1)/2+(j===4&&i>=13?1:0))*pitch;
   const apex=v(x,roof(z)+1.29,z);
-  strut(v(x,roof(z),z),apex,.104,steel);
+  strut(v(x,roof(z-.13)-.084,z-.13),apex,.104,steel);
   for(const t of [-1,1]){
-   const base=v(x+t*1.39,roof(z)+.06,z);
-   strut(apex,base,.081,alu);
+   const base=v(x+t*1.18,roof(z)+.06,z);
+   strut(apex,base,.069,alu);
+   // Short shoes bridge the setback between prism and transverse beam.
+   strut(base,v(base.x,roof(z-.13)-.08,z-.13),.112,steel);
    const end=v(x,roof(z+run)+.06,z+run);
-   strut(base,end,.09,alu);strut(apex,end,.085,alu);
+   strut(base,end,.069,alu);
+   if(t===1){
+    strut(apex,end,.069,alu);
+    strut(end,v(x,roof(z+run+.13)-.08,z+run+.13),.112,steel);
+   }
    const count=(group<4&&t===1)?7:6;
    for(let k=0;k<count;k++){
-    const a=(k+.5)/count,lo=base.clone().lerp(end,a),hi=apex.clone().lerp(end,a);
-    const edge=hi.clone().sub(lo),mid=lo.clone().lerp(hi,.5);
-    const angle=Math.atan2(edge.y,edge.x);
-    const alpha=t>0?angle-Math.PI:angle;
-    const width=run/count-.03;
-    const u=f.aperture('PV fan · '+(group+1),mid.x-.34*Math.sin(alpha),mid.y+.34*Math.cos(alpha),mid.z,Math.max(.235,edge.length()),width,alpha,{pv:true,pvFace:.007,layers:['Roof truss and glazing','Triangular frame','PV strip','Clips and fasteners']});
+    // Fit each rectangular laminate inside the narrowing glass-roof prism.
+    // Use the plane through its two ridges, including the south fall.
+    const edge=apex.clone().sub(base).normalize().multiplyScalar(-t);
+    const normal=end.clone().sub(base).cross(edge).normalize();
+    const cross=edge.clone().cross(normal);
+    const step=end.clone().sub(base).dot(cross)/count;
+    const lo=k/count,hi=(k+1)/count;
+    const center=base.clone().lerp(apex,.5).lerp(end,(lo+hi)/2);
+    const length=Math.max(.24,base.distanceTo(apex)*(1-hi+.4/count)-.15);
+    // The opposed end shoes share one apex. Stop the final glass strips
+    // short of the joint so the two return rails have independent seats.
+    const trim=k===count-1?.55:0;
+    const origin=center.clone().addScaledVector(normal,.34).addScaledVector(cross,-trim/2).add(v(t*.066,.042,0));
+    const u=f.aperture('PV fan · '+(group+1),...origin,length,step-.034-trim,0,{pv:true,pvFace:.007,layers:['Roof truss and glazing','Triangular frame','PV strip','Clips and fasteners']});
     photovoltaic(f,u,24);
-    strut(lo,hi,.1,alu);
+    const rotation=new T.Matrix4().makeBasis(edge,normal,cross);
+    rotation.setPosition(origin.clone().sub(origin.clone().applyMatrix4(rotation)));
+    for(const p of u.parts)p.m.premultiply(rotation);
+    for(const pair of u.guides)for(const point of pair)point.applyMatrix4(rotation);
+    u.normal.copy(normal);u.along.copy(edge);u.a=Math.asin(edge.y);
+    u.at=(s=0,h=0,r=0)=>origin.clone().addScaledVector(edge,s).addScaledVector(normal,h).addScaledVector(cross,r);
+    for(const sign of [-1,1]){
+     const r=sign*((step-trim)/2-.047),A=u.at(-length/2,-.34,r),B=u.at(length/2,-.34,r);
+     // Keep the bearing face parallel to the strip. A free-rotating
+     // square strut would leave the foot resting on one edge.
+     const q=new T.Quaternion().setFromRotationMatrix(rotation);
+     f.solid(channel,alu,A.clone().lerp(B,.5),v(length,.10,.078),q,u,1);
+     for(const side of [base,apex]){
+      const node=side.clone().lerp(end,(k+.5+(r-trim/2)/step)/count);
+      const target=A.distanceTo(node)<B.distanceTo(node)?A:B;
+      if(node.distanceTo(target)>.02)strut(node,target,.064,steel,u,1);
+     }
+    }
    }
   }
   group++;

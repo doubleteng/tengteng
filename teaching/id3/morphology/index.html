@@ -649,7 +649,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}bu
   .me-head{gap:.23rem}
 }
 
-</style><link rel="stylesheet" href="enclosure/handbook/handbook.css"></head><body>
+</style><link rel="stylesheet" href="enclosure/handbook/handbook.css"><link rel="stylesheet" href="./energy/energy.css">
+</head><body>
 <a class="skip" href="#main-content">Skip to content</a>
 <header class="mast"><div class="shell mastrow"><a href="/teaching/id3/#top" class="school" aria-label="Integrated Design III home"><img src="https://lh3.googleusercontent.com/d/1K6H32pWb10ckkRMXrbvldFvJipDIbBOM=s0" alt="Lawrence Technological University College of Architecture and Design"></a><nav id="mainNav" aria-label="Course navigation"><a href="#about">About Studio</a><div class="course-dropdown" id="morphMenu"><button type="button" class="course-menu-trigger" id="morphTrigger" aria-expanded="false" aria-controls="morphOptions">Morphology<span class="nav-chevron" aria-hidden="true"></span></button><div class="course-subnav" id="morphOptions" hidden><a href="#structure">Structure</a><a href="#program-organization">Program Organization</a></div></div><a href="#enclosure">Enclosure</a><a href="#energy">Energy</a><a href="#programsite">Program/Site</a><a href="#synthesis">Final Synthesis &amp; Analysis</a><a href="/teaching/id3/#collection">Student Work</a></nav></div></header>
 <main id="main-content" tabindex="-1"><div class="shell">
@@ -25535,7 +25536,19 @@ function enclosurePrecedents(groups) {
     ${categories}
   </section>`;
 }
+let leaveEnergy;
 function courseScreen(k){
+ if(k==='energy'){
+  const host=$('#coursePage'), page=location.hash;
+  host.innerHTML='<p role="status">Loading Energy…</p>';
+  import('./energy/index.js').then(module=>{
+   if(location.hash===page)leaveEnergy=module.mount(host,page);
+  }).catch(error=>{
+   console.error(error);
+   if(location.hash===page)host.textContent='Energy could not load. Please refresh the page.';
+  });
+  return;
+ }
  if(k==='enclosure'){
   const host=$('#coursePage');
   host.innerHTML='<p role="status">Loading the enclosure handbook…</p>';
@@ -25598,6 +25611,7 @@ $('.skip').addEventListener('click',event=>{
  event.preventDefault();const main=$('#main-content');main.focus();main.scrollIntoView({block:'start'});
 });
 function route() {
+ leaveEnergy?.();leaveEnergy=null;
  const physical = Number(document.documentElement.dataset.precedent || 0);
  const raw = location.hash.slice(1) || (physical ? 'precedent-' + String(physical).padStart(2,'0') : 'about');
  if (raw === 'work') { location.replace('/teaching/id3/#collection'); return; }
@@ -25612,7 +25626,7 @@ function route() {
   location.replace(new URL('index.html#'+hash,document.baseURI));
   return;
  }
- const key = Object.hasOwn(navNames,hash) ? hash : 'morphology';
+ const key = hash.startsWith('energy/') ? 'energy' : Object.hasOwn(navNames,hash) ? hash : 'morphology';
  const program = hash==='program-organization' || hash==='program-boxes';
  const section = key==='morphology' ? (program?'program-organization':'structure') : key;
  $$('#mainNav a').forEach(a => {

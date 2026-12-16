@@ -3,11 +3,8 @@ import {cases} from './catalog.js?v=p1';
 import {gallery} from '../energy/gallery.js?v=build6';
 const names=['Site','Program','Canopy'];
 const keys=['site','program','canopy'];
-const steps=[
- ['Urban Context','Building Placement','Public Space','Access & Grade'],
- ['Program Distribution','Room Layout','Circulation','Egress'],
- ['Site Integration','Circulation & Coverage','Structural System','Tectonics']
-];
+const steps=
+ ['Site Integration','Circulation & Coverage','Structural System','Tectonics'];
 const url=id=>'https://lh3.googleusercontent.com/d/'+id+'=w800';
 const esc=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const number=n=>String(n+1).padStart(2,'0');
@@ -27,7 +24,7 @@ export function mount(host,hash){
  const abort=new AbortController();let model;
  root.innerHTML=crumb+'<h1>'+esc(item.title)+'</h1><p class="ps-info">'+esc(item.info)+'</p><p role="status">Loading drawings…</p>';
  async function open(){
-  const response=await fetch(new URL('./'+item.id+'.json?v=sheets5',import.meta.url),{signal:abort.signal});
+  const response=await fetch(new URL('./'+item.id+'.json?v=unified6',import.meta.url),{signal:abort.signal});
   if(!response.ok)throw Error(response.status);
   const c=Object.assign(await response.json(),item);
   c.source ||= publications[c.id];
@@ -36,7 +33,7 @@ export function mount(host,hash){
   const prev=list[(index+list.length-1)%list.length],next=list[(index+1)%list.length];
   const buttons=(a,attr)=>a.map((name,i)=>'<button type="button" data-'+attr+'="'+i+'">'+(attr==='step'?'<small>'+number(i)+'</small> ':'')+name+'</button>').join('');
   root.querySelector('[role=status]').remove();
-  root.insertAdjacentHTML('beforeend','<div class="ps-steps">'+buttons(steps[g],'step')+'</div>'+
+  root.insertAdjacentHTML('beforeend',(g===2?'<div class="ps-steps">'+buttons(steps,'step')+'</div>':'')+
    '<div class="ps-layout"><div class="ps-view"><div class="ps-bar"></div><div class="ps-stage" aria-label="'+esc(c.title)+'"><span class="ps-tag">Loading drawing…</span></div></div>'+
    '<aside><h2></h2><p class="ps-lead"></p><div class="ps-list"></div><div class="ps-read" aria-live="polite"></div></aside></div>'+
    '<div class="ps-limit"></div>'+
@@ -52,7 +49,7 @@ export function mount(host,hash){
   root.querySelectorAll('[data-step]').forEach((b,i)=>b.onclick=()=>set(i));
   set(0);
   try{
-   const [module,data]=await Promise.all([g===2?import('./canopy.js?v=sheets5'):import('./plan.js?v=sheets5'),
+   const [module,data]=await Promise.all([g===2?import('./canopy.js?v=unified6'):import('./plan.js?v=unified6'),
     g!==2?null:fetch(new URL('./plates/'+item.id+'.bin',import.meta.url),{signal:abort.signal}).then(r=>{
      if(!r.ok)throw Error('Drawing '+r.status);
      return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();

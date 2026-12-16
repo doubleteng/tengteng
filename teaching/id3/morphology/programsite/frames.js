@@ -48,142 +48,130 @@ function kit(scene){
  }
  return {rod,face,block,finish,set:n=>bay=n};
 }
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const lift=([x,z,h],d)=>[x,z,h+d];
+const zinc=0x9fa9a7;
+function plate(face,l,c,t,...top){
+ const bot=top.map(p=>lift(p,-t));
+ face(l,c,...top);face(l,c,...bot.slice().reverse());
+ top.forEach((a,i)=>{const j=(i+1)%top.length;face(l,c,a,top[j],bot[j],bot[i]);});
+}
 function figueres({rod,block,face,set}){
- // Published square plan normalized to 570 wide. 46 x 36 m within the trim.
- const p=(x,z,h)=>[137.5+5.22*x,108+5.26*z,5.22*h];
- const line=(l,a,b,w,c,d)=>rod(l,p(...a),p(...b),w*5.22,c,(d||w)*5.22);
- const panel=(l,c,...a)=>face(l,c,...a.map(t=>p(...t)));
- const beam=(x,a,b,h)=>{
-  line(2,[x,a,h],[x,b,h],.08,iron,.48);
-  for(const k of [-.24,.24])line(2,[x,a,h+k],[x,b,h+k],.35,iron,.045);
- };
- for(let i=0;i<7;i++){
-  set(i);const x=1.25+i*7.25;
-  for(const z of [6.9,29.2,33.7]){
-   line(0,[x,z,-.032],[x,z,0],.52,iron);
-   for(const dx of [-.19,.19])for(const dz of [-.19,.19])
-    line(0,[x+dx,z+dz,0],[x+dx,z+dz,.053],.042);
-   line(1,[x,z,0],[x,z,7.58],.28);
-   line(1,[x,z,7.46],[x,z,7.65],.49);
-   line(0,[x,z,-.2],[x,z,-.032],.63,stone);
-  }
-  beam(x,0,36,7.86);
-  for(let j=0;j<8;j++){
-   const z=j*4.5;
-   for(const a of [.46,4.05])line(2,[x,z+2.25,8.08],[x,z+a,9.9],.15);
-   line(2,[x,z+.46,9.9],[x,z+4.05,9.9],.23,iron,.23);
-   for(const t of [.46,2.25,4.04])line(3,[x,z+t,10],[x,z+t,11.03-(t-.46)*.175],.09);
-   line(3,[x,z+.46,11.03],[x,z+4.04,10.4],.12);
-  }
- }
- for(let j=0;j<8;j++){
-  const z=j*4.5;
-  for(let n=0;n<7;n++){
-   set(n);const a=n?1.25+(n-.5)*7.25:1.25,b=n===6?44.75:1.25+(n+.5)*7.25;
-   for(const t of [.46,4.04])line(3,[a,z+t,9.91],[b,z+t,9.91],.22,iron,.28);
-   for(const t of [.46,2.25,4.04]){
-    const y=11.1-(t-.46)*.175;
-    line(3,[a,z+t,y],[b,z+t,y],.1,0x919e9a);
-   }
-   line(3,[a,z+4.24,9.95],[b,z+4.24,9.95],.38,0x798c90,.08);
-   for(const k of [4.07,4.41])line(3,[a,z+k,10.08],[b,z+k,10.08],.04,0x798c90,.26);
-  }
-  for(let n=0;n<31;n++){
-   const x=4.4+1.2*n;set(n===0?0:n===30?6:Math.round((x+.6-1.25)/7.25));
-   for(let k=0;k<2;k++){
-    const a=z+.37+k*1.87;
-    const pt=(u,v)=>[x+u,a+v,11.235-(a+v-z-.37)*.1763];
-    panel(4,0x345464,pt(.015,0),pt(1.185,0),pt(1.185,1.86),pt(.015,1.86));
-    for(const u of [0,1.2])line(4,pt(u,0),pt(u,1.87),.034,0xc3ccce);
-    line(4,pt(0,0),pt(1.2,0),.035,white);
-    for(const u of [.3,.6,.9])line(4,pt(u,0),pt(u,1.86),.011,0x90abb0);
-   }
-  }
- }
+ const P=(x,z,h)=>[137.5+x*5.22,108+z*5.26,h*5.22];
  for(let i=0;i<7;i++){
   set(i);
-  const x=1.25+i*7.25;
-  for(const z of [0,36])line(2,[x,z,4.08],[x,z,11.22],.095);
-  if(i===0||i===6)for(let j=0;j<=8;j++){
-   const outside=i?46:0,z=j*4.5;
-   line(2,[x,z,7.86],[outside,z,7.86],.16);
-   line(2,[outside,z,4.08],[outside,z,11.22],.095);
+  const x=1.25+i*7.25,limits=[0,5.6,11.6,18.8,27.2,34.4,40.4,46],a=limits[i],b=limits[i+1];
+  const along=(l,z,h,w,d,c)=>rod(l,P(a,z,h),P(b,z,h),w*5.26,c,d*5.22);
+  for(const z of [2.25,6.75,29.25,33.75]){
+   const [X,Z]=P(x,z,0);
+   block(0,X,Z,-1,4,2,4,stone);block(0,X,Z,.12,2.9,.24,2.9);
+   for(const s of [-1,1])for(const r of [-1,1])block(0,X+s,Z+r,.32,.28,.18,.28,zinc);
+   for(const [w,d] of [[.37,.075],[.075,.37]])rod(1,P(x,z,.045),P(x,z,7.96),w*5.22,iron,d*5.22);
+   block(1,X,Z,41.66,2.6,.22,2.6);along(2,z,8.12,.24,.27);
   }
+  for(const h of [8.12,10.10])rod(2,P(x,0,h),P(x,36,h),1.15,iron,1.44);
+  for(let j=0;j<8;j++){
+   const z=j*4.5;
+   for(const s of [-1,1]){
+    const e=z+2.25+s*1.83;
+    rod(2,P(x,z+2.25,8.12),P(x,e,10.10),.94);
+    for(const dx of [-.097,.097])face(2,zinc,P(x+dx,z+2.25,8.5),P(x+dx,z+1.98,8.18),P(x+dx,z+2.52,8.18));
+    along(3,e,10.48,.09,.5,zinc);
+   }
+   for(const t of [.42,1.34,2.25,3.16,4.08]){
+    const h=11.58-(t-.42)*.185;
+    rod(3,P(x,z+t,10.23),P(x,z+t,h-.08),.35,zinc);
+    along(3,z+t,h-.08,.09,.16);
+   }
+   for(const t of j?[0]:[0,36]){
+    if(t+z===0||t+z===36)along(3,t+z+(t?1:-1)*.39,10.48,.07,.5,zinc);
+    along(3,t+z,10.26,.76,.04,zinc);
+    for(let n=0;n<30;n++)rod(3,P(a+(b-a)*n/30,z+t-.42,10.74),P(a+(b-a)*n/30,z+t+.42,10.74),.17,zinc);
+   }
+  }
+  // Independent screen hangers and continuous perimeter catwalk.
+  for(const [A,B,offset] of [[P(a,0,0),P(b,0,0),[0,.9]],[P(a,36,0),P(b,36,0),[0,-.9]],...([0,6].includes(i)?[[P(i?46:0,0,0),P(i?46:0,36,0),[i?-.9:.9,0]]]:[])]){
+   const p=(t,h,k=0)=>{const [X,Z]=mix(A,B,t);return [X+offset[0]*k*5.22,Z+offset[1]*k*5.26,h*5.22];};
+   rod(5,p(0,4.38,.5),p(1,4.38,.5),4.7,zinc,.48);
+   for(let n=0;n<40;n++)rod(5,p(0,4.5+.18*n),p(1,4.5+.18*n),.34,wood,.55);
+   for(let n=0;n<=8;n++){
+    rod(5,p(n/8,4.38),p(n/8,11.6),.36);
+    rod(5,p(n/8,10.1),p(n/8,10.1,1.5),.45);
+   }
+   rod(5,p(0,10.1),p(1,10.1),.7);
+  }
+  along(5,5.35,4.34,6.2,.22,stone);
+  for(const z of [2.25,6.75,8.45])along(5,z,4.13,.2,.2);
+  rod(5,P(x,2.25,4.13),P(x,8.45,4.13),1.05);
+  along(5,8.45,5.48,.05,.05);
+  for(let n=0;n<10;n++)rod(5,P(a+(b-a)*n/10,8.45,4.45),P(a+(b-a)*n/10,8.45,5.48),.18);
  }
- set(-1);
- // Slatted perimeter, open below the gallery.
- for(let i=0;i<40;i++){
-  const h=4.15+i*.18;
-  for(const z of [0,36])line(5,[0,z,h],[46,z,h],.085,clay);
-  for(const x of [0,46])line(5,[x,0,h],[x,36,h],.085,clay);
+ for(let j=0;j<8;j++)for(let k=0;k<31;k++)for(let t=0;t<2;t++){
+  const x=4.4+k*1.2,z=.42+1.83*t;
+  set(k===0?0:k===30?6:Math.round((x+.6-1.25)/7.25));
+  const p=(u,v)=>P(x+u,j*4.5+z+v,11.58-(z+v-.42)*.185);
+  plate(face,4,0x435d72,.14,p(.006,.005),p(1.194,.005),p(1.194,1.825),p(.006,1.825));
+  for(const u of [.3,.6,.9])rod(4,p(u,0),p(u,1.83),.046,zinc);
+  for(let n=0;n<6;n++)rod(4,p(0,n*.305),p(1.2,n*.305),.046,zinc);
+  rod(4,p(0,0),p(1.2,0),.105,zinc);rod(4,p(0,0),p(0,1.83),.105,zinc);
  }
- for(let n=0;n<7;n++){
-  const x=1.25+7.25*n;
-  line(1,[x,2.4,0],[x,2.4,4.06],.2);
-  line(1,[x,2.4,3.95],[x,6.9,3.95],.26);
-  line(1,[x,2.4,3.32],[x,3.08,3.95],.12);
-  line(0,[x,2.4,-.18],[x,2.4,0],.46,stone);
+ for(const x of [1.25,15.75,30.25]){
+  set(Math.round((x-1.25)/7.25));
+  for(let n=0;n<26;n++)block(5,...P(x+.29*n,1.48,(n+.5)*4.45/26),1.53,.90,7,stone);
+  for(const z of [.83,2.13])rod(5,P(x,z,0),P(x+7.54,z,4.42),.64);
  }
- panel(5,stone,[1.25,2.4,4.08],[44.75,2.4,4.08],[44.75,6.9,4.08],[1.25,6.9,4.08]);
- for(const x of [2,16.5,31])for(let k=0;k<24;k++)line(5,[x+.31*k,.5,(k+1)*.17],[x+.31*k,2.4,(k+1)*.17],.32,stone,.13);
- for(let k=0;k<7;k++)line(5,[1.25,6.9,4.17+.15*k],[44.75,6.9,4.17+.15*k],.035);
- for(let x=1.25;x<=44.75;x+=1.45)line(5,[x,6.9,4.08],[x,6.9,5.15],.04);
- // Parking slab shown to the documented extent of the section.
- for(let n=0;n<7;n++){set(n);block(0,143.25+37.92*n,203,-1.42,37.92,2.5,202,stone);}
- set(-2);
- for(const [x,z,w,d] of [[240,3,423,9],[533,5,64,10],[80,394,115,13],[273,394,180,13],[470,394,157,13]])block(6,x,z,12,w,24,d,stone);
 }
-function orchids({rod,face,set}){
- const hex=(x,z,h,r,i)=>[x+r*Math.cos(i*Math.PI/3),z+r*Math.sin(i*Math.PI/3),h];
+function orchids({rod,block,face,set}){
  const centers=[[205,104],[384,71],[353.5,156.5],[264.5,173.5],[175.5,190.5],[323.5,242],[234.5,259],[145,275.5],[383,311],[204.5,344.5]];
+ const R=19.8,H=68,D=6.7;
+ const tube=(l,a,b,w,c)=>rod(l,a,b,w,c,w,true);
+ const hex=(x,z,h,r,i)=>[x+r*Math.cos(i*Math.PI/3),z+r*Math.sin(i*Math.PI/3),h];
  for(const [index,[x,z]] of centers.entries()){
   set(index);
+  const core=(i,h,r)=>hex(x,z,h,r,i);
+  const edges=new Set();
+  function link(a,b,w){
+   const key=[a,b].map(p=>p.map(v=>v.toFixed(2)).join()).sort().join('/');
+   if(!edges.has(key)){edges.add(key);tube(2,a,b,w);}
+  }
   for(let k=0;k<6;k++){
-   const pt=(i,h,r)=>hex(x,z,h,r,i);
-   rod(0,pt(k,-.25,8),pt(k,0,8),1.55,stone);
-   rod(0,pt(k,0,8),pt(k,.17,8),1.36,iron);
-   rod(2,pt(k,42,11.7),pt(k,42,19.8),.58);
-   rod(2,pt(k,42,11.7),pt(k,48,12.7),.73);
-   face(2,iron,pt(k,40.8,11.45),pt(k,42,14),pt(k,43.8,12));
-   rod(1,pt(k,.17,8),pt(k,21,8),.84,iron,.84,true);
-   rod(1,pt(k,21,8),pt(k,48,12.7),.78,iron,.78,true);
-   rod(1,pt(k,21,8),pt(k+1,48,12.7),.37);
-   rod(1,pt(k+1,21,8),pt(k,48,12.7),.37);
-   rod(2,pt(k,48,12.7),pt(k+1,48,12.7),.87);
-   rod(2,pt(k,42,11.7),pt(k+1,42,11.7),.65);
-   rod(3,pt(k,0,7),pt(k,21,7),.36,0x778987);
-   rod(3,pt(k,21,7),pt(k,48,11.7),.36,0x778987);
-   rod(3,pt(k,48,11.7),pt(k,48,12.7),.36,0x778987);
-   for(let j=0;j<18;j++){
-    const h=21+1.47*j,r=8.55+j*.26;
-    rod(5,pt(k,h,r),pt(k+1,h,r),.49,wood);
+   const at=h=>core(k,h,10);
+   block(0,...at(-1.45),3.8,2.9,3.8,stone);block(0,...at(.12),1.75,.24,1.75);
+   tube(1,at(.24),at(26),.67);
+   tube(1,at(26),core(k+1,26,10),.67);
+   for(const i of [k,k+1])tube(1,core(i,26,10),core(k+.5,H-D,19.8*Math.sqrt(3)/2),.45);
+   tube(1,at(26),core(k,H-D,R),.45);
+   for(let j=0;j<56;j++){
+    const r=10+9.8*j/56,h=26+(H-D-26)*j/56;
+    rod(5,core(k,h,r),core(k+1,h,r),.21,wood,.34);
    }
-   // The annular infill ties the open inner chute to the six outer hexagons.
-   face(4,0xb6996f,pt(k,48,12.7),pt(k,48,19.8),pt(k+1,48,19.8),pt(k+1,48,12.7));
-   rod(2,pt(k,48,12.7),pt(k,48,19.8),.57);
-   rod(2,pt(k,42,11.7),pt(k,48,19.8),.49);
-   const [a,b]=pt(k+.5,0,19.8*Math.sqrt(3));
-   for(let j=0;j<6;j++){
-    const q=(i,h)=>hex(a,b,h,19.8,i);
-    const u=q(j,48),v=q(j+1,48);
-    face(4,(j+k+index)%5===1?0xa6bbb7:0xbc9261,[a,b,49],u,v);
-    rod(2,u,v,.47);rod(2,q(j,42),q(j+1,42),.48);
-    rod(2,q(j,42),u,.4);rod(2,q(j,42),v,.39);
-    rod(3,[a,b,49],u,.42);rod(3,[a,b,42],q(j,42),.4);
-    rod(3,[a,b,42],v,.34);
-    rod(3,[a,b,42],[a,b,49],.4);
-    rod(5,[a,b,41.6],[u[0],u[1],41.6],.42,iron);
-    for(let n=1;n<=5;n++){
-     const p=(t)=>[a+(t[0]-a)*n/6,b+(t[1]-b)*n/6,41.6];
-     rod(5,p(u),p(v),.54,wood);
+   rod(3,core(k,H,R),core(k+1,H,R),.76,zinc,.6);
+   tube(3,core(k,H,R),core(k,H-D,R),.44,zinc);
+   const [cx,cz]=core(k+.5,0,R*Math.sqrt(3)),C=[cx,cz,H],pt=i=>hex(cx,cz,H,R,i);
+   // Each petal has two triangular grids linked at the panel points.
+   for(let s=0;s<6;s++){
+    const A=pt(s),B=pt(s+1),p=(i,j)=>A.map((n,m)=>C[m]+((n-C[m])*i+(B[m]-C[m])*j)/3);
+    for(let i=0;i<3;i++)for(let j=0;j<3-i;j++){
+     const a=p(i,j),b=p(i+1,j),c=p(i,j+1);
+     for(const [u,v] of [[a,b],[b,c],[c,a]]){
+      link(u,v,.28);link(lift(u,-D),lift(v,-D),.25);link(u,lift(v,-D),.154);
+     }
     }
+    for(let j=0;j<4;j++)link(p(j,3-j),lift(p(j,3-j),-D),.28);
+    rod(3,A,B,.35,zinc,.57);
+   }
+   const w=R*.8660254;
+   for(let j=0;j<12;j++){
+    const end=n=>[cx+R*(.5+.5*Math.min(n,12-n)/6),cz+w*(n/6-1),H+.18];
+    const left=n=>[2*cx-end(n)[0],...end(n).slice(1)];
+    plate(face,4,j%4===1?0xb9d8d9:0xeeeade,.18,left(j),end(j),end(j+1),left(j+1));
+    rod(3,lift(left(j),-.18),lift(end(j),-.18),.21,zinc);
+   }
+   for(let j=-23;j<=23;j++){
+    const f=j/24,y=cz+f*w,b=R*(1-Math.abs(f)/2);
+    rod(5,[cx-b,y,H-D-.23],[cx+b,y,H-D-.23],.39,wood,.24);
    }
   }
- }
- set(-2);
- for(const [x,z] of [[86,206],[294,88],[293,327],[128,135],[455,314]]){
-  rod(6,[x,z,0],[x,z,44],1.4,0x977860);
-  for(let k=0;k<6;k++)face(6,0x96ac87,[x,z,64],hex(x,z,47,20,k),hex(x,z,47,20,k+1));
  }
 }
 function plaza({set,face,rod,block}){
@@ -206,47 +194,57 @@ function plaza({set,face,rod,block}){
   return map(p.x,p.y,4.85-3.16*Math.max(0,Math.sin(Math.PI*u)*Math.sin(Math.PI*v))+dh);
  };
  set(0);
+ // Subdivide each constrained triangle on the same grid, including the reveals.
+ const N=6;
+ function skin(a,b,c){
+  face(4,white,at(a),at(b),at(c));face(4,0xdcdcd5,at(c,-.014),at(b,-.014),at(a,-.014));
+ }
  for(const t of tris){
-  const [a,b,c]=t.map(i=>pts[i]);
-  const mid=(p,q)=>p.clone().lerp(q,.5),ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
-  for(const [p,q,r] of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]]){
-   face(4,0xeeeae0,at(p),at(q),at(r));
-   face(4,0xdcdcd5,at(r,-.014),at(q,-.014),at(p,-.014));
-
+  const [a,b,c]=t.map(i=>pts[i]),u=b.clone().sub(a),v=c.clone().sub(a);
+  const p=(i,j)=>a.clone().addScaledVector(u,i/N).addScaledVector(v,j/N);
+  for(let i=0;i<N;i++)for(let j=0;j<N-i;j++){
+   skin(p(i,j),p(i+1,j),p(i,j+1));
+   if(i+j<N-1)skin(p(i+1,j),p(i+1,j+1),p(i,j+1));
   }
  }
- for(const loop of holes)for(let j=0;j<4;j++){
-  const a=loop[j],b=loop[(j+1)%4];
-  const m=a.clone().lerp(b,.5);
-  for(const [u,v] of [[a,m],[m,b]])face(4,iron,at(u),at(v),at(v,-.014),at(u,-.014));
- }
- const ground=(u,v)=>{
-  const x=52.7-2.9*v+u*(103.5-9.7*v),z=14.4+54.9*v+u*(-3.8+11.3*v);
-  return map(x,z,-2.35*Math.sin(u*Math.PI)*Math.sin(v*Math.PI));
- };
- for(let i=0;i<44;i++)for(let j=0;j<32;j++){
-  const a=i/44,b=j/32,r=(i+1)/44,s=(j+1)/32;
-  face(5,0xbfb9ab,ground(a,b),ground(r,b),ground(r,s),ground(a,s));
- }
+ for(const poly of [outer,...holes])poly.forEach((a,i)=>{
+  const p=n=>a.clone().lerp(poly[(i+1)%4],n/N);
+  for(let n=0;n<N;n++)face(4,iron,at(p(n)),at(p(n+1)),at(p(n+1),-.014),at(p(n),-.014));
+ });
+ const floor=(u,v)=>map(52.7-2.9*v+u*(103.5-9.7*v),14.4+54.9*v+u*(-3.8+11.3*v),-2.35*Math.sin(u*Math.PI)*Math.sin(v*Math.PI));
+ for(let i=0;i<44;i++)for(let j=0;j<32;j++)
+  face(5,0xbfb9ab,floor(i/44,j/32),floor((i+1)/44,j/32),floor((i+1)/44,(j+1)/32),floor(i/44,(j+1)/32));
  for(let j=0;j<4;j++){
-  const p=(t,h)=>map(...corner[j].map((n,k)=>n*(1-t)+corner[(j+1)%4][k]*t),h);
-  rod(0,p(0,-.68),p(1,-.68),1.42,stone,1.36);
+  const A=outer[j],B=outer[(j+1)%4],inward=B.clone().sub(A).normalize().rotateAround(new T.Vector2(),Math.PI/2);
+  const q=(t,d)=>A.clone().lerp(B,t).addScaledVector(inward,d/.9);
+  const p=(t,h,d=0)=>{const v=q(t,d);return map(v.x,v.y,h);};
+  rod(0,p(0,-.8),p(1,-.8),5.1,stone,1.6);
+  const piles=[26,17,24,16][j],anchors=[17,11,16,10][j];
+  for(let i=0;i<piles;i++){
+   const t=(i+.5)/piles,d=i%2?1.44:-.85;
+   rod(0,p(t,-1.6,d),p(t,-8.45,d),1.36,stone,1.36,true);
+  }
+  for(let i=0;i<anchors;i++){
+   const t=(i+.5)/anchors;
+   rod(0,p(t,0,-1.9),p(t,-21,-1.9),.105,iron,.105,true);
+   rod(0,p(t,-16,-1.9),p(t,-21,-1.9),.27,zinc,.27,true);
+   block(0,...p(t,.05,-1.9),.48,.1,.48);
+  }
+  for(const h of [4.44,4.72])rod(2,p(0,h),p(1,h),.72,iron,.06);
+  for(const d of [-.32,.32])rod(2,p(0,4.58,d),p(1,4.58,d),.07,iron,.26);
+  rod(3,p(0,4.795),p(1,4.795),.23,clay,.09);
   for(let k=0;k<12;k++){
    const a=k/12,b=(k+1)/12;
-   // Local section only. No published setting-out plan for piles.
-   if(k===2){
-    rod(0,p(a,-1),p(a,-7.5),.52,stone,.52,true);
-    rod(0,p(a+.022,-.85),p(a+.022,-21.4),.115,iron,.115,true);
+   const door=(j===0&&k===9)||(j===2&&k===4)||(j===3&&k===7);
+   for(let i=0;i<6;i++){
+    const t=a+(i+.5)/72;
+    rod(3,p(t,4.73),p(t,4.84),.32,zinc);
+    rod(3,p(t,4.8),at(q(t,3.4),-.052),.075);
+    if(!door)rod(1,p(t,0),p(t,4.41),.235,iron);
    }
-   rod(2,p(a,4.7),p(b,4.7),.83,iron,.32);
-   rod(3,p(a,4.83),p(b,4.83),.14,0x976048);
-   rod(3,p(a,4.68),p(a,4.84),.33,iron);
-   for(const t of [a+.02,a+.06])rod(3,p(t,4.68),p(t,4.84),.13,iron);
-   if((j===0&&k===9)||(j===2&&k===4)||(j===3&&k===7))continue;
-   rod(1,p(a,2.32),p(b,2.32),.28,white,4.64);
-   rod(1,p(a,0),p(a,4.65),.22);
-   rod(1,p(b,0),p(b,4.65),.22);
-   for(let r=1;r<6;r++)rod(1,p(a+r/72,0),p(a+r/72,4.64),.32);
+   if(door)continue;
+   for(const d of [-.13,.13])rod(1,p(a,2.205,d),p(b,2.205,d),.025,white,4.41);
+   for(const t of [a,b])rod(1,p(t,0),p(t,4.41),.28);
   }
  }
  set(-2);
@@ -255,141 +253,157 @@ function plaza({set,face,rod,block}){
  }
 }
 function famalicao({rod,face,block,set}){
- // Local coordinates follow the skew grid on the lower market plan.
  const P=(u,v,h)=>[203+u*192+v*75,182-u*118+v*122,h];
- function truss(a,b,n){
-  for(const h of [33,42])rod(2,a(h),b(h),.93,white);
-  const pt=(t,h)=>a(h).map((x,i)=>x+(b(h)[i]-x)*t);
-  for(let i=0;i<n;i++){
-   rod(2,pt(i/n,33),pt((i+.5)/n,42),.64,white);
-   rod(2,pt((i+.5)/n,42),pt((i+1)/n,33),.64,white);
+ const truss=(a,b,n)=>{
+  const pt=(i,h)=>lift(mix(a,b,i/n),h);
+  for(const h of [24,33])rod(2,pt(0,h),pt(n,h),.74,white,.87);
+  for(let j=0;j<n;j++){
+   rod(2,pt(j,24),pt(j,33),.5,white);
+   rod(2,pt(j,j<n/2?33:24),pt(j+1,j<n/2?24:33),.52,white);
   }
+  rod(2,pt(n,24),pt(n,33),.5,white);
+ };
+ function veil(a,b,n){
+  const p=(j,k)=>lift(mix(a,b,j/n),18+k*2);
+  for(let k=0;k<=8;k++){
+   rod(3,p(0,k),p(n,k),.44,white,.36);
+   if(k<8)for(let j=0;j<n;j++){
+    rod(3,p(j,k),p(j+.5,k+1),.48,white);
+    rod(3,p(j+.5,k+1),p(j+1,k),.48,white);
+   }
+  }
+  for(let j=0;j<=n;j+=3)rod(3,p(j,0),p(j,8),.36,white);
  }
  for(let i=0;i<5;i++){
   set(i);
-  const x=(i+.5)/5;
-  for(const v of [.19,.81]){
-   rod(0,P(x,v,-.35),P(x,v,.2),3.2,stone);
-   rod(0,P(x,v,.2),P(x,v,.5),2.95,iron);
-   for(const dx of [-.004,.004])for(const dz of [-.006,.006])
-    rod(0,P(x+dx,v+dz,.5),P(x+dx,v+dz,.91),.27,iron,.27,true);
-   for(const u of [x-.078,x+.078]){
-    rod(1,P(x,v,.5),P(u,v,33),1.62,white,1.62,true);
-    rod(2,P(u,v,33),P(u,v,42),.71,white);
-    rod(1,P(u,v,32.4),P(u,v,33.4),2.1,0x939d95);
+  const a=i/5,b=a+.2,x=a+.1;
+  for(const v of [.2,.8]){
+   rod(0,P(x,v,-1.5),P(x,v,0),4.3,stone);
+   rod(0,P(x,v,0),P(x,v,.31),3.4,iron);
+   for(const d of [-1,1])for(const s of [-1,1])rod(0,P(x+d*.006,v+s*.009,.31),P(x+d*.006,v+s*.009,.59),.22,zinc,.22,true);
+   for(const u of [a,b]){
+    const t=u===a?u+.004:u-.004;
+    rod(1,P(x,v,.31),P(t,v,32.8),1.07,white,1.07,true);
+    rod(1,P(t,v,32.56),P(t,v,33.12),1.77,zinc);
+    face(1,white,P(t,v,33),P(t,v,30),P(t+(x-t)*.14,v,33));
    }
-   truss(h=>P(i/5,v,h),h=>P((i+1)/5,v,h),5);
   }
-  truss(h=>P(i/5,0,h),h=>P(i/5,1,h),14);
-  if(i===4)truss(h=>P(1,0,h),h=>P(1,1,h),14);
-  for(const v of [0,1])truss(h=>P(i/5,v,h),h=>P((i+1)/5,v,h),5);
-  for(let k=0;k<9;k++){
-   const a=(i+k/9)/5,b=a+1/45;
-   rod(3,P(a,0,42.36),P(a,1,42.36),.62,white);
-   if(i===4&&k===8)rod(3,P(b,0,42.36),P(b,1,42.36),.62,white);
-   for(let j=0;j<28;j++){
-    const v=j/28,w=v+1/28;
-    for(const [m,n] of [[v,w],[w,v]])rod(3,P(a,m,42.5),P(b,n,42.5),.68,white);
-    face(4,0xb8cecb,P(a,v,43),P(b,v,43),P(b,w,43),P(a,w,43));
+  for(const v of [0,.2,.4,.6,.8,1])truss(P(a,v,0),P(b,v,0),5);
+  // Pair the transverse channels across the common grid line.
+  for(const u of [a+.002,b-.002])truss(P(u,0,0),P(u,1,0),15);
+  for(const v of [0,1])veil(P(a,v,0),P(b,v,0),18);
+  if(i===0||i===4)veil(P(i===4?1:0,0,0),P(i===4?1:0,1,0),57);
+  for(let j=0;j<18;j++){
+   const u=a+j/90,r=u+1/90;
+   rod(3,P(u,0,33.66),P(u,1,33.66),.42,white);
+   for(let k=0;k<56;k++){
+    const v=k/56,w=(k+1)/56;
+    rod(3,P(u,v,33.68),P(r,v,33.68),.37,white);
+    for(const q of [v,w])rod(3,P(u,q,33.68),P(r,(v+w)/2,33.68),.34,white);
    }
+  }
+  for(let j=0;j<6;j++)for(let k=0;k<20;k++){
+   const u=a+j/30,r=u+1/30,v=k/20,w=v+.05;
+   rod(4,P(u,v,34),P(r,v,34),.24,zinc);
+   rod(4,P(u,v,34),P(u,w,34),.24,zinc);
+   plate(face,4,0xc3d9da,.12,P(u,v,34.11),P(r,v,34.11),P(r,w,34.11),P(u,w,34.11));
   }
  }
  set(-1);
- for(const v of [.16,.47,.56,.85])for(let i=0;i<14;i++){
+ for(const v of [.31,.69,.88])for(let i=0;i<14;i++){
   const a=.06+i*.063;
   rod(5,P(a,v,2),P(a+.058,v,2),5,stone,4);
  }
- for(const [x,z,w,d] of [[91,138,26,111],[142,204,81,25],[251,65,143,31],[362,65,64,31]])block(5,x,z,12,w,24,d,white);
- rod(5,[91,206,0],[91,206,35],26,white,26,true);
- rod(5,[192,212,12],[261,322,12],26,white,24);
- for(let n=0;n<8;n++){
-  const pt=(a,h)=>[91+13*Math.cos(a*Math.PI/4),206+13*Math.sin(a*Math.PI/4),h];
-  face(5,0x896a57,pt(n,35),pt(n+1,35),[91,206,42]);
+ for(const [A,B] of [[[91,81,0],[91,205,0]],[[91,205,0],[183,205,0]],[[180,66,0],[393,66,0]],[[192,212,0],[261,322,0]]]){
+  const len=vec(B).distanceTo(vec(A)),dx=(B[1]-A[1])*13/len,dz=(A[0]-B[0])*13/len;
+  rod(5,lift(A,11),lift(B,11),26,white,22);
+  for(const s of [-1,1]){
+   const e=([x,z])=>[x+s*dx,z+s*dz,22];
+   face(5,clay,e(A),e(B),lift(B,28),lift(A,28));
+  }
  }
- for(let k=0;k<4;k++)for(let j=0;j<4;j++){
-  const x=121+k*18,z=106+j*20;
-  rod(5,[x,z,0],[x,z,3.7],8.5,wood,8.5,true);
+ rod(5,[91,206,0],[91,206,35],26,white,26,true);
+ for(let i=0;i<8;i++){
+  const p=n=>[91+13*Math.cos(n*Math.PI/4),206+13*Math.sin(n*Math.PI/4),35];
+  face(5,clay,p(i),p(i+1),[91,206,42]);
  }
 }
 function chicxulub({set,rod,block,face}){
- // The court is a separate long-span frame. The four sales bars have six stalls each.
- for(let n=0;n<3;n++){
-  set(n);const x=[272,330,388][n];
-  const a=[244,229,214][n],b=a+44;
-  for(let i=0;i<=3;i++){
-   const z=a+i*(b-a)/3;
-   for(const sign of [-1,1])face(1,0xd9bb90,[x,z,0],[x+sign*14.5,z,0],[x+sign*14.5,z,20.94],[x,z,15]);
-   for(const dx of [-13,13]){
-    rod(0,[x+dx,z,.16],[x+dx,z,.38],1.5,iron);
-    rod(1,[x+dx,z,.38],[x+dx,z,20.33],.85,iron);
-    rod(1,[x+dx,z,19.68],[x+dx,z,20.33],1.27,iron);
+ const sand=0xd3a27e;
+ // The stall partitions carry the twin lean-tos. The outer ridges stop
+ // short of the next row to leave an open slot over the pedestrian aisle.
+ for(const [i,[x,start,end]] of [[272,244,288],[330,229,273],[388,214,258],[447,83,258]].entries()){
+  set(i);
+  const n=i===3?12:3,pitch=(end-start)/n;
+  const roof=(s,z,y=0)=>[x+s,z,15+.71*Math.abs(s)+y];
+  block(0,x,(start+end)/2,-.66,31,1.32,end-start,stone);
+  for(let j=0;j<=n;j++){
+   const z=start+pitch*j;
+   for(const s of [-1,1]){
+    block(1,x+s*13.85,z,7,1.3,14,1.25,sand);
+    block(1,x+s*13.85,z,14.25,1.46,.5,1.4,white);
+    if(i!==3||j!==10){
+     block(1,x+s*7,z,7,13.6,14,.78,sand);
+     for(const d of [-.39,.39])face(1,sand,[x,z+d,14],[x+s*14,z+d,14],roof(s*14,z+d,-.6),roof(0,z+d,-.6));
+    }
+    rod(2,roof(0,z),roof(28*s,z),.88,white);
+    if(j<n){
+     const Z=z+pitch/2;
+     block(1,x+s*14,Z,12.8,.92,2.4,pitch-1.2,stone);
+     if(i===3&&j<5)block(1,x+s*14,Z,5.8,.81,11.6,pitch-1.2,sand);
+     else if(i!==3||j!==9)block(1,x+s*13,Z,3,2,6,pitch-1.2,sand);
+    }
    }
-   if(i<3)for(const d of [-1,1])block(5,x+d*13,z+7.3,2.55,4,5.1,13.5,wood);
+   if(j<n&&(i!==3||j!==9))block(1,x,z+pitch/2,7,.75,14,pitch,sand);
   }
-  block(1,x,(a+b)/2,7.5,.98,15,b-a,stone);
-  block(0,x,(a+b)/2,.08,30,.16,b-a+1,stone);
-  for(const sign of [-1,1]){
-   const pt=(w,z)=>[x+sign*w,z,15+w*.41];
-   for(let j=0;j<4;j++){
-    const z=a+j*(b-a)/3;
-    rod(2,pt(0,z),pt(28,z),1.4,iron);
-
-   }
-   for(let i=0;i<17;i++){
-    const w=i*1.65;
-    const up=(w,z,h)=>[x+sign*w,z,15+w*.41+h];
-    rod(3,up(w,a-7,1.05),up(w,b+7,1.05),.71,wood);
-   }
-   rod(3,pt(28,a-7),pt(28,b+7),1.4,iron);
-   face(4,0xd8caad,...[pt(0,a-7),pt(28,a-7),pt(28,b+7),pt(0,b+7)].map(([x,z,h])=>[x,z,h+1.41]));
+  rod(2,roof(0,start,-.55),roof(0,end,-.55),1.4,zinc,.92);
+  for(const s of [-1,1]){
+   for(let r=1;r<=4;r++)rod(3,roof(s*r*7,start,.58),roof(s*r*7,end,.58),.4,white);
+   for(let r=0;r<70;r++)rod(3,roof(s*(r+.5)*.4,start,.95),roof(s*(r+.5)*.4,end,.95),.37,wood,.37,true);
+   plate(face,4,0xd3ccbc,.18,roof(0,start,1.31),roof(s*28,start,1.31),roof(s*28,end,1.31),roof(0,end,1.31));
+   for(const z of [start,end])rod(4,roof(0,z,1.15),roof(s*28,z,1.15),.46,white);
   }
-  rod(3,[x,a-7,15],[x,b+7,15],1.1,iron);
  }
- set(3);
- block(0,447,164,0,31,.3,163,stone);
- for(let j=0;j<9;j++)for(const sign of [-1,1]){
-  const z=84+j*20;
-  face(1,0xd9bb90,[447,z,0],[447+sign*15,z,0],[447+sign*15,z,20.6],[447,z,15]);
- }
- for(let k=0;k<3;k++)for(const x of [434,460])block(5,x,207+k*14,2.5,4,5,13.8,wood);
- for(let j=0;j<33;j++){
-  const x=419+j*1.75,y=16+Math.abs(447-x)*11/28;
-  rod(3,[x,83,y],[x,246,y],.68,wood);
- }
- for(const x of [432,462])block(1,x,143,10,.8,20,118,stone);
- for(const x of [419,475])face(4,0xd8caad,[447,83,16.34],[447,246,16.34],[x,246,27.34],[x,83,27.34]);
- for(let i=0;i<=8;i++)for(const x of [419,475])rod(2,[447,84+i*20,15],[x,84+i*20,26],1.2,iron);
  set(4);
- for(let k=0;k<=4;k++){
-  const x=54+k*43;
-  for(const z of [94,188]){
-   rod(0,[x,z,-.3],[x,z,.6],4.5,stone);
-   rod(1,[x,z,.6],[x,z,34],1.42,iron);
-   rod(2,[x,z,34],[x,z,39],.88,iron);
-   if(k<4){
-    rod(2,[x,z,39],[x+43,z,39],.94,iron);
-    rod(2,[x,z,34],[x+43,z,34],1.4,iron);
+ const a=54,b=227,bay=(b-a)/4;
+ for(const z of [95,191]){
+  const dz=z===95?5:-5;
+  for(let i=0;i<=4;i++){
+   const x=a+i*bay;
+   block(0,x,z,-3.4,11,1.6,15,stone);block(0,x,z,-1.3,6,2.6,12,stone);
+   for(const Z of [z,z+dz*2]){
+    block(0,x,Z,.18,2,.36,2);
+    rod(1,[x,Z,.36],[x,Z,38],.81,iron);
+   }
+   for(let n=0;n<4;n++){
+    const p=(t,h)=>[x,z+2*t*dz,h*9.5];
+    rod(1,p(0,n),p(1,n),.64);
+    rod(1,p(0,n),p(1,n+1),.43);rod(1,p(1,n),p(0,n+1),.43);
+   }
+   rod(1,[x,z,38],[x,z+2*dz,38],.7);
+   rod(1,[x,z,38],[x,z,40],.73);
+   if(i===4)continue;
+   rod(1,[x,z,0],[x+bay,z,37],.28);rod(1,[x+bay,z,0],[x,z,37],.28);
+   rod(2,[x,z,37],[x+bay,z,37],.94);
+   for(const u of [x,x+bay]){
+    rod(2,[u,z,37],[x+bay/2,z,43],.74);
+    rod(2,[u,z,40],[x+bay/2,z,43],.88);
+    rod(2,[u,z,37],[u,z,40],.66);
    }
   }
-  for(const h of [34,39])rod(2,[x,94,h],[x,188,h],1.1);
-  for(let j=0;j<12;j++){
-   const z=94+j*94/12;
-   rod(2,[x,z,34],[x,z+3.92,39],.6);
-   rod(2,[x,z+3.92,39],[x,z+7.84,34],.6);
-  }
  }
- for(let n=0;n<38;n++)rod(3,[54,94+n*2.5,39],[226,94+n*2.5,39],.68,wood);
- block(4,140,141,39.7,173,.56,96,0xd7c49f);
- set(-1);
- for(const x of [308,352])for(const z of [127,150])block(5,x,z,5,1,10,13,stone);
- for(const z of [120,163])for(const x of [319,341])block(5,x,z,5,17,10,1,stone);
- block(5,140,141,.1,150,.2,78,0xd5c4a7);
- set(-2);
- for(const [x,z] of [[256,140],[291,119],[303,180],[375,127],[401,109],[332,166]]){
-  rod(6,[x,z,0],[x,z,20],1.2,wood);
-  for(let i=0;i<8;i++){
-   const p=n=>[x+12*Math.cos(n*.785),z+12*Math.sin(n*.785),17];
-   face(6,0x93ab7e,[x,z,27],p(i),p(i+1));
+ for(let i=0;i<=8;i++){
+  const x=a+i*bay/2,h=i%2?43:40;
+  for(const y of [37,h])rod(2,[x,95,y],[x,191,y],.85);
+  for(let k=0;k<12;k++){
+   const z=95+k*8;
+   rod(2,[x,z,37],[x,z,h],.46);rod(2,[x,z,k%2?h:37],[x,z+8,k%2?37:h],.43);
+   if(i<8)rod(3,[x,z,h+.56],[x+bay/2,z,83-h+.56],.52,zinc);
+  }
+  if(i<8){
+   const u=x+bay/2;
+   plate(face,4,0xd4d7d3,.22,[x,95,h+1.04],[u,95,84.04-h],[u,191,84.04-h],[x,191,h+1.04]);
+   for(const z of [191])rod(3,[x,z,h+.56],[u,z,83-h+.56],.52,zinc);
   }
  }
 }

@@ -1,53 +1,53 @@
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {construct} from './frames.js?v=sheets5';
+import {construct} from './frames.js?v=unified6';
 const examples=[
  {sheet:3,width:570,center:[257,203],span:262,unit:'Transverse frame',count:7,focus:3,
   paths:[[[484,214],[390,214],[235,214],[126,214]],[[209,316],[209,232],[209,167],[209,96]]],
   notes:['The west half of Plaça de Catalunya shelters a market beside an open esplanade. An underground car park sets the support grid.',
    'The north mezzanine leaves the central market floor open. Eight south-facing rows carry 62 modules each. Rain falls toward the maintenance gutters.',
-   'The inclined panels load longitudinal rails over repeated V-shaped struts. Transverse girders bridge the long central aisle and the narrow side aisles.',
+   'The inclined panels load longitudinal rails over repeated V-shaped struts. The lattice truss crosses a central aisle of over 22 m and two 4.5 m side aisles. Four cruciform columns transfer the reactions to the garage deck.',
    'Separate the module, rail, recessed gutter and V support. The slatted perimeter hangs outside the frame. Foundations below the garage are outside the drawing set.'],
-  layers:['Parking deck interface','Steel columns','Transverse girder and V struts','Rails and gutters','PV modules'],
+  layers:['Parking deck interface','Cruciform columns','Truss chords and V webs','Rails and gutters','PV modules','Screen and mezzanine'],
   pv:'496 panels · 90 kW installed · approximately 120,000 kWh/year reported by the city. Published panel size 1.20 × 1.90 m. Manufacturer and string layout unverified.',
   caveat:'Two courses per row and panel gaps are reconstructed. Garage bearings, fasteners and the clearances between rails remain indicative.',
-  links:[['Municipal generation record','https://www.figueres.cat/temes/medi-ambient/energia-i-canvi-climatic/instal-lacions-denergies-renovables'],['Project drawings','https://mascontext.com/issues/energy/case-study-3-photovoltaic-canopy']]},
+  links:[['Public Space · section and spans','https://www.publicspace.org/en/works/-/project/g043-photovoltaic-canopy'],['Municipal generation record','https://www.figueres.cat/temes/medi-ambient/energia-i-canvi-climatic/instal-lacions-denergies-renovables'],['Project drawings','https://mascontext.com/issues/energy/case-study-3-photovoltaic-canopy']]},
  {sheet:3,width:550,center:[253,202],span:382,unit:'Flower',count:10,focus:3,
   paths:[[[123,169],[144,207],[202,223],[266,217],[362,203],[434,172]],[[241,358],[260,298],[270,230],[294,194],[313,143],[335,114]]],
   notes:['Ten steel flower structures weave through the botanical garden. The open centers preserve planted ground inside the exhibition canopy.',
    'Garden paths pass between the hollow cores. Rain reaches the gardens through the open hexagons. Wood soffits filter light below metal and polycarbonate panels.',
-   'Each flower has six outer hexagons gathered around one open core. Radial steel trusses carry the cantilevers into the braced trunk.',
-   'The upper and lower chords meet inclined webs. The wood lining sits below the steelwork. Drainage returns through the central support zone.'],
-  layers:['Foot of trunk','Braced steel core','Hexagonal truss chords','Radial steelwork and drainage','Roof panels','Timber lining'],
+   'Each flower has six outer hexagons gathered around one open core. The two chord grids transfer the cantilevers to a flared frame and a hexagonal ring over six tubular columns.',
+   'Four-inch branches rise from a ring on six-inch columns. Timber slats wrap the flare and line the underside of the steel lattice.'],
+  layers:['Foot of trunk','Braced steel core','Hexagonal truss chords','Roof rails and inner gutter','Roof panels','Timber lining'],
   caveat:'Trunk positions follow the occupied plan. Panel distribution, connection plates, drainage bends and below-grade work are unverified.',
-  links:[['Design team · module and materials','https://agendarquitectura.com/eng/orquideorama-2/']]},
+  links:[['MAS Context · construction drawing','https://hidra.design/wp-content/uploads/2018/01/hidradesign_MAS_Context_Issue15_VISIBILITY.pdf#page=31'],['Design team · module and materials','https://agendarquitectura.com/eng/orquideorama-2/']]},
  {sheet:1,width:570,center:[317,400],span:101,unit:'Continuous plate',count:1,focus:0,
   paths:[[[268,371],[286.65,370.83],[306,379],[321,391],[342.99,394.42],[368,396]],[[308,463],[307.89,445.55],[310,426],[321,391]]],
   notes:['The plaza occupies the campus space beside the sports grounds. A perimeter wall carries an uninterrupted outdoor room.',
    'The roof has 59 open apertures. Sunlight and rain reach the dished floor directly. The plaza has three entrances.',
-   'The 12 mm suspended steel plate works in tension. Its edge transfers force into the compression perimeter and ribbed steel walls. Ground beams, piles and anchors resist those reactions.',
+   'The 12 mm suspended steel plate works in tension. Its edge transfers force into the compression perimeter and ribbed steel walls. The perimeter ground beam distributes the reactions to 83 cast-in-place piles and 54 vertical ground anchors.',
    'Follow the plate edge through its movable connection and the perimeter assembly. The floor and roof both dip toward the interior.'],
   layers:['Foundation beam, piles and anchors','Perimeter sandwich walls','Compression perimeter','Moving edge connection','12 mm suspended roof'],
-  caveat:'Opening outlines were traced individually. The dished profile, openings through the perimeter and moving joints are approximate. Isolated pile and anchor sections illustrate the load transfer. Their spacing and depths are unverified. This is a tension surface study, not a force analysis.',
-  links:[['Structural engineering paper','https://www.tandfonline.com/doi/abs/10.1080/10168664.2024.2446444'],['University project record','https://en.kait.jp/facilities/kait-plaza.html']]},
+  caveat:'Opening outlines were traced individually. The dished profile, openings through the perimeter and moving joints are approximate. Pile and anchor counts follow the engineer’s account. The model distributes them schematically. Anchor depth and individual locations are unverified. This is a tension surface study, not a force analysis.',
+  links:[['Steel Design · engineer interview and foundation section','https://www.jisf.or.jp/business/tech/steeldesign/documents/steeldesign38.pdf#page=3'],['Structural engineering paper','https://www.tandfonline.com/doi/abs/10.1080/10168664.2024.2446444'],['University project record','https://en.kait.jp/facilities/kait-plaza.html']]},
  {sheet:2,width:550,center:[274,175],span:385,unit:'Truss bay',count:5,focus:2,
-  paths:[[[147,15],[147,93],[200,93],[207,157],[225,176],[360,93],[399,87]],[[326,30],[326,91],[213,175],[226,220],[418,102]]],
+  paths:[[[147,15],[147,93],[200,93],[207,157],[225,176],[360,93],[399,87]],[[166,30],[166,91],[213,175],[226,220],[410,108]]],
   notes:['The diagonal canopy completes the courtyard between the existing market wings and the street. A retained turret anchors the corner.',
    'The north and west approaches meet at the courtyard. Stall rows run along the skewed roof grid and leave cross passages between displays.',
-   'A ten-part roof grid spans five primary bays. The steel lattice and weather layer transfer through trusses to branched white supports.',
-   'The translucent upper covering and perforated lower screen perform different roles. Chords and diagonals collect the roof loads over paired inclined legs.'],
-  layers:['Bearing at market floor','V supports','Steel trusses','Shade lattice','Weather layer'],
+   'Five bays of steel trusses span the diagonal hall. Inclined legs meet in pairs at the market floor. The open metal screen wraps the truss edges.',
+   'Glass sheds rain above a triangular metal lattice that filters sunlight. Chords and diagonals collect the roof loads over paired inclined legs.'],
+  layers:['Bearing at market floor','V supports','Steel trusses','Roof and edge lattice','Glass and glazing bars'],
   caveat:'Bay divisions follow the published elevations. The bearing plates, lattice pattern, leg sections and interfaces with the retained buildings are indicative.',
   links:[['Municipal submission','https://www.ihru.pt/documents/20126/374696/Paineis_Mercado%2BMunicipal%2BVila%2BNova%2BFamalicao_compressed.pdf/0b2f11c1-4fca-4124-25ea-cb116d2c87f5'],['Architectural Record','https://www.architecturalrecord.com/articles/15473-snapshot-the-famalic%C3%A3o-municipal-market-by-rui-mendes-ribeiro']]},
  {sheet:1,width:540,center:[267,171],span:454,unit:'Roof',count:5,focus:1,
-  paths:[[[318,26],[318,96],[288,148],[301,196],[301,306]],[[24,202],[133,202],[236,201],[290,183],[368,183],[415,169],[415,279]]],
+  paths:[[[318,26],[318,96],[294,108],[288,148],[301,196],[301,306]],[[24,202],[133,202],[236,201],[290,183],[368,183],[415,169],[415,279]]],
   notes:['The court and garden occupy the north side. The market faces the south edge. Four sales volumes and service rooms form the market.',
    'The stall bars step along the street. Passages between them open onto the garden. The court retains an independent approach.',
-   'Inverted roofs collect the market loads over the sales and service bars. A separate trussed frame clears the playing area.',
-   'Select a market valley or the independent court frame. The open seams between adjacent ridges bring daylight to the aisles.'],
+   'Inverted roofs collect the market loads over the sales and service bars. Four shallow gables clear the court. Trussed roof beams bear on braced perimeter frames above concrete footings.',
+   'Select a market valley or the independent court frame. The stall partitions carry sloping rafters and a cane lining. The open seams between adjacent ridges bring daylight to the aisles.'],
   layers:['Ground bearing','Walls and verticals','Principal roof framing','Secondary members','Roof covering'],
-  caveat:'Sales and service rooms share the longer eastern roof. Member sizes, roof seams and footings are interpretive.',
-  links:[['Plans and photographs','https://archidiaries.com/projects/chicxulub-market-plaza-estudio-mmx/']]}
+  caveat:'The east bar combines stalls and services. Court web spacing and the lining pattern are schematic. Member sizes, roof seams and footings are interpretive.',
+  links:[['Estudio MMX · project and sections','https://www.archdaily.cl/cl/1004551/plaza-mercado-de-chicxulub-estudio-mmx'],['Plans and photographs','https://archidiaries.com/projects/chicxulub-market-plaza-estudio-mmx/']]}
 ];
 const labels=['Site Integration','Circulation & Coverage','Structural System','Tectonics'];
 function base(scene,svg,width,draw,id){
@@ -75,7 +75,19 @@ function routes(scene,d){
  d.paths.forEach((path,i)=>{
   const mat=new T.MeshBasicMaterial({color:i?0xc96739:0x0e7272,depthTest:false,transparent:true});
   for(let n=1;n<path.length;n++){
-   const p=([x,z])=>new T.Vector3(x,d.span*.008,z);
+   const p=([x,z])=>{
+    let y=d.span*.008;
+    if(d===examples[2]){
+     const X=50+(447-z)/.9,Z=14+(x-289)/.9;
+     let u=.5,v=.5;
+     for(let i=0;i<8;i++){
+      u=(X-52.7+2.9*v)/(103.5-9.7*v);
+      v=(Z-14.4+3.8*u)/(54.9+11.3*u);
+     }
+     if(u>0&&v>0&&u<1&&v<1)y-=2.35*Math.sin(u*Math.PI)*Math.sin(v*Math.PI);
+    }
+    return new T.Vector3(x,y,z);
+   };
    const a=p(path[n-1]),b=p(path[n]),dir=b.clone().sub(a),r=d.span*.003;
    for(const tip of [false,true]){
     const m=new T.Mesh(tip?new T.ConeGeometry(r*3.4,r*7,10):new T.CylinderGeometry(r,r,dir.length(),8),mat);
@@ -110,6 +122,19 @@ export function viewer(root,c,g,plates){
   const r=span*.73/Math.min(1,aspect);
   Object.assign(ortho,{left:-r*aspect,right:r*aspect,top:r,bottom:-r});ortho.updateProjectionMatrix();draw();
  }
+ function fitAssembly(){
+  const box=new T.Box3();
+  for(const m of building.children)if(m.visible)box.expandByObject(m);
+  if(box.isEmpty())return;
+  const next=box.getCenter(new T.Vector3());
+  cam.position.add(next.clone().sub(control.target));control.target.copy(next);
+  const extent=Math.max(...box.getSize(new T.Vector3()).toArray())*1.12;
+  if(extent!==span){
+   cam.position.sub(next).multiplyScalar(extent/span).add(next);
+   span=extent;resize();
+  }
+  control.update();draw();
+ }
  function view(n){
   mode=n;control?.dispose();cam=n?ortho:perspective;cam.zoom=1;
   const center=new T.Vector3(d.center[0],.048*d.span,d.center[1]);span=d.span;
@@ -127,14 +152,17 @@ export function viewer(root,c,g,plates){
   bar.querySelectorAll('[data-camera]').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));draw();
  }
  function update(){
-  lines.visible=step===1;ground.floor.visible=step<2;
+  lines.visible=step===1;ground.floor.visible=step<3;
+  const mat=ground.floor.material;
+  mat.transparent=step===2;mat.opacity=step===2?.19:1;mat.depthWrite=step!==2;
+  if(c.id===27)mat.alphaTest=step===2?.08:.4;
   for(const m of building.children){
    const {bay,layer:l,color}=m.userData;
    const focused=selected===bay||bay===-1&&l===0;
-   const layerIndex=l===5?(c.id===26?1.5:0):l;
-   m.visible=step<2?!(l===0&&c.id===27):step===2?l!==6:focused&&l<6&&(l!==5||c.id===26);
-   if(c.id===27&&step===3&&l===5)m.visible=false;
-   m.position.y=step===3?spread*d.span*.045*layerIndex:0;
+   const layerIndex=l===5?(c.id===26?1.5:1):l;
+   m.visible=step<2?!(l===0&&c.id===27):step===2?l!==6:focused&&l<6&&(l!==5||c.id===26||c.id===25);
+
+   m.position.y=step===3?spread*[7,8,3,6,selected===4?9:5][c.id-25]*layerIndex:0;
    const mat=m.material;
    mat.color.set(color);
    let opacity=l===6?.47:l===4&&c.id===28?.42:1;
@@ -144,7 +172,7 @@ export function viewer(root,c,g,plates){
     else if(layer>=0) {
      if(l===layer)mat.color.set(0xe58d29);else opacity=.19;
     }else if(step===2&&l<=4)mat.color.set([0x6e8176,0x31606b,0xb7633d,0xe29943,0xf3c868][l]);
-    if(step===2&&l===5&&c.id!==26)opacity=.1;
+    if(step===2&&l===5&&c.id!==26&&layer!==5)opacity=.1;
    }
    mat.transparent=opacity<1;mat.opacity=opacity;mat.depthWrite=!mat.transparent;
    m.renderOrder=l===4?3:1;
@@ -161,16 +189,16 @@ export function viewer(root,c,g,plates){
   bar.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>view(i));
   const sel=bar.querySelector('select'),slider=bar.querySelector('input');
   if(sel){sel.value=selected;sel.onchange=()=>{selected=+sel.value;layer=-1;clicked='';update();if(step===3)view(mode);};}
-  if(slider)slider.oninput=()=>{if(step===1)alpha=+slider.value/100;else spread=+slider.value/100;update();};
+  if(slider)slider.oninput=()=>{if(step===1)alpha=+slider.value/100;else spread=+slider.value/100;update();if(step===3)fitAssembly();};
  }
  function set(n){
   const prior=step;step=n;clicked='';layer=-1;
   toolbar();
   q('aside h2').textContent=labels[n];q('.ps-lead').textContent=d.notes[n];
   list.innerHTML=step<2?'':'<strong>Gravity load path</strong>'+d.layers.map((name,i)=>({name,i})).reverse().map(({name,i})=>'<button class="ps-row" data-load="'+i+'" style="--tone:'+['#6e8176','#31606b','#b7633d','#e29943','#f3c868','#91683f'][i]+'">'+name+'</button>').join('');
-  if(step>=2&&c.id===26){
+  if(step>=2&&(c.id===26||c.id===25)){
    const finish=list.querySelector('[data-load="5"]');
-   finish.textContent='Soffit · suspended finish';list.append(finish);
+   if(c.id===26)finish.textContent='Soffit · suspended finish';list.append(finish);
   }
   list.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{clicked='';layer=layer===+b.dataset.load?-1:+b.dataset.load;update();});
   q('.ps-limit').textContent=d.caveat+' Paths are diagrammatic. Layer order illustrates gravity transfer, without a structural calculation.';

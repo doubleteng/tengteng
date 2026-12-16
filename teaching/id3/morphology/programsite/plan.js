@@ -40,8 +40,8 @@ export function viewer(root,c,g){
  const opts=(g?'':'<option value="-1">Aerial + GIS</option>')+levels.map((l,i)=>'<option value="'+i+'">'+l.name.split(' · ')[0]+'</option>').join('');
  bar.innerHTML='<select aria-label="Drawing">'+opts+'</select>'+check('out','−')+check('in','+')+check('reset','Fit')+check('sheet','Full sheet')+check('native','1:1')+check('full','Full screen');
  const picker=q('.ps-bar select');
- let step=0,level,geo,geoError=false,drawing,areas=[],selected=-1,filter='',down,hover=-1,pending,fade=.92;
- const enabled=new Set(['walk','road']),pointers=new Map();
+ let level,geo,geoError=false,drawing,areas=[],selected=-1,filter='',down,hover=-1,pending,fade=.92;
+ const enabled=new Set(['walk','road','b']),pointers=new Map();
  let cam,W,H,D;
  const mapMode=()=>level===-1;
  function request(){if(!pending&&!abort.signal.aborted)pending=requestAnimationFrame(render);}
@@ -151,7 +151,7 @@ export function viewer(root,c,g){
   ctx.globalCompositeOperation='multiply';
   areas.forEach(({p,kind},i)=>{
    const active=selected===i||hover===i;
-   if(!active&&(selected>=0||!(filter?kind===filter:step>=2&&kind==='C')))return;
+   if(!active&&(selected>=0||!(kind===filter)))return;
    ctx.fillStyle=colors[kind]+(selected===i?'ad':active?'72':'55');ctx.fill(p,'evenodd');
    if(active){ctx.strokeStyle='#264043';ctx.lineWidth=1.15/cam.k;ctx.stroke(p);}
   });
@@ -159,8 +159,8 @@ export function viewer(root,c,g){
  }
  function details(){
   const map=mapMode(),a=areas[selected];
-  q('aside h2').textContent=(g?['Uses by level','Rooms and thresholds','Internal connections','Stairs and discharge']:['Urban context','Orientation and edges','Indoor and outdoor rooms','Approach and level changes'])[step];
-  q('.ps-lead').textContent=map?geo?.note||c.note:g&&step===3?exits[c.id]:g&&step===1?levels[level].name:c.note;
+  q('aside h2').textContent=g?'Program':'Site';
+  q('.ps-lead').textContent=[...new Set([g?null:geo?.note,c.note,g?exits[c.id]:null].filter(Boolean))].join(' ');
   if(map){
    if(!geo)return;
    const [x,y,z]=geo.grid,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+geo.focus[1]/120)/2**z)))*180/Math.PI,lon=(x+geo.focus[0]/120)*360/2**z-180;
@@ -175,7 +175,7 @@ export function viewer(root,c,g){
    const link=document.createElement('a');link.href='https://www.openstreetmap.org/#map=19/'+lat+'/'+lon;link.textContent='OpenStreetMap ↗';link.target='_blank';read.append(link);
    return;
   }
-  q('.ps-limit').textContent='Original drawing · Select a space or a use to highlight it. Room boundaries are approximate.'+(step===3&&g?' Egress capacity and travel distances are unverified.':'');
+  q('.ps-limit').textContent='Original drawing · Select a space or a use to highlight it. Room boundaries are approximate.'+(g?' Egress capacity and travel distances are unverified.':'');
   read.textContent=a?a.title+' · '+levels[level].name:levels[level].name;
   list.querySelectorAll('[data-space]').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected));
   list.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===filter));
@@ -209,7 +209,7 @@ export function viewer(root,c,g){
     return {x:mid(0),y:mid(1),kind:tag[0],p:path(rings),title:label(tag)+(rooms.filter(r=>r[0]===tag).length>1?' '+j:'')};
    });
    list.innerHTML='<div class="ps-keys">'+[...new Set(areas.map(a=>a.kind))].map(k=>'<button data-kind="'+k+'" style="--tone:'+colors[k]+'">'+categories[k]+'</button>').join('')+'</div>'+
-     '<div class="ps-levels">'+levels.map((l,i)=>'<button data-floor="'+i+'" aria-pressed="'+(n===i)+'">'+l.name.split(' · ')[0]+'</button>').join('')+'</div><div class="ps-spaces">'+
+     '<div class="ps-levels">'+(g?'':'<button data-floor="-1">Aerial + GIS</button>')+levels.map((l,i)=>'<button data-floor="'+i+'" aria-pressed="'+(n===i)+'">'+l.name.split(' · ')[0]+'</button>').join('')+'</div><div class="ps-spaces">'+
      areas.map((a,i)=>'<button class="ps-row" data-space="'+i+'" style="--tone:'+colors[a.kind]+'">'+a.title+'</button>').join('')+'</div>';
   }
   details();request();
@@ -276,15 +276,8 @@ export function viewer(root,c,g){
   if(W&&H){if(!cam)fit();request();}
  });
  observer.observe(stage);
- if(!g)fetch(new URL('./geo/'+c.id+'.json?v=sheets5',import.meta.url),{signal:abort.signal}).then(r=>r.json()).then(data=>{
+ if(!g)fetch(new URL('./geo/'+c.id+'.json?v=unified6',import.meta.url),{signal:abort.signal}).then(r=>r.json()).then(data=>{
   geo=data;if(mapMode()){cam=null;show(-1);}
  }).catch(()=>{geoError=true;request();});
- return {set(i){
-  step=i;
-  if(g){if(level==null)show(entry);else{filter='';details();request();}}
-  else{
-   if(i===1)enabled.add('b');if(i===0)enabled.delete('b');
-   show(i<2?-1:level>=0?level:entry);
-  }
- },destroy(){abort.abort();observer.disconnect();cancelAnimationFrame(pending);}};
+ return {set(){if(level==null)show(g?entry:-1);},destroy(){abort.abort();observer.disconnect();cancelAnimationFrame(pending);}};
 }

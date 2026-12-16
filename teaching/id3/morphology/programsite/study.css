@@ -43,3 +43,31 @@
 .ps [data-level]{border:0;display:block;font-size:inherit;text-align:left;line-height:1.4;width:100%;padding:.32em;background:none}
 .ps [data-level]:hover,.ps [data-level][aria-pressed=true]{background:#ffdf96;color:#213f43}
 .ps aside li{padding:0}
+.ps .ps-layout{grid-template-columns:minmax(0,1fr) minmax(248px,24%);gap:20px}
+.ps .ps-stage{min-height:clamp(480px,61vh,850px)}
+.ps-sheet{overflow:hidden;touch-action:none;cursor:grab;user-select:none;background:#f9faf4}
+.ps-sheet:active{cursor:grabbing}
+.ps-sheet svg{position:absolute;inset:2%;width:96%;height:96%;overflow:hidden}
+.ps-sheet .fine,.ps-sheet .cut{pointer-events:none}
+.ps-sheet .fine{fill:#547474;stroke:#547474;stroke-width:.7}
+.ps-sheet .cut{fill:#203e42;stroke:#203e42;stroke-width:.8}
+.ps-sheet .zone,.ps-sheet .area{cursor:pointer;transition:fill-opacity .2s;vector-effect:non-scaling-stroke}
+.ps-sheet .area{fill:transparent;stroke:none}
+.ps-sheet .area:hover,.ps-sheet .zone:hover,.ps-sheet .zone:focus{fill:#ffc94b!important;fill-opacity:.48!important;stroke:#b57922;stroke-width:1;outline:none}
+.ps-sheet .picked{stroke:#213f43;stroke-width:1.65}
+.ps-sheet .area.picked{fill:#ffbf35;fill-opacity:.53}
+.ps-list button,.ps-levels button{background:transparent;padding:6px 8px;font:inherit;color:var(--ink);border:1px solid #d3ddd5}
+.ps-list button:hover,.ps-list button[aria-pressed=true]{background:#213f43;color:white}
+.ps-keys,.ps-levels{display:flex;gap:4px;flex-wrap:wrap;font-size:12px;margin:15px 0}
+.ps-list .ps-row{display:block;width:100%;font-size:14px;border:0;border-top:1px solid #ccd6ce;text-align:left;padding:10px 5px}
+.ps-row:before,.ps-keys button:before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.6em;background:var(--tone)}
+.ps-read{font-size:14px;line-height:1.48;padding:14px;background:#e7ede6;margin:14px 0}
+.ps .ps-bar select:first-child{margin:0 auto 0 0}
+.ps-bar{align-items:center}
+.ps-bar button[aria-pressed=true]{color:white;background:#213f43}
+.ps-bar label{font-size:13px;display:flex;gap:6px;align-items:center}
+.ps-bar input{accent-color:#213f43;width:100px}
+@media(max-width:950px){.ps .ps-layout{display:block}.ps .ps-stage{min-height:55vh}.ps .ps-bar select{max-width:53%}}
+.ps-sheet [data-theme=access] .zone[aria-label*="tair"],.ps-sheet [data-theme=access] .zone[aria-label*="ntrance"],.ps-sheet [data-theme=access] .zone[aria-label*="ccess"]{stroke:#994122;stroke-width:1.8;stroke-dasharray:5 3}
+.ps-list button.access-row{border-left:3px solid #994122}
+.ps .hb-sources{flex-wrap:wrap}

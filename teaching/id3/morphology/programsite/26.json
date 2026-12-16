@@ -1,1 +1,31 @@
-{"site":2,"roof":"orchid","levels":[{"sheet":3,"h":33,"name":"Garden · Planted cores and gathering spaces","offset":[0,0,1],"parts":[[[4.0,104.0,33.0,43.0,108.0,15.0,166.0,24.0,186.0,102.0,110.0,138.0,66.0,132.0]]],"walls":[],"drawing":"1xUOk4leMx3kE4sQoIdRbgiCO5RAVT1Q0"}],"route":"7 79 51 79 76 57 114 68 169 77","note":"Hexagonal modules cluster around planted openings. The hollow supports collect drainage and the spaces between them connect to garden paths.","images":[["1lVHhze9iVIj3CjE6roOnWHGGc-2KNnUf|Large covered public space","1QoeDT8ns5zZFP0hR5MAllGAhw1Qr3HaM|Canopy and garden edge","1vNtVSlzNZijA9RiAyKWOd3WvKP69xbn8|Supports and open ground"],["1YNQ47_61UBaJj4YLy1QYsCJ7W-tJcH-C|Structural module axonometric"],["12xCXL2RDNmN9C4d6enMk2V4BcuzriWQH|Roof module and planting detail"],["1E9gbuY2mfgbNyIBA28A_ajB-YQXOA3wr|Support and drainage section","1BYyGvCuDGQ3JnyY9IzsKcxHcMLr43nQ3|Longitudinal section"],["1d2Tgtk_He4ow15idBhAzLNr2su8lstdF|Botanical garden site plan","10xCgTlEqdujlEz2oTlB3a9kMToQDtCMc|Canopy location and surrounding paths","1xUOk4leMx3kE4sQoIdRbgiCO5RAVT1Q0|Canopy and occupied ground plan"],[]],"folder":"1r9_-UHXx36vKvZIiwjLAD8GjUziUbl1B","context":"10xCgTlEqdujlEz2oTlB3a9kMToQDtCMc","source":null}
+{
+ "site": 2,
+ "levels": [],
+ "note": "Hexagonal modules cluster around planted openings. The hollow supports collect drainage and the spaces between them connect to garden paths.",
+ "images": [
+  [
+   "1lVHhze9iVIj3CjE6roOnWHGGc-2KNnUf|Large covered public space",
+   "1QoeDT8ns5zZFP0hR5MAllGAhw1Qr3HaM|Canopy and garden edge",
+   "1vNtVSlzNZijA9RiAyKWOd3WvKP69xbn8|Supports and open ground"
+  ],
+  [
+   "1YNQ47_61UBaJj4YLy1QYsCJ7W-tJcH-C|Structural module axonometric"
+  ],
+  [
+   "12xCXL2RDNmN9C4d6enMk2V4BcuzriWQH|Roof module and planting detail"
+  ],
+  [
+   "1E9gbuY2mfgbNyIBA28A_ajB-YQXOA3wr|Support and drainage section",
+   "1BYyGvCuDGQ3JnyY9IzsKcxHcMLr43nQ3|Longitudinal section"
+  ],
+  [
+   "1d2Tgtk_He4ow15idBhAzLNr2su8lstdF|Botanical garden site plan",
+   "10xCgTlEqdujlEz2oTlB3a9kMToQDtCMc|Canopy location and surrounding paths",
+   "1xUOk4leMx3kE4sQoIdRbgiCO5RAVT1Q0|Canopy and occupied ground plan"
+  ],
+  []
+ ],
+ "folder": "1r9_-UHXx36vKvZIiwjLAD8GjUziUbl1B",
+ "context": "10xCgTlEqdujlEz2oTlB3a9kMToQDtCMc",
+ "source": null
+}

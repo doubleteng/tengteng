@@ -1,1 +1,30 @@
-{"site":0,"roof":"arc","levels":[{"sheet":1,"h":18,"name":"Ground · Parish hall","offset":[0,0,1],"parts":[[[35.0,31.0,37.0,25.0,41.0,21.0,47.0,19.0,94.0,19.0,94.0,39.0,53.0,39.0,53.0,57.0,35.0,57.0]]],"walls":[[[377,403,379,407,484,407,485,404,484,402,448,402,448,400,445,402,441,400,438,402,417,402,415,397,412,402,378,402]],[[932,366,932,373,937,373,937,366]],[[573,336,574,345,594,345,593,336]],[[636,336,637,345,657,345,656,336]],[[532,337,512,336,512,334,515,332,502,335,499,346,502,348,502,359,512,358,512,345,532,345]],[[775,280,771,280,770,336,698,336,698,344,781,345,780,336,775,334]],[[424,208,412,212,372,252,352,310,352,570,358,570,358,542,360,540,436,540,437,545,439,543,439,540,512,541,512,508,502,509,502,528,360,528,361,449,502,449,502,468,512,467,512,400,502,401,502,443,501,445,362,445,360,443,360,347,363,348,360,339,360,312,363,288,370,268,386,241,404,222]],[[808,196,810,194,819,194,821,200,819,202,822,202,822,194,824,193,825,248,829,248,831,193,833,195,832,202,836,202,850,202,862,202,863,193,930,193,931,198,928,199,928,202,929,199,931,200,931,208,928,208,931,210,931,262,900,262,898,261,898,242,851,242,852,267,855,266,856,247,892,247,894,248,894,281,892,282,850,282,849,284,850,287,898,287,898,268,900,267,930,267,931,329,929,330,928,327,928,330,931,332,931,335,862,336,862,327,832,327,833,334,831,336,830,281,826,280,825,335,821,337,820,344,940,344,940,191,470,192,463,194,508,193,514,197,513,193,643,193,650,197,649,193,770,193,771,248,775,248,777,240,805,240,805,236,777,236,775,234,776,199,778,205,778,199,775,198,777,193,807,193,808,202,810,202],[836,202,834,196,836,194,846,194,847,201],[850,202,848,196,850,194,860,194,861,201],[848,328,859,328,861,333,859,335,850,335],[834,328,845,328,847,333,845,335,835,335]]],"drawing":"1BVOSN780iT4GizKHQQy-B1UkEfbzlkVA"}],"route":"32 125 23 94 26 62 43 49","note":"The covered approach curves away from the parish hall toward the church. The hall and walk form the completed first phase.","images":[["1AX-uFKfDkQJSijfcclzxQQZAzqZLo9Vh|Hall and landscape","1ko1gFDpygJaJXOE9tZeJPHgP3FZFzHMt|Hall and site approach","1VM88LYJq9Zkr1DuGT1V2cqUwlk8hcAU8|Covered courtyard"],[],[],["1pHT8WG46C6sSWuhBTG1-FKSpA4u_6Nr-|Building and site section"],["1Fe-W4PNbl33oJTzrL33_ycpZHJLyO6FX|Site plan","1BVOSN780iT4GizKHQQy-B1UkEfbzlkVA|Ground floor - hall and context"],[]],"folder":"1jmdwb8fA-hkAusJ8kXSkUlwPqj7CTKEb","context":"1Fe-W4PNbl33oJTzrL33_ycpZHJLyO6FX","source":"https://www.archdaily.com/987329/parish-community-center-lidecko-studio-aeiou"}
+{
+ "site": 0,
+ "levels": [
+  {
+   "sheet": 1,
+   "name": "Ground · Parish hall"
+  }
+ ],
+ "note": "The covered approach curves away from the parish hall toward the church. The hall and walk form the completed first phase.",
+ "images": [
+  [
+   "1AX-uFKfDkQJSijfcclzxQQZAzqZLo9Vh|Hall and landscape",
+   "1ko1gFDpygJaJXOE9tZeJPHgP3FZFzHMt|Hall and site approach",
+   "1VM88LYJq9Zkr1DuGT1V2cqUwlk8hcAU8|Covered courtyard"
+  ],
+  [],
+  [],
+  [
+   "1pHT8WG46C6sSWuhBTG1-FKSpA4u_6Nr-|Building and site section"
+  ],
+  [
+   "1Fe-W4PNbl33oJTzrL33_ycpZHJLyO6FX|Site plan",
+   "1BVOSN780iT4GizKHQQy-B1UkEfbzlkVA|Ground floor - hall and context"
+  ],
+  []
+ ],
+ "folder": "1jmdwb8fA-hkAusJ8kXSkUlwPqj7CTKEb",
+ "context": "1Fe-W4PNbl33oJTzrL33_ycpZHJLyO6FX",
+ "source": "https://www.archdaily.com/987329/parish-community-center-lidecko-studio-aeiou"
+}

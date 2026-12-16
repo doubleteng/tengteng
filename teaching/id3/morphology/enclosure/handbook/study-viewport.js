@@ -653,7 +653,7 @@ export class StudyViewport{
   resize(){if(!this.host.clientWidth||!this.host.clientHeight)return;if(!(this.renderer instanceof SoftwareRenderer))this.renderer.setSize(this.host.clientWidth,this.host.clientHeight,false);this.project();this.draw();}
   draw(){if(this.request||this.closed||this.flight)return;this.request=requestAnimationFrame(()=>{this.request=0;this.paint();});}
   paint(){
-    if(this.closed)return;
+    if(this.closed||!this.building)return;
     if(this.renderer instanceof SoftwareRenderer)this.renderer.setSize(this.host.clientWidth,this.host.clientHeight);
     else if(this.building.project.denseCurtain&&this.renderer.getPixelRatio){
       const ratio=this.renderer.moving?.8:Math.min(2,Math.max(1.4,devicePixelRatio));

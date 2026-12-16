@@ -1,3 +1,4 @@
+import {gallery} from './case-gallery.js';
 import {paths} from './load-paths.js';
 import {imageList,readingTip} from './reading-images.js';
 import {lessons,questions,nextSteps,layers,lessonText,explain} from './learn.js';
@@ -63,7 +64,8 @@ class CasePage{
     <section class="selected-part" hidden><h3></h3><p class="material"></p><p class="use"></p></section>
 
     <figure class="hb-reference"><label>Drawing or photograph<select aria-label="Drawing or photograph"></select></label><button type="button" class="hb-image-open" aria-label="Enlarge drawing or photograph"><img alt=""></button><figcaption></figcaption></figure>
-    </aside></div><details class="hb-sources"><summary>Drawings, photos and further reading</summary><p>Where drawings leave a gap, these teaching models show one possible way to build the wall or support it. Check the project drawings for exact dimensions.</p><ul></ul></details>`;
+    </aside></div><details class="hb-sources"><summary>Sources and further reading</summary><p>Where drawings leave a gap, these teaching models show one possible way to build the wall or support it. Check the project drawings for exact dimensions.</p><ul></ul></details>`;
+    gallery(root,item);
     this.get('h1').textContent=item.title;this.get('.hb-byline').textContent=[item.architect,item.location].filter(Boolean).join(' · ');
     this.stages=steps.map(step=>{const b=button(step.label,()=>this.go(step.view===3&&this.stage===5?this.lastDetail:step.view));b.className='hb-stage';this.get('.hb-stages').append(b);return b;});
     this.viewport=new StudyViewport(this.get('.hb-screen'),{
@@ -362,7 +364,7 @@ class CasePage{
   reference(){
     const r=this.evidence[Number(this.get('.hb-reference select').value)];if(!r)return;this.ref=r;const img=this.get('.hb-image-open img');
     img.alt=r.title;img.src=caseImage(r.src?new URL(r.src,base):new URL('../'+this.item.slug+'/assets/'+r.file,base));
-    const c=this.get('figcaption');c.replaceChildren();if(r.url)c.append(link('Open original',r.url));c.append(el('span','',r.kind));
+    const c=this.get('figcaption');c.replaceChildren();c.append(button('Enlarge image',()=>this.enlarge()));c.append(el('span','',r.kind));
   }
   enlarge(){const d=el('dialog','hb-dialog');const h=el('div','hb-dialogtop');h.append(el('strong','',this.ref.title),button('Close',()=>d.close()));const i=el('img');i.src=this.get('.hb-image-open img').src;i.alt=this.ref.title;
     const tip=readingTip(this.ref);d.append(h,i);

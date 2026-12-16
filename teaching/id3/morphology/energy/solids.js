@@ -6,8 +6,8 @@ import {capGeometry} from './caps.js?v=cut7';
 export function assemblySection(p,u,gap){
  const x=u.along,y=u.normal,z=x.clone().cross(y).normalize();
  const end=u.title==='Photovoltaic louver'?.085:p.form==='vault'?1.16:p.form==='louver'?.19:.42;
- const inside=p.form==='vault'?2.27:p.form==='leaf'?1.88:p.form==='cone'?1.96:u.pv?2.35:1.39;
- const size=[u.L/2+end,u.L/2+end,gap*5+1.04,inside,u.W/2+.16,u.W/2+.16];
+ const inside=p.form==='vault'?2.27:p.form==='leaf'?1.88:p.form==='cone'?1.96:u.pv?1.22:1.12;
+ const size=[u.L/2+end,u.L/2+end,gap*5+(u.pv?.24:u.secondary?.48:.98),inside,u.W/2+.16,u.W/2+.16];
  return [x,x,y,y,z,z].map((a,i)=>{
   const n=a.clone().multiplyScalar(i%2?1:-1);
   return new T.Plane(n,size[i]-n.dot(u.origin));
@@ -25,7 +25,7 @@ function installedBox(p){
 
 // Clip a cap triangle to its neighbours. A beam running through two faces of
 // the detail box must end at their common edge, including for skew roof cuts.
-function trim(poly,plane){
+export function trim(poly,plane){
  const result=[];
  let a=poly.at(-1),da=plane.distanceToPoint(a);
  for(const b of poly){

@@ -1,4 +1,4 @@
-import {v,steel} from './fabric.js?v=build6';
+import {v,steel} from './fabric.js?v=trim8';
 
 // Read the installed solids before baking the pick buffers. Local dimensions
 // preserve the frame of rotated end walls and tapered entrance returns.
@@ -23,7 +23,7 @@ function isWindow(id,{s}){
  return true;
 }
 const corner=a=>near(a.s.y,4.05)&&near(a.s.x,.108);
-const arch=a=>near(a.s.y,.146)&&near(a.s.z,.042);
+const arch=a=>near(a.s.z,.042);
 function facing(id,a){
  const {center:{x,y,z},s,normal}=a;
  if(Math.abs(normal.y)>.995)return v(0,1,0);
@@ -34,7 +34,7 @@ function facing(id,a){
   case 0:X=16.915;break;
   case 1:X=5.625;Z=z<0?(y>36.45?-9:-12.6):12.6;break;
   case 2:X=13.285;break;
-  case 5:X=27.432;if(near(s.x,3.6))Z=2*z;break;
+  case 5:X=27.432;if(near(s.x,3.44))Z=2*z;break;
   case 7:X=10.5;Z=28.5;break;
   case 8:{
    if(near(s.x,.14))return v(1,0,0);
@@ -58,7 +58,7 @@ function facing(id,a){
   case 18:if(z>6)X=18;break;
   case 19:Z=-2;break;
   case 20:if(Math.abs(z)<2){X=0;Z=2*z+.51}break;
-  case 21:if(near(s.y,6.97))X=12;break;
+  case 21:if(near(s.y,6.756))X=12;break;
  }
  return normal.dot(v(x-X,0,z-Z))<0?normal.negate():normal;
 }
@@ -87,7 +87,7 @@ function add(f,id,group,N,name,channel=false){
  const [L,ds]=limits(group,O,along),[W,dr]=limits(group,O,across);
  O.addScaledVector(along,ds).addScaledVector(across,dr);
  const interior=id===11&&near(a.s.y,2.042)||id===14&&near(a.s.x,.021)||
-  id===15&&near(a.s.y,1.1)||id===21&&near(a.s.y,6.97);
+  id===15&&near(a.s.y,1.1)||id===21&&near(a.s.y,6.756);
  const title=name||(interior?'Interior window':N.y>.99?'Roof glazing':'Facade window');
  const layers=channel?['Fixed opening','Inner glass','Outer channel and return']:['Fixed opening',title];
  const u=f.aperture(title,...O,L,W,0,{secondary:true,interior,layers,

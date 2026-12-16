@@ -1,6 +1,6 @@
 import {site} from './sites.js?v=build6';
 import * as T from '../../lib/three.module.min.js';
-import {v,steel} from './fabric.js?v=build6';
+import {v,steel} from './fabric.js?v=trim8';
 
 // Section follows the selected opening, including clerestories on return walls.
 export function sectionPlane(u){
@@ -111,7 +111,7 @@ export function overlay(root,p,f){
  function assembly(u,d){
   const pts=[];
   for(const pair of u.guides||[]){
-   pts.push(pair[0],pair[1].clone().addScaledVector(u.normal,5*d));
+   pts.push(pair[0],pair[1].clone().addScaledVector(u.normal,(u.guideLayer??5)*d));
   }
   if(!pts.length)for(const s of [-1,1])pts.push(u.at(.39*u.L*s,-.19),u.at(.39*u.L*s,(u.secondary?3:5)*d));
   const g=new T.BufferGeometry().setFromPoints(pts);

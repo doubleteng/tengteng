@@ -1,18 +1,26 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,stone,white,steel,alu,wood,brick,glass,grey,frame} from './fabric.js?v=build6';
+import {v,stone,white,steel,alu,wood,brick,glass,grey,frame} from './fabric.js?v=trim8';
 const pi=Math.PI;
-function roofLight(f,x,y,z,l,w,a,title,extra={}){
- const u=f.aperture(title,x,y,z,l,w,a,extra);
- frame(u,extra.color||glass,extra.timber?wood:steel);
- for(const s of [-1,1]){
-  u.B(s*(l/2-.05),-.28,0,.10,.111,w,steel);
-  u.B(s*(l/2-.042),-.358,0,.084,.045,w,alu);
-  for(const t of [-1,1]){
-   u.B(s*(l/2-.049),-.404,t*w*.37,.10,.047,.15,steel);
-   u.B(s*(l/2-.117),-.4505,t*w*.37,.234,.046,.15,steel);
-  }
+// Extrude a closed section across a bay. A sloping roof can have plumb ends,
+// and the two faces of a ridge can share the very same mitre.
+function profile(f,points,z,d,c,u=null,layer=0){
+ const [x,y]=points[0];
+ const path=new T.Shape(points.map(([X,Y])=>new T.Vector2(X-x,Y-y)));
+ return f.solid(new T.ExtrudeGeometry(path,{depth:d,bevelEnabled:false}),c,v(x,y,z-d/2),undefined,undefined,u,layer);
+}
+// Join corresponding vertices of two rings. Side faces share their corner
+// cuts, including where sloping metal skins meet a horizontal sill.
+function loft(f,A,B,c,u,layer){
+ const n=A.length,base=A[0],g=new T.BufferGeometry(),indices=[];
+ const vertices=A.concat(B).map(p=>p.clone().sub(base));
+ for(let i=0;i<n;i++){
+  const j=(i+1)%n;
+  indices.push(i,j,j+n,i,j+n,i+n);
+  if(i>0&&i<n-1)indices.push(0,i+1,i,n,n+i,n+i+1);
  }
- return u;
+ if(v().crossVectors(vertices[1],vertices[2]).dot(vertices[n])<0)indices.reverse();
+ g.setFromPoints(vertices);g.setIndex(indices);
+ return f.solid(g,c,base,undefined,undefined,u,layer);
 }
 // Cut an elevation into opaque wall, open doors and framed lights. Coordinates
 // are world-space distances along the wall. No pane behind an opaque pier.
@@ -43,30 +51,39 @@ function wall(f,side,p,a,b,y,H,t,c,openings=[]){
 // extend over the inspection hall. The vehicle and pedestrian covers are
 // independent of the monitor trimmers. Positions outside the hall are indicative.
 function monitors(f){
- const {box,span,strut}=f,w=5.8,D=22,h=6.05,rise=1.58,rust=0x844d34;
- const edge=w*1.5,high=h+rise;
+ const {box,strut}=f,w=5.8,D=22,h=6.05,rise=1.58,rust=0x844d34;
+ const edge=w*1.5,high=h+rise,bay=D/10;
+ // A is the exterior glass datum. The 490 mm valley beam receives the
+ // downhill deck on its left face and the jamb posts on its right side.
+ const left=-.145,right=.345;
+ const soffit=(a,x)=>high+.15-(rise+.47)*(x-a)/(w+left);
+ const ribbon=(a,l,r,b,t,z,d,c,u=null,layer=0)=>
+  profile(f,[[l,soffit(a,l)+b],[r,soffit(a,r)+b],[r,soffit(a,r)+t],[l,soffit(a,l)+t]],z,d,c,u,layer);
  box(0,.1,0,3*w,.2,D,stone);
  for(const s of [-1,1]){
   const z=s*(D/2-.115);
   wall(f,false,z,-edge,edge,.2,h-1.13,.23,0xb97e4b,[[-7.92,-2,.6,2.98,5],[-1.75,1.75,.2,2.98,3],[2,7.92,.6,2.98,5]]);
   for(let j=0;j<3;j++){
-   const a=(j-1.5)*w,b=a+w;
-   gable(f,a,a,b,h-1.13,rise,z,0xb97e4b);
-   // A separate narrow glazed return under each projecting sloping eave.
-   const expr=(x)=>high-rise*(x-a)/w;
-   for(let k=0;k<4;k++){
-    const X=a+k*w/4,Y=X+w/4;
-    const sheetZ=s*(D/2+.02);
-    sheet(f,[v(X,expr(X)-1.07,sheetZ),v(Y,expr(Y)-1.07,sheetZ),v(Y,expr(Y)-.17,sheetZ),v(X,expr(X)-.17,sheetZ)],.03,glass);
-    box(X+.036,expr(X)-.62,sheetZ,.072,.94,.12,rust);
+   const a=(j-1.5)*w,b=a+w,l=a+right,r=b+left;
+   // Stop the sloping end lights at the posts, including their glass.
+   const upper=x=>soffit(a,x)-.79;
+   profile(f,[[l,h-1.13],[r,h-1.13],[r,upper(r)],[l,upper(l)]],z,.23,0xb97e4b);
+   const face=s*(D/2-.07);
+   for(const k of [-.79,-.10])ribbon(a,l,r,k,k+.10,face,.14,rust);
+   const pitch=(r-l-.072)/4;
+   for(let k=0;k<=4;k++){
+    const X=l+k*pitch;
+    ribbon(a,X,X+.072,-.69,-.10,face,.14,rust);
+    if(k<4)ribbon(a,X+.072,X+pitch,-.69,-.10,face,.03,glass);
    }
-   span(a,high-1.11,b,h-1.11,s*(D/2+.02),.095,.14,rust);
+   box(a+.10,h-.775,z,.49,.71,.23,0xb97e4b);
+   if(j===2)box(b+left/2,h-.775,z,-left,.71,.23,0xb97e4b);
    for(let k=0;k<6;k++){
-    const x=a+(k+.5)*w/6,upper=expr(x)-1.215-.13;
-    const n=Math.ceil((upper-3.04)/.56);
+    const x=a+(k+.5)*w/6,top=upper(Math.min(x+w/12,r))-.025;
+    const n=Math.ceil((top-3.04)/.56);
     for(let row=0;row<n;row++){
-     const ht=(upper-3.04)/n;
-     box(x,3.04+(row+.5)*ht,s*(D/2+.078),w/6-.024,ht-.016,.057,(row+k)%3===0?0xa4683e:0xc38951);
+     const ht=(top-3.04)/n;
+     box(x,3.04+(row+.5)*ht,s*(D/2+.0285),w/6-.024,ht-.016,.057,(row+k)%3===0?0xa4683e:0xc38951);
     }
    }
   }
@@ -74,13 +91,12 @@ function monitors(f){
    for(let k=0;k<7;k++)box(dir*4.91,.77+k*.335,s*(D/2+.24),5.92,.1,.26,rust);
    for(const x of [2,4.91,7.82])box(dir*x,1.57,s*(D/2+.117),.085,2.74,.09,steel);
   }
-  wall(f,true,s*(edge-.125),-10.77,10.77,.2,h,.25,stone,[[-10,-4,.7,2.8,5],[-3.2,.8,.2,3.2,3],[1.8,10,.7,2.8,7]]);
+  wall(f,true,s*(edge-.125),-10.77,10.77,.2,h-.42,.25,stone,[[-10,-4,.7,2.8,5],[-3.2,.8,.2,3.2,3],[1.8,10,.7,2.8,7]]);
  }
  // Two inspection aisles, glazed control cubicles and transverse steel frames.
  for(const x of [-2.9,2.9]){
   for(const z of [-7.5,-3.75,0,3.75,7.5]){
-   box(x,(h-.32)/2+.1,z,.174,h-.52,.174,white);
-   box(x,h-.22,z,.24,.44,3.75,white);
+   box(x+.10,(h-.42)/2+.1,z,.174,h-.62,.174,white);
   }
   for(const z of [-5.6,1.92,5.6]){
    box(x,.78,z,1.47,1.16,1.38,steel);
@@ -93,22 +109,40 @@ function monitors(f){
  }
  for(let j=0;j<3;j++){
   const a=(j-1.5)*w,b=a+w;
-  span(a-.49,high+.284,b,h+.15,0,.217,D+1.16,rust);
-  span(a-.49,high+.411,b,h+.277,0,.045,D+1.2,alu);
-  box(a,h-.16,0,.23,.32,D,white);
+  const l=a+left,r=b+left;
+  // The deck stops on the preceding sill face. The projecting part begins
+  // at the head beam's outside face, on the same pitch as the main roof.
+  ribbon(a,l,r,0,.188,0,D+1.16,rust);
+  ribbon(a,l,r,.188,.23,0,D+1.16,alu);
+  profile(f,[[l,high],[a+right,high],[a+right,soffit(a,a+right)],[l,soffit(a,l)]],0,D,rust);
+  box(a+.1,h-.25,0,.49,.34,D,white);
   for(let k=0;k<10;k++){
-   const z=-D/2+(k+.5)*D/10;
-   const u=roofLight(f,a-.225,h+rise/2,z,rise,D/10,pi/2,'Roof monitor',{reach:w,layers:['Monitor trimmer','Folded sill','Clerestory glazing','Projecting metal hood']});
-   u.B(-rise/2-.027,-.14,0,.054,.53,D/10,alu,1);
-   u.B(-rise/2-.085,.113,0,.062,.024,D/10,alu,1);
-   u.B(rise/2+.074,.2,0,.09,.76,D/10,rust,4);
-   u.B(rise/2+.113,.585,0,.16,.023,D/10,alu,4);
-   for(const t of [-1,1])u.B(rise/2-.03,.23,t*.82,.117,.61,.063,steel,4);
-   span(a,high-.16,b,h-.16,z-D/20,.29,.115,white);
-   for(let i=0;i<4;i++)box(a+(i+.5)*w/4,h-.47,z,.068,.26,D/10,white);
+   const z=-D/2+(k+.5)*bay;
+   const u=f.aperture('Roof monitor',a,h+rise/2,z,rise,bay,pi/2,{reach:w,layers:['Monitor trimmer','Folded sill','Clerestory glazing','Projecting metal hood']});
+   frame(u,glass,steel);
+   // The folded valley sill is fixed to the beam. Cut the uphill deck
+   // where its outer skin still clears the sliding sash by 10 mm.
+   const fall=(rise+.47)/(w+left);
+   u.hostProjection=-left+(h-.01-soffit(a-w,l)-.23)/fall;
+   u.B(-rise/2-.04,-.10,0,.08,.49,bay,alu);
+   u.B(-rise/2-.028,.169,0,.056,.048,bay,alu);
+   u.B(-rise/2-.062,.185,0,.012,.016,bay,alu);
+   for(const t of [-1,1])u.B(0,-.28475,t*(bay/2-.035),rise,.1205,.07,steel);
+   const eave=a-.77;
+   const from=z-bay/2-(k===0?.58:0),to=z+bay/2+(k===9?.58:0);
+   ribbon(a,eave,l,0,.188,(from+to)/2,to-from,rust,u,4);
+   ribbon(a,eave,l,.188,.23,(from+to)/2,to-from,alu,u,4);
+   ribbon(a,eave-.021,eave,-.05,.23,(from+to)/2,to-from,alu,u,4);
+   for(const t of [-1,1])ribbon(a,eave,l,-.086,0,z+t*.82,.063,steel,u,4);
+   // Each intermediate rafter connects the head post to the next valley.
+   if(k){
+    const start=a+right,Y=soffit(a,start),heel=r-.14*(w+left)/(rise+.47);
+    profile(f,[[start,Y],[r,h-.32],[r,h-.42],[heel,h-.42],[start,Y-.24]],z-bay/2,.14,white);
+   }
   }
  }
- box(edge,h+.095,0,.22,.19,D,rust);
+ box(edge-.0725,h-.25,0,.145,.34,D,rust);
+ box(edge-.0725,h-.04,0,.145,.08,D,alu);
  // Cantilever arms meet the posts under the spine. PV rails bear on the
  // vehicle canopy deck. The narrower covered walkway remains unpanelled.
  for(const s of [-1,1]){
@@ -187,10 +221,10 @@ function promega(f,h){
     wall(f,false,z,s===1?18:-29.68,s===1?29.68:-18,y+.2,y+3.4,.13,white,[[s===1?19:-20,s===1?20:-19,y+.2,y+2.5]]);
    }
    if(k){
-    for(const z of [-7.65,7.65]){
-     box(s*16.09,y+.74,z,.071,1.08,12.7,glass);
-     box(s*16.09,y+1.31,z,.085,.06,12.7,wood);
-
+    for(const dir of [-1,1])for(const [a,b] of [[1.3,11.845],[12.155,14]]){
+     const z=dir*(a+b)/2;
+     box(s*16.09,y+.74,z,.071,1.08,b-a,glass);
+     box(s*16.09,y+1.31,z,.085,.06,b-a,wood);
     }
     box(0,y+.74,14.09*s,32,1.08,.071,glass);
     box(0,y+1.31,14.09*s,32,.06,.085,wood);
@@ -199,14 +233,19 @@ function promega(f,h){
 
  }
  // Six shorter rows continue to the east. The slab stops at every opening.
- for(const x of [-12,-8,-4,0,4,8]){
-  box(x,h-.45,0,.21,.9,50.4,wood);
+ const ties=[-24,-12,-6,0,6,12,24];
+ for(const x of [-16,-12,-8,-4,0,4,8,12,16,20,24]){
+  for(let i=1;i<ties.length;i++){
+   const a=ties[i-1],b=ties[i];
+   if((x>=20&&Math.abs(a+b)>18)||(x<20&&b>12))continue;
+   box(x,h-.45,(a+b)/2,.21,.9,b-a-.245,wood);
+  }
  }
  for(const x of [-29,-16,-4,8,16,29])for(const z of [-24,-12,0,12,24]){
   box(x,(h-.84)/2+.1,z,.31,h-1.04,.31,stone);
  }
- for(const z of [-24,-12,-6,0,6,12,24]){
-  box(0,h-.52,z,60,1.04,.245,wood);
+ for(const z of ties){
+  box(0,h-.52,z,59.36,1.04,.245,wood);
  }
  for(let k=0;k<2;k++){
   const y=k*3.4+.2;
@@ -231,15 +270,26 @@ function promega(f,h){
  wall(f,false,74.36,-29.68,29.68,.2,h,.28,stone,[-24,-18,-12,8,14,20].map(x=>[x-1.8,x+1.8,.2,4.5,3]));
  for(const x of [-10,2,12])wall(f,true,x,25.5,67,.2,h,.2,white,[[34,39,.2,5.2]]);
  // Splayed entrance and projecting roof, traced from the east plan edge.
- const corners=[[-30,-25.5],[-30,-33],[-11,-39],[-6,-25.5]];
- for(const y of [.01,3.41])sheet(f,corners.map(([x,z])=>v(x,y,z)),.19,stone);
+ const corners=[[-30,-27.5],[-30,-33],[-11,-39],[-6-10/13.5,-27.5]];
+ for(const [y,d] of [[.01,.19],[3.32,.28]])sheet(f,corners.map(([x,z])=>v(x,y,z)),d,stone);
  for(let k=0;k<3;k++){
   const [x,z]=corners[k],[X,Z]=corners[k+1];
   const n=Math.ceil(Math.hypot(X-x,Z-z)/1.8);
+  const along=v(X-x,0,Z-z).normalize(),normal=v(along.z,0,-along.x);
+  const axis=Math.abs(along.x)>Math.abs(along.z)?'x':'z';
+  const stop=.0415/Math.abs(along[axis]),skew=normal[axis]/along[axis];
   for(let i=0;i<n;i++){
-   const p=v(x,.2,z).lerp(v(X,.2,Z),i/n),q=v(x,.2,z).lerp(v(X,.2,Z),(i+1)/n);
-   box(p.x,1.805,p.z,.083,3.21,.083,steel);
-   sheet(f,[p,q,v(q.x,3.41,q.z),v(p.x,3.41,p.z)],.027,glass);
+   const p=v(x,0,z).lerp(v(X,0,Z),(i/n)),q=v(x,0,z).lerp(v(X,0,Z),(i+1)/n);
+   box(p.x,1.76,p.z,.083,3.12,.083,steel);
+   if(k===2&&i===n-1)box(q.x,1.76,q.z,.083,3.12,.083,steel);
+   // Plumb glass edges bear on the square posts, also at the two bends.
+   const place=new T.Matrix4().makeBasis(along,normal,v(0,1,0)).setPosition(p);
+   const run=p.distanceTo(q)-stop;
+   for(const [r,y,d,c] of [[.023,.231,.062,steel],[.023,3.289,.062,steel],[.0135,1.76,2.996,glass]]){
+    const t=r*skew;
+    const panel=profile(f,[[stop+t,-r],[run+t,-r],[run-t,r],[stop-t,r]],y,d,c);
+    panel.m.premultiply(place);
+   }
   }
  }
 }
@@ -335,8 +385,8 @@ function bedales(f,widths,D,h){
  }
  box((-x+k)/2,3.55,z-.11,k+x,.11,.13,wood);
  for(const p of [-x+.16,-x+widths[0],-4.3,deckEnd,k-.14])box(p,1.69,z-.47,.18,2.98,.19,wood);
- for(const p of [-x+1.68,-x+4.08])box(p,3.98,face+1.86,.16,7.56,2.74,stone);
- box(-x+2.88,7.84,face+1.86,2.56,.16,2.74,stone);
+ for(const p of [-x+1.68,-x+4.08])box(p,(h+.8)/2,face+1.86,.16,h+.4,2.74,stone);
+ box(-x+2.88,h+.68,face+1.86,2.56,.16,2.74,stone);
 }
 // Newport Street, section along the block. The mezzanine stops before
 // the three former scenery workshops. Door cuts connect the sequence.
@@ -357,7 +407,8 @@ function newport(f,W,D,h){
   const at=(i,r,y)=>v(cx+r*Math.cos(pi/2+i*2*pi/count),y,cz+r*Math.sin(pi/2+i*2*pi/count));
   for(let i=0;i<count;i++){
    const a=start+(end-start)*i/count,b=start+(end-start)*(i+1)/count;
-   sheet(f,[at(i,.78,b),at(i,2.22,b),at(i+1,2.22,b),at(i+1,.78,b)],.17,white,-.17);
+   const t=Math.min(.17,b-a);
+   sheet(f,[at(i,.78,b),at(i,2.22,b),at(i+1,2.22,b),at(i+1,.78,b)],t,white,-t);
    for(const r of [.79,2.18]){
     f.strut(at(i,r,b),at(i,r,b+.98),.044,steel);
     f.strut(at(i,r,b+.98),at(i+1,r,2*b-a+.98),.055,wood);
@@ -377,7 +428,7 @@ function newport(f,W,D,h){
  let a=edge;
  for(const [w,H,r,d] of [[16,10.68,2.03,8.64],[7.7,9.32,0,11.77],[10.7,10.68,3.06,12.28],[10.1,13.68,0,D]]){
   const b=a+w,x=(a+b)/2,back=z-d;
-  side(a,back,H);
+  side(a+.155,back,H);
   flat(a,b,.2,d);flat(a,b,6.62,d);
   const tower=H>13;
   if(tower){flat(a,b,3.35,d);flat(a,b,9.95,d)}
@@ -400,7 +451,8 @@ function newport(f,W,D,h){
   else{
    const ridge=w>12?4.9:0;
    for(const s of [-1,1]){
-    span(x+s*ridge,H+r,x+s*w/2,H,z-d/2,.2,d,grey);
+    const u=x+s*ridge,t=x+s*w/2;
+    profile(f,[[t,H],[u,H+r],[u,H+r+.2],[t,H+.2]],z-d/2,d,grey);
     if(!ridge)gable(f,a,x,b,H,r,s>0?z-.082:back+.082,brick);
     else{
      const Z=s>0?z-.28:back+.12;
@@ -408,20 +460,24 @@ function newport(f,W,D,h){
     }
    }
    for(let i=0;i<5;i++){
-    const zz=back+.3+i*(d-.6)/4;
+    const zz=back+.46+i*(d-.92)/4;
     box(x,H-.16,zz,w-.33,.32,.17,steel);
     for(const s of [-1,1])span(x+s*w*.46,H,x+s*ridge,H+r-.13,zz,.18,.17,steel);
    }
    if(ridge){
-    box(x,H+r,z-d/2,ridge*2,.034,d,glass);
-    for(let k=0;k<=10;k++)box(x-ridge+2*ridge*k/10,H+r+.037,z-d/2,.073,.086,d,alu);
+    const pitch=(2*ridge-.073)/10;
+    for(let k=0;k<=10;k++){
+     const p=x-ridge+.0365+pitch*k;
+     box(p,H+r+.1,z-d/2,.073,.2,d,alu);
+     if(k<10)box(p+pitch/2,H+r+.183,z-d/2,pitch-.073,.034,d,glass);
+    }
    }
   }
   a=b;
  }
 }
 function teeth(f,id){
- const {box,span}=f;
+ const {box}=f;
  const [widths,D,h,R]=({
   16:[Array(8).fill(4),24,10.2,2.4],
   17:[Array(4).fill(4.2),20.73,7.24,2.38],
@@ -441,68 +497,110 @@ function teeth(f,id){
   const rise=id===18?(j===4?5.72:R):R,m=a+w*rake;
   const d=z1-z0,cz=(z1+z0)/2,dz=(end-start)/bays;
   const foot=id===17?a+2.18:b;
-  const slope=(x,y,X,Y,from=z0,to=z1)=>{
+  // Work from the finished outside planes. At a ridge the distance to
+  // the common bisector varies with the depth of each layer. Cutting every
+  // offset at the centre line would overlap one face and leave the other open.
+  const H=h+.46,depth=.2915,bearing=.44;
+  const up=Math.atan2(rise,m-a),down=Math.atan2(-rise,foot-m-.11);
+  const mitre=Math.tan((up-down)/2),len=Math.hypot(m-a,rise),back=Math.hypot(foot-m-.11,rise);
+  const point=(x,y,q)=>(s,t)=>[x+s*Math.cos(q)-t*Math.sin(q),y+s*Math.sin(q)+t*Math.cos(q)];
+  const P=point(a+.055,H,up),Q=point(m+.055,H+rise,down);
+  const ridge=t=>P(len+t*mitre,t);
+  const seat=timber?wood:steel;
+  const fraction=id===18?(j===4?.35:.385):1;
+  const lo=Math.max(.09,len*(1-fraction)),hi=len-bearing*mitre-.09;
+  const left=P(0,-bearing),right=Q(back,-bearing);
+  const cheek=(z,color)=>profile(f,[[left[0],h],left,ridge(-bearing),right,[right[0],h]],z,.15,color);
+  // The two valley flashings butt at the bottom of the gutter. Each
+  // inclined load-bearing face terminates on its own half of the kerb.
+  for(const [x,A,B] of [[a,left,P(0,0)],[foot,right,Q(back,0)]]){
+   profile(f,[[x,h],[A[0],h],A,B,[x,H-.09]],cz,d,seat);
+  }
+  const strip=(A,B,t,T,z,D,c)=>profile(f,[A(t),B(t),B(T),A(T)],z,D,c);
+  const fixed=(p,s)=>t=>p(s,t);
+  const eave=fixed(P,0),sill=fixed(P,lo),head=fixed(P,hi),heel=fixed(Q,back);
+  const roof=(A,B,from=z0,to=z1)=>{
    if(to-from<.001)return;
-   const ang=Math.atan2(Y-y,X-x),dx=-Math.sin(ang),dy=Math.cos(ang);
-   for(const [offset,t,c] of [[0,.075,timber?wood:white],[.126,.177,insulation],[.231,.033,grey]]){
-    span(x+dx*offset,y+dy*offset,X+dx*offset,Y+dy*offset,(to+from)/2,t,to-from,c);
+   for(const [t,T,c] of [[-depth,-.2165,timber?wood:white],[-.2165,-.033,insulation],[-.033,0,grey]]){
+    strip(A,B,t,T,(to+from)/2,to-from,c);
    }
    const n=Math.ceil((to-from)/.72);
-   for(let q=0;q<n;q++)span(x+dx*.266,y+dy*.266,X+dx*.266,Y+dy*.266,from+(q+.5)*(to-from)/n,.037,.032,alu);
+   for(let i=0;i<n;i++)strip(A,B,0,.033,from+(i+.5)*(to-from)/n,.032,alu);
   };
-  const fraction=id===18?(j===4?.35:.385):1;
-  const x=m-(m-a)*fraction,X=m,y=h+rise*(1-fraction),Y=h+rise;
-  if(x>a)slope(a,h,x,y);
-  slope(x,y,X,Y,z0,start);slope(x,y,X,Y,end,z1);
-  slope(m,Y,foot,h);
-  gable(f,a,m,foot,h,rise,z0+.075,finish);
-  gable(f,a,m,foot,h,rise,z1-.075,finish);
+  roof(eave,sill);roof(sill,head,z0,start);roof(sill,head,end,z1);
+  roof(head,ridge);roof(ridge,heel);
+  const openEnd=id===18&&j>0&&j<4;
+  cheek(z0+.075,finish);
+  if(!openEnd)cheek(z1-.075,finish);
   if(id===18){
    const face=j===4?z1:D/2-4.05;
-   if(j!==4)gable(f,a,m,b,h,rise,face-.075,wood);
+   if(j!==4)cheek(face-.075,wood);
+   const [rx,ry]=ridge(-bearing);
+   const y=p=>Math.min(ry+(p-rx)*Math.tan(up),ry+(p-rx)*Math.tan(down));
    for(let k=0;k<54;k++){
-    const p=(k+.5)/54,H=rise*Math.min(p/rake,(1-p)/(1-rake));
-    box(a+p*w,h+H/2,face+.043,w/54-.032,H,.086,k%2?0xb28257:0xa16f48);
+    const pitch=(right[0]-left[0])/54,p=left[0]+(k+.5)*pitch;
+    const ht=Math.min(y(p-pitch/2),y(p+pitch/2))-h;
+    box(p,h+ht/2,face+.043,pitch-.032,ht,.086,k%2?0xb28257:0xa16f48);
    }
-   box(x,(h+y)/2,cz,.133,y-h,d,white);
   }
   if(id===17){
    box((foot+b)/2,(h+5.4864)/2,cz,b-foot,h-5.4864,d,white);
    box((foot+b)/2,h+.07,cz,b-foot,.14,d,0x828c66);
-   for(const z of [(z0+start)/2,(end+z1)/2])box((a+foot)/2,(h+5.4864)/2,z,foot-a,h-5.4864,start-z0,white);
-   for(const e of [a,foot])box(e,h-.805,cz,.118,1.61,d,white);
+   for(const [p,q] of [[z0,start],[end,z1]])box((a+foot)/2,(h+5.4864)/2,(p+q)/2,foot-a,h-5.4864,q-p,white);
+   for(const x of [a+.059,foot-.059])box(x,(h+5.4864)/2,(start+end)/2,.118,h-5.4864,end-start,white);
   }
-  const angle=Math.atan2(Y-y,X-x),len=Math.hypot(X-x,Y-y);
+  // Longitudinal trimmers seat on the same section as the interrupted
+  // rafters. Shared mullions and rafter ends coincide at each panel joint.
+  const toe=fixed(P,lo+.08),cap=fixed(P,hi-.08),rake1=fixed(Q,bearing*mitre+.09),rake2=fixed(Q,back-.09);
+  const support=(A,B,z=cz,w=d)=>strip(A,B,-bearing,-depth,z,w,seat);
+  const bottom=fixed(P,.09),top=fixed(P,lo-.08);
+  if(id===18){support(eave,bottom);support(top,toe)}
+  else support(eave,toe);
+  support(cap,ridge);support(ridge,rake1);support(rake2,heel);
+  const frameAt=(z,w=.14)=>{
+   if(id===18)support(bottom,top,z,w);
+   support(toe,cap,z,w);support(rake1,rake2,z,w);
+  };
+  frameAt(z0+.075,.15);frameAt(z1-.075,.15);
+  for(let i=1;i<bays;i++)frameAt(start+i*dz);
+  if(start-z0>.15+.07)frameAt(start);
+  if(z1-end>.15+.07)frameAt(end);
+  if(id===18){
+   const face=D/2-4.05-.075;
+   if(j!==4)frameAt(face,.15);
+   for(const [p,q] of [[z0+.075,start],[j===4?end:face,z1-.075]]){
+    const n=Math.ceil((q-p)/2.08);
+    for(let k=1;k<n;k++)frameAt(p+(q-p)*k/n);
+   }
+  }
+  const [x,y]=P((lo+hi)/2,-.067);
   for(let k=0;k<bays;k++){
    const z=start+(k+.5)*dz;
-   const u=roofLight(f,(x+X)/2-.25*Math.sin(angle),(y+Y)/2+.25*Math.cos(angle),z,len,dz,angle,'Glazed roof slope',{timber,layers:[timber?'Timber rafter':'Roof trimmer','Curb and flashing','Inclined glazing','Pressure cap']});
+   const u=f.aperture('Glazed roof slope',x,y,z,hi-lo,dz,up,{timber,layers:[timber?'Timber rafter':'Roof trimmer','Curb and flashing','Inclined glazing','Pressure cap']});
+   frame(u,glass,seat);
    if(id===17||id===19){
     const diffuserY=id===17?h-.19:h-.39;
-    box((a+foot)/2,diffuserY,z,foot-a-.14,.018,dz-.035,glass,0,u,-1);
-    for(const xx of [a+.097,foot-.097])box(xx,diffuserY-.047,z,.076,.076,dz,alu,0,u,-1);
-    u.layers=['Roof trimmer','Horizontal diffuser','Insulated roof light','Ridge cap'];
-   }else{
-    for(const side of [-1,1]){
-     u.B(0,-.261,side*(dz/2-.05),len-.2,.073,.1,wood,1);
-     u.B(len*.5-.097,.088,side*dz*.37,.061,.042,.14,steel,4);
+    const l=id===17?a+.118:a,r=id===17?foot-.118:foot;
+    box((l+r)/2,diffuserY,z,r-l-.04,.018,dz,glass,0,u,-1);
+    for(const x of [l,r]){
+     const dir=x===l?1:-1;
+     box(x+dir*.01,(h+diffuserY-.009)/2,z,.02,h-diffuserY+.009,dz,alu);
+     box(x+dir*.04,diffuserY-.021,z,.08,.024,dz,alu,0,u,-1);
     }
-    if(id===16){
-     u.B(0,-.011,0,len-.141,.006,dz-.141,glass,3);
-     u.layers=['Glulam grid','Shed flashing','Low-E triple glazing','Pressure cap'];
+    u.layers=['Roof trimmer','Horizontal diffuser','Insulated roof light','Ridge cap'];
+   }
+   if(id===16){
+    u.B(0,-.011,0,u.L-.141,.006,dz-.141,glass,3);
+    u.layers=['Glulam grid','Shed flashing','Low-E triple glazing','Pressure cap'];
+   }
+   // Folded edges sit wholly outside the glass and clear the standing seams.
+   for(const s of [-1,1]){
+    const joint=dz*.31;
+    for(const [l,r] of [[-dz/2,-joint-.018],[-joint+.018,joint-.018],[joint+.018,dz/2]]){
+     u.B(s*(u.L/2-.02),.076,(l+r)/2,.04,.018,r-l,alu,4);
     }
    }
-   u.B(len/2+.021,-.09,0,.042,.34,dz,alu,1);
-   u.B(-len/2-.023,-.121,0,.046,.374,dz,alu,1);
   }
-  const frameCount=Math.ceil(d/(id===18?2.08:id===16?4:2.75));
-  for(let k=0;k<=frameCount;k++){
-   const z=z0+.086+k*(d-.172)/frameCount;
-   for(const [xx,yy,XX,YY] of [[a,h,m,h+rise],[m,h+rise,foot,h]])span(xx,yy-.184,XX,YY-.184,z,.28,.14,id===16?wood:steel);
-   if(id===16)box((a+b)/2,h-.29,z,w,.21,.13,wood);
-  }
-  box(a,h-.12,cz,.24,.24,d,timber?wood:steel);
-  box(a,h+.02,cz,.34,.038,d,alu);
-  for(const s of [-1,1])box(a+s*.16,h+.09,cz,.018,.12,d,alu);
  }
  let edge=-W/2;
  widths.forEach((w,j)=>{
@@ -595,7 +693,8 @@ function clinic(f){
    const z=ends[k-1],Z=ends[k];
    if(k===1||(k===2&&x===B))continue;
    if(k===2&&x===L){
-    box(inner,4.63,(z+Z)/2,.036,2.58,Z-z,glass);
+    for(const d of [z+.131,Z-.131])box(inner,4.45,d,.124,2.22,.052,steel);
+    box(inner,4.45,(z+Z)/2,.036,2.22,Z-z-.314,glass);
     continue;
    }
    box(inner,4.63,(z+Z+.9)/2,.15,2.58,Z-z-.9,oak);
@@ -631,12 +730,12 @@ function clinic(f){
  }
  // Folded gray street screen. The waiting room window rises past the
  // upper slab. A separate recessed metal gate fronts the drive.
- wall(f,false,8.31,L,R,0,H,.085,skin,[[-4.99,-2.09,0,2.44],[B+.12,4.98,0,3.95,4]]);
+ wall(f,false,8.3615,L,R,0,H,.085,skin,[[-4.99,-2.09,0,2.44],[B+.12,4.98,0,3.95,4]]);
  box(-3.54,1.22,6.05,2.9,2.44,.064,0x746f69);
  for(let i=0;i<72;i++){
   const x=L+(i+.5)*(R-L)/72;
   const sill=x>=-4.99&&x<=-2.09?2.44:x>=B+.12&&x<=4.98?3.95:0;
-  box(x,(H+sill)/2,8.368,.018,H-sill,.031,0x9c9da0);
+  box(x,(H+sill)/2,8.4195,.018,H-sill,.031,0x9c9da0);
  }
  // Both rooms and the hall look across the open court.
  wall(f,false,-1.51,L,A,3.34,H,.18,oak,[[-4.89,-1.73,4.12,5.31,4]]);
@@ -651,41 +750,41 @@ function clinic(f){
  box((B+R)/2,4.63,-.25,R-B-.28,2.58,.11,oak);
  function hip(x,X,z,Z,xc,zc,width,depth,top){
   const corners=(a,b,c,d,y)=>[v(a,y,c),v(b,y,c),v(b,y,d),v(a,y,d)];
-  const bottom=corners(x,X,z,Z,H);
-  const head=corners(xc-width/2,xc+width/2,zc-depth/2,zc+depth/2,top);
+  const bottom=corners(x,X,z,Z,H),head=corners(xc-width/2,xc+width/2,zc-depth/2,zc+depth/2,top);
+  const u=f.aperture('Truncated hip skylight',xc,top+.3205,zc,width,depth,0,{layers:['MDF lining and steel tubes','Metal upstand','Insulated roof glass','Cap and drip']});
+  frame(u);
+  // All four faces finish at the underside of the curb. Hip mitres use
+  // the common inset corner of each lining, rail and outer weather sheet.
   for(let i=0;i<4;i++){
    const j=(i+1)%4;
-   const count=Math.ceil(bottom[i].distanceTo(bottom[j])/.64);
-   for(let k=1;k<count;k++){
-    const a=bottom[i].clone().lerp(bottom[j],k/count),b=head[i].clone().lerp(head[j],k/count);
-    const N=b.clone().sub(a).cross(bottom[j].clone().sub(bottom[i])).normalize();
-    if(N.y<0)N.negate();
-    strut(a.addScaledVector(N,.144),b.addScaledVector(N,.144),.025,alu);
+   const corner=(k,h,d)=>bottom[k].clone().lerp(head[k],h)
+    .add(v(k===0||k===3?d:-d,0,k<2?d:-d));
+   function face(a,b,t,T,c,layer,l=0,r=1){
+    const ring=h=>{
+     const line=(d,k)=>corner(i,h,d).lerp(corner(j,h,d),k);
+     return [line(t,l),line(t,r),line(T,r),line(T,l)];
+    };
+    loft(f,ring(a),ring(b),c,u,layer);
    }
+   face(0,1,.024,.034,skin,1);
+   face(0,1,.034,.050,0x453f39,-1);
+   face(0,1,.130,.148,oak,-3);
+   const n=Math.ceil(bottom[i].distanceTo(bottom[j])/.64);
+   for(let k=1;k<n;k++)face(0,1,0,.024,alu,1,(k-.025)/n,(k+.025)/n);
+   // Tubes lie in the cavity and stop at the horizontal bearer. The end
+   // of a cross rail is trimmed to the inside edge of each hip rib.
+   const edge=.08/(head[i].distanceTo(head[j])-.18);
+   for(const [l,r] of [[0,edge],[1-edge,1]])face(0,1,.05,.13,steel,-2,l,r);
+   const half=.02/(top-H);
+   for(let k=1;k<5;k++)face(k/5-half,k/5+half,.07,.11,steel,-2,edge,1-edge);
   }
-  const u=roofLight(f,xc,top+.23,zc,width,depth,0,'Truncated hip skylight',{layers:['MDF lining and steel tubes','Metal upstand','Insulated roof glass','Cap and drip']});
-  // 80 mm hip tubes and 40 mm cross rails under the ventilated
-  // weather skin, as shown in BAarqs' axonometric. Each belongs to its well.
-  for(let i=0;i<4;i++){
-   const j=(i+1)%4;
-   strut(bottom[i],head[i],.08,steel,u,-2);
-   strut(head[i],head[j],.08,steel,u,-2);
-   for(let k=1;k<5;k++){
-    const A=bottom[i].clone().lerp(head[i],k/5),B=bottom[j].clone().lerp(head[j],k/5);
-    strut(A,B,.04,steel,u,-2);
-   }
-   const pts=[bottom[i],bottom[j],head[j],head[i]];
-   sheet(f,pts,.018,oak,-.061,u,-3);
-   sheet(f,pts,.016,0x453f39,.043,u,-1);
-   sheet(f,pts,.01,skin,.112,u,1);
-  }
-
   for(const s of [-1,1]){
-   u.B(0,-.154,s*(depth/2-.068),width-.2,.14,.136,wood);
+   u.B(s*(width/2-.074),-.2725,0,.148,.096,depth,steel);
+   u.B(0,-.2725,s*(depth/2-.074),width-.296,.096,.148,steel);
    u.B(s*(width/2+.047),-.043,0,.094,.022,depth+.18,alu,4);
-   u.B(s*(width/2+.084),-.11,0,.02,.112,depth+.18,alu,4);
+   u.B(s*(width/2+.084),-.18725,0,.02,.2665,depth+.18,alu,4);
    u.B(0,-.043,s*(depth/2+.045),width,.022,.09,alu,4);
-   u.B(0,-.11,s*(depth/2+.08),width,.112,.02,alu,4);
+   u.B(0,-.18725,s*(depth/2+.08),width+.148,.2665,.02,alu,4);
   }
  }
  hip(L,R,-8.3,-1.51,-.25,-4.9,5.89,1.59,7.46);
@@ -695,11 +794,7 @@ function clinic(f){
  }
  hip(A,B,1,4.55,-.23,2.84,.92,1.6,6.89);
  hip(A,B,4.55,8.3,-.23,6.45,1.23,1.7,8.11);
- for(const x of [A,B]){
-  box(x,H-.09,4.65,.22,.045,7.3,steel);
-  for(const s of [-1,1])box(x+s*.1,H-.02,4.65,.02,.1,7.3,alu);
 
- }
 }
 // Newport, Australia. The 24 column locations form a 5 by 3 grid of bays.
 // Model each triangle once, then transform the glass, caps, bolt guides,
@@ -708,7 +803,7 @@ function prayerHall(f){
  const {box}=f,bay=8.2,cross=8.8,w=5*bay,d=3*cross,h=7.17;
  const split=bay/2;
  box(0,.1,0,w,.2,d,0xb9b4a0);
- box(-bay,.211,0,3*bay-.26,.022,d-.58,0xc4bdae);
+ box(-bay,.211,0,3*bay-.8,.022,d-.58,0xc4bdae);
  // Plan and section A–A. Three bays of prayer space face the pool and
  // qibla wall. The last two bays continue over the screened verandah.
  for(let i=0;i<=5;i++)for(let j=0;j<=3;j++){
@@ -724,7 +819,7 @@ function prayerHall(f){
   if(j<3)box(x,h-.107,z+cross/2,.23,.214,cross-.46,stone);
  }
  for(const s of [-1,1]){
-  const z=s*(d/2+.24);
+  const z=s*(d/2+.285);
   wall(f,false,z,-w/2,split,.2,3.64,.23,stone,[
    [-19.91,-12.53,.2,3.43,6],[-12.02,-4.4,.2,3.43,6],[-3.86,3.8,.2,3.43,6]]);
   box(-bay,5.405,z,3*bay,3.53,.24,stone);
@@ -732,29 +827,33 @@ function prayerHall(f){
   box(1.5*bay,5.405,z,2*bay,3.53,.037,glass);
   for(let k=0;k<72;k++)box(split+(k+.5)*2*bay/72,5.405,z+s*.117,.056,3.53,.18,0x75a99b);
  }
- for(const x of [-w/2-.21,split-.21,w/2+.21]){
-  const base=x>w/2?3.64:.2,head=x<-w/2?3.43:h;
+ for(const x of [-w/2-.31,split-.31,w/2+.31]){
+  const interior=x>-w/2&&x<w/2;
+  const base=x>w/2?3.64:.2,head=x<-w/2?3.43:interior?h-.214:h;
+  const pitch=(d-.066)/18;
+  box(x,(head+base)/2,-d/2+.033,.11,head-base,.066,white);
   for(let k=0;k<18;k++){
-   const z=cross*((k+.5)/6-1.5);
-   box(x,(head+base)/2,z,.028,head-base,cross/6-.066,glass);
-   box(x,(head+base)/2,z+cross/12-.033,.11,head-base,.066,white);
+   const z=-d/2+.033+(k+.5)*pitch;
+   box(x,(head+base)/2,z,.028,head-base,pitch-.066,glass);
+   box(x,(head+base)/2,z+pitch/2,.11,head-base,.066,white);
    if(x>w/2)for(let t=0;t<6;t++){
     box(x+.132,(head+base)/2,z+(t-2.5)*cross/36,.17,head-base,.058,0x75a99b);
    }
   }
   if(x<-w/2)box(x,(head+h)/2,0,.29,h-head,d,0x965b39);
-  box(x,h+.15,0,.27,.3,d,stone);
+  if(!interior)box(x,h+.15,0,.27,.3,d,stone);
+  else for(let j=-1;j<=1;j++)box(x,h-.107,j*cross,.11,.214,cross-.23,white);
  }
  // Open stair slot through the raised prayer gallery.
  box(1.5*bay,3.51,-1.32,2*bay,.26,d-2.64,stone);
  box(1.5*bay+3.8,3.51,d/2-1.32,2*bay-7.6,.26,2.64,stone);
- box(split+.09,4.15,-1.32,.08,1.02,d-2.64,glass);
- box(split+.09,4.69,-1.32,.084,.06,d-2.64,steel);
+ box(split+.29,4.15,-1.32,.08,1.02,d-2.64,glass);
+ box(split+.29,4.69,-1.32,.084,.06,d-2.64,steel);
  stair(f,split,.2,d/2-1.32,7.6,3.44,2.09,21);
  for(const z of [-cross,0,cross]){
   for(const p of [-1,1]){
    box(1.5*bay+p*.96,.46,z,1.78,.52,1.22,stone);
-   box(1.5*bay+p*.96,.723,z,1.6,.014,.99,glass);
+   box(1.5*bay+p*.96,.727,z,1.6,.014,.99,glass);
   }
  }
  // West reflecting pool and the folded concrete outer wall.
@@ -775,29 +874,39 @@ function prayerHall(f){
   const q=new T.Quaternion().setFromAxisAngle(v(0,1,0),k*pi/2);
   const place=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(x,0,z);
   const start=f.parts.length,side=1.51,depth=1.51,base=h+.28,top=base+2.97;
-  const p=v(0,base,-side),r=v(0,base,side),apex=v(depth,base,0);
-  const tip=v(depth,top-.48,0),P=v(0,top,-side),R=v(0,top,side);
-  deck.holes.push(new T.Path([p,r,apex].map(a=>{
+  const back=.2245,p=v(back,base,-side),r=v(back,base,side),apex=v(depth,base,0);
+  const height=X=>top-.48*(X-back)/(depth-back);
+  const crown=a=>v(a.x,height(a.x),a.z);
+  const inset=.15,inner=v(depth-(depth-back)*inset/side,base,0);
+  // Leave slab under both cheeks. The hole follows their inside arris.
+  const jamb=a=>v(back,base,Math.sign(a.z)*(side-inset));
+  deck.holes.push(new T.Path([jamb(p),jamb(r),inner].map(a=>{
    const b=a.clone().applyMatrix4(place);
    return new T.Vector2(b.x,-b.z);
   })));
 
-  const u=roofLight(f,0,(top+base)/2,0,top-base,side*2,pi/2,'Coloured triangular lantern',{
+  const L=top-base-.16;
+  const u=f.aperture('Coloured triangular lantern',0,(top+base)/2,0,L,side*2,pi/2,{
    color,reach:depth,layers:['Concrete cheek and trimmer','Drained sill','Coloured glass','Gold projecting hood']});
-  for(const [a,b] of [[p,P],[r,R]]){
-   sheet(f,[a,apex,tip,b],.106,golden,-.053,u,0);
-   f.strut(a,apex,.132,stone,u,0);
-   f.strut(b,tip,.084,steel,u,1);
+  frame(u,color);
+  // The angled cheek begins behind the full depth of the mullion.
+  // Its inner and outer corners terminate on a shared mitre at the apex.
+  for(const a of [p,r]){
+   const ring=[a,apex,inner,jamb(a)];
+   const low=ring.map(b=>b.clone().add(v(0,.132,0)));
+   const high=ring.map(crown);
+   const rail=high.map(b=>b.clone().sub(v(0,.084,0)));
+   loft(f,ring,low,stone,u,0);
+   loft(f,low,rail,golden,u,0);
+   loft(f,rail,high,steel,u,0);
   }
-  sheet(f,[P,R,tip],.093,golden,0,u,4);
-  u.B(-1.523,-.08,0,.076,.35,side*2,alu,1);
-  u.B(-1.531,.11,0,.104,.03,side*2,alu,1);
-  u.B(1.545,.194,0,.086,.485,side*2+.075,golden,4);
-  u.B(1.411,.43,0,.19,.036,side*2+.075,golden,4);
-  for(const s of [-1,1]){
-   u.B(1.407,.171,s*1.26,.19,.38,.052,steel,4);
-   u.B(0,-.096,s*(side-.063),2.772,.149,.04,steel,1);
-  }
+  const roof=[p,r,apex].map(crown);
+  loft(f,roof,roof.map(b=>b.clone().add(v(0,.093,0))),golden,u,0);
+  u.B(-L/2-.04,-.03725,0,.08,.3745,side*2,alu,1);
+  u.B(L/2+.04,-.03725,0,.08,.3745,side*2,steel);
+  u.B(L/2+.1265,.11025,0,.093,.6695,side*2,golden,4);
+  u.B(L/2+.084,.454,0,.178,.018,side*2,golden,4);
+  for(const s of [-1,1])u.B(L/2+.04,.2975,s*1.26,.08,.295,.052,steel,4);
   for(const part of f.parts.slice(start))part.m.premultiply(place);
   u.origin.applyMatrix4(place);u.normal.applyQuaternion(q);u.along.applyQuaternion(q);
   for(const pair of u.guides)for(const end of pair)end.applyMatrix4(place);

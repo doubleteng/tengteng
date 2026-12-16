@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {alu,steel,v} from './fabric.js?v=build6';
+import {alu,steel,v} from './fabric.js?v=trim8';
 
 // One instanced volume for all segments. Fade the silhouette of each column.
 // Position and length are the world-space BVH intersections, independent of view.

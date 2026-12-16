@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,grey,glass,steel,alu,seal,white} from './fabric.js?v=build6';
+import {v,grey,glass,steel,alu,seal,white} from './fabric.js?v=trim8';
 
 // NAMELESS / RW Concrete Church. The plan is read west to east (a) and
 // north to south (b). North is model -X. Dimensions in metres. Survey
@@ -47,33 +47,35 @@ export function rw(f,turn){
    const {B,bolt}=u,finish=opts.ribbon?light:dark;
    const vent=opts.vent,bar=opts.bar||.036,bite=.009;
    const special=opts.cross,thick=opts.thick||.024;
+   const gasket=.017-thick/2,seat=.017-gasket/2;
    const cut=[b,...(opts.rails||[]),h];
    const ends=[0,...cut.slice(1,-1).map(k=>k-b),height];
-   function transom(s,span,depth){
-    B(s,-depth/2-.018,0,span,depth,width,finish,1);
-    B(s,-.0145,0,span,.005,width,seal,2,false);
-    B(s,.0145,0,span,.005,width,seal,4,false);
-    B(s,.022,0,span,.010,width,alu,4);
-    B(s,.035,0,span,.016,width,finish,4);
+   function transom(s,span,depth,run=width){
+    B(s,-depth/2-.018,0,span,depth,run,finish,1);
+    B(s,-seat,0,span,gasket,run,seal,2,false);
+    B(s,seat,0,span,gasket,run,seal,4,false);
+    B(s,.022,0,span,.010,run,alu,4);
+    B(s,.035,0,span,.016,run,finish,4);
    }
    for(const sign of [-1,1]){
     transom(sign*(height-bar)/2,bar,.112);
     const pos=sign*(width-bar)/2;
     B(0,-.076,pos,height-2*bar,.116,bar,finish,1);
-    B(0,-.0145,pos,height-2*bar,.005,bar,seal,2,false);
-    B(0,.0145,pos,height-2*bar,.005,bar,seal,4,false);
+    B(0,-seat,pos,height-2*bar,gasket,bar,seal,2,false);
+    B(0,seat,pos,height-2*bar,gasket,bar,seal,4,false);
     B(0,.029,pos,height-2*bar,.024,bar,finish,4);
     for(const side of [-1,1]){
      const axis=sign*(height/2-.5*bar),r=side*(width/2-Math.min(.14,width*.19));
      // Sill/head angles return to the concrete, clear of the glass pocket.
      B(axis,-.137,r,bar,.014,.097,steel,1);
-     B(sign*(height/2-.004),-.166,r,.008,.044,.097,steel,1);
+     const leg=Math.max(.004,Math.min(.044,.23-depth-.144));
+     B(sign*(height/2-.004),-.144-leg/2,r,.008,leg,.097,steel,1);
      bolt(axis,.044,r,.184,.009,5);
     }
    }
    for(let i=1;i<ends.length-1;i++){
     const crossing=special&&Math.abs(cut[i]-special)<.001;
-    transom(ends[i]-height/2,crossing?.079:.047,crossing?.203:.118);
+    transom(ends[i]-height/2,crossing?.079:.047,crossing?.203:.118,width-2*bar);
    }
    for(let i=0;i<ends.length-1;i++){
     const y=(ends[i]+ends[i+1]-height)*.5;
@@ -86,15 +88,20 @@ export function rw(f,turn){
      B(py,0,side*(paneW-.008)/2,paneH,thick-.012,.008,seal,3,false);
      B(py+side*(paneH-.008)/2,0,0,.008,thick-.012,paneW-.016,seal,3,false);
      if(vent===i){
-      B(py,.022,side*(paneW-.037)/2,paneH-.05,.018,.019,dark,4);
+      B(py,.022,side*(paneW-.037)/2,paneH-.055,.018,.019,dark,4);
       B(py+side*(paneH-.037)/2,.022,0,.018,.018,paneW-.018,dark,4);
      }
     }
    }
    // The drip nose projects clear of the jamb. The anchors stay behind
    // the outer gasket line when the caps and glazing are separated.
-   B(-height/2+.003,.081,0,.006,.078,width,alu,2);
-   B(-height/2-.010,.117,0,.02,.006,width,alu,2);
+   // The projecting hall has a deeper sill and a solid central cross.
+   const lip=Math.max(.12,depth+.018);
+   const lo=special&&Math.abs(s-3.5)<.001?.057:0;
+   const hi=width-(special&&Math.abs(e-3.5)<.001?.057:0);
+   const center=(width-lo-hi)/2;
+   B(-height/2+.003,(lip+.043)/2,center,.006,lip-.043,hi-lo,alu,2);
+   B(-height/2-.010,lip-.003,center,.02,.006,hi-lo,alu,2);
    u.layers=['Frame and concrete anchors','Gaskets and sill flashing',
     Math.round(thick*1000)+' mm insulated glazing','Pressure plates and caps','Cap screws'];
    if(angle)turn(count,part,angle,x,z);
@@ -105,6 +112,12 @@ export function rw(f,turn){
     typeof options==='function'?options(j):options);
   }
   return {w,panel,bay,strip};
+ }
+ // Form a single mitred post between skew walls, stopping at each jamb.
+ function corner(A,P,Q,trim,b,h,c=rc){
+  const toward=point(P,A,trim/length(P,A)),away=point(P,Q,trim/length(P,Q));
+  const back=([a,d],U,V)=>[a-(V[1]-U[1])*.23/trim,d+(V[0]-U[0])*.23/trim];
+  slab([toward,P,away,back(away,P,away),back(toward,toward,P)],h,h-b,[],c);
  }
  const north=edge(N,NE),east=edge(NE,E),rear=edge(SE,S),west=edge(S,W);
  // The lower level extends beneath the north approach, not the third-floor hall.
@@ -142,7 +155,7 @@ export function rw(f,turn){
  for(const a of [.25,1.69,3.46])wall(a,9.22,a+.8,9.45,0,20.01);
  wall(32.9,13.6,33.15,19.6,0,20.25);
  wall(29.87,13.6,32.9,13.86,0,20.01);
- wall(29.87,15.0,30.15,19.4,0,20.01);
+ wall(29.87,15.0,30.15,19.37,0,20.01);
  wall(29.87,13.86,30.15,14.14,0,20.01);
  // Front and rear bearing lines on the four plans. Keep the chapel clear
  // between its side columns. The centre line ends at the sanctuary floor.
@@ -154,7 +167,11 @@ export function rw(f,turn){
    cols(a,18.37,lo,hi,1);
    if(lo<9.9)cols(a,8.91,lo,hi);
   }
-  cols(29.28,.23,lo,hi,1);
+  // Keep the final column on its grid and chamfer the outside corner
+  // to the inner face of the oblique wall.
+  const intercept=NE[0]-.23*east.w/E[1],slope=(E[0]-NE[0])/E[1];
+  slab([[28.98,.23],[intercept+.23*slope,.23],[29.58,(29.58-intercept)/slope],
+   [29.58,1.23],[28.98,1.23]],hi,hi-lo);
   if(lo<9.9)cols(31.55,8.91,lo,hi);
  }
  // Pilotis shelter the east courtyard. Only the recessed entry and the
@@ -162,20 +179,24 @@ export function rw(f,turn){
  wall(.24,0,7.06,.23,0,3.3,0x747579);
  for(let n=1;n<10;n++)wall(.26,0,7.04,.013,n*.33-.009,n*.33,steel);
  wall(0,-1.43,13.61,0,3.3,3.46,0x81898b);
- edge([7.06,1.23],[13,1.23]).strip('Lobby doors',0,5.94,.02,3.3,6,0,{rails:[2.6],inset:.054});
- edge([7.06,3.97],[13,3.97]).strip('Inner lobby screen',0,5.94,.02,3.3,6,0,{rails:[2.6],inset:.054});
+ edge([7.06,1.23],[13,1.23]).strip('Lobby doors',.05,5.89,.02,3.3,6,0,{rails:[2.6],inset:.054});
+ edge([7.06,3.97],[13,3.97]).strip('Inner lobby screen',.05,5.89,.02,3.3,6,0,{rails:[2.6],inset:.054});
  for(const a of [7.06,13])wall(a-.05,1.05,a+.05,3.97,0,3.3);
  edge([13.6,3.97],[13.6,8.91]).strip('Courtyard window',0,4.94,0,3.3,4,0);
  wall(13.36,1.23,13.6,3.97,0,3.3);
  wall(13.36,10.37,13.6,13.3,0,3.3);
  wall(13.36,13.62,13.6,18.37,0,3.3);
  edge([13.6,13.3],[13.6,13.62]).bay('Courtyard slit',0,.32,0,3.3,0);
- wall(1.65,11.38,5.13,11.52,0,3.3);
+ wall(1.9,11.38,5.13,11.52,0,3.3);
  wall(6.4,11.38,13.36,11.52,0,3.3);
  wall(6.47,12.86,6.65,18.37,0,3.3);
  const bevel=edge([5.75,19.6],[.59,9.45]);
- bevel.strip('Ground floor bevel',0,bevel.w,0,3.3,12,0);
- edge([13.6,19.6],[5.75,19.6]).strip('Prayer room window',0,7.85,0,3.3,9,0);
+ // Leave a solid corner between oblique frames. An untrimmed jamb would
+ // drive the sill, gaskets and both lites through the neighbouring bay.
+ corner(SE,[5.75,19.6],[.59,9.45],.15,0,3.3,dark);
+ bevel.panel(bevel.w-.16,bevel.w,0,3.3,.23,dark);
+ bevel.strip('Ground floor bevel',.15,bevel.w-.16,0,3.3,12,0);
+ edge([13.6,19.6],[5.75,19.6]).strip('Prayer room window',0,7.7,0,3.3,9,0);
  for(const a of axes)wall(a-.3,1.23,a+.3,18.37,3.36,4.26);
  slab(deck,3.36,.06,stairs,0xaaa8a0);
  // The second-storey openings are isolated punched groups. Their lower
@@ -203,11 +224,12 @@ export function rw(f,turn){
  punched(east,9.57,16.65,1.82,3.3,7.32,2,'East corridor window');
  east.panel(11.39,east.w,3.3,16.65);
  west.panel(0,west.w-5.06,3.3,16.65);
- punched(west,west.w-5.06,9.9,5.06,4.5,8.09,4,'West stair lobby window');
+ west.panel(west.w-.13,west.w,3.3,16.65);
+ punched(west,west.w-5.06,9.9,4.93,4.5,8.09,4,'West stair lobby window');
  west.panel(west.w-5.06,west.w-1.26,9.9,16.65);
- west.panel(west.w-1.26,west.w,9.9,11.47);
- west.bay('Antechamber return',west.w-1.26,west.w,11.47,12.87,9.9);
- west.panel(west.w-1.26,west.w,12.87,16.65);
+ west.panel(west.w-1.26,west.w-.13,9.9,11.47);
+ west.bay('Antechamber return',west.w-1.26,west.w-.13,11.47,12.87,9.9);
+ west.panel(west.w-1.26,west.w-.13,12.87,16.65);
  rear.panel(0,3.27,0,16.65);
  rear.panel(3.27,rear.w,3.3,4.5);
  rear.strip('South prayer hall window',3.27,26.09,4.5,8.07,15,4.5,{thick:.022,rails:[5.58]});
@@ -232,10 +254,10 @@ export function rw(f,turn){
  wall(0,-6.6,7,0,16.35,16.79);
  wall(0,-6.6,.36,0,9.9,16.35);
  wall(6.64,-6.6,7,0,9.9,16.35);
- wall(.36,-6.23,6.64,0,16.01,16.35,white);
- wall(.36,-6.23,.4,0,9.9,16.01,white);
- wall(6.6,-6.23,6.64,0,9.9,16.01,white);
- wall(.38,-6.23,6.62,0,9.90,9.925,0x595960);
+ wall(.36,-6.16,6.64,0,16.01,16.35,white);
+ wall(.36,-6.099,.4,0,9.9,16.01,white);
+ wall(6.6,-6.099,6.64,0,9.9,16.01,white);
+ wall(.38,-6.16,6.62,0,9.90,9.925,0x595960);
  for(let k=0;k<4;k++){
   const div=[.36,1.31,3.5,5.69,6.64];
   const side=k===0||k===3;
@@ -306,13 +328,19 @@ export function rw(f,turn){
   }
   side.panel(start,end,20.25,21.68,.13,rc,.16);
  }
- ribbon(north,7,north.w,25,[0,2,5,8,10,14,17,18,22]);
- ribbon(east,0,east.w,15,[2,5,8,11,14]);
- ribbon(west,0,west.w,12,[2,5,8,11]);
+ // Solid corner posts separate the ribbon from the two skew returns.
+ corner(N,NE,E,.19,16.65,21.71);
+ east.panel(east.w-.1,east.w,16.65,21.71);
+ corner(SE,S,W,.15,16.65,21.71);
+ west.panel(west.w-.13,west.w,16.65,21.71);
+
+ ribbon(north,7,north.w-.19,25,[0,2,5,8,10,14,17,18,22]);
+ ribbon(east,.19,east.w-.1,15,[2,5,8,11,14]);
+ ribbon(west,.15,west.w-.13,12,[2,5,8,11]);
  rear.panel(0,4.08,16.65,21.71);
  ribbon(rear,4.08,6.4,2,[0]);
  rear.panel(6.4,7.94,16.65,21.71);
- ribbon(rear,7.94,rear.w,22,[1,5,8,10,13,17,21]);
+ ribbon(rear,7.94,rear.w-.15,22,[1,5,8,10,13,17,21]);
  wall(32.9,13.6,33.15,19.6,20.25,21.71);
  for(const a of [13.11,18.48,23.74]){
   wall(a,1.23,a+.16,5.13,16.65,19.05);
@@ -322,7 +350,7 @@ export function rw(f,turn){
  for(const [a,A] of [[6.46,8.91],[10.13,13.11],[14.37,23.8]])wall(a,6.63,A,6.77,16.65,19.05);
  wall(6.46,6.77,6.62,11.84,16.65,19.05);
  wall(6.46,11.67,23.81,11.84,16.65,19.05);
- for(const [a,A] of [[2.23,10.51],[11.89,16.66],[17.91,29.87]])wall(a,13.51,A,13.68,16.65,19.05);
+ for(const [a,A] of [[2.45,10.51],[11.89,16.66],[17.91,29.87]])wall(a,13.51,A,13.68,16.65,19.05);
  for(const a of [13.07,18.09,25.28])wall(a,13.68,a+.16,18.37,16.65,19.05);
  // Tower open to the sky. Its west-facing void carries exposed crossbars.
  // Keep the front wall intact except for the roof-access door over the lobby.

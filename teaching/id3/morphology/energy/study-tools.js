@@ -1,4 +1,4 @@
-import {sectionPlane} from './sections.js?v=build6';
+import {sectionPlane} from './sections.js?v=trim8';
 export function studyTools(container,f,onCut,onSpacing,onScope){
  const el=document.createElement('div');
  el.className='en-tools';

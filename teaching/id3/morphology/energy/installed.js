@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,steel,alu,glass,seal,wood} from './fabric.js?v=build6';
+import {v,steel,alu,glass,seal,wood} from './fabric.js?v=trim8';
 
 // Pull the actual built enclosure triangles, including their offsets in the building.
 export async function installed(f,id){
@@ -32,16 +32,22 @@ export async function installed(f,id){
    c=glass;layer=3;
    // 2025 polycarbonate replacement. Match the inner shell to the imported
    // dome profile, allowing a perimeter air space between the two skins.
-   const reduction=v((size.x-.091)/size.x,(size.y-.052)/size.y,(size.z-.091)/size.z);
-   const center=b.getCenter(v());center.y=b.min.y;
-   f.solid(g,glass,at.clone().add(center).sub(center.clone().multiply(reduction)),reduction,undefined,u,2.5,false);
-   // Four domes share one coffer. The edge zone of the curb is wider than
-   // the cross frame. Centre the tray on the clear opening under each dome.
+   // The inner dome fits INSIDE the 1943 mm clear hole. Recess the
+   // flat perimeter of the second skin so it cannot pass through the
+   // first at the corners where the outer dome rises on a diagonal.
    const dx=Math.sign(3.048-mid.x%6.096)*.0235,dz=Math.sign(3.048-mid.z%6.096)*.0235;
+   const reduction=v(1.941/size.x,(size.y-.052)/size.y,1.941/size.z);
+   const center=b.getCenter(v());center.y=b.min.y;
+   const seat=u.at(dx,-.016,dz);
+   f.solid(g,glass,seat.sub(center.multiply(reduction)),reduction,undefined,u,2.5,false);
    for(const sign of [-1,1]){
-    u.B(sign*1.026,.008,0,.039,.008,2.084,seal,2);
+    u.B(dx+sign*.9585,-.022,dz,.026,.012,1.943,seal,2);
+    u.B(dx,-.022,dz+sign*.9585,1.891,.012,.026,seal,2);
+   }
+   for(const sign of [-1,1]){
+    u.B(sign*1.026,.008,0,.039,.008,2.091,seal,2);
     u.B(0,.008,sign*1.026,2.013,.008,.039,seal,2);
-    u.B(sign*1.026,.022,0,.039,.020,2.084,alu,4);
+    u.B(sign*1.026,.022,0,.039,.020,2.091,alu,4);
     u.B(0,.022,sign*1.026,2.013,.020,.039,alu,4);
     for(const s of [-1,1]){
      u.bolt(sign*1.026,.032,s*.831,.103,.011,5);
@@ -89,7 +95,10 @@ export async function installed(f,id){
     const coord=mid[widthAxis]+s*(normalAxis==='z'?-1:1)*width/2;
     const corner=Math.min(Math.abs(coord-roof.min[widthAxis]),Math.abs(coord-roof.max[widthAxis]))<.10;
     const lip=corner?.080:.060;
-    u.B(0,-.062,s*(width/2-.019),size.y,.052,.038,steel,1);
+    // Only 80 mm clear to the return at the corner posts. Trim the
+    // back shoe flush to that plane, retaining its bite on the inner lite.
+    const back=corner?.080:.088;
+    u.B(0,-(back+.036)/2,s*(width/2-.019),size.y,back-.036,.038,steel,1);
     u.B(0,.0405,s*(width/2-.019),size.y,.009,.038,seal,3.75);
     u.B(0,(lip+.045)/2,s*(width/2-.019),size.y,lip-.045,.038,alu,4);
     u.B(0,lip+.009,s*(width/2-.005),size.y,.018,.066,alu,4);
@@ -137,7 +146,8 @@ function galleryInterior({box,strut}){
  // different floors. Oak surrounds follow the actual slab cuts.
  function infill(x,z,y,across,glazed){
   const rail=(s,dy,w,H,D,c)=>across?box(x+s,y+dy,z,w,H,D,c):box(x,y+dy,z+s,D,H,w,c);
-  const clear=module-.30;
+  // Columns step in by 45 mm per floor. Jambs bear on their faces.
+  const clear=module-(y===3.82?.39:y===7.6?.345:.30);
   rail(0,.464,clear,.928,.166,wood);
   rail(0,3.136,clear,.332,.166,wood);
   for(const q of [-1,1]){
@@ -181,10 +191,11 @@ function galleryInterior({box,strut}){
   }
   box(X-(edge+half)/2,levels[k+1]-.11,Z+(edge+half)/2,edge-half,.22,edge-half,0xb8b5a9);
  }
- for(const q of [-1,1])for(let i=0;i<14;i++){
+ // The cross pieces stop against each through bar in the glass-block grid.
+ for(let i=0;i<14;i++){
   const off=(i-6.5)*.265;
-  if(q===1)box(X+off,14.65,Z,.015,.064,3.46,steel);
-  else box(X,14.65,Z+off,3.46,.064,.015,steel);
+  box(X+off,14.65,Z,.015,.064,3.46,steel);
+  for(let k=-6;k<=6;k++)box(X+k*.265,14.65,Z+off,.25,.064,.015,steel);
  }
  for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++)box(X+i*.265,14.658,Z+j*.265,.25,.048,.25,glass);
 }
@@ -239,7 +250,8 @@ function readingInterior({box,strut}){
  for(let k=0;k<5;k++){
   const z=20.548+k*1.242;
   box(37.093,7.565,z,.021,4.55,1.206,glass);
-  box(37.093,7.565,z-.603,.08,4.55,.036,alu);
+  box(37.093,7.565,z-.621,.08,4.55,.036,alu);
+  if(k===4)box(37.093,7.565,z+.621,.08,4.55,.036,alu);
  }
 
  // Reading tables and low stacks are representative loose furnishings.
@@ -255,6 +267,6 @@ function readingInterior({box,strut}){
  for(const x of [6.94,21.86,24.38,26.9])for(const z of [7.1,15.17]){
   box(x,base+.763,z,.066,1.526,4.688,wood);
   for(const s of [-1,1])box(x,base+.763,z+s*2.366,.73,1.526,.044,alu);
-  for(let i=0;i<5;i++)box(x,base+.134+i*.34,z,.712,.031,4.688,0xe2ded4);
+  for(let i=0;i<5;i++)for(const q of [-1,1])box(x+q*.1945,base+.134+i*.34,z,.323,.031,4.688,0xe2ded4);
  }
 }

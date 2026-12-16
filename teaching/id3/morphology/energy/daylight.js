@@ -1,8 +1,8 @@
 import {site,solarDay} from './sites.js?v=build6';
-import {directExposure} from './exposure.js?v=build6';
+import {directExposure} from './exposure.js?v=trim8';
 import * as T from '../../lib/three.module.min.js';
 import {inventory} from './inventory.js?v=build6';
-import {v} from './fabric.js?v=build6';
+import {v} from './fabric.js?v=trim8';
 const D=Math.PI/180;
 export function sunVector(lat,dec,hour){
  const l=lat*D,d=dec*D,h=(hour-12)*15*D,c=Math.cos(d)*Math.cos(h);

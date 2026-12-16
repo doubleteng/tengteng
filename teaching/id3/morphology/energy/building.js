@@ -1,15 +1,15 @@
-import {otherWindows} from './other-windows.js?v=cut7';
-import {vaults} from './vaults.js?v=build6';
-import {academy} from './groningen.js?v=build6';
-import {finishes} from './finishes.js?v=cut7';
-import {bregenz} from './bregenz.js?v=cut7';
-import {fabric} from './fabric.js?v=build6';
-import {installed} from './installed.js?v=build6';
-import {walls} from './walls.js?v=cut7';
-import {roofs} from './roofs.js?v=build6';
-import {solarWest as solarMid} from './solarMid.js?v=build6';
-import {solarWest} from './solarWest.js?v=build6';
-import {solar} from './solar.js?v=build6';
+import {otherWindows} from './other-windows.js?v=trim8';
+import {vaults} from './vaults.js?v=trim8';
+import {academy} from './groningen.js?v=trim8';
+import {finishes} from './finishes.js?v=trim8';
+import {bregenz} from './bregenz.js?v=trim8';
+import {fabric} from './fabric.js?v=trim8';
+import {installed} from './installed.js?v=trim8';
+import {walls} from './walls.js?v=trim8';
+import {roofs} from './roofs.js?v=trim8';
+import {solarWest as solarMid} from './solarMid.js?v=trim8';
+import {solarWest} from './solarWest.js?v=trim8';
+import {solar} from './solar.js?v=trim8';
 
 export async function construct(project){
  const id=project.modelId,f=fabric();

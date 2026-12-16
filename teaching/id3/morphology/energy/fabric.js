@@ -132,7 +132,7 @@ export function frame(u,material=glass,sub=steel){
  };
  rim(b,0,-.13825,.1725,sub,1);
  rim(bite,clearance,-.046,.012,seal,2);
- rim(.31*b,.19*b,-.0055,.093,sub,1);
+ rim(.31*b,.19*b,-.0065,.091,sub,1);
  // A continuous sealed spacer closes the cavity between the lites.
  B(0,-.035,0,L-2*clearance,.010,W-2*clearance,glass,3);
  rim(.012,clearance,-.012,.036,seal,3);

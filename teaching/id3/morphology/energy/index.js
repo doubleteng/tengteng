@@ -90,7 +90,7 @@ export function mount(host,hash){
     }
     tabs.forEach(el=>el.onclick=()=>scene?scene.show(+el.dataset.stage):reading(+el.dataset.stage));
     reading(0);
-    import('./model.js?v=cut7').then(async({study})=>{
+    import('./model.js?v=trim8').then(async({study})=>{
       if(closed)return;
       scene=await study(view,p,(unit,i,loadView)=>{
         reading(i);

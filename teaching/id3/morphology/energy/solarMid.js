@@ -1,6 +1,6 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,stone,white,steel,alu,wood,glass} from './fabric.js?v=build6';
-import {photovoltaic} from './photovoltaic.js?v=build6';
+import {v,stone,white,steel,alu,wood,glass} from './fabric.js?v=trim8';
+import {photovoltaic} from './photovoltaic.js?v=trim8';
 
 // All geometry is in metres. Drawings place north on different sheet axes.
 // The same transform carries geometry, hardware, picking and each load route.
@@ -37,17 +37,88 @@ function pad(f,x,z,w=.4){
  f.box(x,.026,z,w+.18,.052,w+.18,steel);
  for(const a of [-1,1])for(const b of [-1,1])f.box(x+a*(w/2+.04),.074,z+b*(w/2+.04),.032,.044,.032,alu);
 }
-// Return one complete route through the nearest of four actual corner shoes.
-// Each foot bears over its entire width on a channel. The offset cleats tie
-// the two channel ends back to the common frame, even on tilted rack rows.
-function shoes(f,u,node,t,q,c=alu){
+// Plumb end cuts at a shared grid plane. A rotated box would extend
+// beyond that plane at one corner and leave the other corner open.
+export function plumbSpan(f,x,y,X,Y,z,h,d,c){
+ const part=f.box((x+X)/2,(y+Y)/2,z,Math.abs(X-x),h,d,c);
+ part.m.elements[1]=(Y-y)*Math.sign(X-x);
+ return part;
+}
+// Intersect all four corners of a cleat with the two host faces.
+// The endpoints A and B remain on the load route inside those hosts.
+export function faceTie(f,A,a,B,b,w,c,u=null){
+ const axis=B.clone().sub(A).normalize();
+ const side=axis.clone().cross(Math.abs(axis.y)<.9?v(0,1,0):v(1,0,0)).normalize();
+ const across=side.clone().cross(axis);
+ const ends=[[a,A,B],[b,B,A]].map(([p,P,Q])=>{
+  const inv=p.m.clone().invert();
+  const origin=P.clone().applyMatrix4(inv);
+  const delta=Q.clone().applyMatrix4(inv).sub(origin);
+  let distance=Infinity,face;
+  for(const k of ['x','y','z'])if(Math.abs(delta[k])>1e-9){
+   const t=(Math.sign(delta[k])*.5-origin[k])/delta[k];
+   if(t<distance){distance=t;face=k}
+  }
+  return {inv,origin,delta,distance,face,m:p.m};
+ });
+ if(ends[0].distance+ends[1].distance>=1)return;
+ const pts=[];
+ for(const {inv,origin,delta,distance,face,m} of ends){
+  const linear=new T.Matrix3().setFromMatrix4(inv);
+  for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+   const offset=side.clone().multiplyScalar(i*w/2).addScaledVector(across,j*w/2).applyMatrix3(linear);
+   const t=distance-offset[face]/delta[face];
+   pts.push(origin.clone().add(offset).addScaledVector(delta,t).applyMatrix4(m).sub(A));
+  }
+ }
+ const g=new T.BufferGeometry().setFromPoints(pts);
+ g.setIndex([0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);
+ f.solid(g,c,A,undefined,undefined,u,1);
+}
+// A short cleat between two bearing planes. Its end faces match the
+// slopes of the channel and purlin, including the second roof fall.
+// Reuse each profile across rows without baking world coordinates.
+const cleats=new Map();
+export function cleat(f,u,base,tip,c,width,lower,upper){
+ const delta=tip.clone().sub(base);
+ const key=[...delta,width,...lower,...upper].map(n=>Math.round(n*1e7)).join('/');
+ if(!cleats.has(key)){
+  const vertices=[];
+  for(const [p,slope] of [[v(),lower],[delta,upper]]){
+   for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    const x=i*width/2,z=j*width/2;
+    vertices.push(p.x+x,p.y+x*slope[0]+z*slope[1],p.z+z);
+   }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  const index=[0,1,2,0,2,3,4,6,5,4,7,6];
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4;
+   index.push(i,i+4,j+4,i,j+4,j);
+  }
+  g.setIndex(index);
+  cleats.set(key,g);
+ }
+ f.solid(cleats.get(key),c,base,undefined,undefined,u,1);
+}
+// Terminate each rack on its own side of the purlin. Adjacent rows
+// meet the same support without converging through its centreline.
+function shoes(f,u,node,t,q,beamHeight,transverse=false,c=white){
  const depth=-v(0,-.5,0).applyMatrix4(u.parts.find(p=>p.layer===1).m).sub(u.origin).dot(u.normal);
  const sx=u.L/2-.042,rz=u.W/2-.03;
+ let path;
  for(const b of [-1,1]){
   u.B(0,-depth-.032,b*rz,u.L,.064,.061,c,1);
-  for(const a of [-1,1])f.strut(u.at(a*sx,-depth-.063,b*rz),node(a,b),.051,c,u,1);
+  for(const a of [-1,1]){
+   const tip=u.at(a*sx,-depth-.064,b*rz),axis=node(a,b);
+   const base=transverse?v(tip.x,axis.y+beamHeight/2,axis.z-b*.026):
+    v(axis.x-a*.03,axis.y+beamHeight/2,tip.z);
+   cleat(f,u,base,tip,c,.044,[0,0],[Math.tan(u.a),0]);
+   if(a===t&&b===q)path=[['Module frame',u.at(t*sx,-.083,q*rz)],['Bearing channel',tip],['Bearing seat',base],['Purlin',axis]];
+  }
  }
- return [['Module frame',u.at(t*sx,-.083,q*rz)],['Bearing channel',u.at(t*sx,-depth-.063,q*rz)],['Purlin',node(t,q)]];
+ return path;
 }
 
 // SOM PS 62, second-floor plan and N–S section. Local X increases north.
@@ -81,12 +152,12 @@ function grimm(f,panel){
    for(let i=0;i<18;i++){
     const step=D/18,cz=(i-8.5)*step,fx=x+s*.28;
     for(const [base,h] of [[0,.94],[3.43,H-3.43]])box(fx,y+base+h/2,cz,.22,h,step-.012,precast);
-    box(fx,y+2.185,cz,.03,2.49,1.98,glass);
+    for(const [lo,hi] of [[.94,1.4965],[1.5635,3.43]])box(fx,y+(lo+hi)/2,cz,.03,hi-lo,1.98,glass);
     for(const sign of [-1,1]){
      box(fx,y+2.185,cz+sign*(step+1.98)/4,.22,2.49,(step-1.98)/2-.012,precast);
      const color=cls[(i+3*k)%4];
-     box(fx+s*.19,y+2.185,cz+sign*.99,.37,2.49,.079,color);
-     box(fx+s*.19,y+2.185+sign*1.245,cz,.37,.079,2.06,color);
+     box(fx+s*.295,y+2.185,cz+sign*.99,.37,2.411,.079,color);
+     box(fx+s*.295,y+2.185+sign*1.245,cz,.37,.079,2.06,color);
     }
     box(fx,y+1.53,cz,.07,.067,1.98,alu);
    }
@@ -106,7 +177,8 @@ function grimm(f,panel){
   const cz=s*15*dz;
   box(6.3,1.99,cz,20.2,3.66,.035,glass);
   box(6.3,6.35,cz,20.2,4,.035,glass);
-  for(let k=0;k<=10;k++)box(-3.8+2.02*k,H,cz,.075,2*H,.1,alu);
+  // The two jambs next to the inclined screen stay behind its end gap.
+  for(let k=0;k<=10;k++)box(-3.8+2.02*k,H,cz+(k>=9?s*.04:0),.075,2*H,.1,alu);
  }
  for(const x of [-3.8,16.4]){
   for(let j=6;j<36;j++){
@@ -127,12 +199,13 @@ function grimm(f,panel){
   const anchors=side?[-3,14.1]:grid.filter(x=>x>=x0&&x<=x1);
   for(const k of lines){
    const z=Z(k);
-   for(const offset of [.82,1.38])span(x0,a-offset,x1,b-offset,z,.081,.24,steel);
+   for(const offset of [.82,1.38])plumbSpan(f,x0,a-offset,x1,b-offset,z,.08,.24,steel);
    for(let i=0;i<n;i++){
     const x=X(i);
-    span(x,Y(x)-1.1,x+dx,Y(x+dx)-1.1,z,.48,.068,steel);
+    plumbSpan(f,x,Y(x)-1.1,x+dx,Y(x+dx)-1.1,z,.48,.068,steel);
    }
-   for(const x of [x0,x1])box(x,Y(x)-1.032,z,.084,.714,.108,steel);
+   if(x0===-33.4||side||x0===14.1)box(x0,a-1.1,z,.084,.48,.108,steel);
+   box(x1,b-1.1,z,.084,.48,.108,steel);
    for(const x of points){
     const y=Y(x)-1.42;
     box(x,(y+H*2)/2,z,.235,y-H*2,.235,steel);
@@ -153,7 +226,7 @@ function grimm(f,panel){
     const anchor=nearest(x,anchors),k=nearest(j+.5,lines),t=anchor<x?-1:1,q=k<=j?-1:1;
     const node=(s,r)=>v(X(i+(s+1)/2),Y(X(i+(s+1)/2))-.69,Z(j+(r+1)/2));
     const end=node(t,q),cross=Z(k);
-    const path=[...shoes(f,u,node,t,q),['Roof girder',v(end.x,end.y,cross)],['Roof girder',v(end.x,end.y-.13,cross)],['Roof girder',v(anchor,Y(anchor)-.82,cross)]];
+    const path=[...shoes(f,u,node,t,q,.18,false,alu),['Roof girder',v(end.x,end.y,cross)],['Roof girder',v(end.x,end.y-.13,cross)],['Roof girder',v(anchor,Y(anchor)-.82,cross)]];
     let support=anchor,zc=cross,top=Y(anchor)-1.38;
     if(side){
      support=anchor===-3?-3.8:16.4;
@@ -248,13 +321,14 @@ function malibu(f,panel){
  block(-1,-18.2,39,12,true);
  block(24.5,4.5,33,12,false);
  // Set the screen off the landing and connect it at the floor and eave.
- for(const y of [H+.04,H*2-.32])box(-1,y,-9.51,6.18,.128,.2,steel);
- for(const x of [-4.04,2.04])box(x,1.5*H,-9.51,.104,H,.104,steel);
- for(let i=0;i<44;i++)box(-4+i*.139,1.5*H-.14,-9.51,.036,H-.46,.106,screen);
+ // Return the screen to the wall below the primary steel.
+ const bottom=H+.084,head=7.09;
+ for(const y of [bottom,head])box(-1,y,-9.51,6.19,.128,.2,steel);
  for(const x of [-4.04,2.04]){
-  box(x,H,-10.85,.111,.155,2.68,steel);
-  box(x,2*H-.32,-10.85,.111,.155,2.68,steel);
+  box(x,(bottom+head)/2,-9.51,.104,head-bottom-.128,.104,steel);
+  for(const y of [bottom,head])box(x,y,-10.905,.111,.128,2.59,steel);
  }
+ for(let i=0;i<44;i++)box(-3.95+i*5.90/43,(bottom+head)/2,-9.51,.036,head-bottom-.128,.106,screen);
 
  // Upper gallery and canopy entry with the open stair stringers.
  const x=4.08;
@@ -269,7 +343,7 @@ function malibu(f,panel){
   box(sx,H-.43,-6.31,.165,.34,11.78,white);
   for(const z of [-.65,-6.3,-11.76])box(sx,(H-.6)/2,z,.15,H-.6,.15,white);
   for(let i=1;i<11;i++)box(sx,H+.51,-.42-i*.95,.038,1.02,.038,steel);
-  for(let i=1;i<=9;i++)box(sx,H+.113*i,-5.17,.026,.029,9.5,alu);
+  for(let i=1;i<=9;i++)box(sx+.032,H+.113*i,-5.17,.026,.029,9.5,alu);
  }
  for(let i=0;i<25;i++)box(x,H*(i+1)/25-.068,7.55-7.97*(i+.5)/25,3.1,.136,7.97/25,stone);
  // Pick up the outer end of the balcony on the concrete wall and a
@@ -277,7 +351,7 @@ function malibu(f,panel){
  box(-5.36,H-.429,-10.29,15.34,.338,.17,white);
  for(const x of [-12.91,-5.3,2.18])box(x,(H-.598)/2,-10.29,.156,H-.598,.154,white);
  for(let n=0;n<16;n++)box(-12.91+n,H+.51,-10.29,.04,1.02,.04,steel);
- for(let n=1;n<=9;n++)box(-5.36,H+.113*n,-10.29,15.34,.026,.026,alu);
+ for(let n=1;n<=9;n++)box(-5.36,H+.113*n,-10.323,15.34,.026,.026,alu);
  const cols=[1,5,7,9,11],rows=[1,6,11],top=7.83;
  // Ensure that no primary crosses the stair void. Two exposed flange
  // plates and a recessed web connect the white columns at each frame.
@@ -308,7 +382,7 @@ function malibu(f,panel){
   const ci=nearest(i+.5,cols),r=nearest(j+.5,rows),t=ci>i?1:-1,q=r>j?1:-1;
   const node=(a,b)=>v(X(i+(a+1)/2),top,z+b*.521);
   const base=node(t,q);
-  route(u,...shoes(f,u,node,t,q,white),
+  route(u,...shoes(f,u,node,t,q,.24),
    ['Cross girder',v(base.x,top,Z(r))],['Cross girder',v(base.x,top-.15,Z(r))],
    ['Cross girder',v(X(ci),top-.15,Z(r))],['Column head plate',v(X(ci),top-.641,Z(r))],
    ['Steel column',v(X(ci),.052,Z(r))],['Foundation',v(X(ci),-.42,Z(r))]);
@@ -337,7 +411,7 @@ function kendeda(f,panel){
  for(const i of [1,31]){
   for(let j=9;j<28;j++){
    const z=Z(j+.5);
-   box(X(i),4.44,z,.056,8.51,dz-.039,j>=20?grey:glass);
+   box(X(i),4.445,z,.056,8.51,dz-.054,j>=20?grey:glass);
    box(X(i),4.44,Z(j),.138,8.51,.054,steel);
   }
  }
@@ -366,8 +440,14 @@ function kendeda(f,panel){
   // interior. Parallel chords and diagonal webs stop at the same nodes.
   for(const y of [top-.22,top-1])box(x,y,0,.164,.14,29*dz,white);
   for(let j=0;j<29;j++){
-   strut(v(x,top-1,Z(j)),v(x,top-.22,Z(j+.5)),.066,white);
-   strut(v(x,top-.22,Z(j+.5)),v(x,top-1,Z(j+1)),.066,white);
+   // Seat diagonals against the inner chord faces. At a post line
+   // leave the full web width clear for the vertical stiffener.
+   for(const i of [j,j+1]){
+    const sign=i===j?1:-1;
+    const a=Z(i)+sign*(lines.includes(i)?.091:.056),b=Z(j+.5)-sign*.056;
+    const web=box(x,top-.61,(a+b)/2,.066,.64,.077,white);
+    web.m.elements[6]=b-a;
+   }
   }
   for(const j of lines){
    const z=Z(j),y=top-1.07;
@@ -395,10 +475,10 @@ function kendeda(f,panel){
  // below the low edges, with outlets beside the front glulam stubs.
  for(let i=0;i<8;i++)box(X(13),-.053*(i+1),Z(8.8)-i*.38,13,.106,.38,stone);
  for(let i=1;i<=32;i++){
-  const x=X(i-1)+.185;
-  box(x,top+.1645,0,.167,.029,29*dz,alu);
+  const x=X(i-1)+.34;
+  box(x,top+.155,0,.167,.01,29*dz,alu);
   box(x,top-.606,Z(9.53),.074,1.512,.074,alu);
-  for(const s of [-1,1])box(x+s*.075,top+.2005,0,.017,.043,29*dz,alu);
+  for(const s of [-1,1])box(x+s*.075,top+.168,0,.017,.016,29*dz,alu);
  }
  box(X(16),top-1.39,Z(9.53),32*dx,.056,.252,alu);
  for(const s of [-1,1])box(X(16),top-1.28,Z(9.53)+s*.114,32*dx,.164,.024,alu);
@@ -413,7 +493,7 @@ function kendeda(f,panel){
   const u=panel('Roof array',X(i+.5),top+.65,Z(j+.5),1.558,1.046,tilt,['Steel truss','Mounting rails','SunPower module','Clamps and bolts']);
   const k=nearest(i+.5,frames),l=nearest(j+.5,lines),t=k>i?1:-1,q=l>j?1:-1;
   const node=(a,b)=>v(X(i+(a+1)/2),top,Z(j+(b+1)/2));
-  const x=X(k),z=Z(l),s=Z(j+(q+1)/2),path=[...shoes(f,u,node,t,q,white),
+  const x=X(k),z=Z(l),s=Z(j+(q+1)/2),path=[...shoes(f,u,node,t,q,.3,true),
    ['Primary truss',v(x,top,s)],['Primary truss',v(x,top-.22,s)],['Primary truss',v(x,top-.22,z)]];
   const y=top-1.07;
   // Vertical web at the column centreline is shared by adjoining bays.
@@ -464,17 +544,17 @@ function pavilion(f,panel){
    }
    // Central suspended gutter, weather caps, and fabric tension fittings.
    for(const s of [-1,1]){
-    span(x+s*.045,h+1.322,x+s*.147,h+1.504,centre,.014,14*dz,alu);
-    box(x+s*.149,h+1.506,centre,.087,.037,14*dz,steel);
+    plumbSpan(f,x+s*.051,h+1.319,x+s*.126,h+1.437,centre,.014,14*dz,alu);
+    box(x+s*.13,h+1.462,centre,.062,.036,14*dz,steel);
    }
    box(x,h+1.319,centre,.102,.018,14*dz,alu);
    for(let j=0;j<=14;j++){
     const z=Z(j);
     for(const s of [-1,1]){
-     box(x+s*.178,h+1.382, z,.09,.217,.072,steel);
-     box(x+s*.178,h+.392,z,.216,.041,.04,alu);
+     box(x+s*.205,h+1.3768,z,.084,.2064,.072,steel);
+     box(x+s*.287,h+.392,z,.038,.041,.04,alu);
     }
-    box(x,h+1.492,z,.47,.024,.074,steel);
+    box(x,h+1.492,z,.494,.024,.074,steel);
    }
   }
   // 387 rotating assemblies. The north service notch follows the plan.
@@ -488,9 +568,9 @@ function pavilion(f,panel){
    for(let j=0;j<14;j++){
     const z=Z(j+.5);
     for(const side of [-1,1]){
-     span(x+dx/2,ya-.46,x+dx/2+side*(dx/2-.151),ya-.543,z,.034,dz-.086,glass);
-     span(x+dx/2,h+.23,x+dx/2+side*(dx/2-.268),h+.39,z,.018,dz,white);
-     box(x+dx/2+side*(dx/2-.263),h+.39,z,.026,.022,dz,alu);
+     plumbSpan(f,x+dx/2,ya-.46,x+dx/2+side*(dx/2-.162),ya-.543,z,.034,dz-.094,glass);
+     plumbSpan(f,x+dx/2,h+.23,x+dx/2+side*(dx/2-.307),h+.39,z,.018,dz-.04,white);
+     box(x+dx/2+side*(dx/2-.287),h+.39,z,.038,.022,dz-.04,alu);
     }
     if(service&&i===max-1&&j>=9)continue;
     const count=6+((slot++*197)%387<81?1:0);

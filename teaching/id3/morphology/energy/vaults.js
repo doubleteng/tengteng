@@ -1,13 +1,48 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,stone,white,steel,alu,wood,glass,seal,grey,frame} from './fabric.js?v=build6';
+import {v,stone,white,steel,alu,wood,glass,seal,grey,frame} from './fabric.js?v=trim8';
 const pi=Math.PI;
+// A shared cross-section gives adjacent roof layers the same cut line.
+// Sweep closed profiles rather than extending rotated boxes past their seats.
+function profile(points,depth){
+ const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
+ return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false}).translate(0,0,-depth/2);
+}
+function strip(bottom,top,depth){
+ return profile([...bottom,...top.slice().reverse()],depth);
+}
 function kahn(f){
- const {box,span}=f;
+ const {box,solid}=f;
  // 20 ft clear vault, two 2 ft piers and 6 ft service zone on a 30 ft grid.
  // The apron, court lengths and stairs follow the proportions of the upper plan.
  const foot=.3048,w=24*foot,d=104*foot,channel=6*foot,pitch=30*foot;
  const h=6.096-w/pi,depth=20*foot,west=3*pitch,east=6*pitch-channel;
- const reflector=kimbellWing(d/10);
+ const wingDepth=x=>-.69*(1-Math.pow(Math.max(0,1-x/1.065),1.68));
+ const reflector=kimbellWing(d/10,wingDepth);
+ const end=pi-.19,slot=w*(pi-end+Math.sin(end))/pi,throat=slot/2-.0355;
+ // The concrete, waterproofing and end lights follow the same cycloid.
+ // Clip the two shell ends vertically at the sides of the upstand.
+ function section(limit,r){
+  const length=limit===pi?w/2-.17:w/2-.17-throat;
+  return Array.from({length:25},(_,i)=>{
+   const a=limit*i/24,dx=(a-Math.sin(a))/(limit-Math.sin(limit));
+   return [-w/2+.17+length*dx-r*Math.cos(a/2)*(1-dx),w/(2*pi)*(1-Math.cos(a))+r*Math.sin(a/2)-.085*dx];
+  });
+ }
+ const soffit=section(end,0),crownY=soffit.at(-1)[1];
+ const edge=[...soffit,...soffit.map(([X,Y])=>[-X,Y]).reverse()];
+ const arch=edge.map(([X,Y])=>[X*(1-.146/(w/2-.17)),Y*(1-.146/crownY)]);
+ const crescent=strip(arch,edge,.042),infill=profile(arch,.14),court=profile(edge,.056);
+ const spring=h+w/pi,peak=spring-.105;
+ const smoothX=slot/2-.023,landing=smoothX+.05;
+ const cover=Array.from({length:17},(_,k)=>{
+  const t=k/8-1;
+  return [smoothX*t,-.066*t*t];
+ });
+ cover.unshift([-landing,-.066]);cover.push([landing,-.066]);
+ // Both hangers land on the unperforated line between rows of holes.
+ const rodX=1.065/3,dx=1.065/12;
+ const toe=[-1,0,1].map(q=>[rodX+q*.0115,wingDepth(rodX)+(wingDepth(rodX+q*dx)-wingDepth(rodX))*.0115/dx]);
+ const hanger=strip(toe,[[rodX-.0115,.18],[rodX+.0115,.18]],.024);
  // The west elevation looks over a raised approach and two reflecting pools.
  // Continue the retaining wall under the recessed entrance up to the central portico.
  const apron=d+1.2;
@@ -44,14 +79,18 @@ function kahn(f){
    for(let k=0;k<=14;k++)box(east-.19,-(depth+.48)/2,z+(k-7)*d/14,.10,depth-.48,.076,steel);
   }else{
    box(east-.14,-(depth+.48)/2,z,.28,depth-.48,d+1.2,0xc1b8a5);
-   box((east+lower)/2,-(depth+.48)/2,z+Math.sign(z)*(d/2+.45),east-lower-.5,depth-.48,.3,0xb7ad9c);
-   box((west+lower)/2,-(depth+.48)/2,z-Math.sign(z)*(d/2+.45),west-lower-.5,depth-.48,.3,stone);
+   box((east+lower-.024)/2,-(depth+.48)/2,z+Math.sign(z)*(d/2+.45),east-lower-.536,depth-.48,.3,0xb7ad9c);
+   box((west+lower+.256)/2,-(depth+.48)/2,z-Math.sign(z)*(d/2+.45),west-lower-.256,depth-.48,.3,stone);
   }
   // Service level columns, downstand beams and longitudinal enclosure.
   for(let j=1;j<count;j++){
    const x=start+j*pitch+w/2;
    for(const side of [-1,1]){
-    const pos=x+side*(w/2-.305);
+    let pos=x+side*(w/2-.305);
+    // Offset the two trimmers to the clear edge of the stair, and the
+    // last service beam to the back of the eastern glazing and its jambs.
+    if(i===1&&Math.abs(pos-stairX)<stairW/2+.191)pos=stairX+Math.sign(pos-stairX)*(stairW/2+.191);
+    if(j===count-1&&side>0)pos=east-.191-(i===1?.24:.28);
     box(pos,-.733,z,.382,.506,d-1.22,stone);
     for(const q of [-1,1])box(pos,-(depth+.986)/2,z+q*d/6,.382,depth-.986,.382,stone);
    }
@@ -78,7 +117,8 @@ function kahn(f){
    slab(x+w/2-.6096,x+w/2,stone);
    if(j<count-1)slab(x+w/2,x+w/2+channel,stone);
    if(j>0)for(const q of [-1,1])for(const s of [-1,1]){
-    box(x+q*(w/2-.305),-(depth+.48)/2,z+s*(d/2-.305),.61,depth-.48,.61,stone);
+    const setback=j===count-1&&q>0?(i===1?.24:.28):0;
+    box(x+q*(w/2-(.61+setback)/2),-(depth+.48)/2,z+s*(d/2-.305),.61-setback,depth-.48,.61,stone);
    }
    if(j<count-1){
     const cx=x+pitch/2;
@@ -88,30 +128,30 @@ function kahn(f){
      box(cx,h-.122,zz,channel,.244,len,stone);
      box(cx,h+.047,zz,channel,.094,len,0xc49e68);
      box(cx,h+.106,zz,channel,.024,len,grey);
-     for(const side of [-1,1])box(cx+side*(channel/2-.043),h+.18,zz,.086,.125,len,alu);
+     for(const side of [-1,1])box(cx+side*(channel/2-.043),h+.1805,zz,.086,.125,len,alu);
     }
 
     for(const sign of [-1,1]){
-     box(cx,h+.16,z+sign*(d/2-.1),channel,.084,.2,alu);
-     if(i!==1&&(sign===Math.sign(z)||j<3))box(cx,(h-.244)/2,z+sign*(d/2-.05),channel,h-.244,.10,glass);
+     box(cx,h+.16,z+sign*(d/2-.1),channel-.172,.084,.2,alu);
+     const reveal=j===0?.37:0;
+     if(i!==1&&(sign===Math.sign(z)||j<3))box(cx+reveal/2,(h-.244)/2,z+sign*(d/2-.05),channel-reveal,h-.244,.10,glass);
 
     }
    }
-   const arc=t=>[x+w*((t-Math.sin(t))/(2*pi)-.5),h+w/(2*pi)*(1-Math.cos(t))];
-   const end=pi-.19,slot=w*(pi-end+Math.sin(end))/pi;
-   const portico=j===0;
+   const portico=j===0,limit=portico?pi:end;
+   const inside=section(limit,0),outside=section(limit,.128),finish=section(limit,.17);
    for(const side of [-1,1]){
-    const pt=t=>arc(side<0?t:2*pi-t);
-    const len=portico?pi:end;
     for(const [a,length] of wings){
-     const zz=z+a+length/2;
-    for(let k=0;k<24;k++){
-     const A=pt(k*len/24),B=pt((k+1)*len/24);
-     span(...A,...B,zz,.128,length,stone,null,0,false);
-     span(A[0],A[1]+.093,B[0],B[1]+.093,zz,.042,length,grey,null,0,false);
-    }
-    box(x+side*(w/2-.09),h-.13,zz,.18,.27,length,stone);
-    if(!portico)box(x+side*(slot/2+.012),h+w/pi+.172,zz,.095,.326,length,alu);
+     const zz=z+a+length/2,at=v(x,h,zz),scale=v(-side,1,1);
+     solid(strip(inside,outside,length),stone,at,scale,undefined,null,0,false);
+     solid(strip(outside,finish,length),grey,at,scale,undefined,null,0,false);
+     box(x+side*(w/2-.09),h-.13,zz,.18,.26,length,stone);
+     if(!portico){
+      // Seat the upstand on the sloping last segment of the outer sheet.
+      const [X,Y]=finish.at(-1),[x0,y0]=finish.at(-2),base=Y-.095*(Y-y0)/(X-x0);
+      const curb=strip([[X-.095,base],[X,Y]],[[X-.095,w/pi+.335],[X,w/pi+.335]],length);
+      solid(curb,alu,at,scale);
+     }
     }
     for(const sign of [-1,1]){
      box(x+side*(w/2-.305),(h-.26)/2,z+sign*(d/2-.305),.61,h-.26,.61,stone);
@@ -130,18 +170,9 @@ function kahn(f){
         }
        }
       }
-      const arch=new T.Shape();
-      arch.moveTo(-w/2+.14,0);
-      for(let k=1;k<48;k++){
-       const [a,b]=arc(pi*k/24);
-       arch.lineTo((a-x)*.95,Math.max(0,b-h-.18));
-      }
-      arch.lineTo(w/2-.14,0);arch.closePath();
-      f.solid(new T.ExtrudeGeometry(arch,{depth:.14,bevelEnabled:false}),outer?0xddd0b9:stone,v(x,h,z+sign*(d/2-.14)-.07));
-      if(outer)for(let k=1;k<47;k++){
-       const pt=j=>{const [a,b]=arc(pi*j/24);return [x+(a-x)*.965,h+Math.max(0,b-h-.123)]};
-       span(...pt(k),...pt(k+1),z+sign*(d/2-.14),.146,.042,glass,null,0,false);
-      }
+      const seat=v(x,h,z+sign*(d/2-.14));
+      solid(infill,outer?0xddd0b9:stone,seat);
+      if(outer)solid(crescent,glass,seat);
      }
     }
    }
@@ -185,21 +216,17 @@ function kahn(f){
     // North light court, southern sculpture court and the conservator's double bay.
     box(x,.034,z,2*face,.068,gap,finish);
     for(const q of [-1,1]){
-     const line=z+q*gap/2;
-     box(x,(h-.222)/2,line,2*face,h-.222,.054,glass);
-     box(x+q*face,(h-.222)/2,z,.054,h-.222,gap,glass);
-     box(x,h-.111,line,2*face,.222,.184,steel);
-     box(x+q*face,h-.111,z,.184,.222,gap-.184,steel);
+     const line=z+q*gap/2,Y=(h-.222+.068)/2,H=h-.222-.068;
+     box(x,Y,line-q*.027,2*face,H,.054,glass);
+     box(x+q*(face-.027),Y,z,.054,H,gap-.108,glass);
+     box(x,h-.111,line-q*.092,2*face,.222,.184,steel);
+     box(x+q*(face-.092),h-.111,z,.184,.222,gap-.368,steel);
      for(let b=0;b<6;b++){
-      box(x+(b-2.5)*face/3,(h-.222)/2,line+.08,.071,h-.222,.106,steel);
-      box(x+q*(face-.083),(h-.222)/2,z+(b-2.5)*gap/6,.112,h-.222,.071,steel);
+      box(x+(b-2.5)*face/3,Y,line-q*.107,.071,H,.106,steel);
+      box(x+q*(face-.110),Y,z+(b-2.5)*gap/6,.112,H,.071,steel);
      }
      for(const r of [-1,1])box(x+r*(w/2-.305),(h-.26)/2,line+q*.305,.61,h-.26,.61,stone);
-     const pane=new T.Shape();
-     pane.moveTo(-w/2,0);
-     for(let b=1;b<=48;b++){const [X,Y]=arc(pi*b/24);pane.lineTo(X-x,Math.max(0,Y-h-.073))}
-     pane.closePath();
-     f.solid(new T.ExtrudeGeometry(pane,{depth:.056,bevelEnabled:false}),glass,v(x,h,line-.028));
+     solid(court,glass,v(x,h,line-q*.028));
     }
     for(const q of [-1,1])for(const r of [-1,1]){
      const xx=x+q*face*.58,zz=z+r*gap*.273;
@@ -208,37 +235,37 @@ function kahn(f){
     }
    }
    for(const [a,length] of wings){
-   const bays=Math.round(length/(d/10)),interval=length/bays;
-   for(let k=0;k<bays;k++){
-    const zz=z+a+(k+.5)*interval;
-    const u=f.aperture('Crown slot',x,h+w/pi+.454,zz,slot+.055,interval,0,{base:0,reach:6,layers:['Cycloid shell and curb','Suspended reflector','Crown glazing','Gasket and cap']});
-    // Curved acrylic cover seats on two parallel curb rails.
-    const cap=q=>[x+q*u.L/2,u.origin.y-.07*q*q];
-    for(let a=0;a<10;a++)span(...cap(a/5-1),...cap((a+1)/5-1),zz,.014,u.W,glass,u,3,false);
-    for(const s of [-1,1]){
-     u.B(s*(u.L/2-.02),-.105,0,.091,.028,u.W,alu,1);
-     u.B(s*(u.L/2-.02),-.082,0,.049,.018,u.W,seal,2);
-     u.B(s*(u.L/2-.01),-.048,0,.081,.026,u.W,alu,4);
-     for(const r of [-1,1])u.bolt(s*(u.L/2+.014),-.035,r*interval*.368,.134,.012);
-     // The folded lip projects into the crown. A support rail returns at each wing tip.
-     const peak=h+w/pi-.105;
-     f.solid(reflector,alu,v(x,peak,zz),v(s,1,interval/(d/10)),undefined,u,-1,false);
-     box(x+s*.012,peak+.105,zz,.024,.21,interval,alu,0,u,-1);
-     box(x+s*1.065,peak-.745,zz,.082,.11,interval,alu,0,u,-1);
-     for(const r of [-1,1]){
-      box(x+s*.284,peak-.07,zz+r*interval*.36,.023,.426,.024,steel,0,u,-1);
-      box(x+s*.355,peak+.159,zz+r*interval*.36,.21,.032,.092,steel,0,u,-1);
+    const bays=Math.round(length/(d/10)),interval=length/bays;
+    const cap=strip(cover.map(([X,Y])=>[X,Y-.014]),cover,interval);
+    const clear=length-1.22,spacing=10*foot;
+    const n=Math.max(1,Math.floor(clear/spacing+.0001));
+    const ties=Array.from({length:n+1},(_,q)=>z+a+length/2+(q-n/2)*spacing);
+    for(const zt of ties)box(x,spring+.055,zt,2*throat,.158,.086,stone);
+    for(let k=0;k<bays;k++){
+     const zz=z+a+(k+.5)*interval;
+     const u=f.aperture('Crown slot',x,spring+.454,zz,slot+.055,interval,0,{base:0,reach:6,layers:['Cycloid shell and curb','Suspended reflector','Crown glazing','Gasket and cap']});
+     solid(cap,glass,u.origin,undefined,undefined,u,3,false);
+     // The end panels stop at the inner face of the spandrel or court glass.
+     const L=k===0&&a===-d/2?.21:0,R=k===bays-1&&a+length>=d/2-.001?.21:0;
+     const span=interval-L-R,center=zz+(L-R)/2;
+     for(const s of [-1,1]){
+      u.B(s*(throat+.0475),-.105,0,.095,.028,u.W,alu,1);
+      u.B(s*(landing-.025),-.0855,0,.050,.011,u.W,seal,2);
+      u.B(s*(landing+.013),-.0785,0,.026,.025,u.W,seal,2);
+      u.B(s*(landing-.009),-.0505,0,.070,.031,u.W,alu,4);
+      for(const r of [-1,1])u.bolt(s*(landing+.013),-.035,r*interval*.368,.134,.012);
+      const scale=v(s,1,span/(d/10));
+      solid(reflector,alu,v(x,peak,center),scale,undefined,u,-1,false);
+      box(x+s*.012,peak+.030,center,.024,.060,span,alu,0,u,-1);
+      box(x+s*1.106,peak-.742,center,.082,.11,span,alu,0,u,-1);
+      for(const r of [-1,1]){
+       let Z=center+r*span*.36;
+       if(ties.some(t=>Math.abs(t-Z)<.089))Z-=r*.18;
+       solid(hanger,steel,v(x,peak,Z),v(s,1,1),undefined,u,-1);
+       box(x+s*(throat+.328)/2,peak+.196,Z,throat-.328,.032,.092,steel,0,u,-1);
+      }
      }
     }
-   }
-   // Concrete cross ties are spaced by the 10 ft structural module,
-   // independently of acrylic panel joints. Court terminations restart the grid.
-   const clear=length-1.22,spacing=10*foot;
-   const n=Math.max(1,Math.floor(clear/spacing+.0001));
-   for(let q=0;q<=n;q++){
-    const zt=z+a+length/2+(q-n/2)*spacing;
-    box(x,h+w/pi+.055,zt,slot-.071,.158,.086,stone);
-   }
    }
   }
   // The longitudinal wall terminates against the two end piers and spandrel.
@@ -267,7 +294,7 @@ function kahn(f){
   if(i!==1){
    const seam=z-Math.sign(z)*(d/2+.6),x0=2*pitch+w,x1=6*pitch-channel;
    box((x0+x1)/2,h-.07,seam,x1-x0,.14,1.2,grey);
-   for(const edge of [x0,x1])box(edge-.1,h/2,seam,.2,h,1.2,stone);
+   for(const edge of [x0,x1])box(edge-.1,(h-.14)/2,seam,.2,h-.14,1.2,stone);
   }
  }
 
@@ -276,7 +303,8 @@ function kahn(f){
   const tread=stairRun/35;
   for(let k=0;k<34;k++){
    const y=y0+(k+1)*rise;
-   box(stairX,y-.109,q*(stairZ-stairRun/2+(k+.5)*tread),stairW-.09,.218,tread,stone);
+   const th=Math.min(.218,y+depth);
+   box(stairX,y-th/2,q*(stairZ-stairRun/2+(k+.5)*tread),stairW-.09,th,tread,stone);
   }
   box(stairX,-.109,q*(stairZ+stairRun/2-.5*tread),stairW-.09,.218,tread,stone);
   for(const sign of [-1,1]){
@@ -289,14 +317,14 @@ function kahn(f){
 // Heinzelmann (TU/e, figs. 28, 30 and table 3): the reflector is 24% open.
 // Preserve that open fraction for visibility and photon intersection using
 // larger representative apertures. Do not substitute full-face transparency.
-function kimbellWing(length){
+function kimbellWing(length,wingDepth){
  const pos=[],index=[],across=6,along=18;
- const width=1.065,depth=.69,dx=width/across,dz=length/along;
+ const width=1.065,dx=width/across,dz=length/along;
  const hole=Math.sqrt(.24/Math.SQRT2/2);
  function vertex(x,z){
-  const y=-depth*(1-Math.pow(Math.max(0,1-x/width),1.68));
-  pos.push(x,y,z);
-  return pos.length/3-1;
+  const y=wingDepth(x);
+  pos.push(x,y,z,x,y-.004,z);
+  return pos.length/3-2;
  }
  for(let i=0;i<across;i++)for(let j=0;j<along;j++){
   const cx=(i+.5)*dx,cz=(j+.5)*dz-length/2;
@@ -308,7 +336,12 @@ function kimbellWing(length){
   }
   for(let n=0;n<8;n++){
    const next=(n+1)%8;
-   index.push(rim[n],inside[n],rim[next],inside[n],inside[next],rim[next]);
+   const a=rim[n],b=inside[n],c=inside[next],d=rim[next];
+   // Close the back, each perforation and only the exposed outer edges.
+   index.push(a,b,d,b,c,d,d+1,b+1,a+1,d+1,c+1,b+1);
+   index.push(c,b,b+1,c,b+1,c+1);
+   const side=Math.floor((n+1)%8/2);
+   if([i===across-1,j===along-1,i===0,j===0][side])index.push(a,d,d+1,a,d+1,a+1);
   }
  }
  const g=new T.BufferGeometry();
@@ -319,7 +352,7 @@ function kimbellWing(length){
 // Gallery divisions, service slot and upper conservation block follow the bay grid.
 // Exact leaf omissions and the edge-bay widths are reconstructed.
 function menil(f){
- const {box,span,strut}=f;
+ const {box,solid}=f;
  const bay=12.192,step=1.524,half=bay*5,depth=step*14,roof=step*17;
  const edge=0xebece8,cladding=0x929995;
  // Piano section, Fondazione Renzo Piano. The lower service level only
@@ -332,7 +365,7 @@ function menil(f){
  for(let k=-4;k<=4;k++){
   const z=k*bay;
   box(midX,-.526,z,dX-.66,.492,.266,stone);
-  for(const x of [step*3,step*6,step*10])box(x,-2.501,z,.275,3.46,.275,stone);
+  for(const x of [step*3,step*6,step*10])box(x,-2.501,z,.275,3.458,.275,stone);
  }
  for(let k=0;k<10;k++)for(let q=1;q<=7;q++)box(midX,-.389,(k-5+q/8)*bay,dX-.66,.218,.088,stone);
  const wall=(x,z,dx,dz,mat=white,h=5.035)=>box(x,h/2,z,dx,h,dz,mat);
@@ -348,17 +381,23 @@ function menil(f){
   if(b===3)wall(-5,z,.17,length-2.5);
  }
  for(const s of [-1,1]){
-  wall(9.1,s*30.48,.18,55.9,glass,5.035);
+  wall(9.1,s*30.485,.18,55.89,glass,5.035);
   wall(depth,s*30.48,.2,60.96,cladding,5.035);
   for(let q=0;q<23;q++)box(depth+.109,(q+.5)*.2189,s*30.48,.018,.213,60.96,cladding,0,null,0,false);
-  wall(15.21,s*(half-.11),12.1,.22,cladding,5.035);
-  wall(6.78,s*(half-.09),4.5,.18,glass,5.035);
+  wall((9.16+depth-.10)/2,s*(half-.11),depth-.10-9.16,.22,cladding,5.035);
+  wall((4.6725+9.16)/2,s*(half-.09),9.16-4.6725,.18,glass,5.035);
   for(let i=1;i<=9;i++)wall(16.6,s*i*bay/2,9.2,.15);
-  for(let i=0;i<30;i++)wall(9.2,s*(3+i*1.95),.083,.063,edge,5.035);
+  for(let i=0;i<30;i++)wall(9.2315,s*(3+i*1.95),.083,.063,edge,5.035);
  }
  for(const [x,z,L] of [[-19.866,6.096,12.192],[9.1,0,5.08]]){
   wall(x,z,.04,L,glass,5.035);
-  for(let i=0;i<=8;i++)wall(x-.07,z+L*(i/8-.5),.092,.056,edge,5.035);
+  // Leave the two recessed door leaves free of the full-height mullions.
+  for(let i=0;i<=8;i++){
+   const offset=L*(i/8-.5);
+   if(x<0&&Math.abs(offset)<2.1)box(x-.066,(2.82+5.035)/2,z+offset,.092,5.035-2.82,.056,edge);
+   else if(x>0&&(i===0||i===8))wall(x-.066,z+Math.sign(offset)*(L/2-.028),.092,.056,edge,5.035);
+   else wall(x-.066,z+offset,.092,.056,edge,5.035);
+  }
  }
  // Recessed courtyard glazing and the cross-axis entrance, cypress jambs.
  for(const [a,b] of [[-5,-3],[-3,-1],[0,1],[1,2],[2,3],[3,5]]){
@@ -367,15 +406,61 @@ function menil(f){
    wall(4.571,z+side*1.352,.322,.114,edge,5.034);
    if(b!==5)wall(4.57,z+side*(l/2-.32),.294,.132,edge,5.034);
   }
-  box(4.571,3.825,z,.282,2.414,2.595,white);
+  box(4.571,3.825,z,.282,2.414,2.59,white);
  }
  for(const side of [-1,1]){
-  wall(-19.13,6.096+side*6.096,1.45,.15,glass,5.03);
-  wall(-19.97,6.096+side*2.06,.172,.153,edge,5.035);
+  const start=-19.846,end=-12.1*step-.11;
+  wall((start+end)/2,6.096+side*6.096,end-start,.15,glass,5.03);
+  wall(-19.972,6.096+side*2.0715,.172,.153,edge,5.035);
   wall(-19.98,6.096+side*1.01,.056,1.97,glass,2.72);
  }
- box(-19.98,2.77,6.096,.193,.1,4.27,edge);
+ box(-19.9825,2.77,6.096,.193,.1,3.99,edge);
  // 291 ferrocement leaves (RPBW, 1300 × 900 section and nominal 25 mm skin).
+ const spine=new T.CubicBezierCurve(new T.Vector2(-.65,5.068),new T.Vector2(-.18,5.33),new T.Vector2(-.246,6.422),new T.Vector2(.65,5.777)).getPoints(17);
+ const normals=spine.slice(1).map((p,i)=>new T.Vector2(spine[i].y-p.y,p.x-spine[i].x).normalize());
+ const contour=t=>spine.map((p,i)=>{
+  const a=normals[Math.max(i-1,0)],b=normals[Math.min(i,normals.length-1)];
+  return p.clone().addScaledVector(a.clone().add(b),t/(1+a.dot(b))).toArray();
+ });
+ const outside=contour(.0125),leaf=strip(contour(-.0125),outside,bay-.206);
+ const [A,B]=outside.slice(12,14),seatX=(A[0]+B[0])/2;
+ const saddle=strip([A,B],[[A[0],6.026],[B[0],6.026]],.158);
+ // Shear between the two bearing faces. A square-ended rotated bar would
+ // penetrate each bearing by half its stock width.
+ const webStock=new T.BoxGeometry();
+ function web(a,b,w,t,axis,u){
+  const delta=b.clone().sub(a),sx=axis==='x';
+  const m=new T.Matrix4().makeBasis(sx?delta:v(w,0,0),sx?v(0,w,0):delta,v(0,0,t));
+  m.setPosition(a.clone().lerp(b,.5));
+  solid(webStock,edge,a,undefined,undefined,u,0).m.copy(m);
+ }
+ // The same two sets of roof sections repeat at alternate falls.
+ const modules=[-1,1].map(sign=>{
+  const members=[],pitch=bay/6;
+  const height=x=>6.62+sign*.068*x/step;
+  const line=(a,b,off)=>[[a,height(a)+off],[b,height(b)+off]];
+  function cap(a,b,h,t,d,z,c,l){
+   members.push([strip(line(a,b,h),line(a,b,h+t),d),z,c,l]);
+  }
+  for(let p=0;p<6;p++)cap(-.749,.749,-.0105,.021,pitch-.024,(p-2.5)*pitch,glass,3);
+  for(let p=0;p<=6;p++){
+   const r=(p-3)*pitch+(p===0?.015:p===6?-.015:0),w=p===0||p===6?.030:.048;
+   for(const [h,t,c,layer] of [[-.0845,.065,edge,1],[-.0195,.009,seal,2],[.0105,.023,alu,4]]){
+    cap(-.74,.74,h,t,w,r,c,layer);
+   }
+  }
+  for(const s of [-1,1]){
+   const high=s*sign*.034;
+   members.push([strip([[s*.74,6.441+high],[s*.762,6.441+high]],line(s*.74,s*.762,-.0195),bay),0,edge,1]);
+   cap(s*.74,s*.749,-.0195,.009,bay,0,seal,2);
+   cap(s*.749,s*.762,-.0195,.030,bay,0,edge,1);
+   cap(s*.74,s*.762,.0105,.023,bay,0,alu,4);
+   // The crown ribs terminate against the two longitudinal castings.
+   const rib=strip([[s*.0445,6.269],[s*.664,6.382+high]],[[s*.0445,6.311],[s*.664,6.424+high]],.042);
+   for(let q=0;q<=6;q++)members.push([rib,(q-3)*pitch+(q===0?.024:q===6?-.024:0),edge,0]);
+  }
+  return members;
+ });
  for(let j=0;j<34;j++){
   const x=(j-16.5)*step;
   for(let k=0;k<10;k++){
@@ -386,47 +471,28 @@ function menil(f){
    // Cast ductile-iron paired diagonals support the curved leaf at multiple
    // saddles. Cross section follows the Peter Rice / TU Dublin detail.
    const u=f.aperture('Glass roof and leaf',x,6.62,z,step,bay,0,{layers:['Cast truss and saddles','Ferrocement leaf','UV roof glass','Pressure rail']});
-   const sign=j%2?-1:1,angle=sign*Math.atan2(.068,step);
-   const pitch=bay/6;
-   for(let p=0;p<6;p++)box(x,6.62,z+(p-2.5)*pitch,Math.hypot(step,.068)-.031,.021,pitch-.024,glass,angle,u,3);
-   for(let p=0;p<=6;p++){
-    const r=(p-3)*pitch+(p===0?.015:p===6?-.015:0),w=p===0||p===6?.030:.048;
-    for(const [h,t,c,layer] of [[-.052,.065,edge,1],[-.015,.009,seal,2],[.022,.023,alu,4]]){
-     box(x,6.62+h,z+r,step-.036,t,w,c,angle,u,layer);
-    }
-   }
+   const sign=j%2?-1:1;
+   for(const [g,r,c,l] of modules[sign>0?1:0])solid(g,c,v(x,0,z+r),undefined,undefined,u,l);
+   solid(leaf,white,v(x,0,z),undefined,undefined,u,-1,false);
+   box(x,6.29,z,.089,.078,bay,edge,0,u,0);
    for(const s of [-1,1]){
-    const r=s*(step/2-.009),high=s*sign*.034;
-    u.B(r,high-.099,0,.018,.16,bay,edge,1);
-    u.B(r,high-.01475,0,.018,.0085,bay,seal,2);
-    u.B(r,high+.022,0,.018,.023,bay,alu,4);
-    for(const p of [-1,1])u.bolt(r,high+.034,p*4.01,.141,.012);
+    const high=s*sign*.034;
+    box(x+s*.713,6.403+high,z,.098,.076,bay,edge,0,u,0);
+    for(const r of [-1,1])u.bolt(s*.7555,.0335+high*.7555/.762,r*4.01,.141,.010);
+    const Z=z+s*(bay/2-.042);
+    box(x,6.0805,Z,.091,.273,.064,edge,0,u,0);
+    box(x,6.234,Z,.158,.034,.076,edge,0,u,0);
    }
-   // Full span ferrocement shell with a rounded shoulder and downturned return.
-   const spine=new T.CubicBezierCurve(v(-.65,5.068),v(-.18,5.33),v(-.246,6.422),v(.65,5.777)).getPoints(17);
-   for(let a=0;a<17;a++)span(x+spine[a].x,spine[a].y,x+spine[a+1].x,spine[a+1].y,z,.025,bay-.206,white,u,-1,false);
-   const y0=6.29;
-   const topZ=z-bay/2;
-   box(x,y0,z,.089,.078,bay,edge,0,u,0);
-   for(const side of [-1,1]){
-    const X=x+side*.713,high=side*sign*.034;
-    box(X,6.403+high,z,.098,.076,bay,edge,0,u,0);
-    // Secondary glass bearings joined to the longitudinal cast-iron spine.
-    for(let q=0;q<=6;q++)span(x,6.302,X,6.365+high,topZ+q*pitch+(q===0?.024:q===6?-.024:0),.042,.042,edge,u,0);
-   }
-   const seat=spine[12];
    for(let q=0;q<8;q++){
-    const Z=topZ+(q+.5)*bay/8,A=v(x+seat.x,seat.y+.075,Z);
-    box(x+seat.x,seat.y+.039,Z,.089,.051,.135,edge,0,u,-1);
+    const Z=z-bay/2+(q+.5)*bay/8;
+    solid(saddle,edge,v(x,0,Z),undefined,undefined,u,-1);
     for(const t of [-1,1]){
-     strut(A,v(x,y0-.036,Z+t*.742),.035,edge,u,0);
-     if(q%2===0)strut(v(x,6.29,Z),v(x+t*.69,6.403+t*sign*.034,Z+.73),.026,edge,u,0);
+     web(v(x+seatX,6.026,Z+t*.04),v(x,6.251,Z+t*.604),.035,.072,'y',u);
+     if(q%2===0){
+      const start=z-bay/2+(Math.floor(q*6/8)+.5)*bay/6;
+      web(v(x+t*.0445,6.29,start),v(x+t*.664,6.403+t*sign*.034,start+.73),.026,.036,'x',u);
+     }
     }
-   }
-   for(const s of [-1,1]){
-    const Z=z+s*(bay/2-.076);
-    box(x,6.098,Z,.091,.306,.082,edge,0,u,0);
-    box(x,6.234,Z,.158,.034,.138,edge,0,u,0);
    }
   }
  }
@@ -436,7 +502,8 @@ function menil(f){
   for(const x of [-roof+.08,-depth,4.6,depth,roof-.08])wall(x,z,.145,.145,edge,5.792);
  }
  // Raised galleries and archive roof overlook the south strip.
- const w=step*7,d=bay*7,x=step*10.5,z=-bay;
+ // The opaque bays k = 1…7 are centred half a bay south of the origin.
+ const w=step*7,d=bay*7,x=step*10.5,z=-bay/2;
  for(const s of [-1,1]){
   const X=x+s*(w/2-.08);
   box(X,7.10,z,.16,1.1,d,cladding);
@@ -444,7 +511,8 @@ function menil(f){
   for(let k=0;k<28;k++){
    const Z=z-d/2+(k+.5)*d/28;
    box(X,9.086,Z,.028,2.872,d/28-.082,glass);
-   box(X,9.086,Z-d/56,.157,2.872,.082,edge);
+   if(k)box(X,9.086,Z-d/56,.157,2.872,.082,edge);
+   else for(const q of [-1,1])box(X,9.086,z+q*(d/2-.0205),.157,2.872,.041,edge);
   }
   box(x,8.716,z+s*(d/2-.08),w-.32,4.332,.16,cladding);
  }
@@ -495,7 +563,7 @@ function viipuri(f){
   // to its own soffit and trim around the descending central stair.
   box(s*4.27,-1.345,9.6,.24,5.71,19.2,stone);
   for(const z of [1.82,5.36,9.08,12.54,16.75]){
-   const inner=z<3.46||z>9.4?0:1.52;
+   const inner=z<3.46||z>9.4?0:1.66;
    box(s*(inner+4.15)/2,1.685,z,4.15-inner,.35,.198,stone);
    box(s*6.595,1.685,z,4.41,.35,.198,stone);
    box(s*1.822,-1.345,z,.258,5.71,.198,stone);
@@ -513,12 +581,15 @@ function viipuri(f){
   for(let k=0;k<14;k++){
    const y=rise*(k+1)/14;
    box(s*2.56,y/2,-4.2+(k+.5)*.3,2.07,y,.30,0xd4c9b5);
-   if(k%2===0)box(s*1.559,y+.44,-4.2+(k+.5)*.3,.033,.88,.033,steel);
+   if(k%2===0){
+    const length=1.025+2.005*k/13-y-.035;
+    box(s*1.56,y+length/2,-4.2+(k+.5)*.3,.033,length,.033,steel);
+   }
   }
   f.strut(v(s*1.56,1.025,-4.05),v(s*1.56,3.03,-.15),.047,wood);
   box(s*2.56,rise-.15,4.7,2.08,.30,9.4,stone);
   for(const r of [-1,1])box(s*1.55,rise+.45,5+r*4.37,.04,.9,.06,steel);
-  for(let k=0;k<5;k++)box(s*1.55,rise+.12+.175*k,5,.076,.026,8.8,alu);
+  for(let k=0;k<5;k++)box(s*1.55,rise+.12+.175*k,5,.076,.026,8.68,alu);
  }
  box(0,rise-.15,14.3,opening,.3,9.8,stone);
  box(0,rise-.15,1.73,3.04,.3,3.46,stone);
@@ -537,8 +608,9 @@ function viipuri(f){
  for(const s of [-1,1]){
   for(let i=0;i<4;i++){
    const z=(s<0?-16.3:-15.15)+i*3.19;
-   box(s*3.99,.749,z,5.24,.074,.9,wood);
-   for(const a of [-1,1])box(s*3.99+a*2.16,.356,z,.1,.712,.62,steel);
+   const stop=s<0&&i===0?.39:0;
+   box(s*(3.99+stop/2),.749,z,5.24-stop,.074,.9,wood);
+   for(const a of [-1,1])box(s*(3.99+stop/2)+a*(2.16-stop/2),.356,z,.1,.712,.62,steel);
    for(let j=0;j<5;j++)box(s*(1.94+1.04*j),.236,z+.826,.458,.472,.43,wood);
   }
   for(let j=0;j<8;j++){
@@ -551,24 +623,29 @@ function viipuri(f){
  // Offset lecture wing with pine ceiling below a second storey of small rooms.
  const lo=-2.8,hi=43.4,mid=(lo+hi)/2,depth=hi-lo;
  for(const y of [-4.34,.14,3.89])box(lecture,y,mid,7.74,.28,depth,y===3.89?white:stone);
- for(const end of [lo+.13,hi-.13])box(lecture,-.225,end,7.74,7.95,.26,white);
+ for(const end of [lo+.13,hi-.13]){
+  box(lecture,-2.10,end,7.74,4.20,.26,white);
+  box(lecture,2.015,end,7.74,3.47,.26,white);
+ }
  // Glazed corridor along the free side of the office wing.
  box(-9.68,-2.1,(19.95+hi-.26)/2,.26,4.2,hi-20.21,white);
  const bay=(hi-20.21)/6;
  for(let k=0;k<6;k++){
   const z=19.95+(k+.5)*bay;
-  box(-9.68,2.015,z,.046,3.47,bay-.104,glass);
+  box(-9.68,2.015,z+.052,.046,3.47,bay-.104,glass);
   box(-9.68,2.015,z-bay/2+.052,.26,3.47,.104,steel);
-  box(-9.68,.14,z,.26,.28,bay,stone);
  }
  // Access steps between the upper reading room and the office floor.
- for(let k=0;k<12;k++)box(-9.55-.242*(k+.5),2.068-1.88*k/12,6.59,.242,.184,1.34,wood);
+ for(let k=0;k<12;k++){
+  const top=2.16-1.88*k/12,t=Math.min(.184,top-.28);
+  box(-9.55-.242*(k+.5),top-t/2,6.59,.242,t,1.34,wood);
+ }
  for(let m=0;m<12;m++){
   const step=(depth-.52)/12,z=lo+.26+step*(m+.5);
   if(m>0)box(-14.25,2.015,z-step/2,5.44,3.47,.14,white);
   if(m!==2){
    box(-11.53,2.015,z+.51,.14,3.47,step-1.16,white);
-   box(-11.53,3.16,z-(step-1.02)/2,.14,1.18,1.02,white);
+   box(-11.53,3.16,z-(step-1.09)/2,.14,1.18,.95,white);
   }
   for(const [y,h] of [[-2.10,4.20],[2.015,3.47]]){
    box(-17.13,y+.09,z,.32,h-1.06,.34,white);
@@ -595,11 +672,14 @@ function viipuri(f){
  for(let j=0;j<=12;j++){
   const b=j<6?6:7.64;
   const lo=-side,hi=j===0?corner:side;
-  box((lo+hi)/2,b+.707,edge+j*row+(j===0?.132:j===12?-.132:0),hi-lo,1.29,.264,stone);
+  box((lo+hi)/2,b+.707,edge+j*row+([0,1,6].includes(j)?.132:j===12?-.132:0),hi-lo,1.29,.264,stone);
  }
- box(0,8.41,.033,w,1.54,.066,white);
+ box(0,8.41,-.033,w,1.54,.066,white);
  box(0,6.707,-.132,w,1.29,.264,stone);
- const liner=new T.CylinderGeometry(.9,1.19,1.54,48,1,true),cap=new T.CylinderGeometry(.935,.935,.033,48);
+ // Closed splay. The outside lands exactly on both circular deck cuts.
+ const liner=new T.LatheGeometry([[1.19,0],[1.19,.062],[.94,1.352],[.94,1.54],[.9,1.54],[1.15,0],[1.19,0]]
+  .map(([r,y])=>new T.Vector2(r,y)),48);
+ const cap=new T.CylinderGeometry(.935,.935,.033,48);
  function ring(a,b,h){
   const disk=new T.Shape(),cut=new T.Path();disk.absarc(0,0,b,0,2*pi,false);cut.absarc(0,0,a,0,2*pi,true);disk.holes.push(cut);
   return new T.ExtrudeGeometry(disk,{depth:h,bevelEnabled:false,curveSegments:24}).rotateX(-pi/2);
@@ -610,9 +690,9 @@ function viipuri(f){
   if(j===0&&i>=2)continue;
   const u=f.aperture('Conical light well',x,base+1.85,z,1.80,1.80,0,{floor:j<6?0:rise,layers:['Splayed well','Flashed upstand','Circular glazing','Retaining ring']});
   solid(soffit,white,v(x,base,z));solid(deck,0xd7d3c9,v(x,base+1.352,z));
-  solid(liner,white,v(x,base+.77,z),undefined,undefined,u,0);
+  solid(liner,white,v(x,base,z),undefined,undefined,u,0);
   for(const [g,y,c,l] of [[flange,1.54,grey,1],[collar,1.62,steel,2],[gasket,1.83,seal,2],[cap,1.85,glass,3],[rim,1.8665,alu,4]])solid(g,c,v(x,base+y,z),undefined,undefined,u,l);
-  for(let a=0;a<8;a++)u.bolt(.951*Math.cos(a*pi/4),.082,.951*Math.sin(a*pi/4),.14,.014);
+  for(let a=0;a<8;a++)u.bolt(.951*Math.cos(a*pi/4),.0815,.951*Math.sin(a*pi/4),.14,.014);
  }
 }
 // Rotate the installed solids and the aperture basis together around the atrium.
@@ -648,23 +728,26 @@ function kindergarten(f){
   }
   for(const k of [0,1,2,3,4,5,6]){
    const z=-c+k*2.584;
-   box(R-.289,1.62,z,.166,3.24,.104,wood);
-   box(R+1.484,h-.042,z,2.968,.084,.086,wood);
+   box(R-.289,1.62,z,.166,3.24,.103,wood);
+   const start=k===0?.1425:0;
+   box(R+(start+2.968)/2,h-.042,z,2.968-start,.084,.086,wood);
   }
   for(const z of [-c+.19,6.33]){
-   box(5.337,h/2,z,.188,h,.176,wood);
+   box(5.409,h/2,z,.188,h,.176,wood);
   }
   // Each projecting canopy drains at the junction with the opaque wall.
   box(R+.094,1.58,-c-.109,.078,3.16,.078,alu);
   box(R+.094,3.2,-c-.054,.097,.08,.205,alu);
-  box(R+1.484,h+.23,-c+.064,2.968,.02,.109,alu);
+  box(R+1.454,h+.23,-c+.064,2.908,.02,.109,alu);
   box((R+c)/2,h+.332,(R-c)/2,R-c,.024,R+c,0xaba99e);
-  box(R+1.484,h+.11,4.71,2.968,.22,15.68,white);
+  box(R+1.454,h+.11,4.71,2.908,.22,15.444,white);
   box(R+2.938,h+.165,4.71,.06,.33,15.68,alu);
   box(R+1.484,-.1,4.71,2.968,.2,15.68,0xcac9c1);
-  for(const s of [-1,1])box(R+1.484,h+.07,4.71+s*7.781,2.906,.14,.118,alu);
-  box(-(R+c)/2,h/2,-R+.1,R-c,h,.2,white);
-  for(let j=0;j<20;j++)box(-(R+c)/2,(j+.5)*h/20,-R-.012,R-c,h/20-.006,.024,white,0,null,0,false);
+  for(const s of [-1,1])box(R+1.454,h+.11,4.71+s*7.781,2.908,.22,.118,alu);
+  // The next wing's solid return starts beyond the terminal door jamb.
+  const wallStart=c+.0515,wallDepth=R-(-c+6*2.584+.0515);
+  box(-(R+wallStart)/2,h/2,-R+wallDepth/2,R-wallStart,h,wallDepth,white);
+  for(let j=0;j<20;j++)box(-(R+wallStart)/2,(j+.5)*h/20,-R-.012,R-wallStart,h/20-.006,.024,white,0,null,0,false);
   for(let i=0;i<6;i++){
    const z=-c+(i+.5)*2.584;
    // Independently seated fixed lights and the narrower operable doors.
@@ -679,14 +762,16 @@ function kindergarten(f){
    for(const y of [.062,2.388,3.168])box(x,y,z,.155,.124,2.481,trim);
    if(i===0||i===3)for(const y of [1.06,1.75])box(x,y,z,.142,.065,2.481,trim);
   }
-  for(const z of [-3.16,-.062,6.168])box(8.732,h/2,z,6.966,h,.128,white);
+  box(x,1.619,-c+6*2.584,.204,3.238,.103,trim);
+  for(const z of [-3.16,-.062,6.168])box((5.315+12.178)/2,h/2,z,12.178-5.315,h,.128,white);
   // The continuous room wall at the atrium has a door in each classroom.
   for(const z of [4.65,10.77]){
    box(5.244,2.742,z,.142,.996,1.04,white);
    box(5.244,1.121,z,.044,2.242,1.018,wood);
-   box(5.17,1.03,z+.39,.106,.036,.169,trim);
+   box(5.169,1.03,z+.39,.106,.036,.169,trim);
   }
-  for(const z of [5.64,11.92])box(5.244,h/2,z,.142,h,z>6?1.26:.91,color);
+  box(5.244,h/2,5.64,.142,h,.91,color);
+  box(5.244,h/2,(11.29+R-wallDepth)/2,.142,h,R-wallDepth-11.29,color);
   if(turn===1){
    for(let k=0;k<4;k++){
     const X=7.04+k*1.285;
@@ -695,7 +780,7 @@ function kindergarten(f){
    }
   }
   for(const z of [-1.65,1.81,8.05])box(5.244,h/2,z,.142,h,z<0?2.87:3.68,color);
-  box(3.21,h/2,-1.577,.19,h,2.96,white);
+  box(3.21,(h-.36)/2,-1.577,.19,h-.36,2.96,white);
   for(const z of [2.91,9.45]){
    box(8.56,.536,z,1.6,.073,.81,wood);
    for(const q of [-1,1]){
@@ -740,17 +825,19 @@ function ferndale(f){
    const pitch=(-8-x1)/6,x=x1+(i+.5)*pitch;
    box(x,.311,z,pitch,.622,.246,wood);
    box(x,4.40,z,pitch,.60,.246,wood);
-   box(x,2.361,z,pitch-.09,3.478,.03,glass);
+   box(x+.045,2.361,z,pitch-.09,3.478,.03,glass);
    box(x-pitch/2+.045,2.361,z,.09,3.478,.177,steel);
   }
   box(4,h/2,z-side*.22,12,h,.14,white);
-  box(16,h/2,z-side*3.32,.16,h,6.4,0x953e2f);
+  box(16,(h-.978)/2,z-side*3.3215,.16,h-.978,6.397,0x953e2f);
   box(10,h/2,z-side*6.58,8,h,.15,0x953e2f);
  }
  for(const x of [-11,-7,-3,4,8,12])for(const z of [-9.3,0,9.3]){
-  box(x,.784,z,.13,1.568,5.97,wood);
-  for(const s of [-1,1])box(x,.785,z+s*3.032,.804,1.57,.094,wood);
-  for(let q=0;q<5;q++)box(x,.158+.34*q,z,.79,.042,5.97,wood);
+  const clip=x>6&&z!==0?1.02:0;
+  const Z=z-Math.sign(z)*clip/2,L=5.97-clip;
+  box(x,.784,Z,.13,1.568,L,wood);
+  for(const s of [-1,1])box(x,.785,Z+s*(L/2+.047),.804,1.57,.094,wood);
+  for(let q=0;q<5;q++)for(const s of [-1,1])box(x+s*.23,.158+.34*q,Z,.33,.042,L,wood);
  }
  // Exposed glulam girders with bearing plates on the timber columns.
  // Primary members cross the hall. The secondary joists stop at the
@@ -763,12 +850,16 @@ function ferndale(f){
    box(x,(h-.998)/2,Z,.286,h-.998,.276,wood);
    box(x,h-.988,Z,.31,.02,.313,steel);
    for(const sign of [-1,1]){
-    box(x,h-.794,Z+sign*.1055,.37,.328,.024,steel);
+    box(x,h-.794,Z+sign*.1055,.34,.328,.024,steel);
     for(const y of [h-.70,h-.884])box(x,y,Z+sign*.128,.044,.044,.021,alu);
    }
   }
   box(-R-.756,h-.136,Z,1.512,.272,.134,wood);
-  f.strut(v(-R-.02,h-.82,Z),v(-R-1.31,h-.272,Z),.034,steel);
+  // Return the diagonal to the transom. The lower end is plumb and
+  // the upper end sits flat against the underside of the canopy beam.
+  box(-R+.0065,3.16,Z,.053,.085,.105,steel);
+  const brace=profile([[-.02,3.136],[-1.334,h-.272],[-1.286,h-.272],[-.02,3.184]],.034);
+  f.solid(brace,steel,v(-R,0,Z));
  }
  box(-R-.757,h+.076,0,1.514,.152,d,grey);
  box(-R-1.533,h+.023,0,.038,.258,d,alu);
@@ -797,57 +888,58 @@ function ferndale(f){
 // A roof void, two cheeks, raking top, drained sill and a pressure-glazed face.
 // For the school the upper transom bounds the projecting ventilation sash.
 function monitor(f,x0,x1,z0,z1,h,rise,face,school){
- const {box,span}=f;
+ const {box,solid}=f;
  const high=face>0?x1:x0,low=face>0?x0:x1;
  const d=z1-z0,z=(z0+z1)/2,bottom=h+.65,top=bottom+rise;
  const finish=school?0xb49780:0x7c8987;
  const sub=school?0x453b31:wood;
- const slope=new T.Shape();
- slope.moveTo(low,h+.28);slope.lineTo(high,h+.28);
- slope.lineTo(high,top+.17);slope.lineTo(low,bottom+.17);slope.closePath();
- const cheek=new T.ExtrudeGeometry(slope,{depth:.113,bevelEnabled:false});
+ // Measure the roof at the inside of the header. Cut every rafter square
+ // to the two supporting faces, including the steep kindergarten monitor.
+ const width=x1-x0,clear=d-.226,bearing=.292;
+ const rake=rise/(width-bearing),factor=Math.hypot(1,rake);
+ const head=(t,off=0)=>[low+face*t,bottom+.17+rake*t+off];
+ const course=(a,b,y)=>[[low+face*a,y],[low+face*b,y]];
+ const edge=(a,b,off=0)=>[head(a,off),head(b,off)];
+ const cheek=strip(course(0,width,h+.28),edge(0,width),.113);
  for(const s of [-1,1]){
-  f.solid(cheek,finish,v(0,0,z+s*(d/2-.0565)-.0565));
-  box((x1+x0)/2,h+.14,z+s*(d/2-.0565),x1-x0,.28,.113,white);
+  const Z=z+s*(d/2-.0565);
+  solid(cheek,finish,v(0,0,Z));
+  box((x1+x0)/2,h+.14,Z,width,.28,.113,white);
  }
- const head=(t,off=0)=>[low+(high-low)*t,bottom+.17+rise*t+off];
- const slopeFactor=Math.hypot(x1-x0,rise)/(x1-x0),thickness=school?.14:.18;
- span(...head(0,thickness*slopeFactor/2),...head(1,thickness*slopeFactor/2),z,thickness,d,finish);
+ const thickness=(school?.14:.18)*factor;
+ solid(strip(edge(0,width),edge(0,width,thickness),d),finish,v(0,0,z));
  const n=Math.ceil(d/.52);
- for(let j=0;j<n;j++){
-  const Y=(thickness+.024)*slopeFactor;
-  span(...head(0,Y),...head(1,Y),z0+(j+.5)*d/n,.048,.024,alu);
- }
+ const seam=strip(edge(0,width,thickness),edge(0,width,thickness+.048*factor),.024);
+ for(let j=0;j<n;j++)solid(seam,alu,v(0,0,z0+(j+.5)*d/n));
  if(school){
-  // Standing seams on the exposed triangular cheek.
   for(let j=1;j<=7;j++){
-   const [X,Y]=head(j/8);
-   box(X,(h+.28+Y)/2,z1+.015,.023,Y-h-.28,.030,0x896954);
+   const at=width*j/8;
+   solid(strip(course(at-.0115,at+.0115,h+.344),edge(at-.0115,at+.0115),.030),0x896954,v(0,0,z1+.015));
   }
  }
- // Timber rafters, sill drainage, fascia and a continuous low-edge gutter.
- for(let j=0;j<=n;j+=2)span(...head(.035,-.066*slopeFactor),...head(.965,-.066*slopeFactor),z0+.159+j*(d-.318)/n,.132,.075,sub);
- box(low+face*.124,bottom+.047,z,.248,.094,d-.226,sub);
- box(low+face*.074,bottom+.132,z,.148,.076,d-.226,sub);
- box(low+face*.166,bottom+.209,z,.067,.078,d-.226,alu);
- box(low+face*.062,h+.407,z,.124,.814,d-.226,white);
- box(high-face*.143,h+.322,z,.286,.644,d-.226,sub);
- box(high-face*.143,top+.092,z,.286,.184,d-.226,sub);
+ const rafter=strip(edge(.248,width-bearing,-.132*factor),edge(.248,width-bearing),.075);
+ for(let j=0;j<=n;j+=2)solid(rafter,sub,v(0,0,z0+.159+j*(d-.318)/n));
+ box(low+face*.062,h+.325,z,.124,.65,clear,white);
+ box(low+face*.124,bottom+.047,z,.248,.094,clear,sub);
+ solid(strip(course(0,.248,bottom+.094),edge(0,.248),clear),sub,v(0,0,z));
+ // Leave the full thickness of both flashings below the frame and head.
+ box(high-face*bearing/2,h+(.65-.025)/2,z,bearing,.65-.025,clear,sub);
+ solid(strip(course(width-bearing,width,top+.046),edge(width-bearing,width),clear),sub,v(0,0,z));
  const count=school?1:8,pitch=(d-.226)/count;
  for(let m=0;m<count;m++){
   const zz=z0+.113+(m+.5)*pitch;
   const u=f.aperture(school?'Atrium ventilation light':'South roof monitor',high,bottom+rise/2,zz,rise,pitch,-face*pi/2,{reach:x1-x0,layers:['Trimmer and cheek','Sill flashing','High glazing','Head and cap']});
   frame(u,glass,sub);
   for(const side of [-1,1]){
-   u.B(side*(rise/2-.045),-.258,0,.088,.067,pitch,sub);
-   for(const q of [-1,1])u.bolt(side*(rise/2-.044),-.225,q*pitch*.426,.086,.013,1);
+   u.B(side*(rise/2-.044),-.25825,0,.088,.0675,pitch,sub);
+   for(const q of [-1,1])u.bolt(side*(rise/2-.044),-.2245,q*pitch*.426,.086,.013,1);
   }
-  u.B(face*(rise/2+.013),-.067,0,.025,.342,pitch,alu,1);
-  u.B(face*(rise/2+.038),.095,0,.025,.018,pitch,alu,1);
-  u.B(-face*(rise/2+.024),-.064,0,.046,.32,pitch,finish,4);
+  u.B(face*(rise/2+.0125),-.094,0,.025,.396,pitch,alu,1);
+  u.B(face*(rise/2+.0375),.095,0,.025,.018,pitch,alu,1);
+  u.B(-face*(rise/2+.023),-.098,0,.046,.388,pitch,finish,4);
   if(school){
-   u.B(-face*(rise/2-.636),-.115,0,.084,.136,pitch-.144,sub,1);
-   u.B(-face*(rise/2-.336),-.115,0,.516,.136,.057,sub,1);
+   u.B(-face*(rise/2-.636),-.12,0,.084,.136,pitch-.144,sub,1);
+   u.B(-face*(rise/2-.333),-.12,0,.522,.136,.057,sub,1);
   }
  }
 }

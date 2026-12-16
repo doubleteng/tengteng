@@ -1,14 +1,15 @@
-import {controls} from './daylight.js?v=build6';
-import {transport} from './transport.js?v=cut7';
+import {controls} from './daylight.js?v=trim8';
+import {transport} from './transport.js?v=trim8';
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {v} from './fabric.js?v=build6';
-import {assemblySection,cutSolids} from './solids.js?v=cut7';
+import {v} from './fabric.js?v=trim8';
+import {cutSolids} from './solids.js?v=trim8';
+import {detailPlan,detailView,assemblyDetail} from './detail.js?v=trim8';
 import {groundPlane} from './ground.js?v=cut7';
-import {studyTools} from './study-tools.js?v=cut7';
-import {supportView,alignNumbers,routeFrame} from './supports.js?v=cut7';
-import {overlay} from './sections.js?v=cut7';
-import {construct} from './building.js?v=cut7';
+import {studyTools} from './study-tools.js?v=trim8';
+import {supportView,alignNumbers,routeFrame} from './supports.js?v=trim8';
+import {overlay} from './sections.js?v=trim8';
+import {construct} from './building.js?v=trim8';
 
 function clear(group){
  group.traverse(o=>{
@@ -50,21 +51,24 @@ export async function study(container,p,selectUnit){
  key.shadow.bias=-.000065;key.shadow.normalBias=.012;
  key.color.set(0xfff0d5);
  const ground=groundPlane(f,p,planes);
- let caps=null;
+ let caps=null,detail=null;
  function discardCaps(){
   caps?.userData.dispose();caps=null;delete canvas.dataset.caps;
  }
- function seal(){
+ function seal(settled=false){
+  if(settled&&caps?.userData.localDetail)return;
   discardCaps();
   if(wide)return;
   // Include planes in transit as the section box closes over the detail.
   // A plane completely beyond the model can also discard it wholesale.
   const active=planes.filter(q=>q.intersectsBox(f.bounds));
-  if(step===3)caps=cutSolids(f,u,planes);
+  if(settled&&detail)caps=assemblyDetail(f,p,u,detail);
+  else if(step===3)caps=cutSolids(f,u,planes);
   else if(active.length)caps=cutSolids(f,spread?u:null,planes);
   if(!caps)return;
   caps.userData.spread(spread);scene.add(caps);
-  canvas.dataset.caps=String(caps.children.filter(m=>m.isMesh).reduce((a,m)=>a+m.geometry.attributes.position.count/3,0));
+  const faces=settled&&detail?caps.userData.caps?.children??[]:caps.children;
+  canvas.dataset.caps=String(faces.filter(m=>m.isMesh).reduce((a,m)=>a+m.geometry.attributes.position.count/3,0));
  }
  scene.add(ground,key.target);
  for(const m of f.batches)if(m.isMesh){
@@ -148,13 +152,7 @@ export async function study(container,p,selectUnit){
    if(dir.y<.18)dir.y=.22;
    src.y+=.72;span=Math.max(8,unit*2.3)*Math.max(1,1.26/aspect);
   }
-  if(step===3){
-   dir=u.normal.clone().multiplyScalar(.86).addScaledVector(u.along,u.along.y<0?-.48:.48);
-   dir.addScaledVector(v().crossVectors(u.along,u.normal),1.12);
-   if(Math.abs(u.normal.y)>.98)dir.x=-.62;
-   src.addScaledVector(u.normal,gap()*1.08);
-   span=(p.form==='vault'?7.3:unit*1.25+(u.pv?1.72:1.22))*Math.max(1,1.1/aspect);
-  }
+  if(detail)return detailView(detail,u,gap(),aspect);
   if(wide){
    const frame=routeFrame(u);
    frame.span*=Math.max(1,1.15/aspect);
@@ -264,7 +262,8 @@ export async function study(container,p,selectUnit){
   if(i===3)tools.spacing(opening);
   for(const m of f.batches)if(m.isLineSegments&&!wide)m.material.opacity=i===0?.145:i===1||i===2?.34:.57;
   const planeStart=planes.map(q=>q.constant),limits=planes.map(()=>radius*4);
-  const section=i===3&&!wide?assemblySection(p,u,gap()):null;
+  detail=i===3&&!wide?detailPlan(f,p,u):null;
+  const section=detail?.approach;
   const axes=section?section.map(q=>q.normal):[v(-1,0,0),v(1,0,0),v(0,-1,0),v(0,1,0),v(0,0,-1),v(0,0,1)];
   axes.forEach((n,j)=>{
    if(planes[j].normal.distanceTo(n)>.001)planeStart[j]=radius*4;
@@ -299,10 +298,14 @@ export async function study(container,p,selectUnit){
     const k=to<from?1-(1-a)**3:a;
     q.constant=t===1?limits[j]:from*(1-k)+to*k;
    });
-   const travel=next>0?Math.max(0,(t-.36)/.64):Math.min(1,t*1.65);
+   // Isolate the connection before the camera settles. In a direct
+   // load-to-pull transition the unclipped layers must already be present
+   // before a panel moves outside the installed section box.
+   const isolated=!!detail&&t>=(next>0?.55:.8);
+   const travel=next>0?Math.max(0,(t-.55)/.45):Math.min(1,t*1.65);
    const d=prev+(next-prev)*travel*travel*(3-2*travel);
    if(d!==spread)moveParts(d);
-   seal();
+   seal(isolated);
    if(t===1)renderer.shadowMap.needsUpdate=true;
    posing=true;ctrl.update();posing=false;paint();
   }

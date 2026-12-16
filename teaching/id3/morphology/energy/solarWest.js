@@ -1,7 +1,8 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,stone,white,steel,alu,wood,glass,blue} from './fabric.js?v=build6';
+import {v,stone,white,steel,alu,wood,glass,blue} from './fabric.js?v=trim8';
 
-import {photovoltaic} from './photovoltaic.js?v=build6';
+import {cleat,plumbSpan} from './solarMid.js?v=trim8';
+import {photovoltaic} from './photovoltaic.js?v=trim8';
 
 // The module grid indexes both the bearing lines and the roof facets.
 export function solarWest(f,id){
@@ -59,7 +60,8 @@ export function solarWest(f,id){
     for(let j=0;j<N;j++){
      const A=a.clone().lerp(b,j/N),B=a.clone().lerp(b,(j+1)/N);
      const c=bronze[(i+7*j+3*k)%5];
-     box(A.x,y+1.865,A.z,.086,3.73,.086,steel);
+     strip(A,A.clone().lerp(B,.086/A.distanceTo(B)),y,3.73,.19,steel);
+     A.lerp(B,.086/A.distanceTo(B));
      if(!k)strip(A,B,y,3.73,.05,glass);
      else if(edge&&j%6<3)strip(A,B,y,3.73,.192,c);
      else{
@@ -77,7 +79,7 @@ export function solarWest(f,id){
     const a=at(A),b=at(B),normal=b.clone().sub(a).normalize().cross(v(0,1,0)).multiplyScalar(dep);
     for(let r=0;r<=num;r++){
      const pt=a.clone().lerp(b,r/num);
-     strip(pt,pt.clone().add(normal),y,3.73,.12,white);
+     strip(pt,pt.clone().addScaledVector(normal,1-.0275/normal.length()),y,3.73,.12,white);
     }
     strip(a.clone().add(normal),b.clone().add(normal),y,3.73,.055,glass);
    }
@@ -91,7 +93,7 @@ export function solarWest(f,id){
   for(const px of [444,491,537,583,630,661])for(const py of [220,266])centers.push([px,py]);
   for(const xy of centers){
    const p=at(xy),{x,z}=p;
-   box(x,(h-.27)/2,z,.39,h+.27,.39,stone);
+   for(const y of [4,8,12,16])box(x,y-2.365,z,.39,3.81,.39,stone);
    box(x,-.58,z,1.5,.62,1.5,stone);
    for(const y of [4,8,12,16])box(x,y-.365,z,.58,.19,.58,steel);
    box(x,h+.05,z,.57,.10,.57,steel);
@@ -124,12 +126,15 @@ export function solarWest(f,id){
   }
   for(const node of nodes){
    const {pt,next}=node;
+   // One joint block per occupied node. Stop both sets of flange
+   // plates at the block faces, including branches and inside corners.
+   box(pt.x,pt.y+.016,pt.z,.215,.422,.215,steel);
    if(!next)continue;
    const a=next.pt;
    // Web and lower flange, topped by the crossing rail layer at -.623.
    const sx=Math.abs(pt.x-a.x),sz=Math.abs(pt.z-a.z);
    for(const [y,H,W] of [[.21,.034,.215],[.014,.358,.023],[-.18,.03,.215]])
-    box((pt.x+a.x)/2,pt.y+y,(pt.z+a.z)/2,sx||W,H,sz||W,steel);
+    box((pt.x+a.x)/2,pt.y+y,(pt.z+a.z)/2,sx?sx-.215:W,H,sz?sz-.215:W,steel);
   }
  }else if(id===23){
   // CityWave. A suspended CLT span ends at two RC anchor diaphragms.
@@ -145,16 +150,21 @@ export function solarWest(f,id){
     const y=l*ht;
     box(tower,y+.16,0,width,.32,zf*2,stone);
     for(const t of [-1,1]){
-     box(tower,y+ht/2+.16,t*zf,width,ht-.32,.045,glass);
-     box(tower+t*(width/2-.026),y+ht/2+.16,0,.052,ht-.32,zf*2,glass);
-     for(let j=0;j<=18;j++){
-      box(tower+(j/18-.5)*width,y+ht/2,t*zf,.12,ht,.23,alu);
-      box(tower+t*width/2,y+ht/2,(j/9-1)*zf,.23,ht,.12,alu);
+     // Split the glazing at the mullion faces. Adjacent elevations
+     // share one corner profile, above the flush slab edge.
+     const y0=y+ht/2+.16;
+     for(let j=0;j<18;j++){
+      const x0=tower+(j/18-.5)*width,z0=(j/9-1)*zf;
+      box(x0+width/36,y0,t*zf,width/18-.12,ht-.32,.045,glass);
+      box(tower+t*width/2,y0,z0+zf/18,.052,ht-.32,zf/9-.12,glass);
+      box(x0,y0,t*zf,.12,ht-.32,j?.23:.12,alu);
+      if(j)box(tower+t*width/2,y0,z0,.23,ht-.32,.12,alu);
      }
+     box(tower+width/2,y0,t*zf,.12,ht-.32,.12,alu);
      for(let r=1;r<5;r++){
       const x=tower+(r/5-.5)*width;
-      box(x,y+.39,t*(zf-1.55),.41,.14,3.1,stone);
-      box(x,y+ht/2,t*7,.092,ht-.32,7.45,glass);
+      box(x,y+.39,t*(zf-1.62),.41,.14,2.99,stone);
+      box(x,y+ht/2+.16,t*6.95,.092,ht-.32,7.35,glass);
      }
     }
    }
@@ -162,54 +172,61 @@ export function solarWest(f,id){
    for(let j=0;j<=m;j++){
     const seat=v(s*w/2,H-1.2,Z(j));
     strut(seat,v(core,H-1.2,Z(j)*.38),.21,steel);
-    box(seat.x,H-1.2,seat.z,.6,.61,.57,steel);
-    box(seat.x-s*.33,H-1.2,seat.z,.06,.43,.43,alu);
+    box(seat.x+s*.36,H-1.2,seat.z,.6,.61,.57,steel);
+    box(seat.x+s*.03,H-1.2,seat.z,.06,.43,.43,alu);
     for(const a of [-1,1])for(const b of [-1,1])
-     box(seat.x-s*.381,H-1.2+a*.145,seat.z+b*.145,.042,.056,.056,steel);
+     box(seat.x-s*.021,H-1.2+a*.145,seat.z+b*.145,.042,.056,.056,steel);
    }
    const strips=s===1?12:10,run=(width-.4)/strips,step=strips/2;
    const xx=k=>s*(w/2+.4+run*k),yy=k=>H+(s===1?19:10)*(.56*k/strips+.44*(k/strips)**2);
    for(const k of [0,step,strips])for(const j of [1,9,17]){
-    const x=xx(k)-s*(k===strips?.39:0),z=Z(j),y=yy(k)-.97;
-    box(x,y/2,z,.62,y,.62,stone);
+    const x=xx(k)-s*(k===strips?.39:0),z=Z(j),y=yy(k)-1.12;
+    const under=y-(k===strips?.58:.155);
+    box(x,(under-.28)/2,z,.62,under-.28,.62,stone);
     box(x,-.5,z,2.1,1,2.1,stone);
-    box(x,y-.06,z,.83,.28,.86,steel);
+    box(x,under-.14,z,.74,.28,.86,steel);
+    if(k===strips)box(x+s*.195,(under+y-.155)/2,z,.39,y-.155-under,.28,steel);
    }
    for(let i=0;i<strips;i++){
     const a=xx(i),b=xx(i+1),A=yy(i),B=yy(i+1),angle=Math.atan((B-A)/(b-a));
     for(const t of [-1,1]){
      const z=t*zf;
-     const g=new T.BufferGeometry().setFromPoints([v(a,H-1,z),v(b,H-1,z),v(b,B-.74,z),v(a,A-.74,z)]);
+     const low=H-1.34;
+     const g=new T.BufferGeometry().setFromPoints([v(a,low,z),v(b,low,z),v(b,B-1.257,z),v(a,A-1.257,z)]);
      g.setIndex([0,1,2,0,2,3]);f.solid(g,glass,v());
-     box(a,(A+H-1.74)/2,z,.13,A-H+.26,.2,alu);
+     box(a,(A-1.257+low)/2,z,.13,A-1.257-low,.2,alu);
     }
-    for(let j=0;j<=m;j++){
-     const edgeZ=Z(j);
-     strut(v(a,A-.97,edgeZ),v(b,B-.97,edgeZ),.274,stone);
-     if(j===m)continue;
+    for(let j=0;j<=m;j++)plumbSpan(f,a,A-1.12,b,B-1.12,Z(j),.274,.274,stone);
+    for(let j=0;j<m;j++){
      const u=module((a+b)/2,(A+B)/2,Z(j+.5),Math.hypot(run,B-A)-.064,dz-.05,angle,'Tower PV roof');
      u.layers=['Concrete roof','Standing seam','PV tile','Edge clamps'];
      const t=i<step?-s:s,k=t===-s?i:i+1;
      const r=j<9?1:-1,J=j+(1+r)/2;
      const seat=.32*Math.cos(angle),shoe=foot(u,t,r,seat);
-     const bearing=u.at(t*(u.L/2-.042),-seat-.486,r*(u.W/2-.03));
-     const node=v(xx(k),yy(k)-.97,Z(J));
-     strut(bearing,node,.098,steel);
+     const bearing=u.deckAt(t*(u.L/2-.73),.492,r*(u.W/2-.03));
+     const node=v(xx(k),yy(k)-1.12,Z(J)),slope=Math.tan(angle);
+     const ribPoint=v(bearing.x,node.y+(bearing.x-node.x)*slope+.137,bearing.z);
+     cleat(f,u,ribPoint,bearing,steel,.04,[slope,0],[slope,0]);
      const p=Math.round(k/step)*step,postJ=J<5?1:J<13?9:17;
-     const path=[[shoe,'Standing seam'],[bearing,'Concrete shell'],[node,'Roof rib']];
+     const path=[[shoe,'Standing seam'],[bearing,'Concrete shell'],[ribPoint,'Roof rib'],[node,'Roof rib']];
      for(let l=k;l!==p;){
       l+=Math.sign(p-l);
-      path.push([v(xx(l),yy(l)-.97,Z(J)),'Roof rib']);
+      path.push([v(xx(l),yy(l)-1.12,Z(J)),'Roof rib']);
      }
      const x=xx(p)-s*(p===strips?.39:0),z=Z(postJ);
-     path.push([v(xx(p),yy(p)-.97,z),'Transverse beam'],[v(x,yy(p)-.97,z),'Column head'],
+     path.push([v(xx(p),yy(p)-1.12,z),'Transverse beam']);
+     if(p===strips)path.push([v(xx(p),yy(p)-1.7,z),'Steel corbel']);
+     path.push([v(x,yy(p)-(p===strips?1.7:1.12),z),'Column head'],
       [v(x,0,z),'Concrete column'],[v(x,-.5,z),'Footing']);
      route(u,path);
     }
    }
-   for(const p of [0,step,strips])box(xx(p),yy(p)-.97,0,.36,.31,d,stone);
-   box(xx(strips),.5*(yy(strips)+H-1.8),0,.056,yy(strips)-H+.2,d,glass);
-   for(let j=0;j<=m;j++)box(xx(strips),.5*(yy(strips)+H-1.8),Z(j),.2,yy(strips)-H+.2,.16,alu);
+   for(const p of [0,step,strips])box(xx(p),yy(p)-1.12,0,.36,.31,d,stone);
+   const low=H-.9,head=yy(strips)-1.275;
+   for(let j=0;j<=m;j++){
+    box(xx(strips),(low+head)/2,Z(j),.2,head-low,.16,alu);
+    if(j<m)box(xx(strips),(low+head)/2,Z(j+.5),.056,head-low,dz-.16,glass);
+   }
   }
  }else if(id===25){
   // Front Flats. Four-storey module stacks with a central hall and an
@@ -218,27 +235,28 @@ export function solarWest(f,id){
   const halfX=w/2-edge,halfZ=d/2-edge;
   for(let k=0;k<=4;k++){
    const y=level*k;
-   box(0,y+.12,0,2*halfX,.24,2*halfZ,stone);
+   box(0,y+.12,0,2*halfX-.612,.24,2*halfZ-.612,stone);
    for(const t of [-1,1]){
-    box(t*(halfX-.153),y+.058,0,.306,.356,2*halfZ,steel);
-    box(0,y+.058,t*(halfZ-.153),2*halfX,.356,.306,steel);
+    box(t*(halfX-.153),y+.06,0,.306,.36,2*halfZ,steel);
+    box(0,y+.06,t*(halfZ-.153),2*halfX-.612,.36,.306,steel);
     if(k===4)continue;
     // Clear ground-floor glazing. Repeated ribbon windows behind the
     // openings in the upper veil follow the residential floor levels.
     const sill=k?1.86:.36,head=k?3.09:2.88;
     for(const side of [false,true]){
-     const depth=side?halfZ:halfX,bays=side?22:16;
+     const depth=side?halfZ-.21:halfX,bays=side?22:16;
      const wallPart=(x,height,len,H,D,mat)=>{
       const p=t*((side?halfX:halfZ)-D/2);
       if(side)box(p,height,x,D,H,len,mat);
       else box(x,height,p,len,H,D,mat);
      };
      wallPart(0,y+(sill+.24)/2,2*depth,sill-.24,.21,wall);
-     wallPart(0,y+(level+head)/2,2*depth,level-head,.21,wall);
+     wallPart(0,y+(level-.12+head)/2,2*depth,level-.12-head,.21,wall);
      for(let i=0;i<bays;i++){
       const pitch=2*depth/bays,x=(i+.5-bays/2)*pitch,center=y+(sill+head)/2;
       wallPart(x,center,pitch-.086,head-sill,.06,i%6===0&&k?wall:glass);
-      wallPart(x-pitch/2+.01,center,.086,head-sill,.15,steel);
+      wallPart(x-pitch/2+.0215,center,.043,head-sill,.15,steel);
+      wallPart(x+pitch/2-.0215,center,.043,head-sill,.15,steel);
      }
     }
     if(k)for(let j=0;j<5;j++){
@@ -259,15 +277,16 @@ export function solarWest(f,id){
      const x=X(I),z=Z(j),cap=height(0,j)-.97;
      box(x,h/2,z,.24,h,.24,steel);
      box(x,-.36,z,1.14,.72,1.14,stone);
-     box(x,(h+.24+cap)/2,z,.18,cap-h-.24,.18,orange);
+     box(x,(h+.30+cap-.24)/2,z,.18,cap-h-.54,.18,orange);
      box(x,h+.27,z,.39,.06,.39,steel);
      for(const a of [-1,1])for(const b of [-1,1])box(x+a*.143,h+.325,z+b*.143,.042,.05,.042,alu);
     }
    }
   }
   for(const I of [1,4,6,9]){
-   const a=v(X(I),height(I,0)-.878,Z(0)),b=v(X(I),height(I,m)-.878,Z(m));
-   strut(a,b,.188,orange);
+   const a=height(I,0)-.8525,b=height(I,m)-.8525;
+   const member=box(X(I),(a+b)/2,0,.188,.235,d,orange);
+   member.m.elements[9]=b-a;
   }
  }else if(id===26){
   // One Bay View office canopy. A 124 ft tent-pole grid carries the
@@ -293,17 +312,20 @@ export function solarWest(f,id){
    }else flat(lo,hi,left,right,5,.36,stone);
    for(const side of [-1,1])for(const end of [-1,1]){
     const x=X(i+side*2.6),z=Z(j+end*2.6);
-    box(x,2.52,z,.39,4.60,.39,stone);
+    box(x,2.25,z,.39,4.06,.39,stone);
     // Low ground-floor rooms are separate from the mast foundations.
-    box(x,2.52,z+end*2.05,7.55,4.60,.13,wood);
-    box(x+side*3.77,2.52,z,.11,4.60,4.1,glass);
+    box(x,2.34,z+end*2.05,7.55,4.24,.13,wood);
+    box(x+side*3.77,2.25,z-end*.0325,.11,4.06,4.035,glass);
     for(const s of [-1,1])box(x+s*1.7,5.94,z,2.84,.1,1.48,rev?white:wood);
-    for(const s of [-1,1])for(const t of [-1,1])box(x+s*1.7+t,5.54,z,.1,.72,1.1,steel);
+    for(const s of [-1,1])for(const t of [-1,1])box(x+s*1.7+t,5.535,z,.1,.71,1.1,steel);
    }
    for(const t of [-1,1]){
     const z=Z(j+t*2.6);
     box(X(i),4.55,z,dx*8,.54,.28,white);
-    box(X(i+t*2.6),4.64,Z(j),.18,.36,dz*8,white);
+    const a=Z(j-2.6),b=Z(j+2.6);
+    for(const [p,q] of [[Z(j-4),a-.14],[a+.14,b-.14],[b+.14,Z(j+4)]]){
+     box(X(i+t*2.6),4.64,(p+q)/2,.18,.36,q-p,white);
+    }
    }
   }
   for(const t of [-1,1]){
@@ -311,14 +333,17 @@ export function solarWest(f,id){
     const z=Z(i+.5);
     for(const direction of [0,1]){
      const pt=(u,y)=>direction?v(u,y,t*(d/2-.16)):v(t*(w/2-.16),y,u);
-     const H=k=>(direction?height(k,t===-1?0:m):height(t===-1?0:n,k))-.53;
+     const H=k=>(direction?height(k,t===-1?0:m):height(t===-1?0:n,k))-.63;
      const g=new T.BufferGeometry().setFromPoints([pt(Z(i),0),pt(Z(i+1),0),pt(Z(i+1),H(i+1)),pt(Z(i),H(i))]);
      g.setIndex([0,1,2,0,2,3]);f.solid(g,glass,v());
      for(const q of [0,1/3,2/3]){
       const height=H(i)+(H(i+1)-H(i))*q;
       strut(pt(Z(i+q),0),pt(Z(i+q),height),.137,white);
      }
-     for(const y of [2.6,5,7.65,10])strut(pt(Z(i),y),pt(Z(i+1),y),.113,alu);
+     for(const y of [2.6,5.237,7.65,10])for(let k=0;k<3;k++){
+      const a=Z(i+k/3)+.0685,b=Z(i+(k+1)/3)-.0685;
+      strut(pt(a,y),pt(b,y),.113,alu);
+     }
     }
    }
   }
@@ -326,11 +351,21 @@ export function solarWest(f,id){
   // same mast. Below the skylight slots the upper chord is continuous.
   for(const index of pts)for(let k=0;k<n;k++)for(const orientation of [0,1]){
    const at=(j,offset)=>orientation?v(X(j),height(j,index)-offset,Z(index)):v(X(index),height(index,j)-offset,Z(j));
-   strut(at(k,2.28),at(k+1,2.28),.29,white);
-   strut(at(k,.80),at(k+1,.80),.24,white);
-   strut(at(k,k%2?.8:2.28),at(k+1,k%2?2.28:.8),.145,white);
-   strut(at(k,2.28),at(k,.80),.132,white);
-   if(k%8===4)for(const a of [.83,2.28])box(...at(k,a),1.37,.42,1.37,white);
+   for(const [drop,w] of [[2.28,.29],[1.02,.24]]){
+    const a=at(k,drop),b=at(k+1,drop);
+    const chord=box(...a.clone().lerp(b,.5),orientation?dx:w,w,orientation?w:dz,white);
+    chord.m.elements[orientation?1:9]=b.y-a.y;
+   }
+   strut(at(k,k%2?1.14:2.135),at(k+1,k%2?2.135:1.14),.145,white);
+   if(k%8!==4){
+    strut(at(k,2.135),at(k,1.14),.132,white);
+    if(!orientation)box(...at(k,.8175),.18,.165,.158,white);
+   }else if(!orientation){
+    // Full-size heads at both chord levels used to cut through
+    // the PV surface where the two pitched fields meet.
+    box(...at(k,.8175),.61,.165,.61,white);
+    box(...at(k,2.28),1.37,.42,1.37,white);
+   }
   }
  }
  function height(i,j){
@@ -374,16 +409,17 @@ export function solarWest(f,id){
    const start=v(x,a-.77,z),end=v(x+dx,b-.77,z);
    // The timber side cheeks enclose the cable chase between the
    // five-ply strips. The saddle stays exposed below for inspection.
-   strut(start,end,.19,steel);
+   plumbSpan(f,start.x,start.y,end.x,end.y,z,.19,.19,steel);
    for(const side of [-1,1]){
-    const dz=.138*side;
-    span(x,a-.55,x+dx,b-.55,z+dz,.51,.078,wood);
+    plumbSpan(f,x,a-.735,x+dx,b-.735,z+.138*side,.33,.078,wood);
    }
-   const tangent=Math.atan2(b-a,dx);
-   box(x+dx/2,(a+b)/2-.625,z,.19,.17,.245,alu,tangent);
+   const slope=(b-a)/dx;
+   const saddle=box(x+dx/2,(a+b)/2-.625,z,.19,.1,.19,alu);
+   saddle.m.elements[1]=slope*.19;
    return;
   }
-  span(x,a,X(i+1),b,z,.19,.176,metal);
+  const purlin=plumbSpan(f,x,a,X(i+1),b,z,.19,.176,metal);
+  if(id===25)purlin.m.elements[9]=-.176*Math.tan(Math.PI/36);
  }
  function module(x,y,z,L,W,a,title,tilt=0){
   const u=aperture(title,x,y,z,L,W,a,{pv:true,base:h,tilt,layers:['Primary support','Mounting rails','PV laminate','Clamps and bolts']});
@@ -427,18 +463,33 @@ export function solarWest(f,id){
    u.normal.copy(normal);
    u.at=(s=0,h=0,r=0)=>u.origin.clone().addScaledVector(u.along,s).addScaledVector(u.normal,h).addScaledVector(cross,r);
   }
+  if(id===23){
+   // Keep the seams coplanar with the four feet. Return the deck
+   // vertically below that bearing plane. Normal extrusion on the
+   // steep ends crossed both the next bay and the suspension cable.
+   const seat=.32*Math.cos(a);
+   u.deckAt=(s,depth,r)=>u.at(s,-seat,r).add(v(0,-depth,0));
+   for(const p of u.parts)if(p.layer===0){
+    const d=v().setFromMatrixPosition(p.m).sub(u.origin);
+    const depth=-d.dot(u.normal)-seat;
+    const thickness=v().setFromMatrixColumn(p.m,1).length();
+    p.m.setPosition(u.origin.clone().add(d).addScaledVector(u.normal,depth).add(v(0,-depth,0)));
+    p.m.elements[4]=0;p.m.elements[5]=thickness;p.m.elements[6]=0;
+   }
+  }
   return u;
  }
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
   if(!occupied(i,j)){
    if(id===26){
-    truss(i,j);
+    // The preceding occupied bay already placed this edge purlin.
     // The inset clerestory curbs must clear the inward cant of each
     // adjacent PV leg. Return the curb feet to the shared edge girder.
     for(const side of [0,1]){
-     const offset=side?-.304:.304;
+     const offset=side?-.44:.44;
      const at=k=>height(k,j+side)+(height(k,j+1)-height(k,j))*offset/dz;
-     span(X(i),at(i)-.121,X(i+1),at(i+1)-.121,Z(j+side)+offset,.212,.076,steel);
+     const delta=(at(i+1)-at(i))*.18/dx;
+     plumbSpan(f,X(i)+.18,at(i)-.121+delta,X(i+1)-.18,at(i+1)-.121-delta,Z(j+side)+offset,.212,.076,steel);
      for(const ratio of [.16,.84]){
       const k=i+ratio;
       const head=at(i)+(at(i+1)-at(i))*ratio;
@@ -460,8 +511,14 @@ export function solarWest(f,id){
   const angle=Math.atan2(fall,dx),len=Math.hypot(dx,fall);
   if(id!==23){
    const drop=girderDrop+.144;
-   strut(v(x,height(i,j)-drop,z),v(x,height(i,j+1)-drop,z+dz),.098,metal);
-   if(!occupied(i+1,j)||i===n-1)strut(v(x+dx,height(i+1,j)-drop,z),v(x+dx,height(i+1,j+1)-drop,z+dz),.098,metal);
+   const crossRail=k=>{
+    if((id===25&&[1,4,6,9].includes(k))||(id===26&&k%8===4))return;
+    const a=height(k,j)-drop,b=height(k,j+1)-drop;
+    const rail=box(X(k),(a+b)/2,z+dz/2,.098,.098,dz,metal);
+    rail.m.elements[9]=b-a;
+   };
+   crossRail(i);
+   if(!occupied(i+1,j)||i===n-1)crossRail(i+1);
   }
   truss(i,j);
   if(j===m-1||!occupied(i,j+1))truss(i,j+1);
@@ -485,10 +542,19 @@ export function solarWest(f,id){
   }
   if(id===23){
    const sign=i<n/2?-1:1,t=j<m/2?-1:1,J=j+(1+t)/2;
-   const seat=.32*Math.cos(angle),toe=u.at(0,-seat-.486,t*(u.W/2-.055));
+   const seat=.32*Math.cos(angle),toe=u.deckAt(0,.492,t*(u.W/2-.055));
    const shoe=v(x+dx/2,(height(i,J)+height(i+1,J))/2-1.055,Z(J));
-   const path=[[foot(u,sign,t,seat),'Module foot'],[u.at(0,-seat-.035,t*(u.W/2-.03)),'Standing seam'],
-    [toe,'CLT deck'],[shoe,'Cable saddle'],[shoe.clone().add(v(0,-.145,0)),'Suspension cable']];
+   // Two independent seats across the saddle. The saddle follows
+   // the edge cable, the upper face follows the skew CLT strip.
+   const seats=[];
+   for(const side of [-1,1]){
+    const row=j+(1+side)/2,A=height(i,row),B=height(i+1,row);
+    const seat=v(x+dx/2,(A+B)/2-1.005,Z(row)-side*.048);
+    cleat(f,u,seat,u.deckAt(0,.492,side*(u.W/2-.055)),steel,.036,[(B-A)/dx,0],[fall/dx,Math.tan(tilt)]);
+    seats.push(seat);
+   }
+   const path=[[foot(u,sign,t,seat),'Module foot'],[u.deckAt(0,.035,t*(u.W/2-.03)),'Standing seam'],
+    [toe,'CLT deck'],[seats[(1+t)/2],'Saddle seat'],[shoe,'Cable saddle'],[shoe.clone().add(v(0,-.145,0)),'Suspension cable']];
    for(let k=i+(sign+1)/2;k>=0&&k<=n;k+=sign)
     path.push([v(X(k),height(k,J)-1.2,Z(J)),k===0||k===n?'Cable anchorage':'Suspension cable']);
    const core=sign*(w/2+(sign===1?40:34)*.62),Y=(sign===1?89:42)-1.2,z1=Z(J)*.38;
@@ -502,13 +568,23 @@ export function solarWest(f,id){
    const t=I>i?1:-1,q=J>j?1:-1;
    const i0=i+(t+1)/2,j0=j+(q+1)/2;
    const pos=(a,b,drop)=>v(X(a),height(a,b)-drop,Z(b));
-   const path=[[foot(u,t,q),'Module foot'],[foot(u,t,q,.43*Math.cos(angle)-.016),'Bearing rail'],
-    [pos(i0,j0,girderDrop),'Purlin']];
+   // Set back four independent cleats from the grid crossing.
+   // Their upper faces follow the module, their bases the purlin.
+   const slope=fall/dx,transverse=Math.tan(tilt);
+   let path;
+   for(const sx of [-1,1])for(const sz of [-1,1]){
+    const tip=foot(u,sx,sz,.43*Math.cos(angle)-.011);
+    const axis=pos(i+(sx+1)/2,j+(sz+1)/2,girderDrop);
+    const across=id===25?transverse:0;
+    const base=axis.clone().add(v(-sx*.046,.095-sx*.046*slope-sz*.041*across,-sz*.041));
+    cleat(f,u,base,tip,alu,.04,[slope,across],[slope,transverse]);
+    if(sx===t&&sz===q)path=[[foot(u,t,q),'Module foot'],[tip,'Bearing rail'],[base,'Bearing seat'],[axis,'Purlin']];
+   }
    for(let k=i0;k!==I;){
     k+=Math.sign(I-k);
     path.push([pos(k,j0,girderDrop),'Purlin']);
    }
-   const drop=id===26?.80:.878;
+   const drop=id===26?1.02:.8525;
    path.push([pos(I,j0,drop),id===26?'Primary truss':'Trellis beam']);
    for(let k=j0;k!==J;){
     k+=Math.sign(J-k);
@@ -532,29 +608,24 @@ export function solarWest(f,id){
     const g=new T.BufferGeometry().setFromPoints([A,B,D,C]);g.setIndex([0,1,2,0,2,3]);f.solid(g,alu,v());
    }
   }
-  if(id===23){
-   for(const t of [-1,1]){
-    const seat=.32*Math.cos(angle);
-    const toe=u.at(0,-seat-.486,t*(u.W/2-.055));
-    const shoe=v(x+dx/2,(height(i,j+(1+t)/2)+height(i+1,j+(1+t)/2))/2-1.055,mid+t*dz/2);
-    strut(toe,shoe,.11,steel);
-   }
-  }
-  if(is(25,26)){
-   // Each offset shoe bears on its own purlin.
-   for(const t of [-1,1])for(const q of [-1,1]){
-    const foot=u.at(t*(u.L/2-.042),-.43*Math.cos(angle)+.016,q*(u.W/2-.03));
-    const node=v(x+(t+1)*dx/2,height(i+(t+1)/2,j+(q+1)/2)-girderDrop,mid+q*dz/2);
-    strut(foot,node,.076,alu,u,1);
-   }
-  }
   if(id===22)for(const [a,b] of [[0,1],[1,0],[-1,0],[0,-1]]){
-   if(!occupied(i+a,j+b))box(x+(a+1)*dx/2+a*.06,ya-.405,mid+b*(dz/2+.06),a?.12:dx,.68,b?.12:dz,0x99834d);
+   if(!occupied(i+a,j+b)){
+    // The fascia returns against the outer joint flange.
+    const edge=.1075+.06;
+    const extra=t=>{
+     const I=i+t*Math.abs(b),J=j+t*Math.abs(a);
+     if(occupied(I+a,J+b))return -.2275;
+     return occupied(I,J)?0:a?.1075:.2275;
+    };
+    const lo=extra(-1),hi=extra(1),shift=(hi-lo)/2;
+    box(x+(a+1)*dx/2+a*edge+(a?0:shift),ya-.405,mid+b*(dz/2+edge)+(b?0:shift),
+     a?.12:dx+lo+hi,.68,b?.12:dz+lo+hi,0x99834d);
+   }
   }
  }
  // The Bay View mast is continuous through the separate office floor.
  if(id===26)for(let i=4;i<n;i+=8)for(let j=4;j<m;j+=8){
-   const ax=X(i),az=Z(j),top=height(i,j)-girderDrop-.095;
+   const ax=X(i),az=Z(j),top=height(i,j)-.90;
    box(ax,top/2,az,.89,top,.89,white);
    box(ax,-.4,az,2.44,.8,2.44,stone);
    box(ax,.105,az,1.35,.21,1.35,steel);
@@ -562,8 +633,17 @@ export function solarWest(f,id){
     box(ax+t*.55,.24,az+r*.55,.093,.12,.093,alu);
     box(ax+t*.55,.175,az+r*.55,.14,.072,.14,steel);
    }
-   for(const t of [-1,1])for(const r of [-1,1])
-    strut(v(ax,top-6,az),v(X(i+t),height(i+t,j+r)-girderDrop,Z(j+r)),.24,steel);
+   // The outriggers start on the collar and finish against the
+   // underside of the adjacent purlin, clear of the crossing rail.
+   for(const t of [-1,1]){
+    box(ax+t*.55,top-6.065,az,.21,.13,1.31,steel);
+    box(ax,top-6.065,az+t*.55,.89,.13,.21,steel);
+    for(const r of [-1,1]){
+     const y=height(i+t,j+r),slope=(y-height(i,j+r))/(t*dx);
+     const seat=v(X(i+t)-t*.20,y-girderDrop-.095-t*.20*slope,Z(j+r));
+     cleat(f,null,v(ax+t*.55,top-6,az+r*.55),seat,steel,.144,[0,0],[slope,0]);
+    }
+   }
  }
  if(id===25){
   const level=h/4,back=.6096,clip=.3735;
@@ -585,8 +665,10 @@ export function solarWest(f,id){
      const y=k*level+.058;
      const seat=offset(l,y,.462),anchor=offset(l,y,back+.153);
      member(l,y,back-.012,.23,.28,.024,steel);
-     member(l,y,(back+.512)/2,.094,.092,back-.512,alu);
-     strut(offset(l,y+.39,.462),offset(l,y,back-.024),.048,steel);
+     member(l,y,(back-.024+.512)/2,.094,.092,back-.024-.512,alu);
+     // Face-cut the inclined brace between the mullion and base plate.
+     const brace=box(...offset(l,y+.24,(.512+back-.024)/2),side?back-.536:.048,.048,side?.048:back-.536,steel);
+     brace.m.elements[side?1:9]=(side||1)*.3;
      for(const a of [-1,1])for(const b of [-1,1])
       member(l+a*.085,y+b*.084,back-.037,.023,.023,.026,alu);
      const bay=columnIndices.reduce((a,b)=>Math.abs(i-a)<=Math.abs(i-b)?a:b);
@@ -618,17 +700,15 @@ export function solarWest(f,id){
   // The edge fins hang off the suspended deck. Their lower sliders stop
   // above grade, distinct from the gravity supports at the tower cores.
   for(const j of [0,m])for(let i=4;i<n-3;i+=3){
-   const y=height(i,j)-.82,x=X(i),z=Z(j);
+   const y=height(i,j)-1.285,x=X(i),z=Z(j)+(j===0?-.412:.412);
    box(x,(y+.18)/2,z,.27,y-.18,.29,alu);
    box(x,.045,z,.56,.09,.52,steel);
    box(x,.135,z,.14,.09,.18,steel);
-   box(x,y-.08,z,.51,.23,.47,alu);
+   box(x,y+.115,z,.51,.23,.47,alu);
   }
   for(const p of f.parts)if(p.u&&p.c===blue)p.c=0x747f85;
  }
- if(id===23)for(const s of [-1,1])for(let j=0;j<m;j++){
-  box(s*(w/2+.63),height(s===1?n:0,j)-1.32,Z(j+.5),1.26,.46,dz,steel);
- }
+
 
 }
 

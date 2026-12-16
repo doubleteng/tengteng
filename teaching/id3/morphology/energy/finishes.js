@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {wood,brick,stone,alu,steel,grey} from './fabric.js?v=build6';
+import {wood,brick,stone,alu,steel,grey} from './fabric.js?v=trim8';
 // Reference colours are in sRGB. Keep glass and the laminated cells on their own passes.
 const palette={
  0:[0xb7824e,0x96573e,0xcac4b6],1:[0xb49571,0xb2a190,0xc8c8bc],2:[0xcd9569,0x985b40,0xb2b0a7],

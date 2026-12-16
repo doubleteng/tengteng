@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v} from './fabric.js?v=build6';
+import {v} from './fabric.js?v=trim8';
 
 export function routeFrame(u){
  const bounds=new T.Box3().setFromPoints([u.origin,...u.load]);

@@ -1,7 +1,8 @@
+import {P as marketPoint,approaches} from './famalicao.js?v=fam9';
 import {boundary,doorstep,walk,routeHeight,world,height} from './kait.js?v=kait8';
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {construct} from './frames.js?v=kait8';
+import {construct} from './frames.js?v=fam9';
 const examples=[
  {sheet:3,width:570,center:[257,203],span:262,unit:'Transverse frame',count:7,focus:3,
   paths:[[[484,214],[390,214],[235,214],[126,214]],[[209,316],[209,232],[209,167],[209,96]]],
@@ -32,15 +33,15 @@ const examples=[
   pv:'Interior view · Sun patches show direct light through the openings at one illustrative sun position.',
   caveat:'Surface profiles interpolate the published contours and section. The roof edge build-up over the ribs is schematic. Window heights, connection spacing, ground grades and embedment depths are approximate. Pile centers follow the foundation drawing. Temperature-dependent movement is not simulated.',
   links:[['Iwan Baan · interior and landscape','https://iwan.com/portfolio/kait-plaza-junya-ishigami/#42145'],['Architects · drawings and photographs','https://www.archdaily.com/954785/plaza-of-kanagawa-institute-of-technology-junya-ishigami-plus-associates'],['Steel Design · engineer interview and foundation section','https://www.jisf.or.jp/business/tech/steeldesign/documents/steeldesign38.pdf#page=3'],['Structural engineering paper','https://www.tandfonline.com/doi/abs/10.1080/10168664.2024.2446444'],['University project record','https://en.kait.jp/facilities/kait-plaza.html']]},
- {sheet:2,width:550,center:[274,175],span:385,unit:'Truss bay',count:5,focus:2,
-  paths:[[[147,15],[147,93],[200,93],[207,157],[225,176],[360,93],[399,87]],[[166,30],[166,91],[213,175],[226,220],[410,108]]],
-  notes:['The diagonal canopy completes the courtyard between the existing market wings and the street. A retained turret anchors the corner.',
-   'The north and west approaches meet at the courtyard. Stall rows run along the skewed roof grid and leave cross passages between displays.',
-   'Five bays of steel trusses span the diagonal hall. Inclined legs meet in pairs at the market floor. The open metal screen wraps the truss edges.',
-   'Glass sheds rain above a triangular metal lattice that filters sunlight. Chords and diagonals collect the roof loads over paired inclined legs.'],
-  layers:['Bearing at market floor','V supports','Steel trusses','Roof and edge lattice','Glass and glazing bars'],
-  caveat:'Bay divisions follow the published elevations. The bearing plates, lattice pattern, leg sections and interfaces with the retained buildings are indicative.',
-  links:[['Municipal submission','https://www.ihru.pt/documents/20126/374696/Paineis_Mercado%2BMunicipal%2BVila%2BNova%2BFamalicao_compressed.pdf/0b2f11c1-4fca-4124-25ea-cb116d2c87f5'],['Architectural Record','https://www.architecturalrecord.com/articles/15473-snapshot-the-famalic%C3%A3o-municipal-market-by-rui-mendes-ribeiro']]},
+ {sheet:2,width:550,center:[272,184],span:363,unit:'Truss bay',count:5,focus:2,
+  paths:approaches,
+  notes:['The tiled shop wings and corner tower frame a courtyard above the lower market. The canopy follows the diagonal street edge. Its triangular screen echoes the open brickwork in the tower.',
+   'The stair descends to the courtyard aisle. Three gabled rows face the open tables across a cross aisle. The perimeter legs leave the center clear for shoppers and vendors.',
+   'Five V frames line each long edge. Transverse trusses span the hall. The short elevation shows four divisions across the roof. Crossed tubes brace the sides behind the screen.',
+   'The triangular lattice filters light beneath the glazing. Point fittings support the glass, with runoff collected at the perimeter. Pull the fascia outward to see the crossed tubes and bolted splices.'],
+  layers:['Market floor and foot plates','Paired tubular legs','Trusses and crossed braces','Triangular screens','Point-fixed glazing and gutters'],
+  caveat:'The market plans, sections and photographs locate the frames and stalls. Member sizes, joints, glazing divisions, slopes and screen spacing are approximate. The model stops at the floor bearing. Below-grade foundations are undocumented here.',
+  links:[['Rui Mendes Ribeiro · plans, sections and photographs','https://www.archdaily.com/pt/968456/projeto-de-reabilitacao-do-mercado-municipal-de-vila-nova-de-famalicao-rui-mendes-ribeiro'],['Municipal submission','https://www.ihru.pt/documents/20126/374696/Paineis_Mercado%2BMunicipal%2BVila%2BNova%2BFamalicao_compressed.pdf/0b2f11c1-4fca-4124-25ea-cb116d2c87f5'],['Architectural Record','https://www.architecturalrecord.com/articles/15473-snapshot-the-famalic%C3%A3o-municipal-market-by-rui-mendes-ribeiro']]},
  {sheet:1,width:540,center:[267,171],span:454,unit:'Roof',count:5,focus:1,
   paths:[[[318,26],[318,96],[294,108],[288,148],[301,196],[301,306]],[[24,202],[133,202],[236,201],[290,183],[368,183],[415,169],[415,279]]],
   notes:['The court and garden occupy the north side. The market faces the south edge. Four sales volumes and service rooms form the market.',
@@ -77,7 +78,7 @@ function routes(scene,d){
  d.paths.forEach((path,i)=>{
   const mat=new T.MeshBasicMaterial({color:i?0xc96739:0x0e7272,depthTest:false,transparent:true});
   for(let n=1;n<path.length;n++){
-   const p=([x,z])=>new T.Vector3(x,d===examples[2]?routeHeight(x,z):d.span*.008,z);
+   const p=([x,z,y])=>new T.Vector3(x,y??(d===examples[2]?routeHeight(x,z):d.span*.008),z);
    const a=p(path[n-1]),b=p(path[n]),dir=b.clone().sub(a),r=d.span*.003;
    for(const tip of [false,true]){
     const m=new T.Mesh(tip?new T.ConeGeometry(r*3.4,r*7,10):new T.CylinderGeometry(r,r,dir.length(),8),mat);
@@ -98,7 +99,7 @@ export function viewer(root,c,g,plates){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
  renderer.setPixelRatio(Math.min(1.75,devicePixelRatio));
  const sun=new T.DirectionalLight(0xfff5e0,1.99);sun.position.set(-40,90,66);
- const kait=c.id===27;
+ const kait=c.id===27,market=c.id===28;
  if(kait){
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
@@ -112,18 +113,33 @@ export function viewer(root,c,g,plates){
    m.castShadow=l>=1&&l<=4&&m.userData.color!==0xb4d9df;m.receiveShadow=l===7||l===6;
   }
  }
+ if(market){
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+  sun.position.set(366,252,285);sun.target.position.set(336,0,184);scene.add(sun.target);
+  Object.assign(sun.shadow.camera,{left:-142,right:142,top:142,bottom:-142,near:50,far:500});
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.bias=-.00004;sun.shadow.normalBias=.025;
+  for(const m of building.children){
+   m.castShadow=m.userData.layer!==4;m.receiveShadow=m.userData.layer===6;
+  }
+ }
  scene.add(new T.HemisphereLight(0xffffff,kait?0xbac9df:0xd1dacd,kait?1.36:1.68),sun);
  const perspective=new T.PerspectiveCamera(34,1,1.1,2200),ortho=new T.OrthographicCamera(-1,1,1,-1,1.1,2200);
  let cam,control,mode=0,frame=0,dead=false,step=0,selected=d.focus,layer=-1,spread=0,alpha=.2,down,clicked='';
  const draw=()=>{if(!dead&&!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,cam);});};
  const ground=base(scene,plates[d.sheet],d.width,draw,c.id),lines=routes(scene,d);
+ if(market){
+  const previous=ground.floor.material;
+  ground.floor.material=new T.MeshStandardMaterial({map:ground.floor.material.map,side:T.DoubleSide,roughness:.96});
+  previous.dispose();ground.floor.receiveShadow=true;
+ }
  const links=q('.hb-sources');
  d.links.forEach(([name,url])=>{const a=document.createElement('a');a.textContent=name+' ↗';a.href=url;a.target='_blank';a.rel='noopener';links.appendChild(a);});
  let span=d.span;
  function resize(){
   const w=stage.clientWidth||640,h=stage.clientHeight||480,aspect=w/h;
   renderer.setSize(w,h,false);perspective.aspect=aspect;perspective.updateProjectionMatrix();
-  const r=span*.73/Math.min(1,aspect);
+  const r=span*(market&&step===3?.53:market?.58:.73)/Math.min(1,aspect);
   Object.assign(ortho,{left:-r*aspect,right:r*aspect,top:r,bottom:-r});ortho.updateProjectionMatrix();draw();
  }
  function fitAssembly(){
@@ -140,23 +156,27 @@ export function viewer(root,c,g,plates){
   control.update();draw();
  }
  function view(n){
-  const inside=kait&&n===3;
+  const inside=(kait||market)&&n===3;
   mode=n;control?.dispose();cam=n&&!inside?ortho:perspective;cam.zoom=1;
   perspective.fov=inside?61:34;perspective.near=inside?.025:1.1;
-  if(kait){
+  if(kait||market){
    scene.background=inside?new T.Color(0xf9fdff):null;
-   scene.fog=inside?new T.FogExp2(0xc3d3e7,.009):null;
+   scene.fog=inside&&kait?new T.FogExp2(0xc3d3e7,.009):null;
   }
   const center=new T.Vector3(d.center[0],.048*d.span,d.center[1]);span=d.span;
+  if(market&&step===2){center.set(338,16,184);span=259;}
   if(step===3){
    const bbox=new T.Box3();
    for(const m of building.children)if(m.visible)bbox.expandByObject(m);
    if(!bbox.isEmpty()){bbox.getCenter(center);span=Math.max(...bbox.getSize(new T.Vector3()).toArray())*1.12;}
   }
   resize();
-  const direction=(n===2?new T.Vector3(0,1,.00001):step===3?new T.Vector3(.84,.58,1):new T.Vector3(.54,.94,1)).normalize();
-  cam.position.copy(center).addScaledVector(direction,span*(kait?1.83:2.05)/Math.min(1,perspective.aspect));
-  if(inside){
+  const direction=(n===2?new T.Vector3(0,1,.00001):step===3?market?new T.Vector3(-.07,.52,1):new T.Vector3(.84,.58,1):market?new T.Vector3(-.22,.67,-1):new T.Vector3(.54,.94,1)).normalize();
+  cam.position.copy(center).addScaledVector(direction,span*(kait?1.83:market?(step===3?1.65:1.79):2.05)/Math.min(1,perspective.aspect));
+  if(inside&&market){
+   const [x,z,h]=marketPoint(44.6,5.4,1.58);
+   cam.position.set(x,h,z);center.set(x-.018,h+.002,z+.008);
+  }else if(inside){
    const [x,z,h]=world(24,32,height(24,32)+1.45);
    cam.position.set(x,h,z);center.set(x-.003,h-.0012,z-.018);
   }
@@ -167,6 +187,7 @@ export function viewer(root,c,g,plates){
   bar.querySelectorAll('[data-camera]').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));draw();
  }
  function update(){
+  if(market){sun.castShadow=step===0;sun.intensity=step===0?2.25:1.96;}
   if(kait){sun.castShadow=step<2;sun.intensity=step<2?3.4:1.65;}
   lines.visible=step===1;ground.floor.visible=step<3;
   const mat=ground.floor.material;
@@ -179,17 +200,35 @@ export function viewer(root,c,g,plates){
    m.visible=step<2?!(kait&&(l===0||l===3)):step===2?l!==6:focused&&l<6&&(l!==5||c.id===26||c.id===25||kait);
 
    m.position.y=step===3?spread*[7,8,3,6,selected===4?9:5][c.id-25]*layerIndex:0;
+   if(market&&step===3)m.position.y=spread*[0,6,12,27,42][l]||0;
+   if(market&&m.userData.normal){
+    const [x,y,h]=m.userData.normal;
+    const shift=step===3?spread*(l===4?9:19):0;
+    m.position.set(shift*x,step===3?spread*(h?27:12):0,shift*y);
+   }
    const mat=m.material;
    mat.color.set(color);
-   let opacity=l===6?(kait?1:.47):l===4&&c.id===28?.42:1;
+   let opacity=l===6?(kait||market?1:.47):market&&color===0xb6d9df?.16:1;
    if(step===1&&l>=2&&l<=5&&!(l===5&&c.id!==26&&c.id!==25&&!kait))opacity=alpha;
    if(step===2||step===3){
-    if(!focused)opacity=.10;
+    if(!focused)opacity=market?.05:.10;
     else if(layer>=0) {
-     if(l===layer)mat.color.set(0xe58d29);else opacity=.19;
+     if(l===layer){mat.color.set(0xe58d29);if(market&&color===0xb6d9df)opacity=.53;}else opacity=.19;
     }else if(step===2&&l<=4)mat.color.set([0x6e8176,0x31606b,0xb7633d,0xe29943,0xf3c868][l]);
+    if(market&&step===2&&layer===-1){
+    if(l===3)opacity=focused?.13:.02;
+    if(l===4)opacity=.03;
+    if(l<3&&!focused)opacity=.23;
+   }
+   if(market&&step===3&&layer===-1){
+    if(l===2)mat.color.set(0x819395);
+    if(l===1)mat.color.set(0x58757a);
+    if(l===3)mat.color.set(0xbcb7a9);
+    if(color===0xb6d9df)opacity=.33;
+   }
     if(step===2&&l===5&&c.id!==26&&layer!==5)opacity=.1;
    }
+   if(market&&l===4&&color===0xb6d9df&&step===1)opacity=alpha*.26;
    if(kait&&l===5&&step===2&&layer!==5)opacity=.08;
    if(kait&&l===7&&step===2)opacity=.12;
    if(kait&&l===5&&step===1)opacity=alpha;
@@ -203,7 +242,7 @@ export function viewer(root,c,g,plates){
  }
  const unit=i=>kait?'KAIT Plaza':c.id===29?['West sales','Middle sales','East sales','Sales and services','Court'][i]:d.unit+' '+String(i+1).padStart(2,'0');
  function toolbar(){
-  bar.innerHTML=['Perspective','Axon','Plan',...(kait&&step===0?['Interior']:[])].map((s,i)=>'<button data-camera="'+i+'" aria-pressed="'+(i===mode)+'">'+s+'</button>').join('')+
+  bar.innerHTML=['Perspective','Axon','Plan',...((kait||market)&&step===0?['Interior']:[])].map((s,i)=>'<button data-camera="'+i+'" aria-pressed="'+(i===mode)+'">'+s+'</button>').join('')+
    (step>=2&&!kait?'<select aria-label="Structural unit">'+Array.from({length:d.count},(_,i)=>'<option value="'+i+'">'+unit(i)+'</option>').join('')+'</select>':'')+
    (step===1||step===3?'<label>'+(step===1?'Roof opacity':'Pull apart')+'<input type="range" min="0" max="100" value="'+Math.round(100*(step===1?alpha:spread))+'"></label>':'');
   bar.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>view(i));
@@ -222,7 +261,7 @@ export function viewer(root,c,g,plates){
   }
   list.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{clicked='';layer=layer===+b.dataset.load?-1:+b.dataset.load;update();});
   q('.ps-limit').textContent=d.caveat+' Paths are diagrammatic. Layer order illustrates gravity transfer, without a structural calculation.';
-  update();if(mode===3)view(0);else if(!cam||prior===3||step===3)view(mode);
+  update();if(mode===3)view(0);else if(!cam||prior===3||step===3||market&&(step===2||prior===2))view(mode);
  }
  const ray=new T.Raycaster();
  canvas.onpointerdown=e=>down=[e.clientX,e.clientY];

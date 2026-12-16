@@ -3,15 +3,16 @@
 // elements keep their bay key throughout all four views.
 import * as T from '../../lib/three.module.min.js';
 import {mergeGeometries} from '../../lib/utils/BufferGeometryUtils.js';
+import {famalicao} from './famalicao.js?v=fam9';
 import {plaza} from './kait.js?v=kait8';
 const iron=0x415457,white=0xedece2,stone=0xc9bdab,wood=0xb68151,clay=0xb96e4a;
 const vec=([x,z,y])=>new T.Vector3(x,y,z);
 function kit(scene){
  const bins=new Map(),cube=new T.BoxGeometry(),tube=new T.CylinderGeometry(.5,.5,1,10);
- let bay=0;
+ let bay=0,normal=null;
  function group(layer,color,form){
-  const key=[bay,layer,color,form].join('/');
-  if(!bins.has(key))bins.set(key,{bay,layer,color,form,parts:[]});
+  const key=[bay,layer,color,form,normal].join('/');
+  if(!bins.has(key))bins.set(key,{bay,layer,color,form,normal,parts:[]});
   return bins.get(key).parts;
  }
  const axis=new T.Vector3(0,1,0);
@@ -34,7 +35,7 @@ function kit(scene){
   group(l,c,'face').push(g);
  }
  function finish(){
-  for(const {bay,layer,color,form,parts} of bins.values()){
+  for(const {bay,layer,color,form,normal,parts} of bins.values()){
    const mat=new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.77});
    let mesh;
    if(form==='face'){
@@ -43,10 +44,10 @@ function kit(scene){
     mesh=new T.InstancedMesh(form==='box'?cube:tube,mat,parts.length);
     parts.forEach((m,i)=>mesh.setMatrixAt(i,m));
    }
-   mesh.userData={bay,layer,color};scene.add(mesh);
+   mesh.userData={bay,layer,color,normal};scene.add(mesh);
   }
  }
- return {rod,face,block,finish,set:n=>bay=n};
+ return {rod,face,block,finish,set:n=>bay=n,direction:v=>normal=v};
 }
 const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
 const lift=([x,z,h],d)=>[x,z,h+d];
@@ -172,82 +173,6 @@ function orchids({rod,block,face,set}){
     rod(5,[cx-b,y,H-D-.23],[cx+b,y,H-D-.23],.39,wood,.24);
    }
   }
- }
-}
-function famalicao({rod,face,block,set}){
- const P=(u,v,h)=>[203+u*192+v*75,182-u*118+v*122,h];
- const truss=(a,b,n)=>{
-  const pt=(i,h)=>lift(mix(a,b,i/n),h);
-  for(const h of [24,33])rod(2,pt(0,h),pt(n,h),.74,white,.87);
-  for(let j=0;j<n;j++){
-   rod(2,pt(j,24),pt(j,33),.5,white);
-   rod(2,pt(j,j<n/2?33:24),pt(j+1,j<n/2?24:33),.52,white);
-  }
-  rod(2,pt(n,24),pt(n,33),.5,white);
- };
- function veil(a,b,n){
-  const p=(j,k)=>lift(mix(a,b,j/n),18+k*2);
-  for(let k=0;k<=8;k++){
-   rod(3,p(0,k),p(n,k),.44,white,.36);
-   if(k<8)for(let j=0;j<n;j++){
-    rod(3,p(j,k),p(j+.5,k+1),.48,white);
-    rod(3,p(j+.5,k+1),p(j+1,k),.48,white);
-   }
-  }
-  for(let j=0;j<=n;j+=3)rod(3,p(j,0),p(j,8),.36,white);
- }
- for(let i=0;i<5;i++){
-  set(i);
-  const a=i/5,b=a+.2,x=a+.1;
-  for(const v of [.2,.8]){
-   rod(0,P(x,v,-1.5),P(x,v,0),4.3,stone);
-   rod(0,P(x,v,0),P(x,v,.31),3.4,iron);
-   for(const d of [-1,1])for(const s of [-1,1])rod(0,P(x+d*.006,v+s*.009,.31),P(x+d*.006,v+s*.009,.59),.22,zinc,.22,true);
-   for(const u of [a,b]){
-    const t=u===a?u+.004:u-.004;
-    rod(1,P(x,v,.31),P(t,v,32.8),1.07,white,1.07,true);
-    rod(1,P(t,v,32.56),P(t,v,33.12),1.77,zinc);
-    face(1,white,P(t,v,33),P(t,v,30),P(t+(x-t)*.14,v,33));
-   }
-  }
-  for(const v of [0,.2,.4,.6,.8,1])truss(P(a,v,0),P(b,v,0),5);
-  // Pair the transverse channels across the common grid line.
-  for(const u of [a+.002,b-.002])truss(P(u,0,0),P(u,1,0),15);
-  for(const v of [0,1])veil(P(a,v,0),P(b,v,0),18);
-  if(i===0||i===4)veil(P(i===4?1:0,0,0),P(i===4?1:0,1,0),57);
-  for(let j=0;j<18;j++){
-   const u=a+j/90,r=u+1/90;
-   rod(3,P(u,0,33.66),P(u,1,33.66),.42,white);
-   for(let k=0;k<56;k++){
-    const v=k/56,w=(k+1)/56;
-    rod(3,P(u,v,33.68),P(r,v,33.68),.37,white);
-    for(const q of [v,w])rod(3,P(u,q,33.68),P(r,(v+w)/2,33.68),.34,white);
-   }
-  }
-  for(let j=0;j<6;j++)for(let k=0;k<20;k++){
-   const u=a+j/30,r=u+1/30,v=k/20,w=v+.05;
-   rod(4,P(u,v,34),P(r,v,34),.24,zinc);
-   rod(4,P(u,v,34),P(u,w,34),.24,zinc);
-   plate(face,4,0xc3d9da,.12,P(u,v,34.11),P(r,v,34.11),P(r,w,34.11),P(u,w,34.11));
-  }
- }
- set(-1);
- for(const v of [.31,.69,.88])for(let i=0;i<14;i++){
-  const a=.06+i*.063;
-  rod(5,P(a,v,2),P(a+.058,v,2),5,stone,4);
- }
- for(const [A,B] of [[[91,81,0],[91,205,0]],[[91,205,0],[183,205,0]],[[180,66,0],[393,66,0]],[[192,212,0],[261,322,0]]]){
-  const len=vec(B).distanceTo(vec(A)),dx=(B[1]-A[1])*13/len,dz=(A[0]-B[0])*13/len;
-  rod(5,lift(A,11),lift(B,11),26,white,22);
-  for(const s of [-1,1]){
-   const e=([x,z])=>[x+s*dx,z+s*dz,22];
-   face(5,clay,e(A),e(B),lift(B,28),lift(A,28));
-  }
- }
- rod(5,[91,206,0],[91,206,35],26,white,26,true);
- for(let i=0;i<8;i++){
-  const p=n=>[91+13*Math.cos(n*Math.PI/4),206+13*Math.sin(n*Math.PI/4),35];
-  face(5,clay,p(i),p(i+1),[91,206,42]);
  }
 }
 function chicxulub({set,rod,block,face}){

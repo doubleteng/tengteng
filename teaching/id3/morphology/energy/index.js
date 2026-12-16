@@ -88,7 +88,7 @@ export function mount(host,hash){
     }
     tabs.forEach((el,i)=>el.onclick=()=>scene?scene.show(i):reading(i));
     reading(0);
-    import('./model.js?v=installed2').then(async({study})=>{
+    import('./model.js?v=precision3').then(async({study})=>{
       if(closed)return;
       scene=await study(view,p,(unit,i,assembled)=>{
         reading(i);

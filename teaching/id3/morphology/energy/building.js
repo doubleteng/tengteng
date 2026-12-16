@@ -1,12 +1,14 @@
-import {fabric} from './fabric.js';
-import {installed} from './installed.js';
-import {walls} from './walls.js';
-import {roofs} from './roofs.js';
-import {solar} from './solar.js';
+import {bregenz} from './bregenz.js?v=precision3';
+import {fabric} from './fabric.js?v=precision3';
+import {installed} from './installed.js?v=precision3';
+import {walls} from './walls.js?v=precision3';
+import {roofs} from './roofs.js?v=precision3';
+import {solar} from './solar.js?v=precision3';
 
 export async function construct(project){
  const id=project.modelId,f=fabric();
  if(id===11||id===14)await installed(f,id);
+ else if(id===2)bregenz(f);
  else if(id<8)walls(f,id);
  else if(id<22)roofs(f,id);
  else solar(f,id);

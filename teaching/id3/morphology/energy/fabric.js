@@ -18,7 +18,7 @@ export function fabric(){
  const parts=[],units=[],building=new T.Group(),batches=[],bounds=new T.Box3();
  function solid(g,c,center,scale=unitScale,rotation=new T.Quaternion(),u=null,layer=0,edge=true){
   const m=new T.Matrix4().compose(center,rotation,scale);
-  const item={g,c,m,u,layer,edge};
+  const item={g,c,m,u,layer,edge,glazed:c===glass||!!(u?.color===c&&layer===3)};
   parts.push(item);
   if(u)u.parts.push(item);
   return item;
@@ -50,7 +50,7 @@ export function fabric(){
  }
  function bake(){
   for(const transparent of [false,true]){
-   const list=parts.filter(p=>(p.c===glass)===transparent);
+   const list=parts.filter(p=>p.glazed===transparent);
    if(!list.length)continue;
    for(const lines of [false,true]){
     let n=0;
@@ -118,45 +118,63 @@ export function fabric(){
  }
  return {parts,units,batches,building,bounds,solid,box,span,strut,aperture,bake,shift,highlight};
 }
-// A rebated support, edge gaskets, infill, pressure plate and paired fastenings.
+// The glazing overlaps the bearing strips. The outboard cap screw passes
+// through the central race, outside the glass bite on all four sides.
 export function frame(u,material=glass,sub=steel){
  const {L,W,B,bolt}=u;
- const b=Math.min(.066,L*.105,W*.09);
- const pane=material===glass;
- for(const s of [-1,1]){
-  for(const axis of [0,1]){
-   const side=(h,depth,width,c,l)=>{
-    if(axis)B(0,h,s*(W-b)/2,L-b*2,depth,width,c,l);
-    else B(s*(L-b)/2,h,0,width,depth,W,c,l);
-   };
-   side(-.147,.155,b,sub,1);
-   side(-.055,.029,b,seal,2);
-   side(.042,.027,b,alu,4);
-   side(.061,.011,b*.83,sub,4);
+ const b=Math.min(.072,L*.112,W*.108),bite=.24*b;
+ const clearance=b-bite,ply=material===glass?glass:material;
+ const rim=(width,offset,height,depth,c,layer)=>{
+  for(const s of [-1,1]){
+   B(s*(L/2-offset-width/2),height,0,width,depth,W-offset*2,c,layer);
+   B(0,height,s*(W/2-offset-width/2),L-2*(offset+width),depth,width,c,layer);
   }
-  for(const z of [-1,1])bolt(s*(L-b)/2,.067,z*(W*.31),.196,Math.min(.021,b*.43));
+ };
+ rim(b,0,-.13825,.1725,sub,1);
+ rim(bite,clearance,-.046,.012,seal,2);
+ rim(.31*b,.19*b,-.0055,.093,sub,1);
+ // A continuous sealed spacer closes the cavity between the lites.
+ B(0,-.035,0,L-2*clearance,.010,W-2*clearance,glass,3);
+ rim(.012,clearance,-.012,.036,seal,3);
+ B(0,.012,0,L-2*clearance,.012,W-2*clearance,ply,3);
+ rim(bite,clearance,.0285,.021,seal,4);
+ rim(b,0,.046,.014,alu,4);
+ rim(b*.86,b*.07,.060,.014,sub,4);
+ for(const side of [-1,1])for(const d of [-1,1]){
+  bolt(side*(L/2-.346*b),.067,d*(W*.31),.196,Math.min(.016,b*.27));
  }
- B(0,-.022,0,L-2*b,.036,W-2*b,material,3);
- if(pane)B(0,.019,0,L-2*b,.018,W-2*b,glass,3);
- else{
-  B(0,-.043,0,L-b*2,.006,W-b*2,seal,3,false);
-  for(let j=1;j<4;j++)B(0,-.002,(W-2*b)*(j/4-.5),L-2*b,.003,.006,alu,3,false);
-  for(let j=1;j<6;j++)B((L-2*b)*(j/6-.5),-.002,0,.006,.003,W-2*b,alu,3,false);
- }
+ u.bite=bite;
 }
-export function room(f,x,z,w,d,h,levels=1,c=stone,open=false){
+export function room(f,x,z,w,d,h,levels=1,c=stone,open=false,sideWindows=false){
  const {box}=f;
  const ht=h/levels;
  for(let k=0;k<levels;k++){
   const y=k*ht;
-  if(!open||k===0)box(x,y+.1,z,w,.2,d,stone);
+  box(x,y+.1,z,w,.2,d,stone);
   for(const s of [-1,1]){
-   const edge=z+s*(d/2-.12);
-   box(x,y+.2+(.5*ht-.1),edge,w-.52,ht-.2,.13,glass);
-   const count=Math.ceil(w/2);
-   for(let j=0;j<=count;j++)box(x+(w-.52)*(j/count-.5),y+.1+ht/2,edge,.072,ht-.2,.23,steel);
-   box(x,y+ht-.3,edge,w-.52,.6,.25,c);
-   box(x+s*(w/2-.13),y+.1+ht/2,z,.26,ht-.2,d,c);
+   const edge=z+s*(d/2-.125),width=w-.52;
+   const count=Math.ceil(width/2),pitch=(width-.072)/count;
+   const clear=ht-.8;
+   for(let j=0;j<=count;j++){
+    const cx=x+pitch*(j-count/2);
+    box(cx,y+.2+clear/2,edge,.072,clear,.214,steel);
+    if(j===count)continue;
+    box(cx+pitch/2,y+.2+clear/2,edge,pitch-.072,clear,.028,glass);
+    box(cx+pitch/2,y+.2+clear*.72,edge+s*.052,pitch-.072,.056,.076,steel);
+   }
+   box(x,y+ht-.3,edge,width,.6,.25,c);
+   const side=x+s*(w/2-.13);
+   if(!sideWindows)box(side,y+.1+ht/2,z,.26,ht-.2,d,c);
+   else{
+    const bays=Math.ceil(d/2.25),pitch=(d-.24)/bays;
+    box(side,y+.55,z,.26,.7,d,c);
+    box(side,y+ht-.34,z,.26,.68,d,c);
+    for(let i=0;i<=bays;i++){
+     const Z=z+pitch*(i-bays/2);
+     box(side,y+.11+ht/2,Z,.26,ht-1.58,.24,c);
+     if(i<bays)box(side,y+.11+ht/2,Z+pitch/2,.032,ht-1.58,pitch-.24,glass);
+    }
+   }
   }
  }
  if(!open)box(x,h+.12,z,w,.24,d,grey);

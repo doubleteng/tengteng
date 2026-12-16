@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.min.js';
-import {v,steel,glass} from './fabric.js';
+import {v,steel} from './fabric.js?v=precision3';
 
 // Intersect the installed solids with z=z0. Clipped outlines are also the
 // boundaries used to terminate ray segments in the section drawing.
@@ -22,7 +22,7 @@ export function section(f,u){
    }
    if(cut.length!==2||cut[0].distanceToSquared(cut[1])<1e-13)continue;
    const [A,B]=cut;
-   if(p.c!==glass){
+   if(!p.glazed){
     segments.push([A,B,p]);hits.push(A,B);
     outline.push(A.x,A.y,z+.003,B.x,B.y,z+.003);
    }
@@ -105,7 +105,7 @@ export function overlay(root,p,f){
    return end;
   }
   if(u.pv){
-   const outer=u.origin.clone().addScaledVector(normal,.064);
+   const outer=u.origin.clone().addScaledVector(normal,u.pvFace);
    const start=outer.clone().addScaledVector(normal,2.9);start.y+=.97;
    ray(start,outer,amber);
    const under=u.at(0,-.091),rail=u.at(0,-.44),out=u.at(L*.47,-.44);

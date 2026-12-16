@@ -18,9 +18,21 @@ for(const project of cases){
   return sha.digest('hex');
  };
  const before=hash();
+ const id=project.modelId;
+ if(id===29)assert.equal(f.units.length,917);
+ if(id===36)assert.equal(f.units.length,588);
  for(const m of f.batches)assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
  for(const a of f.units){
   assert.ok(a.parts.some(p=>p.layer===3)&&a.parts.some(p=>p.layer>3),project.title);
+  if(a.pv){
+   assert.equal(a.guides.length,4,project.title);
+   assert.equal(new Set(a.guides.map(([p])=>p.toArray().join(','))).size,4);
+   const cross=a.at(0,0,1).sub(a.origin);
+   assert.ok(Math.abs(cross.dot(a.along))+Math.abs(cross.dot(a.normal))<1e-8);
+   assert.ok(Math.abs(cross.length()-1)<1e-8);
+  }
+  f.shift(a,.24);
+  f.shift(a,0);
   assert.ok(a.parts.every(p=>p.u===a&&p.ranges.length));
  }
  f.highlight(u,true);

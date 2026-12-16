@@ -1,16 +1,16 @@
-import {v,stone,white,steel,alu,wood,brick,glass,seal,grey,ins,frame,room} from './fabric.js';
+import {v,stone,white,steel,alu,wood,brick,glass,seal,grey,ins,frame,room} from './fabric.js?v=precision3';
 
 export function walls(f,id){
  const {box,aperture,span,strut}=f;
  // Depth, façade length, floor heights, bays, sill ratio, wall build-up, finish.
  const [D,W,floors,N,sill,recess,finish]=[
-  [33.83,33.83,[3.2,5.3,5.3,5.3,5.3],6,.25,.73,brick],
+  [33.83,33.83,[3.7,5.64,5.64,5.64,4.38],8,.26,.73,brick],
   [11.25,45,Array(11).fill(4.05),25,0,.28,steel],
   [26,26,[5.6,6.3,6.3,6.3],10,.68,.87,grey],
   [10,24,[8.5],12,.035,.42,white],
-  [18,21,[10],7,.705,.33,white],
-  [36,70,[5.6,6],28,.53,.42,wood],
-  [17,23,[3.7,7.1],10,.78,.52,grey],
+  [17.6,17.6,[10],8,.705,.33,white],
+  [54,80,[6.25,6.35],32,.53,.42,wood],
+  [24,25.6,[4.2,9.1],12,.78,.52,grey],
   [21,31,[4,8],12,.71,.42,brick]
  ][id];
  const H=floors.reduce((a,b)=>a+b),bay=W/N;
@@ -22,7 +22,11 @@ export function walls(f,id){
   const {B}=u;
   if(hermes){
    const nw=4,nh=9;
-   B(0,-.17,0,h,.11,.065,steel,1);
+   B(0,-.17,0,h-.124,.11,.065,steel,1);
+   for(const s of [-1,1]){
+    B(s*(h*.5-.072),-.089,0,.02,.043,w-.06,alu,2);
+    B(s*(h*.5-.012),.005,0,.018,.11,w-.06,seal,4);
+   }
    for(const s of [-1,1]){
     B(s*(h/2-.031),-.12,0,.062,.17,w,steel,1);
     B(0,-.063,s*(w/2-.014),h-.124,.098,.028,seal,2);
@@ -30,7 +34,7 @@ export function walls(f,id){
    }
    for(let i=0;i<nh;i++)for(let j=0;j<nw;j++){
     const a=(i+.5)*h/nh-h/2,c=(j+.5)*w/nw-w/2;
-    B(a,0,c,h/nh-.015,.135,w/nw-.015,glass,3,false);
+    B(a,0,c,h/nh-.02,.135,w/nw-.02,glass,3,false);
     B(a,.071,c,h/nh-.062,.007,w/nw-.062,glass,3,false);
    }
    for(let i=1;i<nh;i++)B(i*h/nh-h/2,-.015,0,.014,.08,w,alu,2,false);
@@ -66,13 +70,19 @@ export function walls(f,id){
     u.layers=['Concrete slab and ceiling rods','Inner glazing','Outer etched pane','Clamps'];
    }
    if(id===3){
-    for(let i=1;i<7;i++)B(0,.005,w*(i/7-.5),h-.15,.058,.021,white,3);
+    for(let i=0;i<7;i++){
+     const dz=(w-.16)/7;
+     for(const s of [-1,1])B(0,.047,(i-3+s*.47)*dz,h-.15,.058,.008,glass,3);
+    }
     B(0,-.53,0,h-.15,.022,w-.12,glass,1);
     u.layers=['Steel tree and rail','Inner liner','U-profile glass','Glazing caps'];
    }
    if(lib){
-    for(let j=-2;j<=2;j++)B(0,.535,j*w*.184,h,.355,.056,wood,5);
-    for(const s of [-1,1])B(s*(h/2-.11),.219,0,.061,.306,w,steel,4);
+    for(let j=-2;j<=2;j++){
+     B(0,.544,j*w*.184,h,.356,.056,wood,5);
+     for(const s of [-1,1])B(s*(h/2-.11),.394,j*w*.184+.040,.088,.056,.024,steel,5);
+    }
+    for(const s of [-1,1])B(s*(h/2-.11),.2165,0,.061,.299,w,steel,4);
     u.layers=['Glulam edge','Sill and jamb','Insulating glass','Screen rails and fins'];
    }
   }
@@ -87,10 +97,18 @@ export function walls(f,id){
   for(let j=0;j<count;j++){
    const z=z0+(j+.5)*pitch;
    const clear=pitch*(1-ratio);
-   const lower=(k===0&&[0,5,6,7].includes(id))||kub&&k===0;
+   if(id===0&&(k===0||k===4)){
+    const band=k===4?1.15:.0,head=k===4?.39:.54;
+    for(const sign of [-1,1])box(.36,base+height/2,z+sign*pitch*.39,.72,height,pitch*.22,brick);
+    box(.36,base+height-head/2,z,.72,head,pitch*.56,brick);
+    if(band)box(.36,base+band/2,z,.72,band,pitch*.56,brick);
+    if(!k)box(2.76,base+height/2,z,.065,height,pitch,glass);
+    continue;
+   }
+   const lower=k===0&&[5,6,7].includes(id);
    if(lower){
-    box(x+recess/2,base+height/2,z,recess,height,pitch*.17,finish);
-    box(x+.86,base+height/2,z,.05,height,pitch,glass);
+    box(x+(id===6?7:0)+recess/2,base+height/2,z,recess,height,pitch*.17,finish);
+    box(x+(id===6?7:0)+.86,base+height/2,z,.05,height,pitch,glass);
     continue;
    }
    const surface=x+(id===0 ? .36:id===6 ? .24:hermes?0:.035);
@@ -168,6 +186,13 @@ export function walls(f,id){
    for(let j=0;j<count;j++){
     const dx=(D-recess)/count,xx=recess+dx*(j+.5);
     const cx=s*(W/2-.125);
+    if(id===0&&(k===0||k===4)){
+     for(const sign of [-1,1])box(xx+sign*dx*.39,y+ht/2,cx-s*.20,dx*.22,ht,.65,brick);
+     box(xx,h-.21,cx-s*.20,dx*.56,.42,.65,brick);
+     if(k===4)box(xx,y+.58,cx-s*.20,dx*.56,1.16,.65,brick);
+     else box(xx,y+ht/2,cx-s*2.56,dx,ht,.055,glass);
+     continue;
+    }
     const tall=id===0&&k>.5;
     box(xx,y+ht/2,cx,dx-.06,ht,.19,hermes||kub||lib||tall?glass:finish);
     box(xx-dx/2+.03,y+ht/2,cx,.06,ht,.23,hermes?steel:finish);
@@ -188,6 +213,7 @@ export function walls(f,id){
   }
   if(id===0){
    for(const x of [7.6,D-7.6]){
+    if(k===4)continue;
     box(x,h-1.12,0,.34,1.86,W-14,stone);
     for(const z of [-8,8])box(x,y+ht/2,z,.46,ht,.46,stone);
     box(x+(x<D/2?-1.82:1.82),y+ht*.5,0,3.3,.2,W-14,stone);
@@ -208,19 +234,37 @@ export function walls(f,id){
    }
   }
   if(church){
-   for(const s of [-1,1])room(f,D/2+10,s*13,38,4.8,4);
-   room(f,24,0,10,20,4.2);
-  }else room(f,D+7,-6,14,18,6.8,2,brick);
+   for(const s of [-1,1])room(f,39.6,s*9.9,79.2,2.2,3.8,1,white);
+   for(const [x,width,ht] of [[23.1,11,5.75],[41.8,8.8,4.2],[59.4,8.8,6.2],[75.9,6.6,4.1]]){
+    room(f,x,0,width,17.6,ht,1,white);
+   }
+   for(const x of [33,50.6,68.2])box(x,-.1,0,8.8,.2,17.6,grey);
+   for(let j=0;j<=36;j++)for(const sign of [-1,1])box(2.2*j,1.94,sign*11.072,.135,3.88,.144,white);
+  }else{
+   room(f,D+7,-10,14,34,11.5,3,brick);
+   for(let j=0;j<12;j++){
+    const depth=4+j*.98;
+    for(const s of [-1,1])box(depth,4.46+j*.13,s*(7.6+j*.23),.6,.74,2+j*.36,wood);
+   }
+   for(let i=0;i<6;i++)box(6.2+i*1.7,H+.35,-4,.75,.4,19,glass);
+  }
  }
  if(id===6){
-  box(-1.04,6.97,6,2.08,3.4,4.2,grey);
-  box(-2.11,6.97,6,.061,3.21,4,glass);
-  for(let j=0;j<=4;j++)box(-2.158,6.97,4+j,.034,3.21,.04,steel);
+  for(let r=0;r<5;r++)box(13.5,4.48,-10+r*4.6,20,.58,.36,grey);
+  box(4.2,2.1,7,5.6,4.2,4.8,grey);
+  box(-1.04,8.37,6,2.08,3.4,4.2,grey);
+  box(-2.11,8.37,6,.061,3.21,4,glass);
+  for(let j=0;j<=4;j++)box(-2.158,8.37,4+j,.034,3.21,.04,steel);
   room(f,12,13,4,3,15.4,1,grey);
-  for(let i=0;i<11;i++)box(5+i,3.75+.1*i,0,1,.2+i*.2,14,grey);
+  for(let i=0;i<11;i++)box(5+i,4.25+.1*i,0,1,.2+i*.2,14,grey);
   for(let i=0;i<17;i++)box(8.7,H-.31,-10+i*1.25,16.2,.62,.22,grey);
  }
  if(id===0){
+  // Open perimeter terrace above the three double-height reading levels.
+  for(const side of [-1,1]){
+   box(D/2+side*8.91,H-2.19,0,.18,4.38,17.64,stone);
+   box(D/2,H-2.19,side*8.91,18,4.38,.18,stone);
+  }
   for(const s of [-1,1]){
    box(D/2,H+.32,s*9,18,.64,1.4,stone);
    box(D/2+s*9,H+.32,0,1.4,.64,16.6,stone);
@@ -228,8 +272,8 @@ export function walls(f,id){
   box(D/2,H+.72,0,16.6,.1,16.6,glass);
   for(const s of [-1,1])strut(v(8,H-1.2,8*s),v(D-8,H-1.2,-8*s),.88,stone);
   for(let j=0;j<8;j++)box(8.55+2.35*j,H+.8,0,.08,.09,16.6,steel);
-  for(const s of [-1,1])box(D/2,H+.15,s*13.25,D,.3,7.3,stone);
-  for(const s of [-1,1])box(D/2+s*13.25,H+.15,0,7.3,.3,19.2,stone);
+
+
  }else if(lib){
   box(D/2-.92,H+.14,0,D+3,.28,W,grey);
   for(let j=0;j<=10;j++){
@@ -241,7 +285,6 @@ export function walls(f,id){
  }else if(church){
   box(D/2,H+.14,0,D,.28,W,grey);
   for(let j=0;j<=6;j++)box(3+j*2.4,H+.34,0,.105,.12,W,alu);
-  for(const side of [-1,1])for(let j=0;j<11;j++)box(10+j*2.7,2.14,side*15.52,.15,4.28,.22,white);
-  for(const z of [-4,4])room(f,32,z,6,5,4,1,white);
+
  }else box(D/2,H+.14,0,D,.28,W,grey);
 }

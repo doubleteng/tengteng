@@ -1,8 +1,8 @@
 import * as T from '../../lib/three.module.min.js';
 import {OrbitControls} from '../../lib/controls/OrbitControls.js';
-import {v} from './fabric.js';
-import {section,overlay} from './sections.js';
-import {construct} from './building.js';
+import {v} from './fabric.js?v=precision3';
+import {section,overlay} from './sections.js?v=precision3';
+import {construct} from './building.js?v=precision3';
 
 function clear(group){
  group.traverse(o=>{
@@ -44,7 +44,11 @@ export async function study(container,p,selectUnit){
   const o=u.origin,side=u.normal.x>.05?1:-1;
   const src=step===0?center.clone():o.clone(),unit=Math.max(u.L,u.W);
   let dir=v(-.83,.62,1),span=radius*Math.max(1.63,2.45/aspect);
-  if(step===0)src.y=radius*.4;
+  if(step===0){
+   src.y=radius*.4;
+   if(p.modelId===34)dir.x=1.26;
+   if(p.modelId===28||p.modelId===37)dir=v(-.33,.51,1);
+  }
   if(step===1){
    dir=v(side*.87,Math.abs(u.normal.x)>.85 ? .54:1.45,1);
    span=Math.max(7,unit*3.22)*Math.max(1,1.12/aspect);
@@ -99,6 +103,11 @@ export async function study(container,p,selectUnit){
   if(i===3){
    axes[0]=u.along.clone().negate();axes[1]=u.along.clone();
    axes[2]=u.normal.clone().negate();axes[3]=u.normal.clone();
+  }
+  axes.push(v(0,0,-1),v(0,0,1));
+  if(i===3){
+   axes[5].crossVectors(u.along,u.normal).normalize();
+   axes[4].copy(axes[5]).negate();
   }
   axes.forEach((n,j)=>{
    if(planes[j].normal.distanceTo(n)>.001)planeStart[j]=radius*4;

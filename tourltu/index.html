@@ -73,6 +73,106 @@ body.usingPC #scene{pointer-events:none}
 .pcURL{padding:0 12px;border-radius:20px;height:76%;background:#eef2f8;flex:1;white-space:nowrap;overflow:hidden;min-width:0}
 .pcURL svg{width:14px;margin-right:8px}
 .pcURL span{color:#62738b}
+#thumbs,#turnPhone,#extraTools,#mapToggle{display:none}
+@media (pointer:coarse),(hover:none) and (max-width:1024px){
+ body{--l:max(10px,env(safe-area-inset-left));--r:max(10px,env(safe-area-inset-right));--t:max(8px,env(safe-area-inset-top));--b:max(21px,env(safe-area-inset-bottom));--edge:10px;-webkit-text-size-adjust:100%}
+ button{touch-action:manipulation}
+ #top{left:var(--l);right:var(--r);top:var(--t);align-items:start;z-index:3}
+ #brand{width:55px;height:44px;justify-content:center;padding:0}
+ #brand .mark{font-size:21px;padding:0;border:none}
+ #brand span+span,.hint,.walk .zoom,#pcBrowser kbd{display:none}
+ #top .tools button,#mapToggle,.close,.zoom button{width:42px;height:40px}
+ #top .tools{padding:2px}
+ #extraTools,#mapToggle{display:flex}
+ #top .tools:not(.expanded) :is(#photos,#pins,#help){display:none}
+ #top .tools.expanded{display:grid;grid-template-columns:repeat(3,42px)}
+ #top .tools.expanded #sky{order:-3}
+ #top .tools.expanded #full{order:-2}
+ #extraTools{order:3}
+ .expanded #extraTools{order:-1;background:#e2edfc;color:var(--blue)}
+ #modes{gap:0;padding:2px}
+ #modes button{font-size:13px;min-height:40px;padding:0 10px;gap:5px}
+ #modes button svg{width:17px}
+ #floorbar{padding:2px;gap:0;top:calc(var(--t) + 49px)}
+ #floorbar span{display:none}
+ #floorbar button{height:38px;font-size:13px;min-width:38px;padding:0 8px}
+ #bottom,body.walk #bottom,body.within #bottom{top:calc(var(--t) + 49px);left:var(--l);bottom:auto;width:128px;max-width:none;padding:2px}
+ #bottom #directory{font-size:12px;padding:0 6px;height:40px;gap:4px}
+ #bottom #directory svg{width:17px}
+ #mapToggle{position:absolute;right:0;top:0}
+ #bottom:not(.opened) #directory{width:calc(100% - 39px);justify-content:center}
+ #bottom:not(.opened) #directory svg,#bottom:not(.opened) :is(#mini,#compass){display:none}
+ #bottom.opened{width:168px!important;z-index:3;padding:4px!important}
+ #bottom.opened #mini{display:block;height:94px}
+ #bottom.opened #mapToggle{top:auto;bottom:4px}
+ #bottom.opened #directory{width:120px}
+ .zoom{right:var(--r);bottom:var(--b)}
+ #drawer{left:var(--l);top:var(--t);bottom:var(--b);width:min(365px,100% - var(--l) - var(--r))}
+ #drawer header{padding:6px 10px 6px 16px}
+ #drawer h2{font-size:19px}
+ #inner{height:calc(100% - 52px)}
+ #drawer input{font-size:16px}
+ #stick{left:calc(var(--l) + 13px);bottom:calc(var(--b) + 9px)!important;width:clamp(94px,27vh,120px);height:clamp(94px,27vh,120px);border:1.5px solid #ffffffb0;background:#0d263a70;box-shadow:inset 0 0 0 10px #ffffff18}
+ #stick i{width:40%;height:40%;pointer-events:none}
+ .walk #thumbs{display:flex;align-items:end;gap:10px;position:fixed;bottom:calc(var(--b) + 9px);right:calc(var(--r) + 9px)}
+ #thumbs button{color:white;background:#10283bbf;box-shadow:0 3px 10px #001a3326;border:1px solid #ffffff94;width:56px;height:56px;border-radius:50%;font-size:10px;font-weight:bold;flex-direction:column;gap:1px;touch-action:none}
+ #thumbs #leap{width:62px;height:62px;margin-bottom:24px}
+ #thumbs svg{width:23px;height:23px}
+ #thumbs button:active,#thumbs button[aria-pressed=true]{background:#0055ba}
+ #pass{bottom:calc(var(--b) + 6px);height:45px;font-size:14px;padding:0 15px}
+ #credit{font-size:8px;left:var(--l);bottom:0;padding:2px 4px}
+ #note,.within #note{top:calc(var(--t) + 99px);max-width:60vw;white-space:normal;text-align:center;font-size:12px}
+ .tag{font-size:11px;padding:5px 7px}
+ #pcBrowser{width:calc(100vw - var(--l) - var(--r));height:calc(100dvh - var(--t) - var(--b));--bar:38px}
+ body:has(#drawer:not([hidden])) :is(#thumbs,#stick,#pass,#liftpad,#floorbar,.zoom){display:none}
+ #load:before{content:'Landscape view  ·  Move with the left stick, swipe to look around';position:absolute;bottom:14%;font-size:13px;color:#385269}
+}
+@media (orientation:landscape) and (pointer:coarse),(orientation:landscape) and (hover:none) and (max-width:1024px){
+ #modes{position:absolute;top:0;bottom:auto;left:50%}
+ #floorbar{left:50%}
+}
+@media (orientation:landscape) and (max-width:720px) and (pointer:coarse){
+ #modes button svg{display:none}
+ #modes button{padding:0 8px}
+ #bottom,body.walk #bottom,body.within #bottom{width:96px}
+ #bottom:not(.opened) #directory{font-size:0}
+ #bottom:not(.opened) #directory svg{display:block}
+ #floorbar button{min-width:34px;padding:0 5px}
+}
+@media (orientation:portrait) and (pointer:coarse),(orientation:portrait) and (hover:none) and (max-width:760px){
+ #modes{position:fixed;bottom:var(--b);top:auto}
+ #floorbar{top:calc(var(--t) + 101px)}
+ #stick{bottom:calc(var(--b) + 63px)!important;left:var(--l)}
+ .walk #thumbs,.zoom{bottom:calc(var(--b) + 63px);right:var(--r)}
+ #pass{bottom:calc(var(--b) + 184px)}
+ #note,.within #note{top:calc(var(--t) + 149px)}
+ #turnPhone{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 240px);padding:5px 5px 5px 14px;font-size:13px;font-weight:600;white-space:nowrap;gap:10px;z-index:2}
+ #turnPhone button{width:40px;height:40px}
+ body:has(#drawer:not([hidden])) #turnPhone{display:none}
+ #load:before{content:'Rotate your phone for a wider view'}
+}
+@media (pointer:coarse),(hover:none) and (max-width:1024px){
+ #top .tools #full{display:flex}
+ #bottom.opened #directory svg{display:none}
+ #bottom.opened #directory{justify-content:center;width:calc(100% - 39px)}
+ #bottom.opened #mapToggle{background:#e4effb;color:var(--blue);border-radius:9px}
+ .walk #stick{left:calc(var(--l) + 10px)}
+ #bottom.opened #mini{height:clamp(60px,calc(100dvh - 245px),94px)}
+}
+@media (orientation:landscape) and (pointer:coarse) and (max-width:740px){
+ #bottom.opened{width:124px!important}
+ #bottom.opened #mini{height:69px}
+ #bottom.opened #directory{font-size:11px;padding:0}
+ #floorbar{left:52%}
+ #modes{left:46%}
+}
+@media (orientation:portrait) and (pointer:coarse){
+ #bottom.opened~#floorbar{top:calc(var(--t) + 199px)}
+ #turnPhone{bottom:auto;top:calc(var(--t) + 255px)}
+}
+@media (orientation:landscape) and (max-height:310px) and (pointer:coarse){
+ #bottom.opened~#stick{width:78px;height:78px;bottom:var(--b)!important}
+}
 </style></head>
 <body><canvas id="scene" tabindex="0" aria-label="3D campus model. Move the mouse to look around, Esc to release the cursor, and move with WASD. Double-click the ground to walk."></canvas><div id="labels"></div>
 <div id="top">
@@ -82,16 +182,18 @@ body.usingPC #scene{pointer-events:none}
 <button data-icon="pin" title="Toggle place labels" id="pins" aria-label="Toggle place labels" aria-pressed="true"></button>
 <button data-icon="camera" title="Field checks" id="photos" aria-label="Field checks"></button>
 <button data-icon="help" title="Guide and sources" id="help" aria-label="Guide and sources"></button>
-<button data-icon="full" title="Full screen" id="full" aria-label="Full screen"></button></div></div>
-<div id="bottom" class="pane"><canvas id="mini" width="500" height="320" title="Click a location to go there"></canvas><div id="compass">N<svg viewBox="0 0 20 20"><path d="M10 1 3 18l7-5 7 5z" fill="#1a3446"/></svg></div><button id="directory" data-icon="map">Campus map</button></div>
+<button data-icon="full" title="Full screen" id="full" aria-label="Full screen"></button><button id="extraTools" aria-label="More tools" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 12h.1M12 12h.1M20 12h.1" style="stroke-width:4"/></svg></button></div></div>
+<div id="bottom" class="pane"><canvas id="mini" width="500" height="320" title="Click a location to go there"></canvas><div id="compass">N<svg viewBox="0 0 20 20"><path d="M10 1 3 18l7-5 7 5z" fill="#1a3446"/></svg></div><button id="directory" data-icon="map">Campus map</button><button id="mapToggle" aria-label="Toggle mini map" aria-expanded="false" data-icon="map"></button></div>
 <div id="liftpad" hidden role="group" aria-label="Choose a lift destination"></div><div id="floorbar" class="pane" hidden></div><button id="pass" hidden class="action"></button><div id="note"></div><div class="zoom pane"><button title="Reset view" id="reset" data-icon="home" aria-label="Reset view"></button><button title="Zoom in" id="more" data-icon="plus" aria-label="Zoom in"></button><button title="Zoom out" id="less" data-icon="minus" aria-label="Zoom out"></button></div>
 <div class="hint" id="shortcuts"></div><div id="stick"><i></i></div><section id="drawer" hidden class="pane"><header><h2></h2><button class="close" data-icon="close" aria-label="Close"></button></header><div id="inner"></div></section>
+<div id="thumbs"><button id="duck" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="16" cy="5" r="2"/><path d="m13 9-5 5 7 2-7 5H4m8-11 4 4h5"/></svg>Crouch</button><button id="leap"><svg viewBox="0 0 24 24"><path d="m5 10 7-7 7 7M12 3v14M5 21h14"/></svg>Jump</button></div>
+<div id="turnPhone" class="pane"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="12" rx="2"/><path d="M5 13v2M7 5q4-5 10 0m0-3v3h-3"/></svg>Rotate for a wider view<button data-icon="close" aria-label="Dismiss rotation tip"></button></div>
 <div id="credit">Southfield, MI · Campus model &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Oakland County · USGS</div>
 <div id="load"><div><i></i><h1>Campus Walk</h1><p>Preparing the Southfield campus…</p></div></div>
 <script>window.addEventListener('error',e=>{let p=document.querySelector('#load p');if(p){p.textContent='3D rendering stopped. '+e.message;document.querySelector('#load i').hidden=true;}})</script>
 <script>
 (async()=>{
- const files=["campus-35-00.bin", "campus-35-01.bin", "campus-35-02.bin", "campus-36-03.bin", "campus-36-04.bin", "campus-36-05.bin", "campus-36-06.bin", "campus-36-07.bin", "campus-36-08.bin", "campus-36-09.bin", "campus-36-10.bin", "campus-36-11.bin", "campus-36-12.bin", "campus-36-13.bin"];
+ const files=["campus-37-00.bin", "campus-37-01.bin", "campus-37-02.bin", "campus-37-03.bin", "campus-37-04.bin", "campus-37-05.bin", "campus-37-06.bin", "campus-37-07.bin", "campus-37-08.bin", "campus-37-09.bin", "campus-37-10.bin", "campus-37-11.bin", "campus-37-12.bin", "campus-37-13.bin"];
  const note=document.querySelector('#load p');
  let done=0;
  try{
@@ -103,7 +205,7 @@ body.usingPC #scene{pointer-events:none}
    return data;
   }));
   const bundle=new Blob(parts,{type:'text/javascript'});
-  if(bundle.size!==19027456)throw Error('Incomplete files');
+  if(bundle.size!==19029478)throw Error('Incomplete files');
   const program=document.createElement('script');
   program.src=URL.createObjectURL(bundle);
   program.onload=()=>URL.revokeObjectURL(program.src);

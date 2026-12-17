@@ -91,7 +91,7 @@ body.usingPC #scene{pointer-events:none}
 <script>window.addEventListener('error',e=>{let p=document.querySelector('#load p');if(p){p.textContent='3D rendering stopped. '+e.message;document.querySelector('#load i').hidden=true;}})</script>
 <script>
 (async()=>{
- const files=["campus-35-00.bin", "campus-35-01.bin", "campus-35-02.bin", "campus-35-03.bin", "campus-35-04.bin", "campus-35-05.bin", "campus-35-06.bin", "campus-35-07.bin", "campus-35-08.bin", "campus-35-09.bin", "campus-35-10.bin", "campus-35-11.bin", "campus-35-12.bin", "campus-35-13.bin"];
+ const files=["campus-35-00.bin", "campus-35-01.bin", "campus-35-02.bin", "campus-36-03.bin", "campus-36-04.bin", "campus-36-05.bin", "campus-36-06.bin", "campus-36-07.bin", "campus-36-08.bin", "campus-36-09.bin", "campus-36-10.bin", "campus-36-11.bin", "campus-36-12.bin", "campus-36-13.bin"];
  const note=document.querySelector('#load p');
  let done=0;
  try{
@@ -103,7 +103,7 @@ body.usingPC #scene{pointer-events:none}
    return data;
   }));
   const bundle=new Blob(parts,{type:'text/javascript'});
-  if(bundle.size!==19027413)throw Error('Incomplete files');
+  if(bundle.size!==19027456)throw Error('Incomplete files');
   const program=document.createElement('script');
   program.src=URL.createObjectURL(bundle);
   program.onload=()=>URL.revokeObjectURL(program.src);

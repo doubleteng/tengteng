@@ -1,14 +1,13 @@
 {
   "schemaVersion": 2,
-  "version": "campus-40-extracted-997eec46d311",
+  "version": "campus-41-extracted-b6cf4df3b3f3",
   "source": {
-    "version": 40,
-    "commit": "b2a8347fd9ffb62cd017ec52aa75d75cf4fa8516",
-    "totalBytes": 19031248,
-    "sha256": "8b5012439e48cea5cee32e722afff142b87c4b608efc9bf11e8de8be3926ecfb"
+    "version": 41,
+    "totalBytes": 19032285,
+    "sha256": "a7296be404c3fc1db30a56dc1f6bf428eb31017cb007e429887cff09e737ee17"
   },
-  "totalBytes": 5725454,
-  "bundleSha256": "997eec46d311268d8d060f587d81dc7b9f6a677807655a4ad5e59d07d3a1add5",
+  "totalBytes": 5726491,
+  "bundleSha256": "b6cf4df3b3f39541a34db84e9df5eb1b3d2edd5fbece2cffbefc7b8101bb4b4b",
   "parts": [
     {
       "url": "load-assets/eecece3e9f9962359731e21a7a21f38f38ea3824366bd3bcf6a07de8d8750e29.bin",
@@ -41,13 +40,13 @@
       }
     },
     {
-      "url": "load-assets/41d4749d33fe72c197d2465b4142473a64bfcf3f9dd8cf5f658ff497f9850c1e.bin",
-      "bytes": 1375454,
-      "sha256": "41d4749d33fe72c197d2465b4142473a64bfcf3f9dd8cf5f658ff497f9850c1e",
+      "url": "load-assets/194eb1f431510b96bc5b6da40b61f2ebce66a5e8ca238c21bd23a6ea739cc90a.bin",
+      "sha256": "194eb1f431510b96bc5b6da40b61f2ebce66a5e8ca238c21bd23a6ea739cc90a",
+      "bytes": 1376491,
       "gzip": {
-        "url": "load-assets/5468e9179b15b38c36f493619a90d5c5cf62cf96d2771dd249521f6a86b28029.gz.bin",
-        "bytes": 554753,
-        "sha256": "5468e9179b15b38c36f493619a90d5c5cf62cf96d2771dd249521f6a86b28029"
+        "url": "load-assets/80d67d9fda692f866f6c33719c47bd25f3fbbb48277702d0c0e3e1a57786ea78.gz.bin",
+        "sha256": "80d67d9fda692f866f6c33719c47bd25f3fbbb48277702d0c0e3e1a57786ea78",
+        "bytes": 558074
       }
     }
   ],

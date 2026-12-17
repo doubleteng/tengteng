@@ -1,0 +1,29 @@
+{
+  "status": "blocked",
+  "checkedAt": "2026-12-17T15:38:09.878701+00:00",
+  "automatedSuite": "tests/campus-browser.test.mjs",
+  "executed": false,
+  "reasons": [
+    "/usr/bin/chromium wrapper exists but /opt/codex/browsers/chromium/chromium is absent",
+    "Official Playwright browser download from cdn.playwright.dev returned HTTP 403 under the network policy",
+    "Supported CUA browser runs separately and cannot reach this workspace localhost server; initializing it did not install a local executable",
+    "The supported cloud browser rejected file:///workspace/shared/campus-v40-smoke/tourltu/baseline.html because its URL policy permits only HTTP/HTTPS; no workaround was attempted."
+  ],
+  "liveCuaObservation": {
+    "url": "https://teng-teng.org/tourltu/",
+    "observed": "Original v40 reached a hidden loading panel, campus place labels and controls",
+    "performanceNumbersCollected": false
+  },
+  "notes": [
+    "No browser startup, WebGL or physical device performance was inferred from Node transport timings.",
+    "The full Chromium suite remains runnable in an environment with Playwright and a Chromium executable."
+  ],
+  "optimizedRenderingSmokeExecuted": false,
+  "automatedSuites": [
+    "tests/campus-browser.test.mjs",
+    "tests/campus-ui.test.mjs"
+  ],
+  "launchAttempted": true,
+  "scenarioExecutionStarted": false,
+  "launchLog": "campus-browser-attempt.tap"
+}

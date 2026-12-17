@@ -14,7 +14,12 @@
     "sync:chatbot": "node scripts/chatbot/sync.mjs",
     "check:chatbot": "wrangler deploy --config scripts/chatbot/wrangler.jsonc --dry-run --outdir .chatbot/worker",
     "deploy:chatbot": "wrangler deploy --config scripts/chatbot/wrangler.jsonc --keep-vars",
-    "migrate:chatbot": "wrangler d1 migrations apply CHAT_DB --remote --config scripts/chatbot/wrangler.jsonc"
+    "migrate:chatbot": "wrangler d1 migrations apply CHAT_DB --remote --config scripts/chatbot/wrangler.jsonc",
+    "build:campus": "node scripts/build-campus-loader.mjs && node scripts/build-campus-ui.mjs",
+    "test:campus": "node scripts/build-campus-ui.mjs --check && node --test tests/campus-loader-core.test.mjs tests/campus-image-loader.test.mjs tests/campus-assets.test.mjs",
+    "test:campus:browser": "node --test --test-concurrency=1 tests/campus-browser.test.mjs tests/campus-ui.test.mjs",
+    "bench:campus": "node scripts/campus-benchmark.mjs --profile 10mbps-80ms --runs 3",
+    "bench:campus:transport": "node scripts/campus-benchmark.mjs --transport-only --profile 10mbps-80ms --runs 3"
   },
   "dependencies": {
     "diff": "9.0.0",

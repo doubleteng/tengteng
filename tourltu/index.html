@@ -174,6 +174,23 @@ body.usingPC #scene{pointer-events:none}
  #bottom.opened~#stick{width:78px;height:78px;bottom:var(--b)!important}
 }
 body.flying :is(#stick,#thumbs,#pass,#labels,#shortcuts,#bottom,.zoom){visibility:hidden}
+
+/* Loading progress is separate from the original campus UI. */
+#load .load-card{width:min(510px,94vw);max-height:90dvh;overflow:auto;padding:15px 16px;overscroll-behavior:contain}
+#load .load-card p{max-width:none;padding:0;margin:10px 0}
+#load h1{margin:12px 0}
+#load-progress{display:block;width:100%;height:12px;accent-color:#0055ba;margin:18px 0 9px}
+#load-detail,#load-cache-note{font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums;color:#3a5265}
+#load-details{margin-top:16px;text-align:left;font-size:12px}
+#load-details summary{cursor:pointer;padding:5px 0}
+#load-parts{list-style:none;padding:0;margin:5px 0;max-height:190px;overflow:auto}
+#load-parts li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #c6d7e480;font-variant-numeric:tabular-nums}
+#load-parts button{color:#0055ba;padding:5px 10px;border-radius:5px;min-height:30px;background:#e3edf8}
+#load-parts [data-status=failed]{color:#923427}
+#retry-load,#restart-campus{margin:10px auto 0;min-height:40px}
+#load:before{pointer-events:none}
+@media(max-height:520px){#load .load-card{padding:3px 10px}#load i{width:22px;height:22px;margin:3px auto}#load h1{font-size:22px;margin:4px 0}#load-details{margin-top:7px}#load:before{display:none}}
+@media(prefers-reduced-motion:reduce){#load i{animation:none}}
 </style></head>
 <body><canvas id="scene" tabindex="0" aria-label="3D campus model. Move the mouse to look around, Esc to release the cursor, and move with WASD. Double-click the ground to walk."></canvas><div id="labels"></div>
 <div id="top">
@@ -190,29 +207,45 @@ body.flying :is(#stick,#thumbs,#pass,#labels,#shortcuts,#bottom,.zoom){visibilit
 <div id="thumbs"><button id="duck" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="16" cy="5" r="2"/><path d="m13 9-5 5 7 2-7 5H4m8-11 4 4h5"/></svg>Crouch</button><button id="leap"><svg viewBox="0 0 24 24"><path d="m5 10 7-7 7 7M12 3v14M5 21h14"/></svg>Jump</button></div>
 <div id="turnPhone" class="pane"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="12" rx="2"/><path d="M5 13v2M7 5q4-5 10 0m0-3v3h-3"/></svg>Rotate for a wider view<button data-icon="close" aria-label="Dismiss rotation tip"></button></div>
 <div id="credit">Southfield, MI · Campus model &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Oakland County · USGS</div>
-<div id="load"><div><i></i><h1>Campus Walk</h1><p>Preparing the Southfield campus…</p></div></div>
-<script>window.addEventListener('error',e=>{let p=document.querySelector('#load p');if(p){p.textContent='3D rendering stopped. '+e.message;document.querySelector('#load i').hidden=true;}})</script>
+<div id="load" role="region" aria-label="Campus loading"><div class="load-card"><i aria-hidden="true"></i><h1>Campus Walk</h1>
+<p id="load-status" role="status" aria-live="polite">Preparing the Southfield campus…</p>
+<progress id="load-progress" max="1" value="0" aria-label="Campus resource bytes received"></progress>
+<p id="load-detail">Checking the campus resource list…</p>
+<button id="retry-load" class="action" type="button" hidden>Retry failed resources</button>
+<button id="restart-campus" class="action" type="button" hidden>Restart campus</button>
+<p id="load-cache-note" hidden></p>
+<details id="load-details"><summary>Loading details</summary><ol id="load-parts"></ol></details>
+</div></div>
 <script>
-(async()=>{
- const files=["campus-40-00.bin", "campus-40-01.bin", "campus-40-02.bin", "campus-40-03.bin", "campus-40-04.bin", "campus-40-05.bin", "campus-40-06.bin", "campus-40-07.bin", "campus-40-08.bin", "campus-40-09.bin", "campus-40-10.bin", "campus-40-11.bin", "campus-40-12.bin", "campus-40-13.bin"];
- const note=document.querySelector('#load p');
- let done=0;
- try{
-  const parts=await Promise.all(files.map(async path=>{
-   const response=await fetch(path);
-   if(!response.ok)throw Error(path);
-   const data=await response.arrayBuffer();
-   note.textContent='Preparing the Southfield campus… '+Math.round(++done*100/files.length)+'%';
-   return data;
-  }));
-  const bundle=new Blob(parts,{type:'text/javascript'});
-  if(bundle.size!==19031248)throw Error('Incomplete files');
-  const program=document.createElement('script');
-  program.src=URL.createObjectURL(bundle);
-  program.onload=()=>URL.revokeObjectURL(program.src);
-  program.onerror=()=>{note.textContent='Campus could not start. Reload to retry.'};
-  document.body.append(program);
- }catch(err){note.textContent='Campus files could not load. Reload to retry.'}
+// Keep a tiny retry surface available even if the loader module cannot be fetched.
+(()=>{
+ let attempt=0,active=false;
+ const button=document.getElementById('retry-load');
+ async function boot(){
+  if(active)return; active=true; button.disabled=true;
+  try{
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='./campus-loader.bundle.js'+(attempt?'?retry='+attempt:'');attempt++;
+    let settled=false;
+    const finish=error=>{
+     if(settled)return;settled=true;clearTimeout(timer);script.onload=script.onerror=null;
+     if(error){script.remove();reject(error);}else resolve();
+    };
+    const timer=setTimeout(()=>finish(new Error('The loading tools timed out. Retry to continue.')),15000);
+    script.onload=()=>finish();script.onerror=()=>finish(new Error('The loading tools are unavailable.'));
+    document.head.append(script);
+   });
+   await window.CampusBoot.start();
+  }
+  catch(error){
+   document.getElementById('load-status').textContent='The loading tools could not load. Retry to continue.';
+   document.getElementById('load-detail').textContent=error.message;
+   document.querySelector('#load i').hidden=true;
+   button.textContent='Retry loading';button.hidden=false;button.onclick=boot;
+  }finally{active=false;button.disabled=false;}
+ }
+ button.onclick=boot;boot();
 })();
 </script>
 <!--

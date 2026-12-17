@@ -1,0 +1,250 @@
+TAP version 13
+# Subtest: the 14 original v40 source shards remain the exact pinned program
+ok 1 - the 14 original v40 source shards remain the exact pinned program
+  ---
+  duration_ms: 13.631201
+  type: 'test'
+  ...
+# Subtest: four compressed program chunks reconstruct the verified extracted application
+ok 2 - four compressed program chunks reconstruct the verified extracted application
+  ---
+  duration_ms: 248.226604
+  type: 'test'
+  ...
+# Subtest: all 27 images are original binary bytes, with no resampling or recompression
+ok 3 - all 27 images are original binary bytes, with no resampling or recompression
+  ---
+  duration_ms: 225.563363
+  type: 'test'
+  ...
+# Subtest: reversing only 27 image literals and three source adapters restores the original program byte for byte
+ok 4 - reversing only 27 image literals and three source adapters restores the original program byte for byte
+  ---
+  duration_ms: 1435.835681
+  type: 'test'
+  ...
+# Subtest: all 134 student exhibition references and original WebP files remain intact
+ok 5 - all 134 student exhibition references and original WebP files remain intact
+  ---
+  duration_ms: 306.609876
+  type: 'test'
+  ...
+# Subtest: the builder verifies stored compression and exact regenerated source without changing files
+ok 6 - the builder verifies stored compression and exact regenerated source without changing files
+  ---
+  duration_ms: 2124.315405
+  type: 'test'
+  ...
+# Subtest: build --check accepts another valid gzip representation without changing semantic source identity
+ok 7 - build --check accepts another valid gzip representation without changing semantic source identity
+  ---
+  duration_ms: 923.72805
+  type: 'test'
+  ...
+# Subtest: overview URL is available before application startup and preserves exact MIME and bytes
+ok 8 - overview URL is available before application startup and preserves exact MIME and bytes
+  ---
+  duration_ms: 26.270577
+  type: 'test'
+  ...
+# Subtest: duplicate URLs share one download and preserve each original native onload callback
+ok 9 - duplicate URLs share one download and preserve each original native onload callback
+  ---
+  duration_ms: 4.817616
+  type: 'test'
+  ...
+# Subtest: failed transport leaves the original Image pending and individual retry fires its onload
+ok 10 - failed transport leaves the original Image pending and individual retry fires its onload
+  ---
+  duration_ms: 7.994469
+  type: 'test'
+  ...
+# Subtest: image request queue has an aggregate concurrency bound
+ok 11 - image request queue has an aggregate concurrency bound
+  ---
+  duration_ms: 27.030392
+  type: 'test'
+  ...
+# Subtest: unrelated id3 and external URLs use native src without entering the asset queue
+ok 12 - unrelated id3 and external URLs use native src without entering the asset queue
+  ---
+  duration_ms: 0.989783
+  type: 'test'
+  ...
+# Subtest: native decode failure can retry the same verified bytes with a fresh Blob URL
+ok 13 - native decode failure can retry the same verified bytes with a fresh Blob URL
+  ---
+  duration_ms: 3.157503
+  type: 'test'
+  ...
+# Subtest: managed decode errors preserve the original Three-style load handler until retry succeeds
+ok 14 - managed decode errors preserve the original Three-style load handler until retry succeeds
+  ---
+  duration_ms: 2.513221
+  type: 'test'
+  ...
+# Subtest: received bytes and totals include only images actually requested
+ok 15 - received bytes and totals include only images actually requested
+  ---
+  duration_ms: 4.655463
+  type: 'test'
+  ...
+# Subtest: pagehide cleanup releases Blob URLs; bfcache suspension retains them
+ok 16 - pagehide cleanup releases Blob URLs; bfcache suspension retains them
+  ---
+  duration_ms: 3.816457
+  type: 'test'
+  ...
+# Subtest: cancelled queued images can be retried without firing a native error
+ok 17 - cancelled queued images can be retried without firing a native error
+  ---
+  duration_ms: 3.46684
+  type: 'test'
+  ...
+# Subtest: manifest rejects ambiguous IDs and cross-origin managed URLs
+ok 18 - manifest rejects ambiguous IDs and cross-origin managed URLs
+  ---
+  duration_ms: 0.540014
+  type: 'test'
+  ...
+# Subtest: a retry immediately after cancelling active transport cannot be overwritten by the old rejection
+ok 19 - a retry immediately after cancelling active transport cannot be overwritten by the old rejection
+  ---
+  duration_ms: 2.313274
+  type: 'test'
+  ...
+# Subtest: Blob URL creation failure remains reviewable and can retry verified bytes
+ok 20 - Blob URL creation failure remains reviewable and can retry verified bytes
+  ---
+  duration_ms: 1.358539
+  type: 'test'
+  ...
+# Subtest: assembles the original byte order despite out-of-order responses and runs once
+ok 21 - assembles the original byte order despite out-of-order responses and runs once
+  ---
+  duration_ms: 26.912614
+  type: 'test'
+  ...
+# Subtest: bounded concurrency limits requests
+ok 22 - bounded concurrency limits requests
+  ---
+  duration_ms: 29.61501
+  type: 'test'
+  ...
+# Subtest: retries only a failing file and exposes byte progress within a file
+ok 23 - retries only a failing file and exposes byte progress within a file
+  ---
+  duration_ms: 6.935241
+  type: 'test'
+  ...
+# Subtest: a permanent failure waits for siblings; manual retry retains all successful files
+ok 24 - a permanent failure waits for siblings; manual retry retains all successful files
+  ---
+  duration_ms: 21.719997
+  type: 'test'
+  ...
+# Subtest: truncated and same-length corrupted responses are rejected before execution
+ok 25 - truncated and same-length corrupted responses are rejected before execution
+  ---
+  duration_ms: 3.968812
+  type: 'test'
+  ...
+# Subtest: retryFailed(indexes) retries one chosen file without touching ready or other failed files
+ok 26 - retryFailed(indexes) retries one chosen file without touching ready or other failed files
+  ---
+  duration_ms: 3.043802
+  type: 'test'
+  ...
+# Subtest: retries discard current progress while networkBytes includes discarded transfer
+ok 27 - retries discard current progress while networkBytes includes discarded transfer
+  ---
+  duration_ms: 2.407762
+  type: 'test'
+  ...
+# Subtest: validated persistent cache removes all shard fetches on a warm visit
+ok 28 - validated persistent cache removes all shard fetches on a warm visit
+  ---
+  duration_ms: 6.731804
+  type: 'test'
+  ...
+# Subtest: corrupted cache is discarded, only that file is downloaded again
+ok 29 - corrupted cache is discarded, only that file is downloaded again
+  ---
+  duration_ms: 7.288879
+  type: 'test'
+  ...
+# Subtest: cache denial and quota errors do not prevent startup
+ok 30 - cache denial and quota errors do not prevent startup
+  ---
+  duration_ms: 4.698117
+  type: 'test'
+  ...
+# Subtest: a new manifest at the same URLs reuses only identical content hashes
+ok 31 - a new manifest at the same URLs reuses only identical content hashes
+  ---
+  duration_ms: 4.162489
+  type: 'test'
+  ...
+# Subtest: gzip transport is lossless, verifies raw bytes, and reports compressed download totals
+ok 32 - gzip transport is lossless, verifies raw bytes, and reports compressed download totals
+  ---
+  duration_ms: 9.35454
+  type: 'test'
+  ...
+# Subtest: unsupported gzip uses unchanged original shards
+ok 33 - unsupported gzip uses unchanged original shards
+  ---
+  duration_ms: 1.297648
+  type: 'test'
+  ...
+# Subtest: header and body stalls time out independently and can be retried
+ok 34 - header and body stalls time out independently and can be retried
+  ---
+  duration_ms: 55.55434
+  type: 'test'
+  ...
+# Subtest: cancel stops a stalled request; retry resumes missing files
+ok 35 - cancel stops a stalled request; retry resumes missing files
+  ---
+  duration_ms: 11.893704
+  type: 'test'
+  ...
+# Subtest: an immediate cancel prevents queued network requests
+ok 36 - an immediate cancel prevents queued network requests
+  ---
+  duration_ms: 0.775079
+  type: 'test'
+  ...
+# Subtest: a stalled stream cancellation cannot defeat the inactivity timeout
+ok 37 - a stalled stream cancellation cannot defeat the inactivity timeout
+  ---
+  duration_ms: 28.128319
+  type: 'test'
+  ...
+# Subtest: Retry-After is honored by the independent retry scheduler
+ok 38 - Retry-After is honored by the independent retry scheduler
+  ---
+  duration_ms: 1.725002
+  type: 'test'
+  ...
+# Subtest: a wrong complete bundle hash never produces executable output
+ok 39 - a wrong complete bundle hash never produces executable output
+  ---
+  duration_ms: 1.202184
+  type: 'test'
+  ...
+# Subtest: invalid manifest is rejected before making requests
+ok 40 - invalid manifest is rejected before making requests
+  ---
+  duration_ms: 0.449658
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5623.621457

@@ -76,6 +76,17 @@ morphOptions.addEventListener('click',event=>{
 $('.skip').addEventListener('click',event=>{
  event.preventDefault();const main=$('#main-content');main.focus();main.scrollIntoView({block:'start'});
 });
+const topLink=$('.site-footer a');
+if(topLink){
+ topLink.href='#top';
+ topLink.textContent='Back to top';
+ topLink.removeAttribute('target');
+ topLink.onclick=event=>{
+  event.preventDefault();
+  $('.skip')?.focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:'instant'});
+ };
+}
 function route() {
  const physical = Number(document.documentElement.dataset.precedent || 0);
  const raw = location.hash.slice(1) || (physical ? 'precedent-' + String(physical).padStart(2,'0') : 'about');
@@ -102,10 +113,6 @@ function route() {
  showMorphMenu(false);
  $('#atlasPage').hidden=key!=='morphology';
  $('#coursePage').hidden=key==='morphology';
- const foot=$('footer a');
- foot.href='#structure';
- foot.textContent='Structure handbook';
- foot.target='_self';
  if (key==='morphology') {
   $('#districtStudy')?.remove();
   const known=['structure','morphology','structure-lectures','program-organization','program-boxes','atlas','model-review'];

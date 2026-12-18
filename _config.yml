@@ -160,3 +160,15 @@ exclude:
 - tourltu/campus-40-11.bin
 - tourltu/campus-40-12.bin
 - tourltu/campus-40-13.bin
+- tourltu/load-assets
+- tourltu/image-assets
+- tourltu/cast45
+- tourltu/id3
+- tourltu/survey46
+- tourltu/survey47
+- tourltu/survey48
+- tourltu/campus-loader.bundle.js
+- tourltu/campus-manifest.json
+- tourltu/campus-loader.mjs
+- tourltu/campus-image-loader.mjs
+- tourltu/campus-loader-core.mjs

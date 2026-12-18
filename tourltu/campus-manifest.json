@@ -1,62 +1,52 @@
 {
   "schemaVersion": 2,
-  "version": "campus-55-extracted-526d7bb1d8e0",
+  "version": "campus-56-extracted-2d36bf364c68",
   "source": {
-    "version": 55,
-    "totalBytes": 19209147,
-    "sha256": "8ee633130a1b6506480ca8adab06934e08fc3174773d82e0aad3410e6585dc41"
+    "version": 56,
+    "totalBytes": 18812652,
+    "sha256": "c7b44f7da683857922dd4737c250202d7066d2d49b98f712ce478f23cbee72d1"
   },
-  "totalBytes": 5903353,
-  "bundleSha256": "526d7bb1d8e09cd989ffcaeccee627b3f700c44edfb035ff439b855706fa8f0b",
+  "totalBytes": 5506858,
+  "bundleSha256": "2d36bf364c6807b08f1a67a87fd729a16d77f10ee6fe4ea0f862ad8a7beeb046",
   "parts": [
     {
-      "url": "load-assets/3219228a92dd177decd2075863f0ebdc6dd6f4f58ceae111e0fb3bef166d7233.bin",
-      "sha256": "3219228a92dd177decd2075863f0ebdc6dd6f4f58ceae111e0fb3bef166d7233",
+      "url": "load-assets/e06c3cd7105e6af82ffc23a91f94e8edcf74cf7f5eec8339da5a6d5c0a06a128.bin",
+      "sha256": "e06c3cd7105e6af82ffc23a91f94e8edcf74cf7f5eec8339da5a6d5c0a06a128",
       "bytes": 1450000,
       "gzip": {
-        "url": "load-assets/70964267f470f182055e610592c2fb7ee34f6039acb17d11a122977b192b9e35.gz.bin",
-        "sha256": "70964267f470f182055e610592c2fb7ee34f6039acb17d11a122977b192b9e35",
-        "bytes": 494764
+        "url": "load-assets/0614fb73523169246f2a08541a17648a5844f8e0318541395c2f32a2f9f3e677.gz.bin",
+        "sha256": "0614fb73523169246f2a08541a17648a5844f8e0318541395c2f32a2f9f3e677",
+        "bytes": 659781
       }
     },
     {
-      "url": "load-assets/b25f59f904de9a29a5b3abca5ea156d1249ce7f2815f43c8799a0355e501b2a3.bin",
-      "sha256": "b25f59f904de9a29a5b3abca5ea156d1249ce7f2815f43c8799a0355e501b2a3",
+      "url": "load-assets/2c098fe85f77060ffe45e378d5dd15308091580dcf2935c7a9b3ebf9c8527ccf.bin",
+      "sha256": "2c098fe85f77060ffe45e378d5dd15308091580dcf2935c7a9b3ebf9c8527ccf",
       "bytes": 1450000,
       "gzip": {
-        "url": "load-assets/ff49dfed86800a8785ef4758829f10d419b557be3333cea858eb6e86b37beb58.gz.bin",
-        "sha256": "ff49dfed86800a8785ef4758829f10d419b557be3333cea858eb6e86b37beb58",
-        "bytes": 577829
+        "url": "load-assets/b82efe76e1c0740a89ba6b1a4db226def43baad06ae9877e5d31ee03432e76f2.gz.bin",
+        "sha256": "b82efe76e1c0740a89ba6b1a4db226def43baad06ae9877e5d31ee03432e76f2",
+        "bytes": 604370
       }
     },
     {
-      "url": "load-assets/2cda43cfed0c5bbc5114bf0930ec802de90ffdbe9d030f2f08441afc4541433e.bin",
-      "sha256": "2cda43cfed0c5bbc5114bf0930ec802de90ffdbe9d030f2f08441afc4541433e",
+      "url": "load-assets/6fcfeb7f983ddf51af7e5c74c0e30f89783a0626e1991a50f6bc9981fea37a69.bin",
+      "sha256": "6fcfeb7f983ddf51af7e5c74c0e30f89783a0626e1991a50f6bc9981fea37a69",
       "bytes": 1450000,
       "gzip": {
-        "url": "load-assets/1f02782203b4d0a39b394a3f79e3dbd0d2bc033ba39bf0a60636303a7361e0c0.gz.bin",
-        "sha256": "1f02782203b4d0a39b394a3f79e3dbd0d2bc033ba39bf0a60636303a7361e0c0",
-        "bytes": 574129
+        "url": "load-assets/45d4ec0c7ce27de9901f1b9388c66bf3324342f92d6ca03d1e0c4323e1fc7d6c.gz.bin",
+        "sha256": "45d4ec0c7ce27de9901f1b9388c66bf3324342f92d6ca03d1e0c4323e1fc7d6c",
+        "bytes": 529076
       }
     },
     {
-      "url": "load-assets/c821c340bd02d1ee4a052d3d6298456d370461475eb4d2ccf120267abc63931d.bin",
-      "sha256": "c821c340bd02d1ee4a052d3d6298456d370461475eb4d2ccf120267abc63931d",
-      "bytes": 1450000,
+      "url": "load-assets/d978a99af2d6aed7298470292c239f44cec0381bac2c6c7b921fb0baff27c729.bin",
+      "sha256": "d978a99af2d6aed7298470292c239f44cec0381bac2c6c7b921fb0baff27c729",
+      "bytes": 1156858,
       "gzip": {
-        "url": "load-assets/aa648c3c1b1a6cd3f55831403b5ab24249d442865acb38f44aae7e629a41b6be.gz.bin",
-        "sha256": "aa648c3c1b1a6cd3f55831403b5ab24249d442865acb38f44aae7e629a41b6be",
-        "bytes": 636927
-      }
-    },
-    {
-      "url": "load-assets/de7b9b0486ec3ef6f86a487b90439d05e798fb7fb02f8a06d8c80203bdf845fc.bin",
-      "sha256": "de7b9b0486ec3ef6f86a487b90439d05e798fb7fb02f8a06d8c80203bdf845fc",
-      "bytes": 103353,
-      "gzip": {
-        "url": "load-assets/1a3a5bceb6fa750520d2df5afdb15073e45d8b218b527d8fc3a1d2e64a31f1fa.gz.bin",
-        "sha256": "1a3a5bceb6fa750520d2df5afdb15073e45d8b218b527d8fc3a1d2e64a31f1fa",
-        "bytes": 42991
+        "url": "load-assets/e5892b6565c3f68316c53ab8e8909de656703b44645516841f2fbe31127f9fb8.gz.bin",
+        "sha256": "e5892b6565c3f68316c53ab8e8909de656703b44645516841f2fbe31127f9fb8",
+        "bytes": 535739
       }
     }
   ],

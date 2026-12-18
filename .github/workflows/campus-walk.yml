@@ -1,0 +1,38 @@
+name: Publish Campus Walk to Cloudflare
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/campus-walk.yml', 'tourltu/campus-manifest.json']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tourltu
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage only active campus assets
+        run: |
+          mkdir -p campus-dist/load-assets
+          cd tourltu
+          cp -r index.html campus-loader.bundle.js campus-manifest.json image-assets cast45 id3 survey46 survey47 survey48 ../campus-dist/
+          jq -r '.parts[] | .url, .gzip.url' campus-manifest.json | while read -r part; do
+            [[ "$part" =~ ^load-assets/[0-9a-f]{64}(\.gz)?\.bin$ ]]
+            cp "$part" ../campus-dist/load-assets/
+          done
+          cd ../campus-dist
+          test "$(jq -r '.parts[].url' campus-manifest.json | xargs cat | sha256sum | cut -d' ' -f1)" = "$(jq -r .bundleSha256 campus-manifest.json)"
+          jq -r '.images[] | .sha256+"  "+.url' campus-manifest.json | sha256sum --check
+      - run: npm ci --ignore-scripts
+      - name: Deploy Campus Walk
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --no-install wrangler pages deploy campus-dist --project-name=ltu-campus-walk --branch=main

@@ -15,28 +15,89 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: teaching/id3
-      - name: Inspect public course media
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: id3-public-v1-${{ github.run_id }}
+          restore-keys: id3-public-v1-
+      - run: mkdir -p cache && python -m pip install -q Pillow requests
+      - name: Copy and validate publicly served ID3 media
         run: |
-          python - <<'PY'
+          python -u - <<'PY'
+          import concurrent.futures as cf, re, time, hashlib, json, threading, requests, collections, io
           from pathlib import Path
-          import re,collections,urllib.request
-          root=Path("teaching/id3")
-          urls=collections.Counter()
-          files=collections.Counter()
+          from PIL import Image
+          root=Path('teaching/id3')
+          out=Path('media')
+          out.mkdir(exist_ok=True)
+          ids=set()
+          videos={'1Q5ypyjT3ZKD988Pl2JVbt1u5DVmXD3H7':'66c26a580e59e668f230dbe4c378b923b91569fa0a243590c7cf615a3189287a'}
           for f in sorted(root.rglob('*')):
-           if not f.is_file() or f.suffix not in ['.html','.json','.js','.css','.mjs','.svg','.webmanifest','.txt','.csv']:continue
+           if f.suffix not in ('.html','.js','.css','.json','.mjs','.svg','.txt'):continue
            s=f.read_text()
-           hits=list(re.finditer(r'(?:googleusercontent\.com|drive\.(?:usercontent\.)?google\.com|googleapis\.com/drive)',s,re.I))
-           if not hits:continue
-           files[str(f.relative_to(root))]=len(hits)
-           for m in hits:
-            u=re.match(r'https?://[\w.-]+/(?:[\w./?=&%-]*)',s[max(0,m.start()-12):] if False else s[max(0,s.rfind('http',max(0,m.start()-35),m.start())):m.end()+135])
-            if u and re.search(r'[\w-]{25,}',u[0]):urls[re.sub(r'[\w-]{25,}','ID',u[0])]+=1
-            else: print("DYN",f.name,s[m.start()-48:m.end()+95])
-          print('FILES',len(files),files.most_common(35))
-          print('URLS',sum(urls.values()),urls.most_common(35))
-          for u in ['https://lh3.googleusercontent.com/d/1QdZWi0Gs55FZYL6IAzZM_tHZkkk1kx86=s0','https://drive.usercontent.google.com/download?id=1Q5ypyjT3ZKD988Pl2JVbt1u5DVmXD3H7&export=download&confirm=t']:
-           try:
-            with urllib.request.urlopen(u,timeout=25) as r:print('CHECK',r.status,r.headers.get('Content-Type'),r.headers.get('Content-Length'),r.read(20))
-           except Exception as e:print('CHECK',e)
+           ids.update(re.findall(r'(?:lh\d\.googleusercontent\.com/d/|drive\.google\.com/(?:file/d/|open\?id=))([\w-]{24,80})',s))
+           raw=set(re.findall(r'''["'](1[a-zA-Z0-9_-]{32})["']''',s))
+           raw-=set(re.findall(r'''["']?folder["']?\s*:\s*["']([\w-]{33})["']''',s))
+           if raw:
+            print('RAW',f,len(raw),len(raw-ids))
+            ids.update(raw)
+          ids.update(videos)
+          print('TOTAL',len(ids),flush=True)
+          thread=threading.local()
+          def download(key):
+           if not hasattr(thread,'session'):thread.session=requests.Session()
+           url='https://drive.usercontent.google.com/download?id='+key+'&export=download&confirm=t' if key in videos else 'https://lh3.googleusercontent.com/d/'+key+'=s0'
+           filecache=Path('cache')/key
+           for i in range(4):
+            try:
+             if filecache.exists():data=filecache.read_bytes()
+             else:
+              r=thread.session.get(url,timeout=35)
+              r.raise_for_status()
+              data=r.content
+             sha=hashlib.sha256(data).hexdigest()
+             if key in videos:
+              assert sha==videos[key] and data[4:8]==b'ftyp'
+              ext='mp4'
+             else:
+              with Image.open(io.BytesIO(data)) as im:
+               ext={'JPEG':'jpg','PNG':'png','GIF':'gif','WEBP':'webp','AVIF':'avif'}[im.format]
+               im.verify()
+             assert 0<len(data)<=25*1024*1024, len(data)
+             file=key+'.'+ext
+             (out/file).write_bytes(data)
+             if not filecache.exists():filecache.write_bytes(data)
+             return key,[file,len(data),sha]
+            except Exception as e:
+             error=str(e)[:145]
+             if '404 Client' in error or '403 Client' in error:break
+             if i<3:time.sleep(2**i)
+           print('FAILED',key,error,flush=True)
+           return key,None
+          with cf.ThreadPoolExecutor(max_workers=12) as pool:
+           items={}
+           for n,(key,result) in enumerate(pool.map(download,sorted(ids)),1):
+            if result:items[key]=result
+            if n%250==0:print('FETCHED',n,len(items),flush=True)
+          print('SUMMARY',len(items),sum(x[1] for x in items.values()),collections.Counter(x[0].split('.')[-1] for x in items.values()))
+          (out/'manifest.json').write_text(json.dumps(items,separators=(',',':')))
+          (out/'_headers').write_text('/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=86400\n/manifest.json\n  Cache-Control: no-cache\n')
+          assert len(items)>len(ids)*.85
           PY
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: cache
+          key: id3-public-v1-${{ github.run_id }}
+      - run: npm ci --ignore-scripts
+      - name: Publish standalone Cloudflare media archive
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          echo '{"name":"ltu-id3-media","compatibility_date":"2026-09-01","assets":{"directory":"./media"},"workers_dev":true}' > id3-media.json
+          npx --no-install wrangler deploy --config id3-media.json --keep-vars
+          curl --retry 6 -fsSL https://ltu-id3-media.teng-portfolio-11e715bd5693.workers.dev/manifest.json | cmp media/manifest.json -

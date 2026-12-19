@@ -12,6 +12,7 @@ for(const [i,f] of meta.frames.entries()){
 }
 const server=createServer((req,res)=>{
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end('<style>body{margin:0}main{position:relative;width:1280px;height:900px}</style><main></main>');return;}
+ if(req.url==='/clip.webm'){res.setHeader('Content-Type','video/webm');res.end(fs.readFileSync('clip.webm'));return;}
  const module=req.url==='/tour-frames.js';
  if(!module&&!/^\/\d+\.png$/.test(req.url)){res.writeHead(404);res.end();return;}
  res.setHeader('Content-Type',module?'text/javascript':'image/png');
@@ -42,4 +43,31 @@ try{
  },meta);
  console.log('RESULT',channel,browser.version(),JSON.stringify(data));
  assert(data.closed);
+ const result=await page.evaluate(async meta=>{
+  const v=document.createElement('video');
+  v.width=meta.width;v.height=meta.height;v.muted=true;v.playsInline=true;document.body.replaceChildren(v);
+  const load=new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(Error(v.error.message));});
+  v.src='/clip.webm';await load;
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  const pixels=source=>{ctx.drawImage(source,0,0);return ctx.getImageData(0,0,c.width,c.height).data};
+  let changed=0,max=0;
+  for(let i=0;i<meta.frames.length;i++){
+   const seek=new Promise(ok=>v.onseeked=ok);
+   v.currentTime=(i+.35)/meta.fps;await seek;
+   const im=new Image();im.src='/'+i+'.png';await im.decode();
+   const a=pixels(im),b=pixels(v);
+   for(let j=0;j<a.length;j++)if(a[j]!==b[j]){changed++;max=Math.max(max,Math.abs(a[j]-b[j]))}
+  }
+  const back=new Promise(ok=>v.onseeked=ok);
+  v.currentTime=0;await back;
+  let played=0;
+  function tick(){played++;v.requestVideoFrameCallback(tick)}
+  v.requestVideoFrameCallback(tick);
+  const q=v.getVideoPlaybackQuality(),t=performance.now();
+  await v.play();await new Promise(ok=>v.onended=ok);
+  const elapsed=performance.now()-t,q2=v.getVideoPlaybackQuality();
+  return {changed,max,played,elapsed,decoded:q2.totalVideoFrames-q.totalVideoFrames,dropped:q2.droppedVideoFrames-q.droppedVideoFrames};
+ },meta);
+ console.log('CHECK VP9',channel,JSON.stringify(result));
 }finally{await browser.close();server.close();}

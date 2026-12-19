@@ -7,7 +7,31 @@ permissions:
   contents: read
   actions: read
 jobs:
+  encode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50426745402
+          github-token: ${{ github.token }}
+          name: id3-sample
+          path: capture
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -loglevel error -framerate 30 -i capture/ava-barbat/%d.png -c:v libvpx-vp9 -pix_fmt gbrp -color_range pc -colorspace rgb -lossless 1 -row-mt 1 -threads 4 -speed 4 clip.webm
+          stat -c 'CHECK bytes %s' clip.webm
+          ffmpeg -loglevel error -i capture/ava-barbat/%d.png -f rawvideo -pix_fmt rgb24 ref.rgb
+          ffmpeg -loglevel error -i clip.webm -f rawvideo -pix_fmt rgb24 out.rgb
+          cmp ref.rgb out.rgb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: id3-vp9
+          path: clip.webm
+          retention-days: 3
   test:
+    needs: encode
     runs-on: windows-latest
     timeout-minutes: 10
     strategy:
@@ -28,5 +52,8 @@ jobs:
           github-token: ${{ github.token }}
           name: id3-sample
           path: capture
+      - uses: actions/download-artifact@v4
+        with:
+          name: id3-vp9
       - run: npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - run: node scripts/id3-performance/replay.mjs ${{ matrix.channel }}

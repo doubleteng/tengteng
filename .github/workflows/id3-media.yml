@@ -39,7 +39,7 @@ jobs:
            if f.suffix not in ('.html','.js','.css','.json','.mjs','.svg','.txt'):continue
            s=f.read_text()
            ids.update(re.findall(r'(?:lh\d\.googleusercontent\.com/d/|drive\.google\.com/(?:file/d/|open\?id=))([\w-]{24,80})',s))
-           raw=set(re.findall(r'''["'](1[a-zA-Z0-9_-]{32})["']''',s))
+           raw=set(re.findall(r'''["'](1[a-zA-Z0-9_-]{32})["'|]''',s))
            raw-=set(re.findall(r'''["']?folder["']?\s*:\s*["']([\w-]{33})["']''',s))
            if raw:
             print('RAW',f,len(raw),len(raw-ids))
@@ -83,6 +83,27 @@ jobs:
             if result:items[key]=result
             if n%250==0:print('FETCHED',n,len(items),flush=True)
           print('SUMMARY',len(items),sum(x[1] for x in items.values()),collections.Counter(x[0].split('.')[-1] for x in items.values()))
+          # Derive lightweight case-grid previews from the imported images, never from remote URLs.
+          from PIL import ImageOps
+          def thumb(item):
+           key,entry=item
+           if entry[0].endswith('.mp4') or entry[1]<90000:return
+           try:
+            with Image.open(out/entry[0]) as im:
+             if im.width<=800 or getattr(im,'is_animated',False):return
+             im.draft('RGB',(800,400))
+             im=ImageOps.exif_transpose(im)
+             im.thumbnail((800,1600),Image.Resampling.LANCZOS)
+             buf=io.BytesIO()
+             im.save(buf,'WEBP',quality=86,method=3)
+             if buf.tell()>=entry[1]:return
+             filename=key+'-800.webp'
+             (out/filename).write_bytes(buf.getvalue())
+             entry.append(filename)
+           except Exception as e:print('No thumbnail:',key,e)
+          with cf.ThreadPoolExecutor(max_workers=3) as pool:
+           list(pool.map(thumb,items.items()))
+          print('PREVIEWS',sum(len(x)>3 for x in items.values()))
           (out/'manifest.json').write_text(json.dumps(items,separators=(',',':')))
           (out/'_headers').write_text('/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=86400\n/manifest.json\n  Cache-Control: no-cache\n')
           assert len(items)>len(ids)*.85
@@ -101,3 +122,31 @@ jobs:
           echo '{"name":"ltu-id3-media","compatibility_date":"2026-09-01","assets":{"directory":"./media"},"workers_dev":true}' > id3-media.json
           npx --no-install wrangler deploy --config id3-media.json --keep-vars
           curl --retry 6 -fsSL https://ltu-id3-media.teng-portfolio-11e715bd5693.workers.dev/manifest.json | cmp media/manifest.json -
+      - name: Verify Cloudflare files against imported originals and previews
+        run: |
+          python -u - <<'PY'
+          import json,requests,hashlib,concurrent.futures as cf,time,threading
+          from pathlib import Path
+          files=json.loads(Path('media/manifest.json').read_text())
+          base='https://ltu-id3-media.teng-portfolio-11e715bd5693.workers.dev/'
+          thread=threading.local()
+          def verify(file):
+           if not hasattr(thread,'session'):thread.session=requests.Session()
+           for n in range(4):
+            try:
+             r=thread.session.get(base+file,timeout=45)
+             r.raise_for_status()
+             assert r.content==Path('media',file).read_bytes()
+             assert r.headers['Content-Type'].startswith(('image/','video/'))
+             return True
+            except Exception as e:
+             error=str(e)
+             time.sleep(2**n)
+           print('VERIFY FAILED',file,error[:125])
+           return False
+          paths=[p for v in files.values() for p in [v[0],*v[3:]]]
+          with cf.ThreadPoolExecutor(max_workers=10) as pool:
+           count=sum(pool.map(verify,paths))
+          print('VERIFIED',count,len(paths))
+          assert count==len(paths)
+          PY

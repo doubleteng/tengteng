@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/id3.yml', 'teaching/id3/**']
+    paths: ['.github/workflows/id3.yml', 'teaching/id3/**', 'scripts/id3-media/**']
 permissions:
   contents: read
 concurrency:
@@ -17,7 +17,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: teaching/id3
+          sparse-checkout: |
+            teaching/id3
+            scripts/id3-media
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -28,6 +30,9 @@ jobs:
           printf '/ /teaching/id3/ 302\n' > dist/_redirects
           find dist/teaching/id3 -name '*.html' -exec sed -i 's|<head>|<head><script defer src="/teaching/id3/public-route.js"></script>|' {} +
           printf '/*\n  Access-Control-Allow-Origin: *\n' > dist/_headers
+          python scripts/id3-media/build.py
+          grep -rl --include='*.js' 'id3Asset(' dist/teaching/id3 | xargs -n1 node --check
+          node --check dist/teaching/id3/film/admission.js
           du -sh dist
           find dist -type f | wc -l
           find dist -type f -printf '%s %p\n' | sort -nr | sed -n '1,10p'
@@ -67,7 +72,7 @@ jobs:
         run: npx --no-install wrangler deploy --config id3.json --keep-vars
       - name: Verify live course pages, scripts and model metadata
         run: |
-          for path in index.html morphology/index.html enclosure/index.html enclosure/90-100/index.html exhibition/course-nav.js gallery.js morphology/energy/index.js morphology/programsite/index.js morphology/enclosure/handbook/installed/olver.js models/catalog.json models/building-materials.json; do
+          for path in index.html morphology/index.html enclosure/index.html enclosure/90-100/index.html exhibition/course-nav.js gallery.js film/index.html film/admission.js media-map.js morphology/energy/index.js morphology/programsite/index.js morphology/enclosure/handbook/installed/olver.js models/catalog.json models/building-materials.json; do
             url="https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev/teaching/id3/${path%index.html}"
             echo "$url"
             for delay in 2 4 8 16 32; do
@@ -81,3 +86,8 @@ jobs:
             curl -fsSL --retry 3 --max-time 90 "https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev/$file" -o /tmp/model
             cmp "$file" /tmp/model
           done
+      - name: Check live media requests in Chromium
+        run: |
+          npm install --prefix /tmp/id3-check --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          cp scripts/id3-media/browser.mjs /tmp/id3-check/
+          node /tmp/id3-check/browser.mjs

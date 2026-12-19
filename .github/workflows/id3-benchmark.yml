@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p dist
           cp -r teaching dist/
-          python scripts/id3-media/build.py
+          python -X utf8 scripts/id3-media/build.py
           find dist -name '*.js' -exec node --check {} \;
           npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           cat > bench.mjs <<'JS'

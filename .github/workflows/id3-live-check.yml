@@ -1,0 +1,64 @@
+name: ID3 production check
+on:
+  push:
+    branches: [id3-live-check-3298d96]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [chrome, msedge]
+    steps:
+      - shell: bash
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          cat > production.mjs <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          const base='https://teng-teng.org/teaching/id3/';
+          const host='https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev/teaching/id3/';
+          const markers={"model-walkthrough.js":"viewer.tourActive = true","morphology/atlas/project-runtime.js":"const depths=batch.depths","morphology/enclosure/handbook/study-viewport.js":"powerPreference:'high-performance'","morphology/energy/model.js":"const requestPaint","morphology/":"const depths=batch.depths","morphology/programsite/canopy.js":"renderer.shadowMap.autoUpdate=false;","morphology/programsite/plan.js":"function mapLine","street-activity.js":"!v.tourActive","view-ranges.js":"function softwarePacer","viewer.js":"this.pacer=softwarePacer"};
+          const channel=process.argv[2];
+          const browser=await chromium.launch({channel,args:['--enable-unsafe-swiftshader']});
+          try{
+           console.log('VERSION',channel,browser.version());
+           const page=await browser.newPage({viewport:{width:1366,height:860}});
+           const errors=[];
+           page.on('pageerror',e=>errors.push(e.message.slice(0,160)));
+           page.on('request',r=>{if(['image','media'].includes(r.resourceType()) && /googleusercontent|drive\.google/.test(r.url()))errors.push('Drive media')});
+           for(const [name,pattern] of Object.entries(markers)){
+            let ok=false;
+            for(let i=0;i<15&&!ok;i++){
+             const res=await page.request.get(host+name+'?check=3298d96-'+i);
+             ok=res.ok()&&(await res.text()).includes(pattern);
+             if(!ok)await page.waitForTimeout(8000);
+            }
+            assert(ok,name);
+            console.log('LIVE',name);
+           }
+           for(const [route,selector] of [['#top','#walkthrough-play'],['enclosure/','.ex-course-menu'],['morphology/#energy/daylighting','.en-card'],['morphology/#programsite/site','.ps-card'],['#model-ava-barbat','#canvas-box canvas']]){
+            await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:90000});
+            const course=page.frameLocator('iframe').first();
+            await course.locator(selector).first().waitFor({state:'attached',timeout:90000});
+            assert.equal(page.url(),base+route);
+            console.log('CHECK',page.url());
+            if(route.includes('ava-barbat')){
+             const play=course.locator('#walkthrough-play');
+             const frame=page.frames().find(f=>f.url().startsWith(host));
+             await frame.waitForFunction(()=>!document.querySelector('#walkthrough-play').disabled,null,{timeout:180000,polling:500});
+             await play.evaluate(e=>e.click());
+             await frame.waitForFunction(()=>document.querySelector('#walkthrough-play').textContent.includes('Looping'),null,{timeout:180000,polling:500});
+             await frame.evaluate(()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+             await frame.waitForFunction(()=>!document.querySelector('#walkthrough-play').disabled&&!document.querySelector('#viewport').inert,null,{timeout:120000,polling:500});
+             console.log('CHECK live tour started and exited');
+            }
+           }
+           console.log('ERRORS',errors);
+           assert.equal(errors.length,0);
+          }finally{await browser.close()}
+          JS
+          node production.mjs ${{ matrix.channel }}

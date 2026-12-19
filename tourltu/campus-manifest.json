@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
-  "version": "campus-61-extracted-58617310a268",
+  "version": "campus-62-extracted-c49121dc4b5d",
   "source": {
-    "version": 61,
-    "totalBytes": 18821934,
-    "sha256": "f0fd2c607a780c2af717b59b4dc58875b87788a9421a20695344f5d2b30ecac0"
+    "version": 62,
+    "totalBytes": 18826367,
+    "sha256": "74e210b85b7615f6577fb69e2ae3fa4769e042a7d80d7ba865de24700e21f327"
   },
-  "totalBytes": 5516140,
-  "bundleSha256": "58617310a268219ecebba9e6fcc13ba32948d09789b3c3b4ff9414efc16b9680",
+  "totalBytes": 5520573,
+  "bundleSha256": "c49121dc4b5dc6044d9a34d786c786189ff398587e0a7066fcc8858302362c95",
   "parts": [
     {
       "url": "load-assets/b7a37282f014a1ee35ea430b6d100d94ddb13ec645a06e3c9f5c6283f93712ba.bin",
@@ -40,13 +40,13 @@
       }
     },
     {
-      "url": "load-assets/149ffcb1036c0fa33c44e331ce45a8dc29e2a22bd88f0725d2445b20b78010ca.bin",
-      "sha256": "149ffcb1036c0fa33c44e331ce45a8dc29e2a22bd88f0725d2445b20b78010ca",
-      "bytes": 1166140,
+      "url": "load-assets/202bcffc822c76c718631206fc15053c2e1ca9a103666001071fb794de54645d.bin",
+      "sha256": "202bcffc822c76c718631206fc15053c2e1ca9a103666001071fb794de54645d",
+      "bytes": 1170573,
       "gzip": {
-        "url": "load-assets/d96d2185c085df9a3239b2fefb1c7a4a736e1be6dedce81410c35621035f574e.gz.bin",
-        "sha256": "d96d2185c085df9a3239b2fefb1c7a4a736e1be6dedce81410c35621035f574e",
-        "bytes": 539549
+        "url": "load-assets/088176695c0da70fbf26108bb3fef2d185dd49a22eb505a75811854f66a4a4d7.gz.bin",
+        "sha256": "088176695c0da70fbf26108bb3fef2d185dd49a22eb505a75811854f66a4a4d7",
+        "bytes": 541118
       }
     }
   ],

@@ -16001,7 +16001,7 @@ uniform vec3 gradeBase, gradeGrid, gradeEdge;
 }
 function create(holder,project,change){
  const geo=G.build(project,{structureOnly:true}),callouts=G.structuralCallouts(project);let canvas=document.createElement('canvas');holder.replaceChildren(canvas);
- let renderer,ctx;try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(1.7,devicePixelRatio||1));renderer.setClearColor(0xe0e1da);renderer.setScissorTest(true);}catch(e){canvas.remove();canvas=document.createElement('canvas');holder.append(canvas);ctx=canvas.getContext('2d');}
+ let renderer,ctx;try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(1.7,devicePixelRatio||1));renderer.setClearColor(0xe0e1da);renderer.setScissorTest(true);}catch(e){canvas.remove();canvas=document.createElement('canvas');holder.append(canvas);ctx=canvas.getContext('2d');}
  canvas.tabIndex=0;
  canvas.setAttribute('aria-label','Interactive structural model. Drag to orbit, click a member to select it, Shift-drag to pan, and scroll to zoom. On touch, drag with one finger or pinch with two.');
  canvas.style.touchAction='none';
@@ -16147,7 +16147,8 @@ function create(holder,project,change){
    // Camera-space Z is more negative farther away. Translation adds the same
    // offset to every depth, so orbit/axis changes alone invalidate this order.
    const centers=batch.centers;
-   const depths=new Float64Array(count),order=new Uint32Array(count);
+   // One scratch pair per batch; the final ordering remains per viewport.
+   const depths=batch.depths??=new Float64Array(count),order=batch.order??=new Uint32Array(count);
    for(let i=0;i<count;i++){
     order[i]=i;
     depths[i]=centers[3*i]*x+centers[3*i+1]*y+centers[3*i+2]*z;

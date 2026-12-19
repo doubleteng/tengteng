@@ -221,7 +221,7 @@ export class StreetActivity {
   const v=this.v,now=performance.now();
   // A pending input/physics callback can end without drawing (e.g. W against
   // a wall). Only an actual viewer frame can take over the traffic draw.
-  if(!v.frame&&this.update(now)&&now-(v.lastFullDraw||0)>25){
+  if(!v.tourActive&&!v.frame&&this.update(now)&&now-(v.lastFullDraw||0)>25){
    if(this.software)v.renderer.renderActivity(v.scene,v.camera);
    else v.drawNow(now);
   }

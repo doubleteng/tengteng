@@ -21,7 +21,7 @@ function clear(group){
 export async function study(container,p,selectUnit){
  const f=await construct(p);
  if(!container.isConnected){clear(f.building);return}
- const scene=new T.Scene(),renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+ const scene=new T.Scene(),renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio));
  renderer.localClippingEnabled=true;
  const canvas=renderer.domElement;
@@ -75,7 +75,10 @@ export async function study(container,p,selectUnit){
   m.receiveShadow=true;m.castShadow=!m.material.transparent;m.material.clipShadows=false;
   if(!m.castShadow)m.material.opacity=({1:.39,2:.49,3:.52,5:.3,8:.22,24:.24,26:.18,35:.43})[p.modelId]||.23;
  }
+ let inputFrame=0;
+ const requestPaint=()=>{if(!inputFrame)inputFrame=requestAnimationFrame(paint);};
  const paint=()=>{
+  if(inputFrame){cancelAnimationFrame(inputFrame);inputFrame=0;}
   if(wide)alignNumbers(extras,camera,canvas.clientHeight||600);
   ground.userData.syncCut();bounce.slice();
   renderer.render(scene,camera);
@@ -171,7 +174,7 @@ export async function study(container,p,selectUnit){
  }
  const gap=()=>Math.min(.48,Math.max(.22,Math.max(u.W,u.L)*.115));
  const observer=new ResizeObserver(resize);observer.observe(container);observer.observe(container.querySelector(".en-tools"));
- ctrl.addEventListener('change',()=>{if(!posing)paint()});
+ ctrl.addEventListener('change',()=>{if(!posing)requestPaint()});
  ctrl.addEventListener('start',()=>{if(raf)finish()});
  let finish=()=>{};
  function clipLimits(limits){
@@ -346,6 +349,7 @@ export async function study(container,p,selectUnit){
  });
  resize();
  return {show,dispose(){
+  cancelAnimationFrame(inputFrame);
   discardCaps();cancelAnimationFrame(spacingFrame);ghost.forEach(m=>m.dispose());original.forEach(m=>m.dispose());bounce.dispose();observer.disconnect();cancelAnimationFrame(raf);ctrl.dispose();clear(scene);
   renderer.dispose();renderer.forceContextLoss();canvas.remove();
  }};

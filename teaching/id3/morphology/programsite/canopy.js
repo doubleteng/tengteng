@@ -70,7 +70,7 @@ export function viewer(root,c,g,plates){
  construct(building,c.id);
  const canvas=document.createElement('canvas');stage.replaceChildren(canvas);
  canvas.setAttribute('aria-label',c.title+' canopy');canvas.dataset.model=c.id;
- const renderer=new T.WebGLRenderer({canvas,antialias:c.id!==29,alpha:true});
+ const renderer=new T.WebGLRenderer({canvas,antialias:c.id!==29,alpha:true,powerPreference:'high-performance'});
  renderer.setPixelRatio(c.id===29?1.75:Math.min(1.75,devicePixelRatio));
  const sun=new T.DirectionalLight(0xfff5e0,1.99);sun.position.set(-40,90,66);
  const kait=c.id===27,market=c.id===28,chic=c.id===29;
@@ -174,7 +174,10 @@ export function viewer(root,c,g,plates){
   control.addEventListener('change',draw);control.update();
   bar.querySelectorAll('[data-camera]').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));draw();
  }
+ // Sun and casters only change in update(), not during an orbit.
+ renderer.shadowMap.autoUpdate=false;
  function update(){
+  renderer.shadowMap.needsUpdate=true;
   if(market||chic){sun.castShadow=step===0;sun.intensity=chic?1.48:step===0?2.25:1.96;}
   if(kait){sun.castShadow=step===0;sun.intensity=step===0?3.4:1.65;}
   ground.floor.visible=step<2;

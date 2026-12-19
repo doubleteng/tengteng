@@ -73,6 +73,7 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
   let door, startPose, startOpen;
   const controller = { cancel: finish };
   active.set(viewer, controller);
+  viewer.tourActive = true;
   function restoreDoor() {
     if (!door) return;
     door.pose(startPose);
@@ -87,6 +88,7 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
     cancelAnimationFrame(frame);
     guard.abort();
     active.delete(viewer);
+    viewer.tourActive = false;
     try {
       controls.enabled = saved.enabled;
       if (viewer.project !== project) return;
@@ -168,7 +170,10 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
     camera.lookAt(controls.target);
     camera.updateMatrixWorld();
     viewer.movingFrame = true;
-    viewer.draw();
+    // Render the current pose in this animation callback, not the previous pose.
+    // drawNow consumes pending sun/door/resize invalidations as well.
+    if (viewer.drawNow) viewer.drawNow(now);
+    else viewer.draw();
     frame = requestAnimationFrame(time => {
       try {
         tick(time);

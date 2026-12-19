@@ -1,0 +1,42 @@
+name: ID3 media import
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/id3-media.yml']
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: teaching/id3
+      - name: Inspect public course media
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re,collections,urllib.request
+          root=Path("teaching/id3")
+          urls=collections.Counter()
+          files=collections.Counter()
+          for f in sorted(root.rglob('*')):
+           if not f.is_file() or f.suffix not in ['.html','.json','.js','.css','.mjs','.svg','.webmanifest','.txt','.csv']:continue
+           s=f.read_text()
+           hits=list(re.finditer(r'(?:googleusercontent\.com|drive\.(?:usercontent\.)?google\.com|googleapis\.com/drive)',s,re.I))
+           if not hits:continue
+           files[str(f.relative_to(root))]=len(hits)
+           for m in hits:
+            u=re.match(r'https?://[\w.-]+/(?:[\w./?=&%-]*)',s[max(0,m.start()-12):] if False else s[max(0,s.rfind('http',max(0,m.start()-35),m.start())):m.end()+135])
+            if u and re.search(r'[\w-]{25,}',u[0]):urls[re.sub(r'[\w-]{25,}','ID',u[0])]+=1
+            else: print("DYN",f.name,s[m.start()-48:m.end()+95])
+          print('FILES',len(files),files.most_common(35))
+          print('URLS',sum(urls.values()),urls.most_common(35))
+          for u in ['https://lh3.googleusercontent.com/d/1QdZWi0Gs55FZYL6IAzZM_tHZkkk1kx86=s0','https://drive.usercontent.google.com/download?id=1Q5ypyjT3ZKD988Pl2JVbt1u5DVmXD3H7&export=download&confirm=t']:
+           try:
+            with urllib.request.urlopen(u,timeout=25) as r:print('CHECK',r.status,r.headers.get('Content-Type'),r.headers.get('Content-Length'),r.read(20))
+           except Exception as e:print('CHECK',e)
+          PY

@@ -1,0 +1,50 @@
+name: Publish ID3 to Cloudflare
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/id3.yml', 'teaching/id3/**']
+permissions:
+  contents: read
+concurrency:
+  group: publish-ltu-id3
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: teaching/id3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage course with original paths
+        run: |
+          mkdir -p dist/teaching
+          cp -r teaching/id3 dist/teaching/
+          printf '/ /teaching/id3/ 302\n' > dist/_redirects
+          du -sh dist
+          find dist -type f | wc -l
+          find dist -type f -printf '%s %p\n' | sort -nr | sed -n '1,10p'
+          test -z "$(find dist -type l -print -quit)"
+          echo '{"name":"ltu-id3","compatibility_date":"2026-09-01","assets":{"directory":"./dist"},"workers_dev":true}' > id3.json
+      - run: npm ci --ignore-scripts
+      - name: Deploy ID3 only
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --no-install wrangler deploy --config id3.json --keep-vars
+      - name: Verify live course pages, scripts and model metadata
+        run: |
+          for path in index.html morphology/index.html enclosure/index.html enclosure/90-100/index.html exhibition/course-nav.js gallery.js models/catalog.json models/building-materials.json; do
+            url="https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev/teaching/id3/${path%index.html}"
+            echo "$url"
+            for delay in 2 4 8 16 32; do
+              if curl -fsSL --max-time 30 "$url" -o /tmp/live && cmp "dist/teaching/id3/$path" /tmp/live; then break; fi
+              sleep "$delay"
+            done
+            cmp "dist/teaching/id3/$path" /tmp/live
+          done

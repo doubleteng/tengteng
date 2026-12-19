@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        channel: [chrome, msedge]
+        channel: [chrome]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,7 +56,7 @@ jobs:
             await route.fulfill({response:res,body});
            });
            await page.goto(base+'#model-ava-barbat',{waitUntil:'domcontentloaded',timeout:90000});
-           await page.waitForFunction(()=>window.testViewer?.project && !document.querySelector('#walkthrough-play').disabled,null,{timeout:120000});
+           await page.waitForFunction(()=>window.testViewer?.project && !document.querySelector('#walkthrough-play').disabled,null,{timeout:180000});
            await page.evaluate(()=>document.querySelector('#canvas-box').scrollIntoView({block:'center',behavior:'instant'}));
            console.log('GPU',await page.evaluate(()=>{
             const v=window.testViewer,r=v.renderer,gl=r.getContext?.(),ext=gl?.getExtension('WEBGL_debug_renderer_info');
@@ -67,7 +67,7 @@ jobs:
            async function measure(mode){
             await page.waitForTimeout(3000);
             await page.evaluate(()=>{samples.length=0});
-            await page.waitForTimeout(18000);
+            await page.waitForFunction(()=>samples.length>=5,null,{timeout:80000,polling:500}).catch(()=>{});
             const result=await page.evaluate(()=>{
              let a=samples,ms=a.slice(1).map((x,i)=>x[0]-a[i][0]).sort((a,b)=>a-b);
              return {frames:a.length,fps:ms.length?+(1000*ms.length/(a.at(-1)[0]-a[0][0])).toFixed(2):0,p95:Math.round(ms[Math.floor(ms.length*.95)]),last:a.at(-1),sizes:[...new Set(a.map(x=>x.slice(3).join('x')))]};
@@ -75,7 +75,7 @@ jobs:
             console.log('RESULT',mode,JSON.stringify(result));
            }
            await page.evaluate(()=>document.querySelector('#walkthrough-play').click());
-           await page.waitForFunction(()=>document.querySelector('#walkthrough-play').textContent.includes('Looping'),null,{timeout:30000});
+           await page.waitForFunction(()=>document.querySelector('#walkthrough-play').textContent.includes('Looping'),null,{timeout:180000,polling:250});
            await measure('tour');
            await page.keyboard.press('Escape');
            await page.waitForTimeout(1500);

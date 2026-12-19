@@ -26,7 +26,7 @@ jobs:
           mkdir -p dist/teaching
           cp -r teaching/id3 dist/teaching/
           printf '/ /teaching/id3/ 302\n' > dist/_redirects
-          find teaching/id3 -type f -name '*.html' | sort
+          find dist/teaching/id3 -name '*.html' -exec sed -i 's|<head>|<head><script defer src="/teaching/id3/public-route.js"></script>|' {} +
           printf '/*\n  Access-Control-Allow-Origin: *\n' > dist/_headers
           du -sh dist
           find dist -type f | wc -l

@@ -226,7 +226,7 @@ body.flying :is(#stick,#thumbs,#pass,#labels,#shortcuts,#bottom,.zoom){visibilit
   try{
    await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='https://teng-teng.org/tourltu/campus-loader-3cd5a2af.js'+(attempt?'?retry='+attempt:'');attempt++;
+    script.src='https://teng-teng.org/tourltu/campus-loader-4f0c6226.js'+(attempt?'?retry='+attempt:'');attempt++;
     let settled=false;
     const finish=error=>{
      if(settled)return;settled=true;clearTimeout(timer);script.onload=script.onerror=null;

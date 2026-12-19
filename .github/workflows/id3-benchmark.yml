@@ -1,7 +1,6 @@
-name: ID3 module interaction tests
+name: ID3 browser benchmark
 on:
   push:
-    paths: ['teaching/id3/**']
     branches: [id3-frame-pacing-20261218]
 permissions:
   contents: read
@@ -29,55 +28,77 @@ jobs:
             /teaching/id3/viewer.js
             /teaching/id3/model-walkthrough.js
             /teaching/id3/street-activity.js
-            /scripts/id3-media/build.py
-            /teaching/id3/morphology/energy/data.js
-            /teaching/id3/morphology/atlas/media.js
       - shell: bash
         run: |
-          mkdir -p dist
-          cp -r teaching dist/
-          python -X utf8 scripts/id3-media/build.py
-          find dist -name '*.js' -exec node --check {} \;
           npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           cat > bench.mjs <<'JS'
           import {chromium} from 'playwright-core';
           import fs from 'node:fs';
-          import {createHash} from 'node:crypto';
-          const browser=await chromium.launch({channel:process.argv[2],args:['--enable-unsafe-swiftshader']});
-          const base='https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev/teaching/id3/';
-          const routes=['enclosure/90-100/','morphology/#energy/daylighting/exeter-library','morphology/#energy/solar-energy/the-bloomberg-center','morphology/#programsite/canopy/famalicao-market-canopy','morphology/#programsite/program/auneau-cultural-center','morphology/#programsite/site/auneau-cultural-center','morphology/projects/01.html'];
-          let failures=0;
+          const channel=process.argv[2];
+          const browser=await chromium.launch({channel,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']});
           try{
-          for(const route of routes){
-           const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:1,reducedMotion:'reduce'});
-           try{
-           const seen=new Set();
-           page.on('pageerror',e=>console.log('PAGEERROR',route,e.message.slice(0,170)));
-           await page.route(base+'**',async r=>{
-            const path='dist/'+new URL(r.request().url()).pathname.slice(1);
-            if(!fs.existsSync(path)||!path.endsWith('.js'))return r.continue();
-            const res=await r.fetch();
-            let body=fs.readFileSync(path,'utf8');
-            seen.add(path.split('/').at(-1));
-            await r.fulfill({response:res,body});
+           const gpu=(await (await browser.newBrowserCDPSession()).send('SystemInfo.getInfo')).gpu;
+           console.log('DEVICE',gpu.auxAttributes.glRenderer,gpu.featureStatus.webgl2);
+           const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:1});
+           console.log('VERSION',channel,browser.version());
+           page.on('pageerror',e=>console.log('PAGEERROR',e.message.slice(0,250)));
+           page.on('console',m=>{if(m.type()==='error')console.log('ERR',m.text().slice(0,160))});
+           const base='https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev/teaching/id3/';
+           await page.route(base+'**',async route=>{
+            const name=new URL(route.request().url()).pathname.slice('/teaching/id3/'.length);
+            const path='teaching/id3/'+name;
+            const override=fs.existsSync(path)&&name.endsWith('.js')&&!name.endsWith('/plan.js')&&!name.endsWith('project-runtime.js');
+            if(!override&&name!=='viewer.js')return route.continue();
+            const res=await route.fetch();
+            let body=override?fs.readFileSync(path,'utf8'):await res.text();
+            if(name==='viewer.js'&&override){const live=await res.text();body=body.replace(/https:\/\/lh3[^\"]+/,live.match(/https:\/\/ltu-id3-media[^\"]+/)[0]);}
+            if(name==='viewer.js')body=body.replace('this.renderer=makeRenderer','window.testViewer=this;this.renderer=makeRenderer');
+            await route.fulfill({response:res,body});
            });
-           await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:90000});
-           const canvas=page.locator('canvas:visible').first();
-           await canvas.waitFor({timeout:45000});await canvas.scrollIntoViewIfNeeded();await page.waitForTimeout(2100);
-           const box=await canvas.boundingBox();
-           const hash=async()=>createHash('sha256').update(await canvas.screenshot({timeout:45000})).digest('hex').slice(0,12);
-           const before=await hash();
-           const ms=await canvas.evaluate(c=>[c.width,c.height]);
-           const x=box.x+box.width*.55,y=box.y+box.height*.55;
-           await page.mouse.move(x,y);await page.mouse.down();
-          
-           await page.mouse.move(x+90,y+25,{steps:10});await page.mouse.up();
-           await page.waitForTimeout(900);
-           const after=await hash();
-           console.log('CHECK',route,ms.join('x'),before,after,before===after?'unchanged':'changed',Array.from(seen).join(','));
-           }catch(e){failures++;console.log('CHECKFAIL',route,e.message.slice(0,150))}finally{await page.close()}
-          }
+           await page.goto(base+'#model-ava-barbat',{waitUntil:'domcontentloaded',timeout:90000});
+           await page.waitForFunction(()=>window.testViewer?.project && !document.querySelector('#walkthrough-play').disabled,null,{timeout:120000});
+           await page.locator('#canvas-box').scrollIntoViewIfNeeded();
+           console.log('GPU',await page.evaluate(()=>{
+            const v=window.testViewer,r=v.renderer,gl=r.getContext?.(),ext=gl?.getExtension('WEBGL_debug_renderer_info');
+            const draw=v.drawNow;window.samples=[];
+            v.drawNow=function(t){if(draw.call(this,t)===false)return;samples.push([performance.now(),r.info?.render.calls,r.info?.render.triangles,r.domElement.width,r.domElement.height])};
+            return [ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):r.isWebGLRenderer?'WebGL2, renderer masked':'CPU',v.spatialStats,r.domElement.width,r.domElement.height];
+           }));
+           async function measure(mode){
+            await page.waitForTimeout(3000);
+            await page.evaluate(()=>{samples.length=0});
+            await page.waitForTimeout(12000);
+            const result=await page.evaluate(()=>{
+             let a=samples,ms=a.slice(1).map((x,i)=>x[0]-a[i][0]).sort((a,b)=>a-b);
+             return {frames:a.length,fps:ms.length?+(1000*ms.length/(a.at(-1)[0]-a[0][0])).toFixed(2):0,p95:Math.round(ms[Math.floor(ms.length*.95)]),last:a.at(-1),sizes:[...new Set(a.map(x=>x.slice(3).join('x')))]};
+            });
+            console.log('RESULT',mode,JSON.stringify(result));
+           }
+           await page.evaluate(()=>document.querySelector('#walkthrough-play').click());
+           await page.waitForFunction(()=>document.querySelector('#walkthrough-play').textContent.includes('Looping'),null,{timeout:30000});
+           await measure('tour');
+           await page.keyboard.press('Escape');
+           await page.waitForTimeout(1500);
+           await page.evaluate(()=>{window.spin=true;function turn(){if(!spin)return;const v=testViewer;v.camera.position.sub(v.controls.target).applyAxisAngle(v.camera.up,.01).add(v.controls.target);v.controls.update();requestAnimationFrame(turn)}turn()});
+           await measure('orbit');
+           await page.evaluate(()=>window.spin=false);
+           await page.waitForTimeout(1500);
+           console.log('CHECK PIXELS',await page.evaluate(async()=>{
+            const v=testViewer,r=v.renderer,gl=r.getContext();
+            if(!v.pacer)return 'hardware or masked';
+            v.activity?.setEnabled(false);
+            const {drawDistrictView}=await import('./view-ranges.js?v=ef004320a5');
+            const capture=()=>{
+             r.render(v.scene,v.camera);
+             const bytes=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
+             gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+             return [bytes,r.info.render.triangles,r.info.render.lines];
+            };
+            const [a,t,l]=capture();
+            const [b,u,m]=drawDistrictView(v.city,v.camera,capture);
+            let errors=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])errors++;
+            return JSON.stringify({errors,t,u,l,m});
+           }));
           }finally{await browser.close()}
-          if(failures)process.exitCode=1;
           JS
           node bench.mjs ${{ matrix.channel }}

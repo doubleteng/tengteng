@@ -18,7 +18,7 @@ import {applyDistrictLight,loadDistrict} from './district-light.js?v=a6f9e4cc81'
 import {makeRenderer} from './software-view.js?v=b35b9d4b5e';
 import {StreetActivity} from './street-activity.js?v=4e327c8709';
 import {ProjectLines} from './project-lines.js?v=7efbaaf12d';
-import {limitViewRange} from './view-ranges.js?v=ef004320a5';
+import {limitViewRange,softwarePacer,drawDistrictView} from './view-ranges.js?v=ef004320a5';
 import {contextEdges,createInkMaterial} from './context-edges.js?v=4ff44f5d03';
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const districtAssets = new T.LoadingManager();
@@ -104,7 +104,7 @@ export class AtlasViewer{
   this.host=host;this.onInteract=onInteract;
   const small=matchMedia('(max-width:700px)').matches;
   this.renderer=makeRenderer({antialias:true,alpha:false,powerPreference:'high-performance',logarithmicDepthBuffer:true});
-  const r=this.renderer;this.preferredPixelRatio=Math.min(devicePixelRatio,small?1.25:1.5);
+  const r=this.renderer;this.pacer=softwarePacer(r);this.preferredPixelRatio=Math.min(devicePixelRatio,small?1.25:1.5);
   this.fullPixelRatio=this.preferredPixelRatio;r.setPixelRatio(this.fullPixelRatio);
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.14;host.append(r.domElement);
@@ -242,11 +242,17 @@ export class AtlasViewer{
  }
  drawNow(now){
   if(this.frame){cancelAnimationFrame(this.frame);this.frame=0;}
+  if(this.pacer&&!this.pacer.ready()){if(!this.tourActive)this.draw();return false;}
   this.adaptMovingResolution(now);this.updateCameraRange();this.updateLightCoverage();this.updateBackdrop();
   this.lastFullDraw=now;this.activity?.update(now);
   const start=performance.now();
   updateAccentLightPool(this.project,this.camera);
-  renderWithDaylight(this.indoorProbe,this.camera,this.sun,this.sky,()=>this.renderer.render(this.scene,this.camera));
+  const render=()=>this.renderer.render(this.scene,this.camera);
+  renderWithDaylight(this.indoorProbe,this.camera,this.sun,this.sky,()=>{
+   if(this.pacer&&!this.renderer.shadowMap.needsUpdate)drawDistrictView(this.city,this.camera,render);
+   else render();
+  });
+  this.pacer?.submit();
   this.lastRenderDuration=performance.now()-start;
   this.annotations?.draw(this.camera,this.viewportWidth,this.viewportHeight);
  }

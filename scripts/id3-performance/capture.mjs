@@ -28,6 +28,7 @@ try{
   const v=captureViewer;
   await v.pendingCity;
   if(!v.city)throw Error('Missing district');
+  v.pacer=null; // Export one completed frame per time step, without interactive throttling.
   const tour=playWalkthrough(v,key,{capture:true});
   window.sampleFrame=ms=>{
    tour.sample(ms);
@@ -37,6 +38,10 @@ try{
   };
   return {duration:tour.duration,key,width:1280,height:900};
  },key);
+ const catalog=await (await page.request.get(base+'models/catalog.json')).json();
+ const entry=catalog.projects.find(p=>p.key===key);
+ info.revision=new URL(entry.url,base).searchParams.get('v');
+ info.version=createHash('sha256').update(await (await page.request.get(base+'walkthrough-shots.js')).body()).update(info.revision).digest('hex');
  const total=Math.round(info.duration*fps/1000);
  const count=Math.min(total,Number(process.argv[3]||total));
  console.log('ROUTE',info,count,total);

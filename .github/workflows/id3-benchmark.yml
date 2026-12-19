@@ -1,26 +1,32 @@
-name: ID3 lossless motion proof
+name: ID3 sample playback
 on:
   push:
     branches: [id3-frame-pacing-20261218]
-    paths: ['scripts/id3-performance/capture.mjs', '.github/workflows/id3-benchmark.yml']
+    paths: ['scripts/id3-performance/replay.mjs', '.github/workflows/id3-benchmark.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
-  sample:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [chrome, msedge]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /teaching/id3/model-walkthrough.js
-            /scripts/id3-performance/capture.mjs
-      - run: npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-      - run: node scripts/id3-performance/capture.mjs ava-barbat 30
-      - uses: actions/upload-artifact@v4
+            /scripts/id3-performance/replay.mjs
+            /teaching/id3/tour-frames.js
+      - uses: actions/download-artifact@v4
         with:
+          run-id: 50426745402
+          github-token: ${{ github.token }}
           name: id3-sample
           path: capture
-          retention-days: 3
+      - run: npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - run: node scripts/id3-performance/replay.mjs ${{ matrix.channel }}

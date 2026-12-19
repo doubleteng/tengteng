@@ -32,7 +32,7 @@ function orbitBuilding(camera, target, building, bearing, progress) {
 
 // Each pair of poses is a separate take. Cutting between takes keeps the
 // camera out of the walls separating different rooms and building levels.
-export function playWalkthrough(viewer, key, { onEnd, onShot, capture = false } = {}) {
+export function playWalkthrough(viewer, key, { onEnd, onShot, capture = false, recording = null, revision } = {}) {
   const shots = hasWalkthrough(key) && walkthroughShots[key];
   const building = walkthroughBuildings[key];
   if (!shots || !building || !viewer.project) return null;
@@ -70,6 +70,7 @@ export function playWalkthrough(viewer, key, { onEnd, onShot, capture = false } 
   }
 
   let start, frame = 0, ended = false, previous = -1;
+  let stream, resize, waiting;
   let door, startPose, startOpen;
   const controller = { cancel: finish };
   if (capture) {
@@ -93,6 +94,7 @@ export function playWalkthrough(viewer, key, { onEnd, onShot, capture = false } 
     if (ended) return;
     ended = true;
     cancelAnimationFrame(frame);
+    stopStream();
     guard.abort();
     active.delete(viewer);
     viewer.tourActive = false;
@@ -129,6 +131,50 @@ export function playWalkthrough(viewer, key, { onEnd, onShot, capture = false } 
     } finally {
       onEnd?.();
     }
+  }
+  function stopStream() {
+    clearTimeout(waiting);
+    resize?.disconnect();
+    stream?.abort();
+    stream=null;
+  }
+  function resume(ms=0) {
+    stopStream();
+    if(ended)return;
+    previous=-1;
+    start=performance.now()-ms;
+    tick(start+ms);
+  }
+  async function tryStream() {
+    const controller=new AbortController();
+    stream=controller;
+    const {signal}=controller;
+    let ms=0;
+    const fallback=()=>{
+      if(signal.aborted)return;
+      try{resume(ms);}catch{finish();}
+    };
+    waiting=setTimeout(fallback,4000);
+    try{
+      const {eligible,playFrames}=await import('./tour-frames.js');
+      if(signal.aborted)return;
+      const root=new URL('./tours/'+key+'/',import.meta.url);
+      const response=await fetch(new URL('manifest.json',root),{signal});
+      if(!response.ok)return fallback();
+      const data=await response.json();
+      if(signal.aborted)return;
+      const fits=()=>eligible(data,key,Math.round(viewer.host.clientWidth*viewer.fullPixelRatio),
+          Math.round(viewer.host.clientHeight*viewer.fullPixelRatio),cycleDuration);
+      if(!fits()||data.revision!==revision||data.version!==recording)return fallback();
+      resize=new ResizeObserver(()=>{if(!fits())fallback();});
+      resize.observe(viewer.host);
+      await playFrames(viewer.host,root,data,signal,(i)=>{
+        clearTimeout(waiting);
+        ms=i*1000/data.fps;
+        const n=Math.min(shots.length,Math.floor(ms/shotDuration));
+        if(n!==previous){previous=n;onShot?.(n,(shots[n]??aerial).name);}
+      },()=>{previous=-1;fallback();});
+    }catch{fallback();}
   }
   function tick(now) {
     if (ended) return;
@@ -210,7 +256,10 @@ export function playWalkthrough(viewer, key, { onEnd, onShot, capture = false } 
     viewer.setShadowReceivers(true, true);
     viewer.setShadowTones(80, 35);
     start = performance.now();
-    if (!capture) tick(start);
+    if(!capture){
+      if(viewer.pacer && recording && revision && viewer.activityChoice!==false)tryStream();
+      else tick(start);
+    }
   } catch (error) {
     finish();
     throw error;

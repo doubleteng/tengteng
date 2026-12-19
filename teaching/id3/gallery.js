@@ -136,7 +136,10 @@ async function startTour(launcher){
   document.querySelector('#gallery .inspector').inert=true;
   playButton.textContent='Looping walkthrough · Esc to stop';
   if(screenExpanded())tourToggle.focus({preventScroll:true});
-  walkthrough=playWalkthrough(viewer,project.key,{onEnd:()=>{
+  walkthrough=playWalkthrough(viewer,project.key,{
+   recording:project.tourVersion,
+   revision:new URL(project.url,document.baseURI).searchParams.get('v'),
+   onEnd:()=>{
    if(requested!==walkthroughRequest)return;
    unlockWalkthrough();
    returnTourFocus();

@@ -1,6 +1,7 @@
 name: ID3 module interaction tests
 on:
   push:
+    paths: ['teaching/id3/**']
     branches: [id3-frame-pacing-20261218]
 permissions:
   contents: read

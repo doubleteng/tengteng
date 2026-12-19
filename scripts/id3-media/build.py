@@ -1,17 +1,10 @@
 """Build the course against the Cloudflare media archive, without contacting Drive."""
 import json, re
 from pathlib import Path
-from urllib.request import urlopen
+import subprocess
 root=Path('dist/teaching/id3')
 host='https://ltu-id3-media.teng-portfolio-11e715bd5693.workers.dev/'
-import time
-for attempt in range(12):
- try:
-  archive=json.load(urlopen(host+'manifest.json?build='+str(time.time_ns()),timeout=60))
-  if any(len(v)>3 for v in archive.values()):break
- except OSError:
-  if attempt==11:raise
- time.sleep(10)
+archive=json.loads(subprocess.check_output(['curl','-fsSL','--retry','4','--max-time','60',host+'manifest.json']))
 atlas=(root/'morphology/atlas/media.js').read_text()
 records=json.loads(atlas[atlas.index('{'):atlas.rindex('}')+1])
 docs={x['id'] for group in records.values() for x in group if x['title'].lower().endswith(('.pdf','.skp','.skb'))}

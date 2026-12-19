@@ -1,11 +1,11 @@
 // One hibernatable WebSocket room per gallery project. Only live sockets hold
 // membership. A reconnect asks current members for their current poses.
-const galleryOrigin = 'https://teng-teng.org';
+const galleryOrigins = new Set(['https://teng-teng.org', 'https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev']);
 const maxVisitors = 40;
 const appearanceCount = 12 * 6 * 6 * 5 * 3 * 5;
 
 export function routeVisitors(request, env, project) {
-  if (request.headers.get('Origin') !== galleryOrigin) return new Response('Open the gallery to join.', {status: 403});
+  if (!galleryOrigins.has(request.headers.get('Origin'))) return new Response('Open the gallery to join.', {status: 403});
   if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
     return new Response('WebSocket required.', {status: 426});
   }

@@ -1,104 +1,26 @@
-name: ID3 browser benchmark
+name: ID3 lossless motion proof
 on:
   push:
     branches: [id3-frame-pacing-20261218]
+    paths: ['scripts/id3-performance/capture.mjs', '.github/workflows/id3-benchmark.yml']
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: windows-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        channel: [chrome]
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /teaching/id3/morphology/index.html
-            /teaching/id3/morphology/atlas/project-runtime.js
-            /teaching/id3/morphology/programsite/plan.js
-            /teaching/id3/morphology/programsite/canopy.js
-            /teaching/id3/morphology/energy/model.js
-            /teaching/id3/morphology/enclosure/handbook/study-viewport.js
-            /teaching/id3/view-ranges.js
-            /teaching/id3/viewer.js
             /teaching/id3/model-walkthrough.js
-            /teaching/id3/street-activity.js
-      - shell: bash
-        run: |
-          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-          cat > bench.mjs <<'JS'
-          import {chromium} from 'playwright-core';
-          import fs from 'node:fs';
-          const channel=process.argv[2];
-          const browser=await chromium.launch({channel,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']});
-          try{
-           const gpu=(await (await browser.newBrowserCDPSession()).send('SystemInfo.getInfo')).gpu;
-           console.log('DEVICE',gpu.auxAttributes.glRenderer,gpu.featureStatus.webgl2);
-           const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:1});
-           console.log('VERSION',channel,browser.version());
-           page.on('pageerror',e=>console.log('PAGEERROR',e.message.slice(0,250)));
-           page.on('console',m=>{if(m.type()==='error')console.log('ERR',m.text().slice(0,160))});
-           const base='https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev/teaching/id3/';
-           await page.route(base+'**',async route=>{
-            const name=new URL(route.request().url()).pathname.slice('/teaching/id3/'.length);
-            const path='teaching/id3/'+name;
-            const override=fs.existsSync(path)&&name.endsWith('.js')&&!name.endsWith('/plan.js')&&!name.endsWith('project-runtime.js');
-            if(!override&&name!=='viewer.js')return route.continue();
-            const res=await route.fetch();
-            let body=override?fs.readFileSync(path,'utf8'):await res.text();
-            if(name==='viewer.js'&&override){const live=await res.text();body=body.replace(/https:\/\/lh3[^\"]+/,live.match(/https:\/\/ltu-id3-media[^\"]+/)[0]);}
-            if(name==='viewer.js')body=body.replace('this.renderer=makeRenderer','window.testViewer=this;this.renderer=makeRenderer');
-            await route.fulfill({response:res,body});
-           });
-           await page.goto(base+'#model-ava-barbat',{waitUntil:'domcontentloaded',timeout:90000});
-           await page.waitForFunction(()=>window.testViewer?.project && !document.querySelector('#walkthrough-play').disabled,null,{timeout:180000});
-           await page.evaluate(()=>document.querySelector('#canvas-box').scrollIntoView({block:'center',behavior:'instant'}));
-           console.log('GPU',await page.evaluate(()=>{
-            const v=window.testViewer,r=v.renderer,gl=r.getContext?.(),ext=gl?.getExtension('WEBGL_debug_renderer_info');
-            const draw=v.drawNow;window.samples=[];
-            v.drawNow=function(t){if(draw.call(this,t)===false)return;samples.push([performance.now(),r.info?.render.calls,r.info?.render.triangles,r.domElement.width,r.domElement.height])};
-            return [ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):r.isWebGLRenderer?'WebGL2, renderer masked':'CPU',v.spatialStats,r.domElement.width,r.domElement.height];
-           }));
-           async function measure(mode){
-            await page.waitForTimeout(3000);
-            await page.evaluate(()=>{samples.length=0});
-            await page.waitForFunction(()=>samples.length>=5,null,{timeout:80000,polling:500}).catch(()=>{});
-            const result=await page.evaluate(()=>{
-             let a=samples,ms=a.slice(1).map((x,i)=>x[0]-a[i][0]).sort((a,b)=>a-b);
-             return {frames:a.length,fps:ms.length?+(1000*ms.length/(a.at(-1)[0]-a[0][0])).toFixed(2):0,p95:Math.round(ms[Math.floor(ms.length*.95)]),last:a.at(-1),sizes:[...new Set(a.map(x=>x.slice(3).join('x')))]};
-            });
-            console.log('RESULT',mode,JSON.stringify(result));
-           }
-           await page.evaluate(()=>document.querySelector('#walkthrough-play').click());
-           await page.waitForFunction(()=>document.querySelector('#walkthrough-play').textContent.includes('Looping'),null,{timeout:180000,polling:250});
-           await measure('tour');
-           await page.keyboard.press('Escape');
-           await page.waitForTimeout(1500);
-           await page.evaluate(()=>{window.spin=true;function turn(){if(!spin)return;const v=testViewer;v.camera.position.sub(v.controls.target).applyAxisAngle(v.camera.up,.01).add(v.controls.target);v.controls.update();requestAnimationFrame(turn)}turn()});
-           await measure('orbit');
-           await page.evaluate(()=>window.spin=false);
-           await page.waitForTimeout(1500);
-           console.log('CHECK PIXELS',await page.evaluate(async()=>{
-            const v=testViewer,r=v.renderer,gl=r.getContext();
-            if(!v.pacer)return 'hardware or masked';
-            v.activity?.setEnabled(false);
-            const {drawDistrictView}=await import('./view-ranges.js?v=ef004320a5');
-            const capture=()=>{
-             r.render(v.scene,v.camera);
-             const bytes=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
-             gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
-             return [bytes,r.info.render.triangles,r.info.render.lines];
-            };
-            const [a,t,l]=capture();
-            const [b,u,m]=drawDistrictView(v.city,v.camera,capture);
-            let errors=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])errors++;
-            return JSON.stringify({errors,t,u,l,m});
-           }));
-          }finally{await browser.close()}
-          JS
-          node bench.mjs ${{ matrix.channel }}
+            /scripts/id3-performance/capture.mjs
+      - run: npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - run: node scripts/id3-performance/capture.mjs ava-barbat 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: id3-sample
+          path: capture
+          retention-days: 3

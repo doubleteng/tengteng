@@ -32,7 +32,7 @@ function orbitBuilding(camera, target, building, bearing, progress) {
 
 // Each pair of poses is a separate take. Cutting between takes keeps the
 // camera out of the walls separating different rooms and building levels.
-export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
+export function playWalkthrough(viewer, key, { onEnd, onShot, capture = false } = {}) {
   const shots = hasWalkthrough(key) && walkthroughShots[key];
   const building = walkthroughBuildings[key];
   if (!shots || !building || !viewer.project) return null;
@@ -72,6 +72,13 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
   let start, frame = 0, ended = false, previous = -1;
   let door, startPose, startOpen;
   const controller = { cancel: finish };
+  if (capture) {
+    controller.duration = cycleDuration;
+    controller.sample = ms => {
+      if (ended || viewer.project !== project || ms<0 || ms>=cycleDuration) throw Error('Invalid tour frame');
+      tick(start + ms);
+    };
+  }
   active.set(viewer, controller);
   viewer.tourActive = true;
   function restoreDoor() {
@@ -169,11 +176,14 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
     camera.updateProjectionMatrix();
     camera.lookAt(controls.target);
     camera.updateMatrixWorld();
-    viewer.movingFrame = true;
+    viewer.movingFrame = !capture;
     // Render the current pose in this animation callback, not the previous pose.
     // drawNow consumes pending sun/door/resize invalidations as well.
-    if (viewer.drawNow) viewer.drawNow(now);
+    if (viewer.drawNow) {
+      if(viewer.drawNow(now)===false && capture) throw Error('Frame was not rendered');
+    }
     else viewer.draw();
+    if (capture) return;
     frame = requestAnimationFrame(time => {
       try {
         tick(time);
@@ -200,7 +210,7 @@ export function playWalkthrough(viewer, key, { onEnd, onShot } = {}) {
     viewer.setShadowReceivers(true, true);
     viewer.setShadowTones(80, 35);
     start = performance.now();
-    tick(start);
+    if (!capture) tick(start);
   } catch (error) {
     finish();
     throw error;

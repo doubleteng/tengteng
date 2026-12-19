@@ -464,6 +464,9 @@ export class AtlasViewer{
     this.city=new T.Group();
     const leafTextures=new Map();
     for(const obj of objects){this.registerContext(obj,leafTextures);this.city.add(obj);}
+    // The district is fixed; pedestrians, doors and proposal meshes live outside it.
+    this.city.updateMatrixWorld(true);
+    this.city.traverse(o=>{if(!o.isSkinnedMesh&&!o.isBone)o.matrixAutoUpdate=false;});
     this.scene.add(this.city);this.applyModes();
    });
   }

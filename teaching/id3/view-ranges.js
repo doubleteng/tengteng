@@ -20,7 +20,14 @@ function blockBounds(geometry,primitive){
   }
   boxes.push(box.expandByScalar(.0001));
  }
- record={position,index,posVersion,idxVersion,primitive,blockSize,count,boxes};groups.set(geometry,record);
+ // Skip whole off-screen runs before refining the two boundaries.
+ const runs=[];
+ for(let i=0;i<boxes.length;i+=16){
+  const bounds=new Box3();
+  for(let j=i;j<Math.min(i+16,boxes.length);j++)bounds.union(boxes[j]);
+  runs.push(bounds);
+ }
+ record={position,index,posVersion,idxVersion,primitive,blockSize,count,boxes,runs};groups.set(geometry,record);
  return record;
 }
 
@@ -35,7 +42,7 @@ export function limitViewRange(object){
  object.onBeforeRender=function(renderer,scene,camera,geometry,material,group){
   before.call(this,renderer,scene,camera,geometry,material,group);
   if(material.displacementMap||material.wireframe||material.isShaderMaterial||material.isRawShaderMaterial)return;
-  const {blockSize,count,boxes}=blockBounds(geometry,primitive);
+  const {blockSize,count,boxes,runs}=blockBounds(geometry,primitive);
   const original=geometry.drawRange;
   const start=Math.max(original.start,group?.start??0);
   const end=Math.min(original.start+original.count,group?group.start+group.count:Infinity,count);
@@ -46,6 +53,8 @@ export function limitViewRange(object){
   projection.elements[1]*=.995;projection.elements[5]*=.995;projection.elements[9]*=.995;projection.elements[13]*=.995;
   frustum.setFromProjectionMatrix(projection);
   let left=Math.floor(start/blockSize),right=Math.ceil(end/blockSize)-1;
+  while(left+15<=right&&!frustum.intersectsBox(runs[left>>4]))left=((left>>4)+1)*16;
+  while(right-15>=left&&!frustum.intersectsBox(runs[right>>4]))right=(right>>4)*16-1;
   while(left<=right&&!frustum.intersectsBox(boxes[left]))left++;
   while(right>=left&&!frustum.intersectsBox(boxes[right]))right--;
   const first=Math.max(start,left*blockSize),last=Math.min(end,(right+1)*blockSize);

@@ -13,6 +13,21 @@ jobs:
       matrix:
         channel: [chrome, msedge]
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /teaching/id3/morphology/index.html
+            /teaching/id3/morphology/atlas/project-runtime.js
+            /teaching/id3/morphology/programsite/plan.js
+            /teaching/id3/morphology/programsite/canopy.js
+            /teaching/id3/morphology/energy/model.js
+            /teaching/id3/morphology/enclosure/handbook/study-viewport.js
+            /teaching/id3/view-ranges.js
+            /teaching/id3/viewer.js
+            /teaching/id3/model-walkthrough.js
+            /teaching/id3/street-activity.js
       - shell: bash
         run: |
           npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
@@ -22,6 +37,8 @@ jobs:
           const channel=process.argv[2];
           const browser=await chromium.launch({channel,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']});
           try{
+           const gpu=(await (await browser.newBrowserCDPSession()).send('SystemInfo.getInfo')).gpu;
+           console.log('DEVICE',gpu.auxAttributes.glRenderer,gpu.featureStatus.webgl2);
            const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:1});
            console.log('VERSION',channel,browser.version());
            page.on('pageerror',e=>console.log('PAGEERROR',e.message.slice(0,250)));
@@ -30,10 +47,11 @@ jobs:
            await page.route(base+'**',async route=>{
             const name=new URL(route.request().url()).pathname.slice('/teaching/id3/'.length);
             const path='teaching/id3/'+name;
-            const override=fs.existsSync(path)&&name.endsWith('.js');
+            const override=fs.existsSync(path)&&name.endsWith('.js')&&!name.endsWith('/plan.js')&&!name.endsWith('project-runtime.js');
             if(!override&&name!=='viewer.js')return route.continue();
             const res=await route.fetch();
             let body=override?fs.readFileSync(path,'utf8'):await res.text();
+            if(name==='viewer.js'&&override){const live=await res.text();body=body.replace(/https:\/\/lh3[^\"]+/,live.match(/https:\/\/ltu-id3-media[^\"]+/)[0]);}
             if(name==='viewer.js')body=body.replace('this.renderer=makeRenderer','window.testViewer=this;this.renderer=makeRenderer');
             await route.fulfill({response:res,body});
            });
@@ -44,7 +62,7 @@ jobs:
             const v=window.testViewer,r=v.renderer,gl=r.getContext?.(),ext=gl?.getExtension('WEBGL_debug_renderer_info');
             const draw=v.drawNow;window.samples=[];
             v.drawNow=function(t){draw.call(this,t);samples.push([performance.now(),r.info?.render.calls,r.info?.render.triangles,r.domElement.width,r.domElement.height])};
-            return [ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'fallback',v.spatialStats,r.domElement.width,r.domElement.height];
+            return [ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):r.isWebGLRenderer?'WebGL2, renderer masked':'CPU',v.spatialStats,r.domElement.width,r.domElement.height];
            }));
            async function measure(mode){
             await page.waitForTimeout(3000);

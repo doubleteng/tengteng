@@ -76,7 +76,7 @@ function strokes(rows,context=false,accent=false,light=false){
 export class StudyViewport{
   constructor(host,events){
     this.host=host;this.events=events;this.scene=new T.Scene();this.meshes=new T.Group();this.scene.add(this.meshes);
-    try{this.renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});}catch{this.renderer=new SoftwareRenderer();}
+    try{this.renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});}catch{this.renderer=new SoftwareRenderer();}
     this.renderer.setPixelRatio(Math.min(2,Math.max(1.4,devicePixelRatio)));
     const canvas=this.renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','Interactive 3D building. Drag to turn it and select a part to learn what it does.');host.prepend(canvas);
     this.marker=document.createElement('button');
@@ -646,7 +646,11 @@ export class StudyViewport{
       }else cam.zoom=T.MathUtils.clamp(cam.zoom*Math.exp(d),.0125,150);
       this.renderer.moving=!done;
       this.dolly=done?0:requestAnimationFrame(step);
-      this.project();this.controls.update();this.draw();
+      this.project();this.controls.update();
+      // A dolly step already runs at display cadence. Present this pose now.
+      if(!this.flight&&!instant){
+        cancelAnimationFrame(this.request);this.request=0;this.paint();
+      }else this.draw();
     };
     if(instant)step(last);else this.dolly=requestAnimationFrame(step);
   }

@@ -96,6 +96,17 @@ export function viewer(root,c,g){
   }
   return tiles.get(key);
  }
+ // GIS geometry stays in map coordinates while the canvas transform changes.
+ const lineCache=new WeakMap();
+ function mapLine(points){
+  let line=lineCache.get(points);
+  if(!line){
+   line=new Path2D();line.moveTo(points[0],points[1]);
+   for(let j=2;j<points.length;j+=2)line.lineTo(points[j],points[j+1]);
+   lineCache.set(points,line);
+  }
+  return line;
+ }
  function urban(){
   if(!geo){badge.textContent=geoError?'GIS unavailable':'Loading GIS…';return;}
   const [a,b,z]=geo.grid;
@@ -112,12 +123,11 @@ export function viewer(root,c,g){
   ctx.save();ctx.fillStyle='rgba(15,39,42,.17)';ctx.fillRect(u,v,r-u,s-v);
   for(const [kind,,name,p] of geo.layers){
    if(!enabled.has(kind))continue;
-   ctx.beginPath();ctx.moveTo(p[0],p[1]);
-   for(let j=2;j<p.length;j+=2)ctx.lineTo(p[j],p[j+1]);
+   const line=mapLine(p);
    ctx.lineWidth=(kind==='walk'?2:kind==='road'?1.7:1.1)/cam.k;ctx.strokeStyle=tones[kind];
-   ctx.setLineDash(kind==='walk'?[4/cam.k,3/cam.k]:[]);ctx.stroke();
+   ctx.setLineDash(kind==='walk'?[4/cam.k,3/cam.k]:[]);ctx.stroke(line);
    if((kind==='b'||kind==='land')&&p[0]===p.at(-2)&&p[1]===p.at(-1)){
-    ctx.fillStyle=tones[kind]+'36';ctx.fill();
+    ctx.fillStyle=tones[kind]+'36';ctx.fill(line);
    }
   }
   ctx.restore();

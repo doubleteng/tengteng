@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Integrated Design III | LTU College of Architecture and Design</title>
+<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}body{overflow:hidden}</style>
+</head>
+<body>
+<iframe title="Integrated Design III" allow="fullscreen; autoplay; clipboard-write; accelerometer; gyroscope" allowfullscreen></iframe>
+<script>
+  const cdn = 'https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev';
+  const course = document.querySelector('iframe');
+  const prefix = '/teaching/id3/';
+  addEventListener('message', event => {
+    if (event.source !== course.contentWindow || event.origin !== cdn ||
+        event.data?.type !== 'id3-route' || typeof event.data.path !== 'string') return;
+    const url = new URL(event.data.path, cdn);
+    if (url.origin !== cdn || !url.pathname.startsWith(prefix)) return;
+    // Workers serves *.html at extensionless URLs. Keep original file links shareable.
+    if (!url.pathname.endsWith('/') && !url.pathname.endsWith('.html')) url.pathname += '.html';
+    const path = url.pathname + url.search + url.hash;
+    if (path !== location.pathname + location.search + location.hash)
+      history.replaceState(null,'',path);
+    if (event.data.title) document.title = event.data.title;
+  });
+  addEventListener('hashchange', () => {
+    course.contentWindow.postMessage({type:'id3-hash',hash:location.hash}, cdn);
+  });
+  course.src = cdn + location.pathname + location.search + location.hash;
+</script>
+</body>
+</html>

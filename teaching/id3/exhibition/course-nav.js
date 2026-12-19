@@ -1,6 +1,3 @@
-if (['teng-teng.org','www.teng-teng.org','doubleteng.github.io'].includes(location.hostname) && location.pathname.startsWith('/teaching/id3/')) {
-  location.replace('https://ltu-id3.teng-portfolio-11e715bd5693.workers.dev' + location.pathname + location.search + location.hash);
-}
 // Native disclosure supplies tap, Enter and Space even without this enhancement.
 (() => {
   const menus=document.querySelectorAll('.ex-course-menu');
